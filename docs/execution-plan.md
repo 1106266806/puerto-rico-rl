@@ -1,0 +1,61 @@
+# Execution plan
+
+本项目按开发提示中的里程碑推进。每个里程碑先写规则事实与测试，再进入下一阶段。
+
+## Milestone A — Project skeleton + rule spec
+
+状态：`completed`
+
+- [x] 建立 Python / React 项目边界；
+- [x] 建立产品、规则、架构、动作、RL、测试与决策文档；
+- [x] 建立 49 栋建筑、7 个角色、5 种商品与 4 人 setup catalog；
+- [x] 建立基础 GameState、PlayerState、Action、Decision、Event 类型；
+- [x] 运行并验收 setup / catalog 测试。
+
+## Milestone B — Headless engine vertical slice
+
+状态：`completed`
+
+已跑通 `new_game -> role choice -> role phase -> 下一位选 role -> round end`，并建立 semantic-action deterministic replay。
+
+## Milestone C — Complete seven roles
+
+状态：`completed`
+
+Settler、Mayor、Builder、Craftsman、Trader、Captain、Prospector 均已接入整局；Mayor、Builder、Captain 和计分有规则回归测试，完整整局由随机 rollout 覆盖。
+
+## Milestone D — Complete all 49 buildings
+
+状态：`completed`
+
+20 栋生产建筑、24 栋小型紫色建筑、5 栋大型紫色建筑及大型建筑终局计分均已进入 catalog 与 engine。
+
+## Milestone E — Full-game correctness
+
+状态：`completed`
+
+已加入三类终局触发、计分、tie-break、隐藏信息过滤、随机 rollout 与 deterministic replay 回归。
+
+## Milestone F — Bots
+
+状态：`completed`
+
+RandomBot、HeuristicBot、四人 headless 随机整局脚本及 server 侧 1 Human + 3 Bots 推进均已实现。
+
+## Milestone G — Server + Web
+
+状态：`in_progress`
+
+FastAPI authoritative API 与 React/Vite 桌面首版已实现，生产构建已通过；仍需进行浏览器端完整打一局验收。
+
+## Milestone H — RL adapter
+
+状态：`completed`
+
+已完成 versioned stable action codec、action mask、rules-visible observation、seat rotation、terminal reward 函数和 framework-free AEC-shaped 环境；PettingZoo/Gymnasium 适配作为可选后续层。
+
+## Milestone I — Final verification
+
+状态：`completed`
+
+已运行 formatter、Ruff、mypy、全量测试、compileall、1000/3000 局 rollout、replay、server smoke、benchmark 与 web build，均通过。

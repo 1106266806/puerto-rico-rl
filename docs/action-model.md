@@ -1,0 +1,67 @@
+# Action model
+
+## 状态机
+
+```text
+new_game
+  -> ROLE_SELECTION
+  -> CHOOSE_ROLE
+  -> role phase
+  -> next player role choice
+  -> ROUND_END
+  -> next round / GAME_END
+```
+
+所有无选择步骤由引擎自动推进。UI 的弹窗、拖拽状态和按钮位置不是游戏状态。
+
+## Decision families
+
+目标状态机覆盖以下决策族：
+
+```text
+CHOOSE_ROLE
+SETTLER: HACIENDA_OPTION / CHOOSE_PLANTATION_OR_QUARRY / HOSPICE_OPTION
+MAYOR: COLONIST_ALLOCATION
+BUILDER: CHOOSE_BUILDING_OR_PASS / UNIVERSITY_OPTION
+CRAFTSMAN: CHOOSE_PRODUCTION / CHOOSE_BONUS_GOOD
+TRADER: CHOOSE_GOOD_OR_PASS
+CAPTAIN: CHOOSE_SHIPMENT / WHARF_OPTION / WHARF_SHIPMENT / STORAGE_PLAN
+```
+
+Mayor allocation 和 Captain storage 在 core 中保持一次提交的语义动作；未来 RL adapter 可以拆成有上界的 micro-decisions，但不能改变真实规则。
+
+## Semantic actions
+
+核心动作使用 typed dataclass，例如 `ChooseRole`、`ChoosePlantation`、`SubmitColonistAllocation`、`BuildBuilding`、`SellGood`、`ShipGoods`、`UseWharf` 和 `SubmitStoragePlan`。RL 的固定整数 action id 只存在于 adapter，绝不能是当前合法动作列表的动态下标。
+
+## 验证约束
+
+引擎必须验证 actor、decision kind、资源、容量、唯一性和 terminal 状态。非法动作抛出明确 domain error；mask 只帮助客户端，不能替代引擎验证。
+## Optionality audit (2026-08)
+
+The core distinguishes a strategic `PassOptionalAction` from auto-advance. A
+pass is submitted by the player, is recorded in semantic replay, receives an
+`ACTION_PASSED` event, and has a stable RL id. Auto-advance is used only when
+there is no meaningful legal choice; it creates no pass action and no RL
+timestep.
+
+| DecisionKind | Rule meaning | Optionality | Explicit Pass | Auto-advance when no choice |
+|---|---|---|---|---|
+| CHOOSE_ROLE | Select an available role | REQUIRED | No | No |
+| HACIENDA_OPTION | Take one extra face-down tile | OPTIONAL | Yes | Yes, if no draw is available |
+| CHOOSE_PLANTATION_OR_QUARRY | Take a plantation/quarry | OPTIONAL | Yes | Yes, if no tile is available |
+| HOSPICE_OPTION | Place a colonist on the newly placed tile | OPTIONAL | Yes | Yes, if no colonist is available |
+| COLONIST_ALLOCATION | Complete Mayor placement | REQUIRED | No | No |
+| CHOOSE_BUILDING_OR_PASS | Build at most one building | OPTIONAL | Yes | Yes, if no building is affordable |
+| UNIVERSITY_OPTION | Place a colonist on the just-built building | OPTIONAL | Yes | Yes, if no colonist is available |
+| CHOOSE_CRAFTSMAN_PRODUCTION | Produce all currently possible goods | OPTIONAL | Yes | Yes, if production is impossible |
+| CHOOSE_CRAFTSMAN_BONUS_GOOD | Take one optional bonus good | OPTIONAL | Yes | Yes, if no bonus good is available |
+| CHOOSE_GOOD_OR_PASS | Sell one good | OPTIONAL | Yes | Yes, if no good can be sold |
+| CHOOSE_SHIPMENT | Load a cargo ship / use Wharf | REQUIRED_IF_POSSIBLE | No | Yes, if no shipment exists |
+| WHARF_OPTION | Decide whether to use Wharf | OPTIONAL | Yes | Yes, if the option is not available |
+| WHARF_SHIPMENT | Complete a selected Wharf shipment | REQUIRED_IF_POSSIBLE | No | Yes, if no shipment exists |
+| STORAGE_PLAN | Submit a valid end-of-Captain storage plan when storage is constrained | REQUIRED | No | Yes, if all goods can be kept |
+
+Mayor remains a required allocation decision: the rules require filling all
+possible circles before San Juan overflow is used, so a generic Mayor PASS is
+not a valid implementation.

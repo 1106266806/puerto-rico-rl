@@ -1,0 +1,947 @@
+# Puerto Rico AI Project — Codex Agent Instructions
+
+> 说明：Codex 默认自动发现的项目指令文件名是 `AGENTS.md`。如果你下载后文件名仍为 `agent.md`，请将其重命名为 `AGENTS.md` 并放在仓库根目录。
+>
+> 本文件是“项目地图与硬约束”，不是规则书全文。详细规则、架构、测试矩阵与 RL 接口规范应维护在 `docs/` 下，避免把 `AGENTS.md` 变成过长且易腐化的百科全书。
+
+## 项目目标
+
+开发一个《波多黎各（Puerto Rico）》**原版 / Basic Game 标准 4 人模式**的完整数字实现，并为后续强化学习（Reinforcement Learning, RL）训练机器人打好基础。
+
+最终目标不是模仿人类风格，而是：
+
+- 在遵守真实桌游信息边界的前提下，训练出能够稳定击败熟悉本游戏的朋友的机器人；
+- 支持自我对抗（self-play）训练；
+- 支持历史策略池、联赛评测与未来的搜索算法；
+- 训练时不得通过读取隐藏牌堆顺序、对手秘密 VP 等方式作弊。
+
+当前阶段优先级：
+
+1. 正确、完整、可测试的 4 人标准规则引擎；
+2. 可直接游玩的 Web 可视化版本；
+3. 从第一天就提供稳定的 RL / Bot 接口；
+4. 先不追求大规模训练，不允许为了“先把 UI 跑起来”而污染核心引擎架构。
+
+---
+
+## 权威规则版本
+
+唯一目标版本：
+
+- Andreas Seyfarth 原版《Puerto Rico》Basic Game；
+- 4 players；
+- 不含扩展；
+- 不含替代紫色建筑；
+- 不含后续版本的新角色、新建筑、新商品或任何 house rule；
+- 如不同版本规则存在差异，以 Rio Grande Games 的原版 / Basic Game 英文规则为首要依据，并在 `docs/rules-reference.md` 记录来源与页码；
+- 不允许凭记忆猜规则。遇到歧义时先核对规则书，再实现。
+
+不要复制整份受版权保护的规则书到仓库。可以：
+
+- 记录结构化事实；
+- 用自己的话总结规则；
+- 记录页码、章节与测试案例；
+- 为建筑与角色建立结构化数据表。
+
+---
+
+## 已确认的标准 4 人关键锚点
+
+这些事实应进入自动化测试，防止误做成 3 / 5 人规则或扩展规则。
+
+### 初始设置
+
+- 玩家数固定为 `4`。
+- 每位玩家初始金钱：`3 doubloons`。
+- 随机 / 指定一名 Governor。
+- Governor 初始获得 1 块 Indigo plantation。
+- 顺时针第 2 位玩家初始获得 1 块 Indigo plantation。
+- 第 3、4 位玩家各获得 1 块 Corn plantation。
+- 公共 VP 供应：`100 VP`。
+- Colonist supply：`75`。
+- Colonist ship 初始：`4 colonists`。
+- Cargo ships 容量：`5 / 6 / 7`。
+- 牌面朝上的 plantation：`5` 块，即玩家数 + 1。
+- Quarry：`8` 块。
+- 4 人局使用 7 张角色牌：Settler、Mayor、Builder、Craftsman、Trader、Captain、Prospector 各 1 张；第二张 Prospector 不使用。
+- 每轮 4 名玩家各选 1 张角色，因此恰有 3 张未选角色牌；轮末每张未选角色牌增加 1 doubloon。
+
+### 基础建筑总数
+
+必须实现原版全部 `49` 栋建筑：
+
+- `20` 栋生产建筑；
+- `12` 种小型紫色建筑，每种 `2` 栋，共 `24` 栋；
+- `5` 种大型紫色建筑，每种唯一，共 `5` 栋；
+- 大型紫色建筑占 2 个相邻城市格，但仍算 1 栋建筑。
+
+小型紫色建筑的 12 种类型必须包括：
+
+- Small Market
+- Hacienda
+- Construction Hut
+- Small Warehouse
+- Hospice
+- Office
+- Large Market
+- Large Warehouse
+- Factory
+- University
+- Harbor
+- Wharf
+
+大型紫色建筑必须包括：
+
+- Guild Hall
+- Residence
+- Fortress
+- Customs House
+- City Hall
+
+生产建筑及数量必须结构化实现并由规则资料核对，不得硬编码在 UI。
+
+### 信息边界
+
+- 玩家自己的 VP 可见。
+- 对手持有的 VP chips 按桌游规则为秘密信息，普通玩家视图不能直接显示精确总数。
+- 但公开发生的得分事件必须进入 event log；未来可实现“perfect public recall（公开信息完美记忆）”观察模式。
+- Plantation face-down deck 的未来顺序是隐藏随机信息，不得进入玩家 / RL observation。
+- Debug / test 可以有 omniscient state，但必须通过显式的 debug API，与正常玩家和训练 observation 完全隔离。
+
+### 终局
+
+终局条件只在规则规定的时点触发，并在**本轮结束时**结算。至少包括：
+
+- Mayor 阶段结束时，殖民者供应不足以按规则补充下一艘 Colonist ship；
+- Builder 阶段有玩家填满第 12 个 city space；
+- Captain 阶段公共 VP chips 耗尽。
+
+最终分数包括：
+
+- 游戏中获得的 VP；
+- 建筑自身 VP；
+- 已被占用的大型紫色建筑产生的终局额外 VP。
+
+基础建筑自身 VP 即使未被占用也应计分；建筑特殊能力通常要求建筑 occupied。
+
+并列最高分时，按规则比较 doubloons + goods；如果仍完全相同，则保留并列，不得私自发明新的 tie-break。
+
+---
+
+## 核心架构原则
+
+### 一条最重要的原则
+
+**游戏规则引擎必须是 headless、纯逻辑、与 UI 和 PyTorch 完全解耦的。**
+
+Web 页面、Bot、RL 环境、回放工具都只能作为核心引擎的客户端 / 适配层。
+
+不要出现：
+
+- 在 React 中实现规则；
+- 在 FastAPI route 中实现规则；
+- 在 RL wrapper 中重新写一套规则；
+- 为了 UI 方便直接修改 state 绕过 `apply_action()`；
+- 训练代码依赖浏览器或 HTTP 服务才能推进游戏。
+
+### 推荐仓库结构
+
+```text
+.
+├── AGENTS.md
+├── README.md
+├── pyproject.toml
+├── docs/
+│   ├── product-spec.md
+│   ├── rules-reference.md
+│   ├── architecture.md
+│   ├── rl-interface.md
+│   ├── action-model.md
+│   ├── test-matrix.md
+│   └── decisions.md
+├── src/
+│   └── puerto_rico/
+│       ├── core/
+│       │   ├── model.py
+│       │   ├── enums.py
+│       │   ├── actions.py
+│       │   ├── decisions.py
+│       │   ├── engine.py
+│       │   ├── scoring.py
+│       │   ├── visibility.py
+│       │   ├── events.py
+│       │   ├── replay.py
+│       │   └── catalog.py
+│       ├── bots/
+│       │   ├── base.py
+│       │   ├── random_bot.py
+│       │   └── heuristic_bot.py
+│       ├── rl/
+│       │   ├── env.py
+│       │   ├── action_codec.py
+│       │   ├── observation.py
+│       │   ├── rewards.py
+│       │   └── vector_env.py
+│       └── server/
+│           ├── app.py
+│           ├── api.py
+│           └── schemas.py
+├── web/
+│   └── ...
+├── tests/
+│   ├── unit/
+│   ├── rules/
+│   ├── golden/
+│   ├── property/
+│   └── integration/
+└── scripts/
+    ├── play_random_games.py
+    ├── benchmark_env.py
+    └── validate_replays.py
+```
+
+可以根据实际项目适度调整，但必须保持 `core / web / server / rl` 的边界。
+
+---
+
+## 技术栈偏好
+
+### Python
+
+优先：
+
+- Python 3.12+；
+- `uv` 管理 Python 依赖与虚拟环境；
+- `pytest`；
+- `hypothesis` 用于 property-based testing（性质测试）；
+- FastAPI 仅作为 Web server / API 层；
+- Pydantic 主要用于 API schema，不要求核心内部每一步都走 Pydantic，以免拖慢 RL 仿真。
+
+核心引擎优先使用：
+
+- `dataclass`；
+- `Enum` / `IntEnum`；
+- 紧凑的 list / array / integer state；
+- 明确类型注解。
+
+### Web
+
+优先：
+
+- TypeScript；
+- React；
+- Vite；
+- 使用自制 CSS / SVG / 图标，不复制官方游戏美术资产；
+- UI 状态来自 server snapshot / event stream，不维护第二套“真状态”。
+
+### RL
+
+第一阶段只提供接口和随机 / 启发式 bot，不要求立即训练神经网络。
+
+后续优先兼容：
+
+- Gymnasium；
+- PettingZoo AEC（Agent Environment Cycle，适合轮流行动的多智能体环境）；
+- PyTorch 作为可选训练依赖；
+- PPO / MAPPO；
+- self-play 与 historical policy pool；
+- 未来 MCTS / search。
+
+`core` 绝对不能 import PyTorch、PettingZoo、FastAPI 或 React 相关依赖。
+
+---
+
+## 游戏状态模型
+
+核心至少要明确建模：
+
+### GameState
+
+- round index；
+- governor player；
+- current role selection position；
+- 当前 role phase；
+- 当前 actor；
+- RNG state / seed；
+- role cards 与 role doubloons；
+- plantation face-up market；
+- hidden plantation deck 与 discard；
+- quarry supply；
+- colonist supply；
+- colonist ship；
+- VP supply 与 overflow VP tracking；
+- goods supply；
+- trading house；
+- 3 艘 cargo ships；
+- 4 个 PlayerState；
+- pending decision；
+- triggered end conditions；
+- game over；
+- final scores / rank；
+- event sequence number。
+
+### PlayerState
+
+至少包括：
+
+- doubloons；
+- secret VP；
+- goods；
+- plantations；
+- quarries；
+- buildings；
+- 每块 tile / building 上的 colonists；
+- San Juan colonists；
+- 本轮选择的 role；
+- 当前 phase 中一次性能力使用状态，例如 Wharf；
+- 可由公开历史推导的统计信息不得和真正秘密字段混淆。
+
+---
+
+## 状态机与决策模型
+
+不要把整局游戏写成大量互相调用、难以回放的 UI callback。
+
+核心应是显式状态机：
+
+```text
+new_game()
+  -> auto_advance()
+  -> DecisionRequest
+  -> legal_actions()
+  -> apply_action()
+  -> auto_advance()
+  -> next DecisionRequest
+  -> ...
+  -> terminal
+```
+
+核心公开 API 应稳定围绕以下概念：
+
+```python
+new_game(config, seed) -> GameState
+
+next_decision(state) -> DecisionRequest | None
+
+legal_actions(state, player_id) -> Sequence[Action]
+
+apply_action(state, action) -> Transition
+
+observe(state, player_id, information_mode=...) -> Observation
+
+serialize_view(state, viewer_id, mode=...) -> JSON-safe snapshot
+```
+
+`Transition` 至少返回：
+
+- actor；
+- action；
+- emitted events；
+- next decision；
+- terminal flag；
+- 如果 terminal，final score / ranking。
+
+所有非选择性的规则推进应由 `auto_advance()` 完成。
+
+---
+
+## Engine Action 与 RL Action 必须分层
+
+不要让核心引擎为了 RL 强行使用一个巨大的整数动作空间。
+
+核心层使用语义清晰的 typed actions，例如：
+
+- `ChooseRole`
+- `ChoosePlantation`
+- `UseHacienda`
+- `UseHospice`
+- `SubmitColonistAllocation`
+- `BuildBuilding`
+- `ChooseCraftsmanBonusGood`
+- `SellGood`
+- `ShipGoods`
+- `UseWharf`
+- `SubmitStoragePlan`
+- `PassOptionalAction`
+
+RL adapter 再把这些动作映射到稳定的离散 `action_id`。
+
+需要：
+
+```python
+action_id = action_codec.encode(decision, semantic_action)
+semantic_action = action_codec.decode(decision, action_id)
+mask = action_codec.legal_action_mask(decision)
+```
+
+稳定性要求：
+
+- 同一版本中 action id 的含义不能随一局游戏动态变化；
+- 不得用“当前 legal_actions 列表下标”作为长期动作 ID；
+- 每个 decision kind 都应有明确 action domain；
+- 非法 action 必须在 engine 层再次拒绝，即使 mask 已屏蔽。
+
+---
+
+## 对组合动作的处理
+
+Mayor colonist allocation、Captain storage 等动作可能产生组合爆炸。
+
+核心引擎可以保留自然的“一次提交完整方案”的语义动作；RL wrapper 可把它转成若干 micro-decisions。
+
+例如：
+
+```text
+MAYOR_ALLOCATION
+  -> RL micro action: place / move one colonist
+  -> ...
+  -> confirm
+```
+
+但必须满足：
+
+- micro-decision 只存在于 adapter，不改变桌游真实规则；
+- UI 可以使用拖拽或批量分配后一次提交；
+- engine 最终验证完整 allocation；
+- 禁止产生“无限移动殖民者”导致 RL 卡死的循环；
+- adapter 应有 canonical sequence 或明确步数上界。
+
+---
+
+## 规则实现中特别容易出错的部分
+
+必须优先建立 golden tests：
+
+### Settler
+
+- Governor / role privilege 与普通玩家拿 Quarry 权限不同；
+- Construction Hut；
+- Hacienda；
+- Hospice；
+- 三者组合时的边界；
+- face-down plantation 抽取与弃牌重洗；
+- island 12 格满后的行为。
+
+### Mayor
+
+- Mayor privilege；
+- Colonist ship 按顺时针逐个领取；
+- 可重新移动已有 colonists；
+- 有空位时不能故意把 colonist 留在 San Juan；
+- refill 只统计 buildings 的空 colonist circles，不统计 plantations / quarries；
+- refill 最少为 4；
+- supply 耗尽的终局触发时点；
+- 如果摆放决策相互影响，按 Mayor 起顺时针顺序处理。
+
+### Builder
+
+- Builder privilege；
+- occupied quarry discount；
+- 不同建筑列允许的最大 quarry discount；
+- 最低价格为 0；
+- 每个玩家每个 Builder phase 最多建 1 栋；
+- 每名玩家不能重复拥有同一种建筑；
+- 大型建筑占 2 个相邻 city spaces；
+- University；
+- 填满第 12 city space 只触发本轮结束条件，不立刻中断整轮。
+
+### Craftsman
+
+- 生产由 occupied plantation + occupied production capacity 两边共同约束；
+- Corn 不需要生产建筑；
+- goods supply scarcity；
+- 按玩家行动顺序从公共供应取货；
+- Factory；
+- Craftsman privilege 只从实际能生产的种类中选择额外 1 个，且供应必须还有。
+
+### Trader
+
+- Trading House 容量；
+- 通常不能卖已经存在的 goods type；
+- Office；
+- Small / Large Market 可叠加；
+- Trader privilege；
+- Trading House 满 / 阶段结束后的清空规则。
+
+### Captain
+
+这是最高风险模块之一，必须大量测试。
+
+- 如果可以装船，则 Captain action 是强制的；
+- 每艘实体船只能装一种 goods；
+- 不同实体船不能装同一种 goods；
+- 选择船时必须遵守“能够装最多”的规则；
+- 一个玩家可能在同一 Captain phase 中轮到多次；
+- 每桶 1 VP；
+- Captain privilege 一整个 phase 只多 1 VP；
+- Harbor 每次装载动作的额外 VP；
+- Wharf 每个 Captain phase 最多使用一次；
+- Wharf 的货物种类可与实体船重复；
+- Warehouse 只影响 Captain phase 结束后的存储，不免除强制装船；
+- Small + Large Warehouse 的叠加；
+- 只在阶段结束时进行 storage；
+- 只清空已经装满的实体 cargo ship，未满船保留；
+- 对手 VP 对普通视图保持秘密。
+
+### Large buildings / end scoring
+
+分别为：
+
+- Guild Hall；
+- Residence；
+- Fortress；
+- Customs House；
+- City Hall。
+
+所有终局额外计分应独立实现为可单测函数。
+
+---
+
+## Rule Catalog
+
+建筑、角色、商品、价格、VP、容量、数量等静态信息必须集中在 catalog / data 层，禁止散落魔法数字。
+
+建议至少有：
+
+```python
+BUILDING_CATALOG
+ROLE_CATALOG
+GOODS_CATALOG
+PLANTATION_COUNTS
+FOUR_PLAYER_SETUP
+```
+
+所有 UI label、API 输出和 RL encoding 尽可能引用同一 catalog。
+
+---
+
+## 可视化产品要求
+
+第一版不是“训练监控页面”，而是一个真的能玩的桌游页面。
+
+### 主桌面必须能看见
+
+- 7 张 role cards；
+- 每张 role card 当前累积 doubloons；
+- 5 张 face-up plantation；
+- quarry supply；
+- colonist supply；
+- colonist ship；
+- 100 VP 公共池剩余量；
+- goods supply；
+- Trading House；
+- 5 / 6 / 7 Cargo Ships；
+- 4 个玩家区域。
+
+### 每个玩家区域
+
+至少展示：
+
+- seat / name；
+- Governor 标记；
+- doubloons；
+- goods；
+- plantations / quarries；
+- buildings；
+- colonist occupancy；
+- San Juan colonists；
+- 自己的 VP；
+- 对手 VP 使用“隐藏”表现，不直接泄露数值；
+- 当前选中的 role；
+- 当前行动者高亮。
+
+### 交互
+
+- 当前 legal actions 必须明显高亮；
+- 非法操作不可提交；
+- 支持 `Pass` 的阶段只在规则允许时出现；
+- Captain 强制动作不能显示错误的 Pass；
+- 支持查看最近 event log；
+- 支持重新开始指定 seed；
+- 支持复制 / 保存 replay；
+- 开发模式可切换 omniscient spectator，但必须有明显“DEBUG”标识；
+- UI 不得通过直接改 state 完成操作。
+
+### 初始 seat 类型
+
+至少支持：
+
+- Human；
+- RandomBot；
+- HeuristicBot；
+- ExternalPolicy / RLPolicy 占位接口。
+
+第一版可默认：
+
+```text
+Seat 0: Human
+Seat 1: RandomBot
+Seat 2: RandomBot
+Seat 3: RandomBot
+```
+
+以后可改成 1 人 + 3 RL bot 或任意组合。
+
+---
+
+## Server API
+
+Web server 应是 authoritative server。
+
+至少规划：
+
+```text
+POST /api/games
+GET  /api/games/{game_id}
+GET  /api/games/{game_id}/decision
+GET  /api/games/{game_id}/legal-actions
+POST /api/games/{game_id}/actions
+GET  /api/games/{game_id}/events
+GET  /api/games/{game_id}/replay
+```
+
+如果使用 WebSocket：
+
+```text
+WS /api/games/{game_id}/stream
+```
+
+原则：
+
+- 服务端验证所有 action；
+- 客户端收到的是针对 viewer 过滤后的 snapshot；
+- 不通过 API 把 hidden deck order 和对手 secret VP 泄露给正常 client；
+- debug API 必须显式隔离。
+
+---
+
+## Replay 与可复现性
+
+强化学习与规则调试都要求 deterministic replay。
+
+每局至少记录：
+
+- game seed；
+- engine version；
+- ruleset version；
+- 初始 seat 配置；
+- semantic actions；
+- public events；
+- terminal score。
+
+要求：
+
+```python
+replay(seed, actions) -> exactly_same_terminal_state
+```
+
+相同 seed + 相同 action 序列必须得到相同结果。
+
+不要记录前端坐标、DOM 状态等不可复现信息作为核心 replay。
+
+---
+
+## RL 接口要求
+
+当前阶段不要求训练，但必须让下面接口在第一版完成时可用。
+
+建议：
+
+```python
+env = PuertoRicoEnv(config=FourPlayerConfig(...))
+
+obs, info = env.reset(seed=123)
+agent = env.agent_selection
+mask = env.action_mask(agent)
+obs = env.observe(agent)
+env.step(action_id)
+```
+
+必须提供：
+
+- `reset(seed)`；
+- current agent / agent selection；
+- observation；
+- legal action mask；
+- step；
+- terminal / truncation；
+- final score；
+- ranking；
+- episode statistics；
+- replay id。
+
+### Observation
+
+必须区分：
+
+1. `omniscient_debug_state`
+2. `rules_visible_observation`
+3. 可选：`perfect_public_recall_observation`
+
+默认训练不要使用 omniscient state。
+
+Observation schema 要版本化，例如：
+
+```text
+observation_schema_version = 1
+action_schema_version = 1
+```
+
+以后改 schema 时不得静默破坏旧 checkpoint。
+
+### Reward
+
+Reward 不属于规则引擎。
+
+第一版提供可插拔 wrapper，例如：
+
+- `terminal_rank`；
+- `terminal_score_margin`；
+- `winner_only`。
+
+不要在 engine 中写“赚 1 块钱就 +0.01 reward”一类 shaping。
+
+训练策略的 reward shaping 必须独立配置并能完全关闭。
+
+---
+
+## Bot 接口
+
+统一：
+
+```python
+class Policy(Protocol):
+    def act(
+        self,
+        observation: Observation,
+        decision: DecisionRequest,
+        legal_action_mask: ActionMask,
+    ) -> int:
+        ...
+```
+
+至少实现：
+
+### RandomBot
+
+- 在 legal mask 内均匀采样；
+- 不允许通过反复重试非法动作来“运行”。
+
+### HeuristicBot
+
+第一版只需合理、可复现，用作：
+
+- UI 自动玩家；
+- RL 基线；
+- 回归评测对手。
+
+启发式不得进入 engine。
+
+---
+
+## 后续 self-play 兼容性
+
+现在不必实现完整训练系统，但架构必须支持：
+
+```text
+current policy
+     │
+     ├── vs current policy
+     ├── vs historical checkpoint
+     ├── vs heuristic bots
+     └── tournament / league
+```
+
+后续策略池需要记录：
+
+- policy id；
+- checkpoint path；
+- training step；
+- observation schema version；
+- action schema version；
+- Elo / matchup statistics。
+
+不要假设四个 seat 永远由同一个模型控制。
+
+---
+
+## 测试标准
+
+### 单元测试
+
+所有高风险规则都必须有专门测试。
+
+### Golden tests
+
+用人工构造局面验证精确结果。
+
+### Property-based tests
+
+至少覆盖：
+
+- 所有资源数量永不为负；
+- 任何建筑供应永不负；
+- 玩家不可能拥有同名建筑两栋；
+- city occupied spaces ≤ 12；
+- island tiles ≤ 12；
+- colonist 不会无中生有；
+- goods 不会无中生有；
+- cargo ship 不超过容量；
+- 一个实体 cargo ship 只有一种 goods；
+- 不同实体 cargo ships 不装同种 goods；
+- `legal_actions` 中每个 action 都可成功执行；
+- 被 mask 判为非法的 action 不能被 engine 接受；
+- terminal state 不再接受正常游戏 action。
+
+### 随机 rollout
+
+必须提供脚本：
+
+```bash
+python scripts/play_random_games.py --games 1000 --seed 0
+```
+
+目标不是证明策略强，而是发现：
+
+- 死循环；
+- 无 legal action；
+- 资源守恒错误；
+- 状态机卡死；
+- replay 不一致。
+
+CI 可使用较小数量；本地 / slow test 使用更大数量。
+
+### Replay test
+
+从随机游戏生成 action log，然后重放，最终 state hash 必须一致。
+
+---
+
+## 性能原则
+
+第一阶段先正确，再优化，但从一开始避免明显性能陷阱：
+
+禁止：
+
+- 每个 engine step `deepcopy()` 整个对象图；
+- 通过 JSON 序列化再反序列化推进状态；
+- RL step 调 HTTP；
+- 每个 legal action 都重新创建大量复杂对象而无必要；
+- 核心逻辑依赖 pandas。
+
+必须提供：
+
+```bash
+python scripts/benchmark_env.py
+```
+
+至少报告：
+
+- games / second；
+- decisions / second；
+- 平均 decisions / game；
+- p50 / p95 game duration（仿真时间）；
+- Python process RSS。
+
+在正确性完成前，不为了 benchmark 写难维护的微优化。
+
+---
+
+## 代码质量
+
+- 所有公开 Python API 有类型注解；
+- 关键规则函数有 docstring；
+- rule comments 解释“为什么”，不要逐行重复代码；
+- 避免 God class；
+- 避免字符串拼写决定规则；
+- 不把状态机写成无法测试的大型 `if/elif` 单函数；
+- 复杂规则拆成纯函数或小型 rule service；
+- 不允许 silent fallback；
+- 非法 action 抛出明确 domain error；
+- API 层把 domain error 转成合理 HTTP error。
+
+---
+
+## 文档是系统事实源
+
+详细信息维护在：
+
+- `docs/product-spec.md`：产品范围、用户体验、阶段目标；
+- `docs/rules-reference.md`：规则事实、来源章节、实现映射；
+- `docs/architecture.md`：模块边界；
+- `docs/action-model.md`：decision / action 状态机；
+- `docs/rl-interface.md`：observation、action、mask、reward、版本；
+- `docs/test-matrix.md`：规则 → 测试映射；
+- `docs/decisions.md`：ADR 风格的重要工程决策。
+
+修改规则实现时同步更新对应文档与测试。
+
+---
+
+## Codex 工作方式
+
+每次任务开始：
+
+1. 先阅读仓库根目录 `AGENTS.md`；
+2. 查看相关 `docs/`；
+3. 查看现有测试；
+4. 查看 `git status`；
+5. 先理解现有设计，不重复造第二套架构；
+6. 对较大任务先写 / 更新执行计划；
+7. 再修改代码。
+
+每次任务结束：
+
+1. 运行相关 unit tests；
+2. 运行 formatter / linter / type checker；
+3. 运行至少一个端到端 smoke test；
+4. 如果改规则，运行随机 rollout；
+5. 如果改 replay / RNG，运行 deterministic replay test；
+6. 汇报具体运行过的命令及结果；
+7. 检查 `git diff` 与 `git status`；
+8. 不声称“完成”除非验收标准真的满足。
+
+---
+
+## 禁止事项
+
+Codex 不得：
+
+- 擅自加入扩展规则；
+- 擅自简化 Captain / Mayor 等麻烦规则；
+- 用 UI workaround 绕过规则；
+- 将对手隐藏 VP 直接暴露给 RL policy；
+- 将 hidden plantation deck 顺序暴露给 policy；
+- 为了让测试通过而删除规则约束；
+- 用“随机选一个看起来合理的结果”处理歧义；
+- 在 core 中 import 深度学习框架；
+- 把官方图片、扫描版卡牌或规则书大段原文提交到仓库；
+- 在没有测试的情况下大规模重构规则状态机；
+- 训练一个模型后用训练胜率替代固定对手评测。
+
+---
+
+## 当前阶段 Definition of Done
+
+这一阶段只有在以下条件全部满足时才算完成：
+
+- [ ] 标准 4 人 Basic Game 可从开局完整运行到终局；
+- [ ] 7 个角色完整；
+- [ ] 原版全部 49 栋建筑完整；
+- [ ] 所有终局计分完整；
+- [ ] 关键规则 golden tests 完整；
+- [ ] 1000 局 RandomBot rollout 无死锁、无非法状态；
+- [ ] 相同 seed + actions 可确定性重放；
+- [ ] Web 页面可实际完成一局；
+- [ ] 1 Human + 3 RandomBot 可运行；
+- [ ] 4 RandomBot 可无 UI headless 运行；
+- [ ] normal player view 不泄露 secret VP / hidden deck；
+- [ ] semantic `legal_actions` 接口稳定；
+- [ ] RL `action_mask` 可用；
+- [ ] RL `reset / observe / step / terminal` 可用；
+- [ ] observation / action schema 有版本号；
+- [ ] README 写明一键启动方式；
+- [ ] `docs/rules-reference.md`、`architecture.md`、`rl-interface.md`、`test-matrix.md` 完整；
+- [ ] benchmark 脚本可运行并输出基准数据。
+
+这个阶段完成后，才开始 PPO / MAPPO / self-play 的真正训练工作。
