@@ -6,7 +6,13 @@ import argparse
 import json
 from pathlib import Path
 
-from puerto_rico.rl.ppo import PPOConfig, build_policy, load_checkpoint, write_json
+from puerto_rico.rl.ppo import (
+    PPOConfig,
+    build_policy,
+    configure_torch_threads,
+    load_checkpoint,
+    write_json,
+)
 from puerto_rico.rl.ppo_runner import evaluate_policy
 
 
@@ -23,6 +29,7 @@ def main() -> int:
     payload["eval_seeds"] = tuple(payload.get("eval_seeds", ()))
     config = PPOConfig(**payload)
     config.validate()
+    configure_torch_threads(config.torch_num_threads)
     model = build_policy(config).to(config.device)
     optimizer = __import__("torch").optim.Adam(model.parameters(), lr=config.learning_rate)
     load_checkpoint(args.checkpoint, model, optimizer, config)

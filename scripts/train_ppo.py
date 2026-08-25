@@ -14,6 +14,7 @@ from puerto_rico.rl.ppo import (
     PPOConfig,
     PPOUpdater,
     build_policy,
+    configure_torch_threads,
     current_git_commit,
     load_checkpoint,
     save_checkpoint,
@@ -50,6 +51,7 @@ def main() -> int:
     args = parser.parse_args()
     config = _load_config(args.config)
     seed_everything(config.seed)
+    configure_torch_threads(config.torch_num_threads)
     model = build_policy(config).to(config.device)
     updater = PPOUpdater(model, config)
 
@@ -62,6 +64,7 @@ def main() -> int:
             "python": platform.python_version(),
             "pytorch": __import__("torch").__version__,
             "device": str(config.device),
+            "torch_num_threads": config.torch_num_threads,
             "cuda_available": bool(__import__("torch").cuda.is_available()),
             "git_commit": current_git_commit(),
             "action_schema_version": 3,

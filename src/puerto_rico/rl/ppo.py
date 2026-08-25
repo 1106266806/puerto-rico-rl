@@ -197,6 +197,7 @@ class PPOConfig:
     total_env_steps: int = 10_240
     seed: int = 0
     device: str = "cpu"
+    torch_num_threads: int = 1
     reward_type: str = "terminal_rank"
     hidden_dims: tuple[int, ...] = (256, 256)
     evaluation_interval: int = 5_120
@@ -213,6 +214,8 @@ class PPOConfig:
             raise ValueError("rollout_steps, num_envs, and minibatch_size must be positive")
         if self.update_epochs <= 0 or self.total_env_steps <= 0:
             raise ValueError("update_epochs and total_env_steps must be positive")
+        if self.torch_num_threads <= 0:
+            raise ValueError("torch_num_threads must be positive")
         if not self.hidden_dims or any(width <= 0 for width in self.hidden_dims):
             raise ValueError("hidden_dims must contain positive widths")
         if self.reward_type not in {"winner_only", "terminal_rank", "terminal_score_margin"}:
@@ -452,6 +455,21 @@ def seed_everything(seed: int) -> None:
         torch.manual_seed(seed)
         if torch.cuda.is_available():
             torch.cuda.manual_seed_all(seed)
+
+
+def configure_torch_threads(num_threads: int) -> None:
+    """Configure CPU inference for small masked-action batches."""
+
+    t = require_torch()
+    if num_threads <= 0:
+        raise ValueError("num_threads must be positive")
+    t.set_num_threads(num_threads)
+    try:
+        t.set_num_interop_threads(1)
+    except RuntimeError:
+        # PyTorch only permits changing inter-op threads before parallel work;
+        # an already-running notebook/test process can safely retain its value.
+        pass
 
 
 class PPOUpdater:

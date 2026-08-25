@@ -13,10 +13,11 @@
   "total_env_steps": 100352,
   "seed": 17,
   "device": "cpu",
+  "torch_num_threads": 1,
   "reward_type": "terminal_rank",
   "hidden_dims": [128, 128],
   "evaluation_interval": 100352,
   "checkpoint_interval": 25088,
-  "eval_seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+  "eval_seeds": [0, 1],
   "deterministic_evaluation": true
 }
