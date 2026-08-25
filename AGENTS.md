@@ -151,6 +151,14 @@ Web 页面、Bot、RL 环境、回放工具都只能作为核心引擎的客户�
 ├── AGENTS.md
 ├── README.md
 ├── pyproject.toml
+├── prompts/
+│   ├── 01_XXX_PROMPT.md
+│   ├── 02_XXX_PROMPT.md
+│   └── ...
+├── reports/
+│   ├── 01_XXX_REPORT.md
+│   ├── 02_XXX_REPORT.md
+│   └── ...
 ├── docs/
 │   ├── product-spec.md
 │   ├── rules-reference.md
@@ -878,17 +886,161 @@ python scripts/benchmark_env.py
 
 ---
 
+
+## Prompt 与 Report 归档规范
+
+`AGENTS.md` 必须始终保留在仓库根目录，不得归档或移动。阶段性任务 Prompt 与任务产出的 Report 则统一归档，避免根目录长期堆积历史文件。
+
+### 目录自动创建
+
+每次任务开始时检查：
+
+```text
+prompts/
+reports/
+```
+
+如果任一目录不存在，应自动创建：
+
+```bash
+mkdir -p prompts reports
+```
+
+Windows / PowerShell 环境使用等价命令即可。
+
+不要因为目录不存在而跳过归档。
+
+### Prompt 归档
+
+任何**已经实际执行过**的阶段性 Prompt，在该任务完成后应归档到：
+
+```text
+prompts/
+```
+
+命名格式：
+
+```text
+NN_<DESCRIPTIVE_NAME>_PROMPT.md
+```
+
+例如：
+
+```text
+prompts/
+├── 01_DEVELOPMENT_PROMPT.md
+├── 02_OPTIONALITY_AUDIT_FIX_PROMPT.md
+├── 03_ACCEPTANCE_VALIDATION_PROMPT.md
+└── 04_P0_REMEDIATION_PROMPT.md
+```
+
+规则：
+
+- `NN` 为至少两位、从 `01` 开始的递增序号；
+- 序号按**首次实际执行的时间顺序**排列；
+- 新 Prompt 使用 `prompts/` 中现有最大序号 `+1`；
+- 不得为了插入新文件而重编号旧 Prompt；
+- 不得覆盖已有编号或已有历史 Prompt；
+- 文件名使用清晰、稳定的英文大写下划线名称；
+- 归档时尽量保留实际执行版本的内容，不要事后偷偷改写历史 Prompt；
+- 当前正在执行的 Prompt 可以暂时保留原路径，任务结束后再归档；
+- 如果某个 Prompt 已经在 `prompts/` 中，则不要重复复制；
+- 同一个完全未修改的可复用 Prompt 再次执行时，原则上沿用原归档文件，不重复创建副本；如果 Prompt 内容发生实质修改，则按新的序号归档为新版本。
+
+### Report 归档
+
+所有阶段性审计、验收、修复、训练或评测报告，在任务完成后统一放到：
+
+```text
+reports/
+```
+
+Report 自己使用一套**独立于 Prompt 的编号序列**，同样从 `01` 开始：
+
+```text
+NN_<DESCRIPTIVE_NAME>_REPORT.md
+```
+
+例如：
+
+```text
+reports/
+├── 01_OPTIONALITY_AUDIT_REPORT.md
+├── 02_ACCEPTANCE_REPORT_ROUND1.md
+├── 03_P0_REMEDIATION_REPORT.md
+└── 04_ACCEPTANCE_REPORT_ROUND2.md
+```
+
+规则：
+
+- Report 序号与 Prompt 序号**互不绑定、分别递增**；
+- 新 Report 使用 `reports/` 中现有最大序号 `+1`；
+- 不覆盖旧报告；
+- 不重编号历史报告；
+- 多轮执行同一个验收 Prompt 时，每轮报告必须单独保留，例如 `ROUND1`、`ROUND2`；
+- 报告名称应体现报告类型和轮次，不使用 `final2`、`new_final`、`latest` 等模糊命名；
+- 如果任务 Prompt 要求先生成固定名称，例如 `VALIDATION_REPORT.md` 或 `P0_REMEDIATION_REPORT.md`，可以先按要求生成；任务完成并确认文件有效后，再归档为带序号的文件名；
+- 除非外部工具明确依赖根目录固定文件名，否则归档完成后应删除根目录中的重复副本，避免出现两个“事实源”。
+
+### 历史文件解析
+
+后续 Prompt 可能仍引用旧的根目录文件名，例如：
+
+```text
+VALIDATION_REPORT.md
+OPTIONALITY_AUDIT_REPORT.md
+DEVELOPMENT_PROMPT.md
+```
+
+如果根目录找不到对应文件：
+
+1. 先搜索 `reports/` 或 `prompts/`；
+2. 按文件语义找到匹配项；
+3. 如果有多轮报告，默认使用序号最大的、也就是最新一轮匹配报告；
+4. 在执行计划或最终报告中明确记录实际读取的归档路径；
+5. 不要仅因为文件已归档就重新生成一个空的根目录副本。
+
+例如：
+
+```text
+VALIDATION_REPORT.md
+```
+
+不存在时，可以解析到：
+
+```text
+reports/04_ACCEPTANCE_REPORT_ROUND2.md
+```
+
+前提是它确实是最新对应的 Acceptance 报告。
+
+### 任务结束时的归档检查
+
+每次任务结束，在最终汇报前执行一次归档检查：
+
+1. 确认 `prompts/` 与 `reports/` 已存在；
+2. 确认本次实际使用的新 Prompt 是否已经按顺序归档；
+3. 确认本次新生成的 Report 是否已经按顺序归档；
+4. 检查是否误覆盖旧文件；
+5. 检查是否存在无必要的根目录重复副本；
+6. 在最终汇报中列出本次新增 / 使用的 Prompt 和 Report 的最终归档路径。
+
+归档工作属于项目维护的一部分，不应因为功能开发、修复或验收已经通过而跳过。
+
+---
+
 ## Codex 工作方式
 
 每次任务开始：
 
 1. 先阅读仓库根目录 `AGENTS.md`；
-2. 查看相关 `docs/`；
-3. 查看现有测试；
-4. 查看 `git status`；
-5. 先理解现有设计，不重复造第二套架构；
-6. 对较大任务先写 / 更新执行计划；
-7. 再修改代码。
+2. 检查并在缺失时创建 `prompts/`、`reports/`；
+3. 查看相关 `docs/`；
+4. 查看现有测试；
+5. 查看 `git status`；
+6. 先理解现有设计，不重复造第二套架构；
+7. 对较大任务先写 / 更新执行计划；
+8. 再修改代码。
 
 每次任务结束：
 
@@ -897,9 +1049,11 @@ python scripts/benchmark_env.py
 3. 运行至少一个端到端 smoke test；
 4. 如果改规则，运行随机 rollout；
 5. 如果改 replay / RNG，运行 deterministic replay test；
-6. 汇报具体运行过的命令及结果；
-7. 检查 `git diff` 与 `git status`；
-8. 不声称“完成”除非验收标准真的满足。
+6. 按“Prompt 与 Report 归档规范”整理本次实际使用的 Prompt 和新生成的 Report；
+7. 汇报具体运行过的命令及结果；
+8. 汇报本次 Prompt / Report 的最终归档路径；
+9. 检查 `git diff` 与 `git status`；
+10. 不声称“完成”除非验收标准真的满足。
 
 ---
 
