@@ -22,6 +22,7 @@ dev = [
 ]
 rl = [
   "numpy>=1.26",
+  "torch>=2.9",
 ]
 server = [
   "fastapi>=0.115",

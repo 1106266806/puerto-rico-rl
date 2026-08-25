@@ -1,0 +1,279 @@
+"""Headless vector rollout and fixed-opponent evaluation for Shared PPO."""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+from puerto_rico.bots.random_bot import RandomBot
+from puerto_rico.core.model import GameConfig
+from puerto_rico.rl.env import PuertoRicoEnv
+from puerto_rico.rl.ppo import (
+    PPOConfig,
+    RolloutBuffer,
+    encode_policy_observation,
+    policy_input_size,
+    require_torch,
+)
+from puerto_rico.rl.rewards import terminal_rank, terminal_score_margin, winner_only
+from puerto_rico.rl.vector_env import VectorPuertoRicoEnv
+
+
+@dataclass(slots=True)
+class Lane:
+    env: PuertoRicoEnv
+    random_bot: RandomBot
+    episode_id: int = 0
+    ppo_seat: int = 0
+
+
+def terminal_reward(env: PuertoRicoEnv, player_id: int, reward_type: str) -> float:
+    """Read a terminal reward without adding shaping to the core."""
+
+    if reward_type == "winner_only":
+        return winner_only(env.final_scores, player_id, env.ranking_groups)
+    if reward_type == "terminal_rank":
+        return terminal_rank(env.ranking_groups, player_id)
+    if reward_type == "terminal_score_margin":
+        return terminal_score_margin(env.final_scores, player_id)
+    raise ValueError(f"unknown reward type {reward_type!r}")
+
+
+def _policy_step(
+    model: Any, env: PuertoRicoEnv, player_id: int, device: Any, deterministic: bool
+) -> tuple[int, float, float, np.ndarray[Any, Any], tuple[bool, ...]]:
+    """Run one masked actor/value inference for the current PPO actor."""
+
+    t = require_torch()
+    observation = env.observe(player_id)
+    encoded = encode_policy_observation(observation)
+    mask = env.action_mask(player_id)
+    with t.no_grad():
+        tensor = t.as_tensor(encoded, dtype=t.float32, device=device).unsqueeze(0)
+        logits, value = model(tensor)
+        from puerto_rico.rl.ppo import select_masked_action
+
+        action, log_prob, _ = select_masked_action(
+            logits,
+            t.as_tensor(mask, dtype=t.bool, device=device).unsqueeze(0),
+            deterministic=deterministic,
+        )
+    return (
+        int(action.item()),
+        float(log_prob.item()),
+        float(value.item()),
+        encoded,
+        mask,
+    )
+
+
+def _advance_opponents(lane: Lane) -> None:
+    """Let the three fixed RandomBots advance until PPO acts or game ends."""
+
+    while not lane.env.done and lane.env.agent_selection != lane.ppo_seat:
+        actor = lane.env.agent_selection
+        decision = lane.env.state.pending_decision  # type: ignore[union-attr]
+        if decision is None:
+            raise RuntimeError("active environment has no decision for a RandomBot")
+        mask = lane.env.action_mask(actor)
+        action = lane.random_bot.act(lane.env.observe(actor), decision, mask)
+        lane.env.step(action)
+
+
+class SharedPPORollout:
+    """Collect one fixed-length vectorized rollout with one PPO seat per game."""
+
+    def __init__(
+        self, model: Any, config: PPOConfig, game_config: GameConfig | None = None
+    ) -> None:
+        self.model = model
+        self.config = config
+        self.game_config = game_config or GameConfig()
+        self.vector_env = VectorPuertoRicoEnv(config.num_envs, self.game_config)
+        self.lanes = [
+            Lane(env=env, random_bot=RandomBot(config.seed + index * 1009))
+            for index, env in enumerate(self.vector_env.envs)
+        ]
+        self._next_episode_id = 0
+        self.episodes_completed = 0
+        self.episode_returns: list[float] = []
+        self.episode_lengths: list[int] = []
+
+    def _start_lane(self, lane: Lane) -> None:
+        episode_id = self._next_episode_id
+        self._next_episode_id += 1
+        lane.episode_id = episode_id
+        lane.ppo_seat = episode_id % 4
+        lane.env.reset(seed=self.config.seed + 1_000_003 * episode_id)
+        _advance_opponents(lane)
+
+    def collect(self) -> tuple[RolloutBuffer, dict[str, Any]]:
+        """Collect ``rollout_steps`` PPO decisions in every lane."""
+
+        t = require_torch()
+        device = t.device(self.config.device)
+        buffer = RolloutBuffer(
+            self.config.rollout_steps,
+            self.config.num_envs,
+            policy_input_size(),
+            self.lanes[0].env.codec.action_space_size,
+        )
+        for lane in self.lanes:
+            self._start_lane(lane)
+        start = time.perf_counter()
+        for _ in range(self.config.rollout_steps):
+            for env_index, lane in enumerate(self.lanes):
+                if lane.env.done or lane.env.agent_selection != lane.ppo_seat:
+                    if lane.env.done:
+                        self._start_lane(lane)
+                    _advance_opponents(lane)
+                action, log_prob, value, encoded, mask = _policy_step(
+                    self.model, lane.env, lane.ppo_seat, device, deterministic=False
+                )
+                lane.env.step(action)
+                _advance_opponents(lane)
+                done = lane.env.done
+                reward = (
+                    terminal_reward(lane.env, lane.ppo_seat, self.config.reward_type)
+                    if done
+                    else 0.0
+                )
+                buffer.add(
+                    env_index,
+                    encoded,
+                    mask,
+                    action,
+                    log_prob,
+                    value,
+                    reward,
+                    done,
+                    lane.episode_id,
+                    lane.ppo_seat,
+                )
+                if done:
+                    self.episodes_completed += 1
+                    self.episode_returns.append(reward)
+                    if lane.env.state is not None:
+                        self.episode_lengths.append(len(lane.env.state.semantic_actions))
+                    self._start_lane(lane)
+            if buffer.index != _ + 1:
+                raise RuntimeError("vector rollout did not populate every lane")
+        last_values = np.zeros(self.config.num_envs, dtype=np.float32)
+        for index, lane in enumerate(self.lanes):
+            if lane.env.done:
+                continue
+            _, _, value, _, _ = _policy_step(
+                self.model, lane.env, lane.ppo_seat, device, deterministic=False
+            )
+            last_values[index] = value
+        buffer.finish(last_values, self.config.gamma, self.config.gae_lambda)
+        elapsed = max(time.perf_counter() - start, 1e-9)
+        return buffer, {
+            "episodes_completed": self.episodes_completed,
+            "mean_episode_return": float(np.mean(self.episode_returns))
+            if self.episode_returns
+            else 0.0,
+            "mean_episode_length": float(np.mean(self.episode_lengths))
+            if self.episode_lengths
+            else 0.0,
+            "rollout_seconds": elapsed,
+            "env_steps_per_second": self.config.rollout_steps * self.config.num_envs / elapsed,
+        }
+
+
+def _competition_rank(groups: list[list[int]], player_id: int) -> int:
+    rank = 1
+    for group in groups:
+        if player_id in group:
+            return rank
+        rank += len(group)
+    return len(groups) + 1
+
+
+def evaluate_policy(
+    model: Any,
+    seeds: tuple[int, ...],
+    config: PPOConfig,
+    game_config: GameConfig | None = None,
+    deterministic: bool = True,
+) -> dict[str, Any]:
+    """Evaluate one policy versus three RandomBots with exact seat rotation."""
+
+    game_config = game_config or GameConfig()
+    t = require_torch()
+    device = t.device(config.device)
+    model.eval()
+    rows: list[dict[str, Any]] = []
+    for seed in seeds:
+        for ppo_seat in range(4):
+            lane = Lane(
+                env=PuertoRicoEnv(game_config),
+                random_bot=RandomBot(config.seed + seed * 101 + ppo_seat * 17),
+                episode_id=seed,
+                ppo_seat=ppo_seat,
+            )
+            lane.env.reset(seed=seed)
+            _advance_opponents(lane)
+            while not lane.env.done:
+                if lane.env.agent_selection == ppo_seat:
+                    action, _, _, _, _ = _policy_step(
+                        model, lane.env, ppo_seat, device, deterministic
+                    )
+                else:
+                    actor = lane.env.agent_selection
+                    decision = lane.env.state.pending_decision  # type: ignore[union-attr]
+                    if decision is None:
+                        raise RuntimeError("evaluation environment has no decision")
+                    action = lane.random_bot.act(
+                        lane.env.observe(actor), decision, lane.env.action_mask(actor)
+                    )
+                lane.env.step(action)
+            score = lane.env.final_scores[ppo_seat]
+            rank = _competition_rank(lane.env.ranking_groups, ppo_seat)
+            joint_first = ppo_seat in lane.env.ranking_groups[0]
+            rows.append(
+                {
+                    "seed": seed,
+                    "ppo_seat": ppo_seat,
+                    "score": score,
+                    "rank": rank,
+                    "first_place": rank == 1,
+                    "joint_first": joint_first,
+                    "score_margin": score - max(lane.env.final_scores.values()),
+                    "episode_length": len(lane.env.state.semantic_actions),  # type: ignore[union-attr]
+                }
+            )
+    if not rows:
+        raise ValueError("evaluation requires at least one seed")
+    result: dict[str, Any] = {
+        "games": len(rows),
+        "first_place_rate": float(np.mean([row["first_place"] for row in rows])),
+        "joint_first_rate": float(np.mean([row["joint_first"] for row in rows])),
+        "average_rank": float(np.mean([row["rank"] for row in rows])),
+        "average_vp": float(np.mean([row["score"] for row in rows])),
+        "average_score_margin": float(np.mean([row["score_margin"] for row in rows])),
+        "episode_length": float(np.mean([row["episode_length"] for row in rows])),
+        "per_seat": {
+            str(seat): {
+                "games": sum(row["ppo_seat"] == seat for row in rows),
+                "first_place_rate": float(
+                    np.mean([row["first_place"] for row in rows if row["ppo_seat"] == seat])
+                ),
+                "joint_first_rate": float(
+                    np.mean([row["joint_first"] for row in rows if row["ppo_seat"] == seat])
+                ),
+                "average_rank": float(
+                    np.mean([row["rank"] for row in rows if row["ppo_seat"] == seat])
+                ),
+                "average_vp": float(
+                    np.mean([row["score"] for row in rows if row["ppo_seat"] == seat])
+                ),
+            }
+            for seat in range(4)
+        },
+        "rows": rows,
+    }
+    return result
