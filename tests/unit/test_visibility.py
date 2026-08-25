@@ -10,6 +10,8 @@ def test_normal_view_filters_hidden_deck_and_opponent_vp() -> None:
     view = serialize_view(state, viewer_id=0)
 
     assert "plantation_deck" not in view
+    assert "seed" not in view
+    assert "rng_state" not in view
     assert view["players"][0]["secret_vp"] == 12
     assert view["players"][1]["secret_vp"] is None
     assert view["players"][1]["secret_vp_hidden"] is True

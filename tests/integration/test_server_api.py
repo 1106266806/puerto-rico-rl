@@ -26,6 +26,13 @@ def test_authoritative_api_create_action_and_replay() -> None:
     replay_payload = replay.json()
     assert replay_payload["semantic_actions"]
     assert replay_payload["state_hash"]
+    assert "seed" not in replay_payload
+    assert "plantation_deck" not in replay_payload
+    assert "rng_state" not in replay_payload
+
+    debug_replay = client.get(f"/api/games/{game_id}/replay", params={"debug": True})
+    assert debug_replay.status_code == 200
+    assert debug_replay.json()["seed"] == 42
 
 
 def test_api_payload_parser_accepts_new_optional_actions() -> None:
@@ -70,3 +77,40 @@ def test_builder_pass_is_available_and_executable_over_http() -> None:
 
     events = client.get(f"/api/games/{game_id}/events").json()["events"]
     assert any(event["event_type"] == "action_passed" for event in events)
+
+
+def test_captain_tied_ship_choices_are_exposed_over_http() -> None:
+    from puerto_rico.core.decisions import DecisionRequest
+    from puerto_rico.core.enums import DecisionKind, Good, Phase, Role
+    from puerto_rico.server.api import GameStore
+    from puerto_rico.server.app import create_app
+
+    store = GameStore()
+    record = store.create(seed=701, governor=0, bot_seats=frozenset())
+    record.state.current_role = Role.CAPTAIN
+    record.state.phase = Phase.CAPTAIN
+    record.state.phase_context = {
+        "chooser": 0,
+        "order": [0, 1, 2, 3],
+        "cursor": 0,
+        "captain_privilege_used": False,
+    }
+    record.state.pending_decision = DecisionRequest(
+        actor=0,
+        kind=DecisionKind.CHOOSE_SHIPMENT,
+        round_index=1,
+        role=Role.CAPTAIN,
+    )
+    record.state.players[0].goods[Good.CORN] = 2
+
+    from fastapi.testclient import TestClient
+
+    client = TestClient(create_app(store))
+    response = client.get(f"/api/games/{record.game_id}/legal-actions", params={"viewer": 0})
+    assert response.status_code == 200
+    ship_ids = {
+        action["ship_id"]
+        for action in response.json()["actions"]
+        if action["action_type"] == "ship_goods"
+    }
+    assert ship_ids == {0, 1, 2}

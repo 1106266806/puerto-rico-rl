@@ -21,11 +21,15 @@ def _captain_state() -> object:
     return state
 
 
-def test_empty_ship_selection_uses_ship_with_largest_capacity() -> None:
+def test_empty_ship_selection_keeps_all_ships_tied_for_maximum_load() -> None:
     state = _captain_state()
     state.players[0].goods[Good.INDIGO] = 5
     actions = [action for action in legal_actions(state, 0) if isinstance(action, ShipGoods)]
-    assert actions == [ShipGoods(Good.INDIGO, ship_id=2)]
+    assert set(actions) == {
+        ShipGoods(Good.INDIGO, ship_id=0),
+        ShipGoods(Good.INDIGO, ship_id=1),
+        ShipGoods(Good.INDIGO, ship_id=2),
+    }
 
 
 def test_one_good_type_cannot_be_split_across_physical_ships() -> None:

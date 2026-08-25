@@ -161,6 +161,7 @@ def _state_payload(state: GameState) -> dict[str, Any]:
         "events": [event_to_dict(event) for event in state.events],
         "phase_context": _jsonable(state.phase_context),
         "pending_decision": _jsonable(state.pending_decision),
+        "rng_state": _jsonable(state.rng.getstate()),
         "vp_chips_acquired": {
             str(player.seat): player.vp_chips_acquired for player in state.players
         },
@@ -214,3 +215,15 @@ class Replay:
 
     def to_dict(self) -> dict[str, Any]:
         return cast(dict[str, Any], _jsonable(self))
+
+    def to_public_dict(self) -> dict[str, Any]:
+        """Serialize a player replay without internal randomization metadata.
+
+        Public replays intentionally never expose the seed.  The seed is
+        sufficient to reconstruct the hidden plantation draw order, so it is
+        retained only by the internal/debug envelope returned by ``to_dict``.
+        """
+
+        payload = self.to_dict()
+        payload.pop("seed", None)
+        return payload

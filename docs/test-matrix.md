@@ -7,18 +7,29 @@
 | 普通视图过滤对手 VP 与 hidden deck | `tests/unit/test_visibility.py` | PASS |
 | semantic action 是 typed object | `tests/unit/test_types.py` | PASS |
 | role selection 顺序与角色奖金 | `tests/unit/test_engine.py` | PASS |
-| Settler / Hacienda / Construction Hut / Hospice | `tests/unit/test_engine.py`, `tests/integration/test_random_rollout.py` | PASS / rollout |
-| Mayor allocation、refill、终局时点 | `tests/rules/test_mayor.py` | PASS |
+| Settler / Hacienda / Construction Hut / Hospice | `tests/unit/test_engine.py`, `tests/integration/test_random_rollout.py`, `tests/rules/test_p0_remediation.py` | PASS / rollout |
+| Settler market discard/refill、PASS、deck reshuffle | `tests/rules/test_p0_remediation.py` | PASS |
+| Mayor privilege、ship distribution、supply boundary | `tests/rules/test_mayor.py`, `tests/rules/test_p0_remediation.py` | PASS |
+| Mayor allocation、refill、终局时点 | `tests/rules/test_mayor.py` | PASS / partial golden |
 | Quarry、Builder、University、12 格 | `tests/rules/test_builder.py` | PASS |
 | 生产、scarcity、Factory | `tests/integration/test_random_rollout.py` | rollout |
 | Trader、Office、Markets | `tests/integration/test_random_rollout.py` | rollout |
-| Captain、cargo、Harbor、Wharf、Warehouse | `tests/golden/test_captain.py` | PASS |
+| Captain、cargo、Harbor、Wharf、Warehouse | `tests/golden/test_captain.py`, `tests/rules/test_p0_remediation.py` | PASS |
 | 五栋大型建筑与 tie-break | `tests/rules/test_scoring.py` | PASS |
 | 资源容量与状态不变量 | `tests/integration/test_random_rollout.py` | 1,000 / 3,000 games PASS |
-| seed + semantic actions replay 一致 | `tests/unit/test_replay.py`, `scripts/validate_replays.py` | PASS |
+| seed + semantic actions replay 一致、RNG checkpoint digest | `tests/unit/test_replay.py`, `scripts/validate_replays.py` | PASS |
+| 跨进程 semantic replay digest | `scripts/validate_cross_process_replay.py` | PASS (运行数量见报告) |
 | RandomBot 完整 rollout | `tests/integration/test_random_rollout.py` | PASS |
 | stable action codec 唯一性 | `tests/unit/test_action_codec.py` | PASS |
 | RL codec / observation / terminal | `tests/integration/test_rl_interface.py` | PASS |
+
+## P0 information-boundary coverage
+
+| Contract | Test | Status |
+|---|---|---|
+| Active public replay hides seed/deck/RNG while debug replay retains seed | `tests/unit/test_replay.py`, `tests/integration/test_server_api.py` | PASS |
+| Normal snapshot hides seed and RNG state | `tests/unit/test_visibility.py` | PASS |
+| Captain engine/API/mask agree on tied maximum-load ships | `tests/rules/test_p0_remediation.py`, `tests/integration/test_server_api.py` | PASS |
 
 ## Optionality audit coverage
 

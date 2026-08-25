@@ -37,6 +37,27 @@ Mayor allocation 和 Captain storage 在 core 中保持一次提交的语义动�
 ## 验证约束
 
 引擎必须验证 actor、decision kind、资源、容量、唯一性和 terminal 状态。非法动作抛出明确 domain error；mask 只帮助客户端，不能替代引擎验证。
+
+## Captain 船选择约束
+
+`CHOOSE_SHIPMENT` 的 `ShipGoods` 候选由 core 根据实际装载量生成。对某种
+goods 和每艘其他规则均允许的船，比较值为：
+
+```text
+min(player_goods_count, ship_remaining_capacity)
+```
+
+所有达到最大值的船都必须出现在 `legal_actions()` 中；因此少量货物可能让
+5 / 6 / 7 容量的空船同时合法，而货物多到只能由最大船完整装下时才只保留
+最大船。Captain 仍然没有 generic `PASS`：只要存在 physical ship 或 Wharf
+动作，就必须选择其中一个。
+
+## Replay visibility
+
+`Replay.to_dict()` 是 internal/debug deterministic envelope，可包含 seed；
+Server 普通 `/replay` 使用 `Replay.to_public_dict()`，永久移除 seed，不包含
+hidden deck 或 RNG state。显式 `debug=true` 才请求 internal envelope。公开
+semantic actions、events 和 schema metadata 可以保留，供玩家查看公开历史。
 ## Optionality audit (2026-08)
 
 The core distinguishes a strategic `PassOptionalAction` from auto-advance. A

@@ -16,3 +16,22 @@ def test_replay_envelope_contains_versioned_fields() -> None:
     assert payload["action_schema_version"] == 2
     assert payload["observation_schema_version"] == 1
     assert payload["seed"] == 5
+
+
+def test_public_replay_redacts_seed_but_internal_replay_retains_it() -> None:
+    replay = Replay.from_state(new_game(seed=6, governor=0))
+
+    public_payload = replay.to_public_dict()
+    internal_payload = replay.to_dict()
+
+    assert "seed" not in public_payload
+    assert "plantation_deck" not in public_payload
+    assert internal_payload["seed"] == 6
+
+
+def test_state_hash_includes_rng_checkpoint() -> None:
+    first = new_game(seed=7, governor=0)
+    second = new_game(seed=7, governor=0)
+    second.rng.random()
+
+    assert state_hash(first) != state_hash(second)

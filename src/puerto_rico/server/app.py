@@ -104,7 +104,7 @@ def _action_from_payload(payload: dict[str, Any]) -> Action:
     raise ValueError(f"unsupported action type {action_type.value}")
 
 
-def create_app() -> Any:
+def create_app(store: GameStore | None = None) -> Any:
     """Create the API application when the optional server dependency exists."""
 
     try:
@@ -115,7 +115,7 @@ def create_app() -> Any:
     from fastapi import HTTPException, Query
 
     app = FastAPI(title="Puerto Rico 4P Simulator", version="0.1.0")
-    store = GameStore()
+    store = store if store is not None else GameStore()
 
     def record_or_404(game_id: str) -> GameRecord:
         try:
@@ -195,9 +195,10 @@ def create_app() -> Any:
         return {"events": [event_to_dict(event) for event in record.state.events]}
 
     @app.get("/api/games/{game_id}/replay")
-    def get_replay(game_id: str) -> dict[str, Any]:
+    def get_replay(game_id: str, debug: bool = False) -> dict[str, Any]:
         record = record_or_404(game_id)
-        return Replay.from_state(record.state, record.actions).to_dict()
+        replay = Replay.from_state(record.state, record.actions)
+        return replay.to_dict() if debug else replay.to_public_dict()
 
     @app.get("/health")
     def health() -> dict[str, str]:

@@ -47,3 +47,17 @@ an engine-legal action; the engine still validates the semantic action on
 submission. Optional decisions expose `PassOptionalAction` when passing is a
 real strategy choice. Captain shipment decisions deliberately do not expose a
 pass while a shipment or Wharf action exists.
+
+When multiple Captain ships tie on maximum actual load, every tied
+`ShipGoods` action is encoded and masked. The engine remains the authority
+that validates the decoded semantic action.
+
+## Replay and information boundary
+
+The RL environment may use internal replay metadata for deterministic training
+and offline reproduction. Player-facing replay responses use the public replay
+form and do not include the seed, hidden plantation deck order, or internal RNG
+state. The core state digest uses canonical JSON plus SHA-256 and includes the
+RNG checkpoint so an accidental random-state mutation cannot share a digest with
+the original state. Action and observation schema versions remain unchanged by
+the P0 remediation (`2` and `1` respectively).

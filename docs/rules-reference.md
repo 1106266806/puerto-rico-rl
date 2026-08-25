@@ -62,3 +62,23 @@ Corn 没有 production building；occupied Corn plantation 直接生产 Corn。�
 | 殖民者 / goods / VP 守恒 | `core/model.py`, `core/engine.py` | `tests/integration/test_random_rollout.py` |
 | Captain 强制装船 | `core/engine.py` | `tests/golden/test_captain.py` |
 | 普通视图不泄露秘密字段 | `core/visibility.py` | `tests/unit/test_visibility.py` |
+
+## P0 规则边界
+
+以下高风险细节按 Rio Grande Games Basic Game 规则书 printed pp. 3–6
+（PDF pages 2–5）实现：
+
+- Mayor 先从公共 colonist supply 取 1 名 privilege colonist；之后才从
+  colonist ship 以 Mayor 为起点按顺时针逐个领取。Supply 耗尽时不领取
+  privilege，也不从 ship 中替代扣除。
+- Settler 阶段结束时，所有未选择的明置 plantation 进入 discard，再抽取
+  `player_count + 1` 张明置 plantation。抽牌不足时先使用剩余牌，再洗
+  discard；阶段内不会即时替换被选 tile，牌仍不足时允许下一轮市场少于
+  目标数量。
+- Captain 装船时，针对某种 goods 的每艘候选船使用
+  `min(player_goods, ship_remaining_capacity)` 计算实际可装数量。所有达到
+  最大实际装载量的合法船都保留为选择；不能把最大船容量当作唯一标准。
+
+这些规则是 core `legal_actions()` 的合法动作约束，而不是 adapter 层的
+策略偏好。因此 ActionCodec mask、Server API 和 Web action list 必须直接
+复用同一语义动作集合。

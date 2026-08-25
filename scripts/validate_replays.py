@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from puerto_rico.core.engine import apply_action, new_game
+from puerto_rico.core.model import GameConfig
 from puerto_rico.core.replay import action_from_dict, state_hash
 
 REQUIRED_FIELDS = {
@@ -18,11 +19,19 @@ REQUIRED_FIELDS = {
     "action_schema_version",
     "observation_schema_version",
     "seed",
+    "initial_governor",
     "seat_configuration",
     "semantic_actions",
     "events",
     "final_scores",
     "state_hash",
+}
+
+EXPECTED_METADATA = {
+    "ruleset_version": GameConfig().ruleset_version,
+    "engine_version": GameConfig().engine_version,
+    "action_schema_version": GameConfig().action_schema_version,
+    "observation_schema_version": GameConfig().observation_schema_version,
 }
 
 
@@ -37,6 +46,11 @@ def main() -> None:
     missing = REQUIRED_FIELDS - payload.keys()
     if missing:
         raise SystemExit(f"missing replay fields: {', '.join(sorted(missing))}")
+    for field, expected in EXPECTED_METADATA.items():
+        if payload[field] != expected:
+            raise SystemExit(
+                f"replay {field} mismatch: expected={expected!r} actual={payload[field]!r}"
+            )
     state = new_game(seed=int(payload["seed"]), governor=int(payload.get("initial_governor", 0)))
     for action_payload in payload["semantic_actions"]:
         apply_action(state, action_from_dict(action_payload))

@@ -296,18 +296,20 @@ def _default_allocation(player: PlayerState, additional: int) -> tuple[tuple[str
 
 
 def _compute_mayor_receipts(state: GameState, order: Sequence[int]) -> dict[int, int]:
-    """Distribute the current ship one colonist at a time, including privilege."""
+    """Distribute the Mayor privilege and then the current ship.
 
+    The privilege is a separate colonist taken from the general supply.  It
+    must not consume or replace a colonist from the ship; the ship is then
+    distributed one colonist at a time, beginning with the Mayor.
+    """
+
+    received = {seat: 0 for seat in range(state.config.player_count)}
+    if state.colonist_supply:
+        state.colonist_supply -= 1
+        received[order[0]] += 1
     remaining = state.colonist_ship
     state.colonist_ship = 0
-    received = {seat: 0 for seat in range(state.config.player_count)}
-    if remaining:
-        received[order[0]] += 1
-        remaining -= 1
-    if remaining:
-        received[order[0]] += 1
-        remaining -= 1
-    cursor = 1
+    cursor = 0
     while remaining:
         received[order[cursor % len(order)]] += 1
         cursor += 1
@@ -593,8 +595,12 @@ def _physical_ship_options(state: GameState, actor: int) -> tuple[ShipGoods, ...
             empty = [ship for ship in state.cargo_ships if ship.good is None and ship.load == 0]
             if not empty:
                 continue
-            max_capacity = max(ship.capacity for ship in empty)
-            ships = [ship for ship in empty if ship.capacity == max_capacity]
+            ships = empty
+        loadable = [
+            (ship, min(player.goods[good], ship.remaining_capacity)) for ship in ships
+        ]
+        max_load = max(amount for _, amount in loadable)
+        ships = [ship for ship, amount in loadable if amount == max_load]
         actions.extend(ShipGoods(good=good, ship_id=ship.ship_id) for ship in ships)
     return tuple(actions)
 
@@ -734,9 +740,28 @@ def _finish_trader(state: GameState) -> None:
     _finish_role_phase(state)
 
 
+def _finish_settler_market(state: GameState) -> None:
+    """Discard the remaining face-up plantations and refill the market.
+
+    Refill uses the same draw helper as normal market replacement, so a
+    depleted draw pile reshuffles the discard stack before drawing again.
+    """
+
+    state.plantation_discard.extend(state.face_up_plantations)
+    state.face_up_plantations.clear()
+    target_size = state.config.player_count + 1
+    while len(state.face_up_plantations) < target_size:
+        plantation = _refill_market_slot(state)
+        if plantation is None:
+            break
+        state.face_up_plantations.append(plantation)
+
+
 def _finish_role_phase(state: GameState) -> None:
     """Return to role selection or end the game after the fourth role."""
 
+    if state.current_role is Role.SETTLER:
+        _finish_settler_market(state)
     state.current_role = None
     state.phase_context = {}
     if len(state.selected_roles) < state.config.player_count:
@@ -973,9 +998,6 @@ def _apply_settler(state: GameState, action: Action) -> Sequence[Event]:
             raise IllegalActionError("plantation action does not match market slot")
         plantation = expected
         state.face_up_plantations.pop(index)
-        replacement = _refill_market_slot(state)
-        if replacement is not None:
-            state.face_up_plantations.append(replacement)
         player.plantations.append(IslandTile(plantation))
         from_market = True
     emitted = [

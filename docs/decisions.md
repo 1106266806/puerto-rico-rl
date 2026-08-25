@@ -43,3 +43,37 @@ selection and Mayor allocation remain required decisions.
 The action schema was bumped from version 1 to version 2 because the public
 action domain now includes `ProduceGoods` and `UseHospice`, and because pass
 semantics are now explicitly replayable. Stable existing ids remain unchanged.
+
+## ADR-006 — Public replay is a redacted projection
+
+Status: accepted
+
+`Replay.to_dict()` remains the internal/debug deterministic envelope and
+retains the seed. The normal Server replay endpoint calls
+`to_public_dict()`, which removes the seed and contains no hidden deck or RNG
+state. The public form never reveals the seed, including after terminal state;
+`debug=true` is the explicit internal path.
+
+Reason: a seed is enough to reconstruct the hidden plantation draw order. Replay
+is useful player-facing history, but it must not become a cheating interface.
+
+## ADR-007 — Captain compares actual load, preserving ties
+
+Status: accepted
+
+For each goods type, a legal physical ship candidate is scored by
+`min(player_goods_count, ship_remaining_capacity)`. The core preserves every
+candidate with the maximum score. This keeps the rule's strategy space intact
+for cases such as 2 goods and empty 5 / 6 / 7 ships, while still forcing a
+unique 7-space ship when only it can take all 8 goods.
+
+## ADR-008 — Replay digest includes the RNG checkpoint
+
+Status: accepted
+
+`state_hash()` includes `random.Random.getstate()` in its canonical SHA-256
+payload. This does not expose the RNG state through public views; it only makes
+internal audit/replay digests distinguish states with equal visible fields but
+different future random outcomes. The action and observation schema versions
+remain unchanged. Replay validation rejects mismatched ruleset, engine, action,
+or observation schema metadata instead of silently interpreting it.
