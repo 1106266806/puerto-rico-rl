@@ -1,0 +1,31 @@
+{
+  "learning_rate": 0.0003,
+  "gamma": 0.99,
+  "gae_lambda": 0.95,
+  "clip_coef": 0.2,
+  "value_coef": 0.5,
+  "entropy_coef": 0.01,
+  "max_grad_norm": 0.5,
+  "rollout_steps": 512,
+  "num_envs": 4,
+  "minibatch_size": 512,
+  "update_epochs": 4,
+  "total_env_steps": 1000000,
+  "seed": 17,
+  "device": "cpu",
+  "torch_num_threads": 1,
+  "reward_type": "winner_only",
+  "hidden_dims": [128, 128],
+  "evaluation_interval": 500000,
+  "checkpoint_interval": 100000,
+  "eval_seeds": [
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+    10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+    20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
+    30, 31, 32, 33, 34, 35, 36, 37, 38, 39,
+    40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
+    50, 51, 52, 53, 54, 55, 56, 57, 58, 59,
+    60, 61, 62
+  ],
+  "deterministic_evaluation": true
+}

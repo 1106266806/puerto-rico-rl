@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 
+from puerto_rico.bots.base import Policy
+from puerto_rico.bots.heuristic_bot import HeuristicBot
 from puerto_rico.bots.random_bot import RandomBot
 from puerto_rico.core.model import GameConfig
 from puerto_rico.rl.env import PuertoRicoEnv
@@ -21,11 +24,13 @@ from puerto_rico.rl.ppo import (
 from puerto_rico.rl.rewards import terminal_rank, terminal_score_margin, winner_only
 from puerto_rico.rl.vector_env import VectorPuertoRicoEnv
 
+OpponentKind = Literal["random", "heuristic"]
+
 
 @dataclass(slots=True)
 class Lane:
     env: PuertoRicoEnv
-    random_bot: RandomBot
+    opponent: Policy
     episode_id: int = 0
     ppo_seat: int = 0
 
@@ -47,39 +52,76 @@ def _policy_step(
 ) -> tuple[int, float, float, np.ndarray[Any, Any], tuple[bool, ...]]:
     """Run one masked actor/value inference for the current PPO actor."""
 
+    return _policy_steps(model, (env,), (player_id,), device, deterministic)[0]
+
+
+def _policy_steps(
+    model: Any,
+    envs: Sequence[PuertoRicoEnv],
+    player_ids: Sequence[int],
+    device: Any,
+    deterministic: bool,
+) -> list[tuple[int, float, float, np.ndarray[Any, Any], tuple[bool, ...]]]:
+    """Run masked actor/value inference for several independent lanes at once."""
+
+    if len(envs) != len(player_ids):
+        raise ValueError("policy environments and player ids must have equal lengths")
+    if not envs:
+        return []
     t = require_torch()
-    observation = env.observe(player_id)
-    encoded = encode_policy_observation(observation)
-    mask = env.action_mask(player_id)
+    encoded_batch = np.stack(
+        [
+            encode_policy_observation(env.observe(player_id))
+            for env, player_id in zip(envs, player_ids, strict=True)
+        ],
+        axis=0,
+    )
+    mask_batch = np.asarray(
+        [env.action_mask(player_id) for env, player_id in zip(envs, player_ids, strict=True)],
+        dtype=np.bool_,
+    )
     with t.no_grad():
-        tensor = t.as_tensor(encoded, dtype=t.float32, device=device).unsqueeze(0)
+        tensor = t.as_tensor(encoded_batch, dtype=t.float32, device=device)
         logits, value = model(tensor)
         from puerto_rico.rl.ppo import select_masked_action
 
         action, log_prob, _ = select_masked_action(
             logits,
-            t.as_tensor(mask, dtype=t.bool, device=device).unsqueeze(0),
+            t.as_tensor(mask_batch, dtype=t.bool, device=device),
             deterministic=deterministic,
         )
-    return (
-        int(action.item()),
-        float(log_prob.item()),
-        float(value.item()),
-        encoded,
-        mask,
-    )
+    return [
+        (
+            int(action[index].item()),
+            float(log_prob[index].item()),
+            float(value[index].item()),
+            encoded_batch[index],
+            tuple(bool(item) for item in mask_batch[index]),
+        )
+        for index in range(len(envs))
+    ]
+
+
+def _make_opponent(kind: OpponentKind, seed: int) -> Policy:
+    """Construct a deterministic fixed opponent for one evaluation game."""
+
+    if kind == "random":
+        return RandomBot(seed=seed)
+    if kind == "heuristic":
+        return HeuristicBot()
+    raise ValueError(f"unsupported opponent kind {kind!r}")
 
 
 def _advance_opponents(lane: Lane) -> None:
-    """Let the three fixed RandomBots advance until PPO acts or game ends."""
+    """Let fixed opponents advance until PPO acts or the game ends."""
 
     while not lane.env.done and lane.env.agent_selection != lane.ppo_seat:
         actor = lane.env.agent_selection
         decision = lane.env.state.pending_decision  # type: ignore[union-attr]
         if decision is None:
-            raise RuntimeError("active environment has no decision for a RandomBot")
+            raise RuntimeError("active environment has no decision for an opponent")
         mask = lane.env.action_mask(actor)
-        action = lane.random_bot.act(lane.env.observe(actor), decision, mask)
+        action = lane.opponent.act(lane.env.observe(actor), decision, mask)
         lane.env.step(action)
 
 
@@ -102,7 +144,7 @@ class SharedPPORollout:
         self.lanes = [
             Lane(
                 env=env,
-                random_bot=RandomBot(config.seed + episode_start * 10007 + index * 1009),
+                opponent=RandomBot(config.seed + episode_start * 10007 + index * 1009),
             )
             for index, env in enumerate(self.vector_env.envs)
         ]
@@ -128,13 +170,21 @@ class SharedPPORollout:
         lane.env.reset(seed=self.config.seed + 1_000_003 * episode_id)
         _advance_opponents(lane)
 
-    def collect(self) -> tuple[RolloutBuffer, dict[str, Any]]:
-        """Collect ``rollout_steps`` PPO decisions in every lane."""
+    def collect(self, steps: int | None = None) -> tuple[RolloutBuffer, dict[str, Any]]:
+        """Collect a bounded number of PPO decisions in every lane.
+
+        A shorter final collection lets the training script land exactly on
+        Stage C milestones without changing the fixed action or observation
+        contracts.
+        """
 
         t = require_torch()
         device = t.device(self.config.device)
+        steps_to_collect = self.config.rollout_steps if steps is None else steps
+        if not 0 < steps_to_collect <= self.config.rollout_steps:
+            raise ValueError("steps must be between 1 and rollout_steps")
         buffer = RolloutBuffer(
-            self.config.rollout_steps,
+            steps_to_collect,
             self.config.num_envs,
             policy_input_size(),
             self.lanes[0].env.codec.action_space_size,
@@ -147,15 +197,23 @@ class SharedPPORollout:
         returns_before = len(self.episode_returns)
         lengths_before = len(self.episode_lengths)
         start = time.perf_counter()
-        for _ in range(self.config.rollout_steps):
-            for env_index, lane in enumerate(self.lanes):
+        for step_index in range(steps_to_collect):
+            for _env_index, lane in enumerate(self.lanes):
                 if lane.env.done or lane.env.agent_selection != lane.ppo_seat:
                     if lane.env.done:
                         self._start_lane(lane)
                     _advance_opponents(lane)
-                action, log_prob, value, encoded, mask = _policy_step(
-                    self.model, lane.env, lane.ppo_seat, device, deterministic=False
-                )
+            policy_rows = _policy_steps(
+                self.model,
+                tuple(lane.env for lane in self.lanes),
+                tuple(lane.ppo_seat for lane in self.lanes),
+                device,
+                deterministic=False,
+            )
+            for env_index, (lane, policy_row) in enumerate(
+                zip(self.lanes, policy_rows, strict=True)
+            ):
+                action, log_prob, value, encoded, mask = policy_row
                 lane.env.step(action)
                 _advance_opponents(lane)
                 done = lane.env.done
@@ -182,16 +240,20 @@ class SharedPPORollout:
                     if lane.env.state is not None:
                         self.episode_lengths.append(len(lane.env.state.semantic_actions))
                     self._start_lane(lane)
-            if buffer.index != _ + 1:
+            if buffer.index != step_index + 1:
                 raise RuntimeError("vector rollout did not populate every lane")
         last_values = np.zeros(self.config.num_envs, dtype=np.float32)
-        for index, lane in enumerate(self.lanes):
-            if lane.env.done:
-                continue
-            _, _, value, _, _ = _policy_step(
-                self.model, lane.env, lane.ppo_seat, device, deterministic=False
+        active_indices = [index for index, lane in enumerate(self.lanes) if not lane.env.done]
+        if active_indices:
+            rows = _policy_steps(
+                self.model,
+                tuple(self.lanes[index].env for index in active_indices),
+                tuple(self.lanes[index].ppo_seat for index in active_indices),
+                device,
+                deterministic=False,
             )
-            last_values[index] = value
+            for index, row in zip(active_indices, rows, strict=True):
+                last_values[index] = row[2]
         buffer.finish(last_values, self.config.gamma, self.config.gae_lambda)
         elapsed = max(time.perf_counter() - start, 1e-9)
         return buffer, {
@@ -203,7 +265,7 @@ class SharedPPORollout:
             if len(self.episode_lengths) > lengths_before
             else 0.0,
             "rollout_seconds": elapsed,
-            "env_steps_per_second": self.config.rollout_steps * self.config.num_envs / elapsed,
+            "env_steps_per_second": steps_to_collect * self.config.num_envs / elapsed,
         }
 
 
@@ -222,8 +284,9 @@ def evaluate_policy(
     config: PPOConfig,
     game_config: GameConfig | None = None,
     deterministic: bool = True,
+    opponent: OpponentKind = "random",
 ) -> dict[str, Any]:
-    """Evaluate one policy versus three RandomBots with exact seat rotation."""
+    """Evaluate one policy versus a fixed opponent with exact seat rotation."""
 
     game_config = game_config or GameConfig()
     t = require_torch()
@@ -234,7 +297,7 @@ def evaluate_policy(
         for ppo_seat in range(4):
             lane = Lane(
                 env=PuertoRicoEnv(game_config),
-                random_bot=RandomBot(config.seed + seed * 101 + ppo_seat * 17),
+                opponent=_make_opponent(opponent, config.seed + seed * 101 + ppo_seat * 17),
                 episode_id=seed,
                 ppo_seat=ppo_seat,
             )
@@ -250,7 +313,7 @@ def evaluate_policy(
                     decision = lane.env.state.pending_decision  # type: ignore[union-attr]
                     if decision is None:
                         raise RuntimeError("evaluation environment has no decision")
-                    action = lane.random_bot.act(
+                    action = lane.opponent.act(
                         lane.env.observe(actor), decision, lane.env.action_mask(actor)
                     )
                 lane.env.step(action)
@@ -272,6 +335,8 @@ def evaluate_policy(
     if not rows:
         raise ValueError("evaluation requires at least one seed")
     result: dict[str, Any] = {
+        "opponent": opponent,
+        "deterministic_policy": deterministic,
         "games": len(rows),
         "first_place_rate": float(np.mean([row["first_place"] for row in rows])),
         "joint_first_rate": float(np.mean([row["joint_first"] for row in rows])),
@@ -293,6 +358,9 @@ def evaluate_policy(
                 ),
                 "average_vp": float(
                     np.mean([row["score"] for row in rows if row["ppo_seat"] == seat])
+                ),
+                "average_score_margin": float(
+                    np.mean([row["score_margin"] for row in rows if row["ppo_seat"] == seat])
                 ),
             }
             for seat in range(4)

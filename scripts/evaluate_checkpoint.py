@@ -1,4 +1,4 @@
-"""Evaluate a PPO checkpoint against three fixed RandomBots."""
+"""Evaluate a PPO checkpoint against a fixed seat-rotated opponent protocol."""
 
 from __future__ import annotations
 
@@ -23,6 +23,12 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--seed", type=int, nargs="*", default=None)
     parser.add_argument("--stochastic", action="store_true")
+    parser.add_argument(
+        "--opponent",
+        choices=("random", "heuristic"),
+        default="random",
+        help="fixed policy used by the three non-PPO seats",
+    )
     args = parser.parse_args()
     payload = json.loads(args.config.read_text(encoding="utf-8"))
     payload["hidden_dims"] = tuple(payload.get("hidden_dims", (256, 256)))
@@ -34,7 +40,13 @@ def main() -> int:
     optimizer = __import__("torch").optim.Adam(model.parameters(), lr=config.learning_rate)
     load_checkpoint(args.checkpoint, model, optimizer, config)
     seeds = tuple(args.seed) if args.seed else config.eval_seeds
-    metrics = evaluate_policy(model, seeds, config, deterministic=not args.stochastic)
+    metrics = evaluate_policy(
+        model,
+        seeds,
+        config,
+        deterministic=not args.stochastic,
+        opponent=args.opponent,
+    )
     output = args.output or args.checkpoint.parent.parent / "evaluation" / "checkpoint_eval.json"
     write_json(output, metrics)
     print(

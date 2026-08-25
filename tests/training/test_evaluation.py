@@ -13,3 +13,13 @@ def test_evaluation_rotates_all_four_seats_and_reports_ties() -> None:
     assert result["games"] == 4
     assert set(result["per_seat"]) == {"0", "1", "2", "3"}
     assert 0.0 <= result["joint_first_rate"] <= 1.0
+
+
+def test_evaluation_supports_deterministic_heuristic_opponent() -> None:
+    config = PPOConfig(hidden_dims=(8, 8), eval_seeds=(0,))
+    model = build_policy(config)
+    first = evaluate_policy(model, (0,), config, opponent="heuristic")
+    second = evaluate_policy(model, (0,), config, opponent="heuristic")
+    assert first["opponent"] == "heuristic"
+    assert first["games"] == 4
+    assert first["rows"] == second["rows"]

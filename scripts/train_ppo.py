@@ -49,6 +49,11 @@ def main() -> int:
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--run-dir", type=Path, default=None)
     parser.add_argument("--resume", type=Path, default=None)
+    parser.add_argument(
+        "--skip-initial-eval",
+        action="store_true",
+        help="skip the untrained-policy evaluation before the first PPO update",
+    )
     args = parser.parse_args()
     config = _load_config(args.config)
     seed_everything(config.seed)
@@ -90,7 +95,7 @@ def main() -> int:
 
     evaluation_dir = run_dir / "evaluation"
     evaluation_dir.mkdir(parents=True, exist_ok=True)
-    if args.resume is None:
+    if args.resume is None and not args.skip_initial_eval:
         untrained = evaluate_policy(model, config.eval_seeds, config)
         write_json(evaluation_dir / "untrained.json", untrained)
 
@@ -106,22 +111,34 @@ def main() -> int:
         f"schema=action3/observation2"
     )
     while global_steps < config.total_env_steps:
+        next_boundary = min(
+            config.total_env_steps,
+            next_checkpoint_steps,
+            next_evaluation_steps,
+        )
+        remaining_steps = next_boundary - global_steps
+        if remaining_steps <= 0 or remaining_steps % config.num_envs != 0:
+            raise RuntimeError(
+                "PPO scheduling boundary must be ahead of the cursor and divisible by num_envs"
+            )
+        rollout_steps = min(config.rollout_steps, remaining_steps // config.num_envs)
         started = time.perf_counter()
-        buffer, rollout_stats = collector.collect()
+        buffer, rollout_stats = collector.collect(steps=rollout_steps)
         episode_cursor = collector.next_episode_id
         update_stats = updater.update(buffer)
         update_seconds = max(time.perf_counter() - started, 1e-9)
-        global_steps += config.rollout_steps * config.num_envs
+        global_steps += rollout_steps * config.num_envs
         update_count += 1
         row = {
             "global_env_steps": global_steps,
             "ppo_update": update_count,
+            "rollout_steps_per_lane": rollout_steps,
             "episodes_completed": rollout_stats["episodes_completed"],
             "mean_episode_return": rollout_stats["mean_episode_return"],
             "mean_episode_length": rollout_stats["mean_episode_length"],
             **update_stats,
             "learning_rate": config.learning_rate,
-            "samples_per_second": config.rollout_steps * config.num_envs / update_seconds,
+            "samples_per_second": rollout_steps * config.num_envs / update_seconds,
             "env_steps_per_second": rollout_stats["env_steps_per_second"],
         }
         _append_csv(run_dir / "metrics.csv", row)
