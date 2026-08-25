@@ -74,10 +74,12 @@ def main() -> int:
 
     global_steps = 0
     update_count = 0
+    episode_cursor = 0
     if args.resume is not None:
         payload = load_checkpoint(args.resume, model, updater.optimizer, config)
         global_steps = int(payload["global_env_steps"])
         update_count = int(payload["update_count"])
+        episode_cursor = int(payload.get("episode_cursor", 0))
 
     evaluation_dir = run_dir / "evaluation"
     evaluation_dir.mkdir(parents=True, exist_ok=True)
@@ -90,9 +92,10 @@ def main() -> int:
         f"schema=action3/observation2"
     )
     while global_steps < config.total_env_steps:
-        collector = SharedPPORollout(model, config)
+        collector = SharedPPORollout(model, config, episode_start=episode_cursor)
         started = time.perf_counter()
         buffer, rollout_stats = collector.collect()
+        episode_cursor += collector.episodes_started
         update_stats = updater.update(buffer)
         update_seconds = max(time.perf_counter() - started, 1e-9)
         global_steps += config.rollout_steps * config.num_envs
@@ -120,6 +123,7 @@ def main() -> int:
                 global_steps,
                 update_count,
                 config.seed,
+                episode_cursor,
             )
             save_checkpoint(
                 run_dir / "checkpoints" / "latest.pt",
@@ -129,6 +133,7 @@ def main() -> int:
                 global_steps,
                 update_count,
                 config.seed,
+                episode_cursor,
             )
         if global_steps % config.evaluation_interval == 0 or global_steps >= config.total_env_steps:
             evaluation = evaluate_policy(model, config.eval_seeds, config)

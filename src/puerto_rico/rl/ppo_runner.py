@@ -87,17 +87,27 @@ class SharedPPORollout:
     """Collect one fixed-length vectorized rollout with one PPO seat per game."""
 
     def __init__(
-        self, model: Any, config: PPOConfig, game_config: GameConfig | None = None
+        self,
+        model: Any,
+        config: PPOConfig,
+        game_config: GameConfig | None = None,
+        episode_start: int = 0,
     ) -> None:
+        if episode_start < 0:
+            raise ValueError("episode_start must be non-negative")
         self.model = model
         self.config = config
         self.game_config = game_config or GameConfig()
         self.vector_env = VectorPuertoRicoEnv(config.num_envs, self.game_config)
         self.lanes = [
-            Lane(env=env, random_bot=RandomBot(config.seed + index * 1009))
+            Lane(
+                env=env,
+                random_bot=RandomBot(config.seed + episode_start * 10007 + index * 1009),
+            )
             for index, env in enumerate(self.vector_env.envs)
         ]
-        self._next_episode_id = 0
+        self._next_episode_id = episode_start
+        self.episodes_started = 0
         self.episodes_completed = 0
         self.episode_returns: list[float] = []
         self.episode_lengths: list[int] = []
@@ -105,6 +115,7 @@ class SharedPPORollout:
     def _start_lane(self, lane: Lane) -> None:
         episode_id = self._next_episode_id
         self._next_episode_id += 1
+        self.episodes_started += 1
         lane.episode_id = episode_id
         lane.ppo_seat = episode_id % 4
         lane.env.reset(seed=self.config.seed + 1_000_003 * episode_id)

@@ -387,6 +387,7 @@ def save_checkpoint(
     global_env_steps: int,
     update_count: int,
     seed: int,
+    episode_cursor: int = 0,
     ruleset_version: str = "basic-4p-v1",
     git_commit: str | None = None,
 ) -> Path:
@@ -402,6 +403,7 @@ def save_checkpoint(
         "optimizer_state": optimizer.state_dict(),
         "global_env_steps": int(global_env_steps),
         "update_count": int(update_count),
+        "episode_cursor": int(episode_cursor),
         "config": config.to_dict(),
         "seed": int(seed),
         "action_schema_version": ActionCodec.schema_version,
@@ -463,6 +465,7 @@ class PPOUpdater:
 
     def update(self, buffer: RolloutBuffer) -> dict[str, float]:
         t = require_torch()
+        self.model.train()
         batch = buffer.flattened()
         device = t.device(self.config.device)
         observations = t.as_tensor(batch["observations"], dtype=t.float32, device=device)
