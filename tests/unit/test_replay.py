@@ -13,9 +13,35 @@ def test_same_seed_has_same_full_state_hash_and_public_view() -> None:
 def test_replay_envelope_contains_versioned_fields() -> None:
     replay = Replay.from_state(new_game(seed=5, governor=0))
     payload = replay.to_dict()
-    assert payload["action_schema_version"] == 2
-    assert payload["observation_schema_version"] == 1
+    assert payload["replay_schema_version"] == 2
+    assert payload["action_schema_version"] == 3
+    assert payload["observation_schema_version"] == 2
     assert payload["seed"] == 5
+    assert payload["requested_governor"] == 0
+    assert payload["ranking_groups"] == []
+
+
+def test_random_governor_replay_same_process_preserves_initial_market() -> None:
+    original = new_game(seed=51, governor=None)
+    replay = Replay.from_state(original)
+    restored = new_game(seed=replay.seed, governor=replay.requested_governor)
+
+    assert replay.requested_governor is None
+    assert restored.initial_governor == original.initial_governor
+    assert restored.face_up_plantations == original.face_up_plantations
+    assert state_hash(restored) == state_hash(original)
+
+
+def test_explicit_governor_replay_remains_distinguishable() -> None:
+    random_governor = new_game(seed=52, governor=None)
+    explicit_governor = new_game(seed=52, governor=random_governor.initial_governor)
+
+    assert Replay.from_state(random_governor).requested_governor is None
+    assert (
+        Replay.from_state(explicit_governor).requested_governor
+        == explicit_governor.initial_governor
+    )
+    assert state_hash(random_governor) != state_hash(explicit_governor)
 
 
 def test_public_replay_redacts_seed_but_internal_replay_retains_it() -> None:

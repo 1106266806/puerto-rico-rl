@@ -57,15 +57,65 @@ def final_scores(players: Iterable[PlayerState]) -> dict[int, int]:
     return {player.seat: score_player(player) for player in players}
 
 
-def rank_players(players: Iterable[PlayerState], scores: dict[int, int]) -> list[int]:
-    """Rank by score, then doubloons plus goods, preserving seat order for ties."""
+def ranking_groups(players: Iterable[PlayerState], scores: dict[int, int]) -> list[list[int]]:
+    """Return competition-rank groups without inventing a final tie-break.
+
+    Seat order is used only inside an already-equal group so serialized output
+    is deterministic. It never separates players whose score and resources are
+    both equal.
+    """
 
     players_by_seat = {player.seat: player for player in players}
-    return sorted(
+    ordered = sorted(
         scores,
         key=lambda seat: (
             -scores[seat],
             -(players_by_seat[seat].doubloons + players_by_seat[seat].total_goods),
-            seat,
+            seat,  # deterministic presentation order inside an equal group only
         ),
     )
+    groups: list[list[int]] = []
+    for seat in ordered:
+        key = (
+            scores[seat],
+            players_by_seat[seat].doubloons + players_by_seat[seat].total_goods,
+        )
+        if not groups:
+            groups.append([seat])
+            continue
+        previous = groups[-1][0]
+        previous_key = (
+            scores[previous],
+            players_by_seat[previous].doubloons + players_by_seat[previous].total_goods,
+        )
+        if key == previous_key:
+            groups[-1].append(seat)
+        else:
+            groups.append([seat])
+    return groups
+
+
+def rank_by_player(players: Iterable[PlayerState], scores: dict[int, int]) -> dict[int, int]:
+    """Return one-based competition ranks, assigning equal ranks to ties.
+
+    The next rank advances by the size of the preceding group, so a two-way
+    first-place tie is represented as ``1, 1, 3`` rather than silently
+    converting the result into dense ranks.
+    """
+
+    ranks: dict[int, int] = {}
+    position = 1
+    for group in ranking_groups(players, scores):
+        ranks.update({seat: position for seat in group})
+        position += len(group)
+    return ranks
+
+
+def rank_players(players: Iterable[PlayerState], scores: dict[int, int]) -> list[int]:
+    """Return a deterministic flattened view of :func:`ranking_groups`.
+
+    Callers that need the actual game result must use ``ranking_groups`` or
+    ``rank_by_player`` because a flat list cannot encode a joint rank by itself.
+    """
+
+    return [seat for group in ranking_groups(players, scores) for seat in group]

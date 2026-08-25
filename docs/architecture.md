@@ -1,5 +1,18 @@
 # Architecture
 
+## Versioned boundary contracts
+
+The core state is authoritative for semantic actions, event history, terminal
+scores and explicit `ranking_groups`. The RL adapter currently publishes
+action schema 3 and observation schema 2. It rotates policy tensors to the
+viewer perspective and keeps Mayor/Storage composite choices in a bounded
+adapter-only micro state. The Web server and UI never bypass `apply_action()`.
+
+Internal replay may retain seed and RNG checkpoints for deterministic
+validation. Public replay, normal API views and policy observations filter
+those fields and opponent exact VP at their respective serialization
+boundaries.
+
 ## 边界
 
 ```text

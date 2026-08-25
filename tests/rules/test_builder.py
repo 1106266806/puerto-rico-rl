@@ -30,6 +30,17 @@ def test_quarry_and_builder_discounts_stack_and_never_go_negative() -> None:
     assert building_cost(state, 0, BuildingKind.CITY_HALL) == 6
 
 
+def test_office_and_factory_use_their_printed_quarry_discount_columns() -> None:
+    state = _builder_state()
+
+    # Office is in column 2 and Factory is in column 3.  With three occupied
+    # quarries and the Builder privilege, their prices are 5-2-1 and 7-3-1.
+    assert BUILDING_CATALOG[BuildingKind.OFFICE].building_column == 2
+    assert BUILDING_CATALOG[BuildingKind.FACTORY].building_column == 3
+    assert building_cost(state, 0, BuildingKind.OFFICE) == 2
+    assert building_cost(state, 0, BuildingKind.FACTORY) == 3
+
+
 def test_builder_cannot_build_duplicate_and_large_building_uses_two_spaces() -> None:
     state = _builder_state()
     state.players[0].buildings.append(BuildingInstance(BuildingKind.SMALL_MARKET))

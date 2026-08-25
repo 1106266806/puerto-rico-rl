@@ -1,5 +1,6 @@
-"""Versioned stable mapping between semantic actions and integer ids."""
+"""Versioned action mappings and bounded RL adapters for composite turns."""
 
+from dataclasses import dataclass
 from typing import Final
 
 from puerto_rico.core.actions import (
@@ -22,11 +23,12 @@ from puerto_rico.core.actions import (
 from puerto_rico.core.catalog import BUILDING_CATALOG, FOUR_PLAYER_ROLES
 from puerto_rico.core.decisions import ActionMask, DecisionRequest
 from puerto_rico.core.engine import legal_actions
-from puerto_rico.core.enums import Good
+from puerto_rico.core.enums import DecisionKind, Good
 from puerto_rico.core.model import GameState
 
-ACTION_SCHEMA_VERSION: Final[int] = 2
-ACTION_SPACE_SIZE: Final[int] = 128
+ACTION_SCHEMA_VERSION: Final[int] = 3
+
+# Existing ids 0..123 are intentionally unchanged from action schema v2.
 _ROLE_BASE = 0
 _PLANTATION_BASE = 16
 _BUILDING_BASE = 32
@@ -36,20 +38,91 @@ _PASS_ID = 112
 _HACIENDA_ID = 113
 _UNIVERSITY_ID = 114
 _WHARF_BASE = 115
-_STORAGE_ID = 120
-_ALLOCATION_ID = 121
+_STORAGE_ID = 120  # deprecated macro id; retained for replay compatibility
+_ALLOCATION_ID = 121  # deprecated macro id; retained for replay compatibility
 _PRODUCE_ID = 122
 _HOSPICE_ID = 123
 
+# Composite decisions use parameterized, bounded micro-actions.  The target
+# ordinal is the canonical order supplied by the core DecisionRequest; it is
+# not an index into the current legal-action list.
+MAYOR_TARGET_SLOTS: Final[int] = 25
+MAYOR_VALUE_RANGE: Final[int] = 128
+MAYOR_SET_BASE: Final[int] = 128
+MAYOR_CONFIRM_ID: Final[int] = MAYOR_SET_BASE + MAYOR_TARGET_SLOTS * MAYOR_VALUE_RANGE
+STORAGE_SET_BASE: Final[int] = MAYOR_CONFIRM_ID + 4
+STORAGE_VALUE_RANGE: Final[int] = 12
+STORAGE_CONFIRM_ID: Final[int] = STORAGE_SET_BASE + len(Good) * STORAGE_VALUE_RANGE
+ACTION_SPACE_SIZE: Final[int] = STORAGE_CONFIRM_ID + 1
+
+
+@dataclass(slots=True)
+class MayorAllocationMicroState:
+    """Finite sequential assignment state for one Mayor allocation."""
+
+    targets: tuple[tuple[str, int], ...]
+    expected_total: int
+    values: list[int]
+    index: int = 0
+
+    @property
+    def max_steps(self) -> int:
+        return len(self.targets) + 1
+
+
+@dataclass(slots=True)
+class StorageMicroState:
+    """Finite sequential assignment state for one Captain storage plan."""
+
+    goods: tuple[Good, ...]
+    current: tuple[int, ...]
+    valid_plans: tuple[tuple[int, ...], ...]
+    values: list[int]
+    index: int = 0
+
+    @property
+    def max_steps(self) -> int:
+        return len(self.goods) + 1
+
+
+MicroState = MayorAllocationMicroState | StorageMicroState
+
+
+@dataclass(frozen=True, slots=True)
+class SetMayorAllocation:
+    target_index: int
+    amount: int
+
+
+@dataclass(frozen=True, slots=True)
+class ConfirmMayorAllocation:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class SetStorageAmount:
+    good_index: int
+    amount: int
+
+
+@dataclass(frozen=True, slots=True)
+class ConfirmStoragePlan:
+    pass
+
+
+MicroAction = SetMayorAllocation | ConfirmMayorAllocation | SetStorageAmount | ConfirmStoragePlan
+
 
 class ActionCodec:
-    """Encode semantic actions into a fixed, versioned action space."""
+    """Encode core actions and bounded composite-turn micro-actions."""
 
     schema_version: Final[int] = ACTION_SCHEMA_VERSION
     action_space_size: Final[int] = ACTION_SPACE_SIZE
 
     @staticmethod
     def encode(action: Action) -> int:
+        """Encode a core semantic action using a stable schema-v2-compatible id."""
+
         if isinstance(action, ChooseRole):
             return _ROLE_BASE + FOUR_PLAYER_ROLES.index(action.role)
         if isinstance(action, ChoosePlantation):
@@ -88,9 +161,15 @@ class ActionCodec:
 
     @classmethod
     def decode(cls, action_id: int, state: GameState | None = None) -> Action:
-        # Composite macro-actions keep a fixed domain id. When a live state is
-        # available, select the engine-provided canonical payload for that
-        # domain; the id itself is not an index into the current legal list.
+        """Decode a core action id.
+
+        Composite micro ids are intentionally decoded by ``decode_micro`` only;
+        silently turning them into a default macro action would lose strategy
+        space, so this method rejects them explicitly.
+        """
+
+        if action_id >= MAYOR_SET_BASE:
+            raise ValueError("composite micro-action ids require a MicroState")
         if (
             state is not None
             and state.pending_decision is not None
@@ -133,10 +212,180 @@ class ActionCodec:
         raise ValueError(f"unknown action id {action_id}")
 
     @classmethod
+    def begin_micro(cls, state: GameState, decision: DecisionRequest) -> MicroState:
+        """Create a bounded adapter state for a composite core decision."""
+
+        if decision.kind is DecisionKind.COLONIST_ALLOCATION:
+            raw_targets = decision.context.get("targets", ())
+            targets = tuple((str(target), int(capacity)) for target, capacity in raw_targets)
+            if not targets or len(targets) > MAYOR_TARGET_SLOTS:
+                raise ValueError("Mayor target domain exceeds the versioned micro-action space")
+            player = state.players[decision.actor]
+            expected_total = player.total_colonists + int(decision.context.get("received", 0))
+            return MayorAllocationMicroState(
+                targets=targets,
+                expected_total=expected_total,
+                values=[0] * len(targets),
+            )
+        if decision.kind is DecisionKind.STORAGE_PLAN:
+            candidates = [
+                action
+                for action in legal_actions(state, decision.actor)
+                if isinstance(action, SubmitStoragePlan)
+            ]
+            vectors = {
+                tuple(dict(action.goods_by_type).get(good, 0) for good in Good)
+                for action in candidates
+            }
+            if not vectors:
+                raise ValueError("storage decision has no valid core plans")
+            current = tuple(state.players[decision.actor].goods[good] for good in Good)
+            return StorageMicroState(
+                goods=tuple(Good),
+                current=current,
+                valid_plans=tuple(sorted(vectors)),
+                values=[0] * len(Good),
+            )
+        raise ValueError(f"decision kind {decision.kind.value} is not composite")
+
+    @classmethod
+    def micro_action_mask(cls, micro: MicroState) -> ActionMask:
+        """Return the fixed mask for the current bounded micro-step."""
+
+        mask = [False] * cls.action_space_size
+        if isinstance(micro, MayorAllocationMicroState):
+            if micro.index < len(micro.targets):
+                target_index = micro.index
+                capacity = min(micro.targets[target_index][1], micro.expected_total)
+                for amount in range(capacity + 1):
+                    if cls._mayor_prefix_extendable(micro, target_index, amount):
+                        mask[MAYOR_SET_BASE + target_index * MAYOR_VALUE_RANGE + amount] = True
+            elif cls._mayor_complete(micro):
+                mask[MAYOR_CONFIRM_ID] = True
+            return tuple(mask)
+        if micro.index < len(micro.goods):
+            for amount in range(micro.current[micro.index] + 1):
+                if any(
+                    plan[: micro.index + 1]
+                    == tuple(micro.values[: micro.index] + [amount])
+                    for plan in micro.valid_plans
+                ):
+                    mask[STORAGE_SET_BASE + micro.index * STORAGE_VALUE_RANGE + amount] = True
+        elif tuple(micro.values) in micro.valid_plans:
+            mask[STORAGE_CONFIRM_ID] = True
+        return tuple(mask)
+
+    @classmethod
+    def decode_micro(cls, action_id: int, micro: MicroState) -> MicroAction:
+        """Decode an id against the current bounded micro-state."""
+
+        if isinstance(micro, MayorAllocationMicroState):
+            if MAYOR_SET_BASE <= action_id < MAYOR_CONFIRM_ID:
+                offset = action_id - MAYOR_SET_BASE
+                target_index, amount = divmod(offset, MAYOR_VALUE_RANGE)
+                if target_index < len(micro.targets) and cls.micro_action_mask(micro)[action_id]:
+                    return SetMayorAllocation(target_index, amount)
+            if action_id == MAYOR_CONFIRM_ID and cls.micro_action_mask(micro)[action_id]:
+                return ConfirmMayorAllocation()
+        else:
+            if STORAGE_SET_BASE <= action_id < STORAGE_CONFIRM_ID:
+                offset = action_id - STORAGE_SET_BASE
+                good_index, amount = divmod(offset, STORAGE_VALUE_RANGE)
+                if good_index < len(micro.goods) and cls.micro_action_mask(micro)[action_id]:
+                    return SetStorageAmount(good_index, amount)
+            if action_id == STORAGE_CONFIRM_ID and cls.micro_action_mask(micro)[action_id]:
+                return ConfirmStoragePlan()
+        raise ValueError(f"micro action id {action_id} is not legal for the current micro-state")
+
+    @classmethod
+    def apply_micro_action(cls, micro: MicroState, action_id: int) -> Action | None:
+        """Apply one micro-step, returning a core action only on confirmation."""
+
+        action = cls.decode_micro(action_id, micro)
+        if isinstance(action, SetMayorAllocation):
+            if not isinstance(micro, MayorAllocationMicroState):
+                raise ValueError("Mayor assignment requires a Mayor micro-state")
+            if action.target_index != micro.index:
+                raise ValueError("Mayor micro-actions must follow canonical target order")
+            micro.values[action.target_index] = action.amount
+            micro.index += 1
+            return None
+        if isinstance(action, ConfirmMayorAllocation):
+            if not isinstance(micro, MayorAllocationMicroState):
+                raise ValueError("Mayor confirmation requires a Mayor micro-state")
+            placements = tuple(
+                (target, amount)
+                for (target, _), amount in zip(micro.targets, micro.values, strict=True)
+                if amount
+            )
+            return SubmitColonistAllocation(placements=placements)
+        if isinstance(action, SetStorageAmount):
+            if not isinstance(micro, StorageMicroState):
+                raise ValueError("storage assignment requires a storage micro-state")
+            if action.good_index != micro.index:
+                raise ValueError("storage micro-actions must follow canonical good order")
+            micro.values[action.good_index] = action.amount
+            micro.index += 1
+            return None
+        if isinstance(action, ConfirmStoragePlan):
+            if not isinstance(micro, StorageMicroState):
+                raise ValueError("storage confirmation requires a storage micro-state")
+            return SubmitStoragePlan(
+                goods_by_type=tuple(
+                    (good, amount)
+                    for good, amount in zip(micro.goods, micro.values, strict=True)
+                    if amount
+                )
+            )
+        raise TypeError(f"unsupported micro-action {type(action).__name__}")
+
+    @staticmethod
+    def _mayor_prefix_extendable(
+        micro: MayorAllocationMicroState, target_index: int, amount: int
+    ) -> bool:
+        values = micro.values[:target_index] + [amount]
+        prefix_total = sum(values)
+        if prefix_total > micro.expected_total:
+            return False
+        last_index = len(micro.targets) - 1
+        if target_index < last_index:
+            remaining = micro.expected_total - prefix_total
+            remaining_non_san_juan = sum(
+                capacity for _, capacity in micro.targets[target_index + 1 : last_index]
+            )
+            san_juan_capacity = min(MAYOR_VALUE_RANGE - 1, micro.targets[last_index][1])
+            prefix_non_san_juan_full = all(
+                value == capacity
+                for value, (_, capacity) in zip(values, micro.targets, strict=False)
+            )
+            can_finish_without_san_juan = remaining <= remaining_non_san_juan
+            can_finish_with_san_juan = prefix_non_san_juan_full and (
+                remaining <= remaining_non_san_juan + san_juan_capacity
+            )
+            return can_finish_without_san_juan or can_finish_with_san_juan
+        non_san_juan_full = all(
+            value == capacity
+            for value, (_, capacity) in zip(micro.values[:last_index], micro.targets, strict=False)
+        )
+        return prefix_total == micro.expected_total and (amount == 0 or non_san_juan_full)
+
+    @classmethod
+    def _mayor_complete(cls, micro: MayorAllocationMicroState) -> bool:
+        if micro.index != len(micro.targets):
+            return False
+        last_index = len(micro.targets) - 1
+        non_san_juan_full = all(
+            value == capacity
+            for value, (_, capacity) in zip(micro.values[:last_index], micro.targets, strict=False)
+        )
+        san_juan = micro.values[last_index]
+        return sum(micro.values) == micro.expected_total and (san_juan == 0 or non_san_juan_full)
+
+    @classmethod
     def legal_action_mask(
         cls, state: GameState, decision: DecisionRequest | None = None
     ) -> ActionMask:
-        """Build a fixed-length mask from engine-validated semantic actions."""
+        """Build a fixed-length mask from core-generated semantic actions."""
 
         current_decision = decision or state.pending_decision
         if not isinstance(current_decision, DecisionRequest):

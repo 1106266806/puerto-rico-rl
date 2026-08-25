@@ -72,8 +72,14 @@ def serialize_view(
         ],
         "players": [_player_view(player, viewer_id, mode) for player in state.players],
         "events": [event_to_dict(event) for event in state.events],
+        "game_over": state.game_over,
         "debug": mode is InformationMode.OMNISCIENT_DEBUG,
     }
+
+    if state.game_over:
+        view["final_scores"] = dict(state.final_scores)
+        view["ranking"] = list(state.ranking)
+        view["ranking_groups"] = [list(group) for group in state.ranking_groups]
 
     if mode is InformationMode.OMNISCIENT_DEBUG:
         view["debug_label"] = "DEBUG / OMNISCIENT"

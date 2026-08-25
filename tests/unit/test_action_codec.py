@@ -20,7 +20,7 @@ from puerto_rico.rl.action_codec import ActionCodec
 
 
 def test_fixed_action_ids_are_unique_and_in_range() -> None:
-    assert ActionCodec.schema_version == 2
+    assert ActionCodec.schema_version == 3
     actions = [*(ChooseRole(role) for role in FOUR_PLAYER_ROLES)]
     actions.extend(
         [

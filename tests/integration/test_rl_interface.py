@@ -1,8 +1,19 @@
 import random
 
+from puerto_rico.core.decisions import DecisionRequest
 from puerto_rico.core.engine import apply_action, legal_actions, new_game
-from puerto_rico.rl.action_codec import ActionCodec
+from puerto_rico.core.enums import BuildingKind, DecisionKind, Good, Phase, Role
+from puerto_rico.core.model import BuildingInstance
+from puerto_rico.rl.action_codec import (
+    MAYOR_CONFIRM_ID,
+    MAYOR_SET_BASE,
+    MAYOR_VALUE_RANGE,
+    STORAGE_CONFIRM_ID,
+    STORAGE_SET_BASE,
+    ActionCodec,
+)
 from puerto_rico.rl.env import PuertoRicoEnv
+from puerto_rico.rl.observation import OBSERVATION_SCHEMA_VERSION, policy_observation
 
 
 def test_rl_environment_runs_to_terminal_with_fixed_action_ids() -> None:
@@ -39,3 +50,107 @@ def test_action_mask_has_no_false_positive_or_false_negative_on_seeded_rollouts(
                 decoded = ActionCodec.decode(action_id, state)
                 assert ActionCodec.encode(decoded) == action_id
             apply_action(state, chooser.choice(actions))
+
+
+def test_policy_observation_has_fixed_shape_dtype_and_metadata() -> None:
+    env = PuertoRicoEnv()
+    observation, info = env.reset(seed=23)
+
+    assert info["action_schema_version"] == ActionCodec.schema_version
+    assert info["observation_schema_version"] == OBSERVATION_SCHEMA_VERSION
+    assert info["ruleset_version"] == "basic-4p-v1"
+    assert observation["players"].shape == (4, 12)
+    assert observation["players"].dtype.name == "int32"
+    assert observation["action_mask"].shape == (ActionCodec.action_space_size,)
+    assert observation["action_mask"].dtype.name == "bool"
+    assert observation["observation_schema_version"].tolist() == [OBSERVATION_SCHEMA_VERSION]
+
+
+def test_policy_observation_is_canonical_for_all_viewers() -> None:
+    state = new_game(seed=24, governor=0)
+
+    observations = [policy_observation(state, viewer) for viewer in range(4)]
+    for observation in observations:
+        assert observation["players"][:, 0].tolist() == [0, 1, 2, 3]
+        assert observation["global_features"][3] in range(4)
+
+
+def _mayor_micro_fixture() -> tuple[object, DecisionRequest]:
+    state = new_game(seed=25, governor=0)
+    state.current_role = Role.MAYOR
+    state.phase = Phase.MAYOR
+    state.phase_context = {"mayor_received": {0: 2}}
+    state.players[0].buildings.extend(
+        [BuildingInstance(BuildingKind.SMALL_MARKET), BuildingInstance(BuildingKind.HACIENDA)]
+    )
+    decision = DecisionRequest(
+        actor=0,
+        kind=DecisionKind.COLONIST_ALLOCATION,
+        round_index=1,
+        role=Role.MAYOR,
+        context={
+            "received": 2,
+            "targets": (
+                ("plantation:0", 1),
+                ("building:0", 1),
+                ("building:1", 1),
+                ("san_juan", 10**9),
+            ),
+        },
+    )
+    state.pending_decision = decision
+    state.current_actor = 0
+    return state, decision
+
+
+def _complete_mayor_plan(state: object, decision: DecisionRequest, amounts: tuple[int, ...]):
+    micro = ActionCodec.begin_micro(state, decision)  # type: ignore[arg-type]
+    assert micro.max_steps == len(amounts) + 1
+    for index, amount in enumerate(amounts):
+        action_id = MAYOR_SET_BASE + index * MAYOR_VALUE_RANGE + amount
+        assert ActionCodec.micro_action_mask(micro)[action_id]
+        assert ActionCodec.apply_micro_action(micro, action_id) is None
+    assert ActionCodec.micro_action_mask(micro)[MAYOR_CONFIRM_ID]
+    return ActionCodec.apply_micro_action(micro, MAYOR_CONFIRM_ID)
+
+
+def test_rl_can_represent_multiple_legal_mayor_allocations() -> None:
+    state_a, decision_a = _mayor_micro_fixture()
+    state_b, decision_b = _mayor_micro_fixture()
+
+    action_a = _complete_mayor_plan(state_a, decision_a, (1, 1, 0, 0))
+    action_b = _complete_mayor_plan(state_b, decision_b, (1, 0, 1, 0))
+
+    assert action_a != action_b
+    apply_action(state_a, action_a)
+    apply_action(state_b, action_b)
+    assert state_a.players[0].buildings[0].colonists == 1
+    assert state_b.players[0].buildings[1].colonists == 1
+
+
+def test_rl_storage_micro_strategy_space_is_complete_and_bounded() -> None:
+    state = new_game(seed=26, governor=0)
+    state.current_role = Role.CAPTAIN
+    state.phase = Phase.CAPTAIN
+    state.phase_context = {"storage_order": [0], "storage_cursor": 0}
+    state.players[0].goods[Good.INDIGO] = 2
+    state.players[0].goods[Good.SUGAR] = 2
+    decision = DecisionRequest(
+        actor=0,
+        kind=DecisionKind.STORAGE_PLAN,
+        round_index=1,
+        role=Role.CAPTAIN,
+    )
+    state.pending_decision = decision
+    micro = ActionCodec.begin_micro(state, decision)
+    assert micro.max_steps == 6
+    assert len(micro.valid_plans) > 1
+    for plan in micro.valid_plans:
+        candidate = ActionCodec.begin_micro(state, decision)
+        for index, amount in enumerate(plan):
+            action_id = STORAGE_SET_BASE + index * 12 + amount
+            assert ActionCodec.micro_action_mask(candidate)[action_id]
+            assert ActionCodec.apply_micro_action(candidate, action_id) is None
+        final = ActionCodec.apply_micro_action(candidate, STORAGE_CONFIRM_ID)
+        assert final is not None
+        assert final in legal_actions(state, 0)

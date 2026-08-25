@@ -11,14 +11,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from puerto_rico.core.engine import apply_action, new_game
 from puerto_rico.core.model import GameConfig
-from puerto_rico.core.replay import action_from_dict, state_hash
+from puerto_rico.core.replay import REPLAY_SCHEMA_VERSION, action_from_dict, state_hash
 
 REQUIRED_FIELDS = {
     "ruleset_version",
     "engine_version",
+    "replay_schema_version",
     "action_schema_version",
     "observation_schema_version",
     "seed",
+    "requested_governor",
     "initial_governor",
     "seat_configuration",
     "semantic_actions",
@@ -30,6 +32,7 @@ REQUIRED_FIELDS = {
 EXPECTED_METADATA = {
     "ruleset_version": GameConfig().ruleset_version,
     "engine_version": GameConfig().engine_version,
+    "replay_schema_version": REPLAY_SCHEMA_VERSION,
     "action_schema_version": GameConfig().action_schema_version,
     "observation_schema_version": GameConfig().observation_schema_version,
 }
@@ -51,7 +54,15 @@ def main() -> None:
             raise SystemExit(
                 f"replay {field} mismatch: expected={expected!r} actual={payload[field]!r}"
             )
-    state = new_game(seed=int(payload["seed"]), governor=int(payload.get("initial_governor", 0)))
+    requested_governor = payload["requested_governor"]
+    if requested_governor is not None:
+        requested_governor = int(requested_governor)
+    state = new_game(seed=int(payload["seed"]), governor=requested_governor)
+    if state.initial_governor != int(payload["initial_governor"]):
+        raise SystemExit(
+            "replay initial_governor mismatch: "
+            f"expected={payload['initial_governor']} actual={state.initial_governor}"
+        )
     for action_payload in payload["semantic_actions"]:
         apply_action(state, action_from_dict(action_payload))
     actual_hash = state_hash(state)

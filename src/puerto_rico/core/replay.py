@@ -27,6 +27,8 @@ from puerto_rico.core.enums import BuildingKind, Good, PlantationType, Role
 from puerto_rico.core.events import Event, event_to_dict
 from puerto_rico.core.model import GameState
 
+REPLAY_SCHEMA_VERSION = 2
+
 
 def _jsonable(value: Any) -> Any:
     if isinstance(value, (Role, Good, PlantationType, BuildingKind)):
@@ -104,6 +106,7 @@ def _state_payload(state: GameState) -> dict[str, Any]:
         "round_index": state.round_index,
         "governor": state.governor,
         "initial_governor": state.initial_governor,
+        "requested_governor": state.requested_governor,
         "phase": state.phase.value,
         "current_actor": state.current_actor,
         "current_role": state.current_role.value if state.current_role else None,
@@ -157,6 +160,7 @@ def _state_payload(state: GameState) -> dict[str, Any]:
         "game_over": state.game_over,
         "final_scores": state.final_scores,
         "ranking": state.ranking,
+        "ranking_groups": state.ranking_groups,
         "event_sequence": state.event_sequence,
         "events": [event_to_dict(event) for event in state.events],
         "phase_context": _jsonable(state.phase_context),
@@ -181,14 +185,17 @@ class Replay:
 
     ruleset_version: str
     engine_version: str
+    replay_schema_version: int
     action_schema_version: int
     observation_schema_version: int
     seed: int
+    requested_governor: int | None
     initial_governor: int
     seat_configuration: tuple[str, ...]
     semantic_actions: tuple[dict[str, Any], ...]
     events: tuple[dict[str, Any], ...]
     final_scores: tuple[tuple[int, int], ...]
+    ranking_groups: tuple[tuple[int, ...], ...]
     state_hash: str
 
     @classmethod
@@ -202,14 +209,17 @@ class Replay:
         return cls(
             ruleset_version=state.config.ruleset_version,
             engine_version=state.config.engine_version,
+            replay_schema_version=REPLAY_SCHEMA_VERSION,
             action_schema_version=state.config.action_schema_version,
             observation_schema_version=state.config.observation_schema_version,
             seed=state.seed,
+            requested_governor=state.requested_governor,
             initial_governor=state.initial_governor,
             seat_configuration=state.config.player_names,
             semantic_actions=tuple(action_to_dict(action) for action in actions),
             events=tuple(event_to_dict(event) for event in selected_events),
             final_scores=tuple(sorted(state.final_scores.items())),
+            ranking_groups=tuple(tuple(group) for group in state.ranking_groups),
             state_hash=state_hash(state),
         )
 

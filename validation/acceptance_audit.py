@@ -53,7 +53,10 @@ from puerto_rico.core.model import BuildingInstance  # noqa: E402
 from puerto_rico.core.replay import Replay, state_hash  # noqa: E402
 from puerto_rico.core.scoring import large_building_bonus  # noqa: E402
 from puerto_rico.core.visibility import serialize_view  # noqa: E402
-from puerto_rico.rl.action_codec import ActionCodec  # noqa: E402
+from puerto_rico.rl.action_codec import (  # noqa: E402
+    ACTION_SPACE_SIZE,
+    ActionCodec,
+)
 from puerto_rico.rl.env import PuertoRicoEnv  # noqa: E402
 from puerto_rico.rl.observation import observe  # noqa: E402
 
@@ -384,17 +387,23 @@ def _action_codec_probe() -> str:
     all_ids = set()
     for role in FOUR_PLAYER_ROLES:
         all_ids.add(ActionCodec.encode(ChooseRole(role)))
-    assert ActionCodec.action_space_size == 128
-    assert ActionCodec.schema_version == 2
-    for action_id in range(ActionCodec.action_space_size):
+    assert ActionCodec.action_space_size == ACTION_SPACE_SIZE
+    assert ActionCodec.action_space_size > 128
+    assert ActionCodec.schema_version == 3
+    for action_id in range(128):
         try:
             action = ActionCodec.decode(action_id)
         except ValueError:
             continue
         assert ActionCodec.encode(action) == action_id
         all_ids.add(action_id)
-    assert len(all_ids) == 7 + 128 - 0 or len(all_ids) > 50
-    return f"fixed domain size={ActionCodec.action_space_size}; mapped ids={len(all_ids)}"
+    for action_id in range(128, ActionCodec.action_space_size):
+        def decode_composite_id(action_id: int = action_id) -> Any:
+            return ActionCodec.decode(action_id)
+
+        _assert_raises(decode_composite_id)
+    assert len(all_ids) > 50
+    return f"fixed domain size={ActionCodec.action_space_size}; macro ids={len(all_ids)}"
 
 
 def _mask_equivalence_probe() -> str:
@@ -556,11 +565,12 @@ from puerto_rico.core.replay import state_hash
 
 out = []
 for seed in range(20):
-    state = new_game(seed=seed, governor=0)
-    chooser = random.Random(seed)
-    while not state.game_over:
-        apply_action(state, chooser.choice(legal_actions(state, state.current_actor)))
-    out.append(state_hash(state))
+    for governor in (None, 0):
+        state = new_game(seed=seed, governor=governor)
+        chooser = random.Random(seed)
+        while not state.game_over:
+            apply_action(state, chooser.choice(legal_actions(state, state.current_actor)))
+        out.append((governor, state.initial_governor, state_hash(state)))
 print(json.dumps(out))
 """
     env = os.environ.copy()
@@ -578,7 +588,7 @@ print(json.dumps(out))
         )
         outputs.append(completed.stdout.strip())
     assert outputs[0] == outputs[1]
-    return "20 seed rollouts produced identical SHA-256 state hashes across processes"
+    return "20 seeds x random/explicit Governor produced identical cross-process hashes"
 
 
 def _digest_rng_probe() -> str:
@@ -654,19 +664,21 @@ def _replay_tamper_probe() -> str:
 def _observation_contract_probe() -> str:
     state = new_game(seed=711, governor=0)
     rl_view = observe(state, 2)
-    assert rl_view["observation_schema_version"] == 1
+    assert rl_view["observation_schema_version"] == 2
     assert "plantation_deck" not in rl_view
     assert rl_view["players"][0]["seat"] == 2, (
         f"first player seat={rl_view['players'][0]['seat']}"
     )
-    return "canonical seat 0 and documented fixed schema"
+    assert rl_view["players"][0]["relative_seat"] == 0
+    return "canonical relative seat 0 and schema v2 structured view"
 
 
 def _rl_metadata_probe() -> str:
     env = PuertoRicoEnv()
     _, info = env.reset(seed=712)
     assert info["action_schema_version"] == ActionCodec.schema_version, f"info={info}"
-    assert info["observation_schema_version"] == 1, f"info={info}"
+    assert info["observation_schema_version"] == 2, f"info={info}"
+    assert info["ruleset_version"] == "basic-4p-v1", f"info={info}"
     return "reset metadata includes both schema versions"
 
 

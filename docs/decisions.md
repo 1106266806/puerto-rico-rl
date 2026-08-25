@@ -1,5 +1,55 @@
 # Engineering decisions
 
+## ADR-009 - Exact ties are first-class terminal data
+
+Status: accepted
+
+Final ordering compares score and then public resources (`doubloons + goods`).
+If both are equal, the result is a joint `ranking_groups` entry. The engine,
+`GameEnded`, terminal views, replay envelope, environment and terminal rewards
+use the groups; the old flat ranking is retained only as a deterministic
+display compatibility projection. Competition ranks therefore skip positions
+after a tie (`1, 1, 3, 4`).
+
+## ADR-010 - Replay preserves Governor request and resolution
+
+Status: accepted
+
+Replay records both `requested_governor` and resolved `initial_governor`.
+Reconstruction passes the original request to `new_game()` so the RNG stream
+is consumed in the same way for random Governor games. Explicit Governor
+games remain distinguishable from random games even when they resolve to the
+same seat. Replay schema version is 2.
+
+## ADR-011 - Policy observations are fixed and canonical
+
+Status: accepted
+
+Observation schema version 2 exposes fixed NumPy shapes and dtypes. Player
+axes are rotated into viewer-relative order, while structured/debug views keep
+absolute ids as an additional field. Secret opponent VP, hidden deck order and
+RNG state are excluded from the policy contract. Reset and step metadata
+contains both schema versions and the ruleset version.
+
+## ADR-012 - Composite RL actions use bounded micro domains
+
+Status: accepted
+
+Action schema version 3 keeps existing semantic ids and adds fixed domains for
+Mayor allocation and Captain storage. A canonical finite sequence sets one
+target or goods amount at a time and confirms a complete semantic action. The
+core remains the final validator; the adapter cannot replace an invalid plan
+with a default legal-list entry or create an unbounded loop.
+
+## ADR-013 - Quarry limits are explicit catalog data
+
+Status: accepted
+
+Each building stores its printed board column. The maximum quarry discount is
+the occupied-quarry count capped by that column. It is not derived from cost,
+VP, or building category. The full 23-kind column mapping is covered by the
+catalog test and documented in `docs/rules-reference.md`.
+
 ## ADR-001 — Core is headless and dependency-free
 
 状态：accepted

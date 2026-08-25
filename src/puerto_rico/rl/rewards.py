@@ -1,25 +1,54 @@
 """Terminal-only reward functions kept outside the rule engine."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 
-def winner_only(scores: Mapping[int, int], player_id: int) -> float:
-    """Return 1 for a unique winner, otherwise 0."""
+def _groups_from_ranking(
+    ranking: Sequence[int] | Sequence[Sequence[int]],
+) -> list[list[int]]:
+    """Normalize a flat compatibility order or explicit ranking groups."""
+
+    items: list[object] = list(ranking)
+    if not items:
+        return []
+    if isinstance(items[0], int):
+        return [[player] for player in items if isinstance(player, int)]
+    groups: list[list[int]] = []
+    for group in items:
+        if not isinstance(group, Sequence):
+            raise TypeError("ranking must contain player ids or player-id groups")
+        groups.append([int(player) for player in group])
+    return groups
+
+
+def winner_only(
+    scores: Mapping[int, int],
+    player_id: int,
+    ranking_groups: Sequence[Sequence[int]] | None = None,
+) -> float:
+    """Return 1 for a winner, including every member of a joint first place."""
 
     if not scores:
         return 0.0
+    if ranking_groups:
+        return 1.0 if player_id in ranking_groups[0] else 0.0
     best = max(scores.values())
-    winners = [seat for seat, score in scores.items() if score == best]
-    return 1.0 if winners == [player_id] else 0.0
+    return 1.0 if scores.get(player_id) == best else 0.0
 
 
-def terminal_rank(ranking: list[int], player_id: int) -> float:
-    """Return a simple rank reward in [-1, 1] for a terminal episode."""
+def terminal_rank(
+    ranking: Sequence[int] | Sequence[Sequence[int]],
+    player_id: int,
+) -> float:
+    """Return a rank reward in [-1, 1] with equal values for joint ranks."""
 
-    if player_id not in ranking or len(ranking) <= 1:
+    groups = _groups_from_ranking(ranking)
+    if not groups or not any(player_id in group for group in groups):
         return 0.0
-    rank = ranking.index(player_id)
-    return 1.0 - (2.0 * rank / (len(ranking) - 1))
+    if len(groups) <= 1:
+        return 1.0
+    group_index = next(index for index, group in enumerate(groups) if player_id in group)
+    return 1.0 - (2.0 * group_index / (len(groups) - 1))
 
 
 def terminal_score_margin(scores: Mapping[int, int], player_id: int) -> float:

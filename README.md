@@ -1,5 +1,13 @@
 # Puerto Rico 4P Simulator
 
+## Current validation contract
+
+The Round 2 remediation branch uses action schema 3, observation schema 2,
+and replay schema 2. RL policy observations are fixed-shape NumPy arrays in
+viewer-relative seat order. Mayor allocation and Captain storage are exposed
+through bounded micro-actions, while the core still validates the final typed
+semantic action. Exact terminal ties are represented by `ranking_groups`.
+
 这是一个面向 Web、Bot 与强化学习适配器的《Puerto Rico》原版 Basic Game 四人规则引擎。
 
 当前状态是 **核心引擎已完成全角色整局运行，Server/Web/RL 正在做最终验收**。核心规则引擎保持纯 Python，不依赖 FastAPI、React、PyTorch 或任何 RL 框架。
@@ -38,7 +46,12 @@ python -m uvicorn puerto_rico.server.app:app --app-dir src --reload
 cd web
 npm.cmd install
 npm.cmd run dev
+npm.cmd test
 ```
+
+Vite proxies `/api` to the authoritative FastAPI server at
+`http://127.0.0.1:8000`, so the development UI should be opened at the Vite
+address (`http://127.0.0.1:5173`) after starting both processes.
 
 ## 目录
 

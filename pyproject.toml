@@ -18,6 +18,10 @@ dev = [
   "hypothesis>=6.100",
   "ruff>=0.8",
   "mypy>=1.13",
+  "numpy>=1.26",
+]
+rl = [
+  "numpy>=1.26",
 ]
 server = [
   "fastapi>=0.115",
@@ -44,4 +48,3 @@ select = ["E", "F", "I", "UP", "B"]
 python_version = "3.12"
 strict = true
 mypy_path = "src"
-

@@ -33,6 +33,9 @@ class BuildingSpec:
     city_spaces: int = 1
     production_good: Good | None = None
     production_capacity: int = 0
+    # Printed board column; quarry discount limits must use this explicit
+    # rule fact rather than being inferred from cost or printed VP.
+    building_column: int = 1
 
     @property
     def is_production(self) -> bool:
@@ -44,9 +47,9 @@ class BuildingSpec:
 
     @property
     def quarry_discount_limit(self) -> int:
-        """Maximum quarry discount for the board column represented by VP."""
+        """Maximum quarry discount printed for this board column."""
 
-        return min(4, self.vp)
+        return self.building_column
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +105,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             colonist_slots=1,
             production_good=Good.INDIGO,
             production_capacity=1,
+            building_column=1,
         ),
         BuildingKind.LARGE_INDIGO_PLANT: BuildingSpec(
             BuildingKind.LARGE_INDIGO_PLANT,
@@ -113,6 +117,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             colonist_slots=3,
             production_good=Good.INDIGO,
             production_capacity=3,
+            building_column=2,
         ),
         BuildingKind.SMALL_SUGAR_MILL: BuildingSpec(
             BuildingKind.SMALL_SUGAR_MILL,
@@ -124,6 +129,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             colonist_slots=1,
             production_good=Good.SUGAR,
             production_capacity=1,
+            building_column=1,
         ),
         BuildingKind.LARGE_SUGAR_MILL: BuildingSpec(
             BuildingKind.LARGE_SUGAR_MILL,
@@ -135,6 +141,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             colonist_slots=3,
             production_good=Good.SUGAR,
             production_capacity=3,
+            building_column=2,
         ),
         BuildingKind.TOBACCO_STORAGE: BuildingSpec(
             BuildingKind.TOBACCO_STORAGE,
@@ -146,6 +153,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             colonist_slots=3,
             production_good=Good.TOBACCO,
             production_capacity=3,
+            building_column=3,
         ),
         BuildingKind.COFFEE_ROASTER: BuildingSpec(
             BuildingKind.COFFEE_ROASTER,
@@ -157,6 +165,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             colonist_slots=2,
             production_good=Good.COFFEE,
             production_capacity=2,
+            building_column=3,
         ),
         # 12 small violet types, two copies of each.
         BuildingKind.SMALL_MARKET: BuildingSpec(
@@ -167,6 +176,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             vp=1,
             quantity=2,
             colonist_slots=1,
+            building_column=1,
         ),
         BuildingKind.HACIENDA: BuildingSpec(
             BuildingKind.HACIENDA,
@@ -176,6 +186,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             vp=1,
             quantity=2,
             colonist_slots=1,
+            building_column=1,
         ),
         BuildingKind.CONSTRUCTION_HUT: BuildingSpec(
             BuildingKind.CONSTRUCTION_HUT,
@@ -185,6 +196,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             vp=1,
             quantity=2,
             colonist_slots=1,
+            building_column=1,
         ),
         BuildingKind.SMALL_WAREHOUSE: BuildingSpec(
             BuildingKind.SMALL_WAREHOUSE,
@@ -194,6 +206,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             vp=1,
             quantity=2,
             colonist_slots=1,
+            building_column=2,
         ),
         BuildingKind.HOSPICE: BuildingSpec(
             BuildingKind.HOSPICE,
@@ -203,6 +216,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             vp=2,
             quantity=2,
             colonist_slots=1,
+            building_column=2,
         ),
         BuildingKind.OFFICE: BuildingSpec(
             BuildingKind.OFFICE,
@@ -212,6 +226,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             vp=2,
             quantity=2,
             colonist_slots=1,
+            building_column=2,
         ),
         BuildingKind.LARGE_MARKET: BuildingSpec(
             BuildingKind.LARGE_MARKET,
@@ -221,6 +236,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             vp=2,
             quantity=2,
             colonist_slots=1,
+            building_column=3,
         ),
         BuildingKind.LARGE_WAREHOUSE: BuildingSpec(
             BuildingKind.LARGE_WAREHOUSE,
@@ -230,6 +246,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             vp=2,
             quantity=2,
             colonist_slots=1,
+            building_column=3,
         ),
         BuildingKind.FACTORY: BuildingSpec(
             BuildingKind.FACTORY,
@@ -239,6 +256,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             vp=3,
             quantity=2,
             colonist_slots=1,
+            building_column=3,
         ),
         BuildingKind.UNIVERSITY: BuildingSpec(
             BuildingKind.UNIVERSITY,
@@ -248,6 +266,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             vp=3,
             quantity=2,
             colonist_slots=1,
+            building_column=4,
         ),
         BuildingKind.HARBOR: BuildingSpec(
             BuildingKind.HARBOR,
@@ -257,6 +276,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             vp=3,
             quantity=2,
             colonist_slots=1,
+            building_column=4,
         ),
         BuildingKind.WHARF: BuildingSpec(
             BuildingKind.WHARF,
@@ -266,6 +286,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             vp=3,
             quantity=2,
             colonist_slots=1,
+            building_column=4,
         ),
         # Five unique large violet buildings, two city spaces each.
         BuildingKind.GUILD_HALL: BuildingSpec(
@@ -277,6 +298,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             quantity=1,
             colonist_slots=1,
             city_spaces=2,
+            building_column=4,
         ),
         BuildingKind.RESIDENCE: BuildingSpec(
             BuildingKind.RESIDENCE,
@@ -287,6 +309,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             quantity=1,
             colonist_slots=1,
             city_spaces=2,
+            building_column=4,
         ),
         BuildingKind.FORTRESS: BuildingSpec(
             BuildingKind.FORTRESS,
@@ -297,6 +320,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             quantity=1,
             colonist_slots=1,
             city_spaces=2,
+            building_column=4,
         ),
         BuildingKind.CUSTOMS_HOUSE: BuildingSpec(
             BuildingKind.CUSTOMS_HOUSE,
@@ -307,6 +331,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             quantity=1,
             colonist_slots=1,
             city_spaces=2,
+            building_column=4,
         ),
         BuildingKind.CITY_HALL: BuildingSpec(
             BuildingKind.CITY_HALL,
@@ -317,6 +342,7 @@ BUILDING_CATALOG: Final[Mapping[BuildingKind, BuildingSpec]] = MappingProxyType(
             quantity=1,
             colonist_slots=1,
             city_spaces=2,
+            building_column=4,
         ),
     }
 )

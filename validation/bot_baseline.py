@@ -47,7 +47,11 @@ def main() -> None:
             decisions += 1
             if decisions > 5000:
                 raise RuntimeError(f"game did not terminate seed={seed}")
-        rank = env.ranking.index(heuristic_seat) + 1
+        rank = 1
+        for group in env.ranking_groups:
+            if heuristic_seat in group:
+                break
+            rank += len(group)
         score = env.final_scores[heuristic_seat]
         rank_distribution[rank] += 1
         score_totals[heuristic_seat] += score

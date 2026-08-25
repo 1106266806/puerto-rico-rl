@@ -65,7 +65,7 @@ from puerto_rico.core.model import (
     PlayerState,
 )
 from puerto_rico.core.scoring import final_scores as calculate_final_scores
-from puerto_rico.core.scoring import rank_players
+from puerto_rico.core.scoring import rank_players, ranking_groups
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,6 +149,7 @@ def new_game(
         ],
         governor=actual_governor,
         initial_governor=actual_governor,
+        requested_governor=governor,
         current_actor=actual_governor,
         phase=Phase.ROLE_SELECTION,
         pending_decision=DecisionRequest(
@@ -804,6 +805,7 @@ def _end_game(state: GameState) -> None:
     final_scores = calculate_final_scores(state.players)
     state.final_scores = final_scores
     state.ranking = rank_players(state.players, final_scores)
+    state.ranking_groups = ranking_groups(state.players, final_scores)
     state.game_over = True
     state.phase = Phase.GAME_END
     _clear_decision(state)
@@ -813,6 +815,7 @@ def _end_game(state: GameState) -> None:
         actor=None,
         final_scores=tuple(sorted(final_scores.items())),
         ranking=tuple(state.ranking),
+        ranking_groups=tuple(tuple(group) for group in state.ranking_groups),
     )
 
 

@@ -1,5 +1,26 @@
 # Action model
 
+## Round 2 RL action contract
+
+The current action schema is version 3. Core actions remain typed semantic
+dataclasses. The fixed RL domain is derived from the published bounded
+domains: legacy macro ids 0-123 are
+stable, while ids 128 and above are reserved for bounded composite-turn
+micro-actions. Macro ids 120 and 121 remain decodable for old replay
+compatibility but are not used by the environment for Mayor or Storage
+strategy selection.
+
+Mayor allocation is encoded as a canonical sequence of at most 25 target
+assignments, followed by confirmation. Each target amount is bounded by a
+128-value field and the adapter rejects prefixes that cannot be completed by
+the core validator. Captain storage uses the five goods in catalog order,
+with a bounded 12-value amount field and a final confirmation. Both adapters
+have a finite `max_steps` and never create a pass-or-loop action.
+
+The adapter is only a transport layer: `SubmitColonistAllocation` and
+`SubmitStoragePlan` are still validated by `core.apply_action()`. Stable ids
+are not indexes into a dynamic `legal_actions()` list.
+
 ## 状态机
 
 ```text
@@ -28,7 +49,7 @@ TRADER: CHOOSE_GOOD_OR_PASS
 CAPTAIN: CHOOSE_SHIPMENT / WHARF_OPTION / WHARF_SHIPMENT / STORAGE_PLAN
 ```
 
-Mayor allocation 和 Captain storage 在 core 中保持一次提交的语义动作；未来 RL adapter 可以拆成有上界的 micro-decisions，但不能改变真实规则。
+Mayor allocation 和 Captain storage 在 core 中保持一次提交的语义动作；当前 RL adapter 已拆成有上界的 micro-decisions，但不能改变真实规则。
 
 ## Semantic actions
 

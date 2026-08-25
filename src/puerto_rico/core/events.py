@@ -104,6 +104,7 @@ class GameEndTriggered(GameEvent):
 class GameEnded(GameEvent):
     final_scores: tuple[tuple[int, int], ...]
     ranking: tuple[int, ...]
+    ranking_groups: tuple[tuple[int, ...], ...]
     event_type: ClassVar[EventType] = EventType.GAME_ENDED
 
 

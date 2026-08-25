@@ -1,5 +1,56 @@
 # Rules reference
 
+## Round 2 evidence matrix
+
+The authoritative source for this matrix is the [Rio Grande Games Basic Game
+rules PDF](https://www.riograndegames.com/wp-content/uploads/2013/02/Puerto-Rico-Rules.pdf),
+especially the building pages (PDF pp. 8-10) and the quarry discount rule
+(PDF p. 4). The summaries below are written in project language rather than
+copied from the rulebook.
+
+| Building | Source / rule fact | Implementation | Independent evidence |
+|---|---|---|---|
+| Small Market | Occupied sale bonus +1 | `_apply_trader()` | `test_violet_matrix.py::test_market_and_office_occupied_trader_interactions` |
+| Hacienda | Optional extra face-down plantation | Settler Hacienda decision | `test_violet_matrix.py::test_hacienda_and_construction_hut_are_occupied_settler_privileges` |
+| Construction Hut | Privilege permits a quarry instead of a face-up plantation | Settler quarry action | same test |
+| Small Warehouse | One goods type may be kept in bulk | `_warehouse_bulk_limit()` / storage validator | `test_violet_matrix.py::test_warehouse_factory_harbor_and_wharf_boundaries` |
+| Hospice | Optional colonist on the newly placed tile | Hospice decision | `test_violet_matrix.py::test_hospice_and_university_open_occupied_optional_decisions` |
+| Office | Permits selling a type already in the Trading House | Trader action validation; column 2 quarry limit | `test_violet_matrix.py::test_market_and_office_occupied_trader_interactions`, `test_builder.py::test_office_and_factory_use_their_printed_quarry_discount_columns` |
+| Large Market | Sale bonus +2 and combines with Small Market | `_apply_trader()` | same test |
+| Large Warehouse | Two bulk goods types plus the normal single barrel | Storage validator | `test_violet_matrix.py::test_warehouse_factory_harbor_and_wharf_boundaries` |
+| Factory | Production count maps to the printed money bonus; column 3 quarry limit | `_produce_player()` / catalog / `building_cost()` | `test_violet_matrix.py::test_warehouse_factory_harbor_and_wharf_boundaries`, `test_builder.py::test_office_and_factory_use_their_printed_quarry_discount_columns` |
+| University | Optional colonist on the building just built | University decision | `test_violet_matrix.py::test_hospice_and_university_open_occupied_optional_decisions` |
+| Harbor | +1 VP per physical cargo loading action | `_apply_ship()` | `test_violet_matrix.py::test_warehouse_factory_harbor_and_wharf_boundaries` |
+| Wharf | One optional imaginary ship action per Captain phase | `_apply_wharf()` | same test and Captain golden suite |
+| Guild Hall | Occupied production buildings contribute a size-based bonus | `large_building_bonus()` | `test_violet_matrix.py::test_five_large_buildings_have_precise_occupied_scoring` |
+| Residence | Occupied building scores by island-space bands | `large_building_bonus()` | same test |
+| Fortress | Occupied building scores one point per three colonists | `large_building_bonus()` | same test |
+| Customs House | Occupied building scores one point per four VP chips acquired | `large_building_bonus()` | same test |
+| City Hall | Occupied building scores one point per violet building, including itself | `large_building_bonus()` | same test |
+
+The catalog stores `building_column` explicitly for every building. Quarry
+discount is the number of occupied quarries capped by that column, never a
+value inferred from cost or printed VP. The complete board-column mapping is:
+
+| Column | Building kinds |
+|---:|---|
+| 1 | Small Indigo Plant, Small Sugar Mill, Small Market, Hacienda, Construction Hut |
+| 2 | Large Indigo Plant, Large Sugar Mill, Small Warehouse, Hospice, Office |
+| 3 | Tobacco Storage, Coffee Roaster, Large Market, Large Warehouse, Factory |
+| 4 | University, Harbor, Wharf, Guild Hall, Residence, Fortress, Customs House, City Hall |
+
+The catalog test covers all 23 kinds.
+
+## Terminal scoring and tie semantics
+
+Each player's final score is VP chips earned during play plus printed building
+VP plus occupied large-building bonuses. Ranking first compares score, then
+`doubloons + goods`; if both values are equal, players remain in a
+`ranking_groups` joint group. `rank_by_player()` exposes competition ranks
+such as `1, 1, 3, 4`, while the deterministic flattened `ranking` field is a
+legacy display projection. `GameEnded`, terminal views, replay metadata and
+RL rewards all consume the explicit groups.
+
 ## 权威来源
 
 主要来源是 Rio Grande Games 的原版英文规则：

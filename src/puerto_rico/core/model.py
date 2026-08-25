@@ -39,8 +39,8 @@ class GameConfig:
     player_names: tuple[str, ...] = ("Player 1", "Player 2", "Player 3", "Player 4")
     ruleset_version: str = "basic-4p-v1"
     engine_version: str = "0.1.0"
-    action_schema_version: int = 2
-    observation_schema_version: int = 1
+    action_schema_version: int = 3
+    observation_schema_version: int = 2
 
     def validate(self) -> None:
         """Validate the supported configuration boundary."""
@@ -193,6 +193,7 @@ class GameState:
     round_index: int = 1
     governor: int = 0
     initial_governor: int = 0
+    requested_governor: int | None = None
     role_selection_position: int = 0
     current_role: Role | None = None
     current_actor: int | None = None
@@ -205,6 +206,7 @@ class GameState:
     game_over: bool = False
     final_scores: dict[int, int] = field(default_factory=dict)
     ranking: list[int] = field(default_factory=list)
+    ranking_groups: list[list[int]] = field(default_factory=list)
     events: list[Event] = field(default_factory=list)
     event_sequence: int = 0
 

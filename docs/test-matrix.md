@@ -1,5 +1,27 @@
 # Test matrix
 
+## Round 2 remediation evidence
+
+| Contract / rule | Evidence | Status |
+|---|---|---|
+| Exact tie groups and competition ranks | `tests/rules/test_ranking.py` | PASS |
+| GameEnded, terminal view, replay and reward tie propagation | `tests/rules/test_ranking.py`, `tests/unit/test_replay.py` | PASS |
+| Random and explicit Governor same-process replay | `tests/unit/test_replay.py` | PASS |
+| Random and explicit Governor cross-process replay | `scripts/validate_cross_process_replay.py`, `validation/acceptance_audit.py` | PASS |
+| Canonical seat rotation for all viewers | `tests/integration/test_rl_interface.py`, `validation/acceptance_audit.py` | PASS |
+| Fixed NumPy observation shapes/dtypes and reset metadata | `tests/integration/test_rl_interface.py` | PASS |
+| Complete, bounded Mayor allocation micro space | `tests/integration/test_rl_interface.py` | PASS |
+| Complete, bounded Captain storage micro space | `tests/integration/test_rl_interface.py` | PASS |
+| Vite `/api` proxy and frontend smoke test | `web/vite.config.ts`, `web/src/App.test.tsx` | PASS |
+| HTTP path 5173 -> proxy -> 8000 | remediation report HTTP smoke command | PASS |
+| All 12 small and 5 large violet buildings | `tests/rules/test_violet_matrix.py` | PASS |
+| Explicit quarry board columns | `tests/unit/test_catalog.py` | PASS |
+| Office/Factory quarry column regression | `tests/rules/test_builder.py::test_office_and_factory_use_their_printed_quarry_discount_columns` | PASS |
+| Mayor shortage, twelfth city space, VP exhaustion replays | `tests/integration/test_end_condition_replays.py` | PASS |
+
+The complete status of the commands and the remaining independent Acceptance
+Round 3 requirement is recorded in `reports/03_ROUND2_REMEDIATION_REPORT.md`.
+
 | 规则 / 契约 | 测试 | 阶段 |
 |---|---|---|
 | 四人玩家数、初始金钱、角色、资源 | `tests/unit/test_setup.py` | PASS |
