@@ -216,6 +216,8 @@ class PPOConfig:
             raise ValueError("update_epochs and total_env_steps must be positive")
         if self.torch_num_threads <= 0:
             raise ValueError("torch_num_threads must be positive")
+        if self.evaluation_interval <= 0 or self.checkpoint_interval <= 0:
+            raise ValueError("evaluation_interval and checkpoint_interval must be positive")
         if not self.hidden_dims or any(width <= 0 for width in self.hidden_dims):
             raise ValueError("hidden_dims must contain positive widths")
         if self.reward_type not in {"winner_only", "terminal_rank", "terminal_score_margin"}:

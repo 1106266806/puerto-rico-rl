@@ -17,7 +17,7 @@
   "reward_type": "terminal_rank",
   "hidden_dims": [128, 128],
   "evaluation_interval": 100352,
-  "checkpoint_interval": 25088,
+  "checkpoint_interval": 24576,
   "eval_seeds": [0, 1],
   "deterministic_evaluation": true
 }

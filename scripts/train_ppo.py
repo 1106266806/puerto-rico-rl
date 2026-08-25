@@ -84,21 +84,29 @@ def main() -> int:
         update_count = int(payload["update_count"])
         episode_cursor = int(payload.get("episode_cursor", 0))
 
+    collector = SharedPPORollout(model, config, episode_start=episode_cursor)
+
     evaluation_dir = run_dir / "evaluation"
     evaluation_dir.mkdir(parents=True, exist_ok=True)
     if args.resume is None:
         untrained = evaluate_policy(model, config.eval_seeds, config)
         write_json(evaluation_dir / "untrained.json", untrained)
 
+    next_checkpoint_steps = (
+        (global_steps // config.checkpoint_interval) + 1
+    ) * config.checkpoint_interval
+    next_evaluation_steps = (
+        (global_steps // config.evaluation_interval) + 1
+    ) * config.evaluation_interval
+
     print(
         f"PPO run={run_dir} device={config.device} steps={config.total_env_steps} "
         f"schema=action3/observation2"
     )
     while global_steps < config.total_env_steps:
-        collector = SharedPPORollout(model, config, episode_start=episode_cursor)
         started = time.perf_counter()
         buffer, rollout_stats = collector.collect()
-        episode_cursor += collector.episodes_started
+        episode_cursor = collector.next_episode_id
         update_stats = updater.update(buffer)
         update_seconds = max(time.perf_counter() - started, 1e-9)
         global_steps += config.rollout_steps * config.num_envs
@@ -116,7 +124,7 @@ def main() -> int:
         }
         _append_csv(run_dir / "metrics.csv", row)
         print(json.dumps(row, sort_keys=True))
-        if global_steps % config.checkpoint_interval == 0 or global_steps >= config.total_env_steps:
+        if global_steps >= next_checkpoint_steps or global_steps >= config.total_env_steps:
             checkpoint = run_dir / "checkpoints" / f"step_{global_steps:09d}.pt"
             save_checkpoint(
                 checkpoint,
@@ -138,9 +146,13 @@ def main() -> int:
                 config.seed,
                 episode_cursor,
             )
-        if global_steps % config.evaluation_interval == 0 or global_steps >= config.total_env_steps:
+            while next_checkpoint_steps <= global_steps:
+                next_checkpoint_steps += config.checkpoint_interval
+        if global_steps >= next_evaluation_steps or global_steps >= config.total_env_steps:
             evaluation = evaluate_policy(model, config.eval_seeds, config)
             write_json(evaluation_dir / f"step_{global_steps:09d}.json", evaluation)
+            while next_evaluation_steps <= global_steps:
+                next_evaluation_steps += config.evaluation_interval
     print(f"PPO training complete: env_steps={global_steps}, updates={update_count}")
     return 0
 

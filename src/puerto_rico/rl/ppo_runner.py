@@ -111,6 +111,13 @@ class SharedPPORollout:
         self.episodes_completed = 0
         self.episode_returns: list[float] = []
         self.episode_lengths: list[int] = []
+        self._initialized = False
+
+    @property
+    def next_episode_id(self) -> int:
+        """Return the next deterministic episode id for checkpoint metadata."""
+
+        return self._next_episode_id
 
     def _start_lane(self, lane: Lane) -> None:
         episode_id = self._next_episode_id
@@ -132,8 +139,13 @@ class SharedPPORollout:
             policy_input_size(),
             self.lanes[0].env.codec.action_space_size,
         )
-        for lane in self.lanes:
-            self._start_lane(lane)
+        if not self._initialized:
+            for lane in self.lanes:
+                self._start_lane(lane)
+            self._initialized = True
+        completed_before = self.episodes_completed
+        returns_before = len(self.episode_returns)
+        lengths_before = len(self.episode_lengths)
         start = time.perf_counter()
         for _ in range(self.config.rollout_steps):
             for env_index, lane in enumerate(self.lanes):
@@ -183,12 +195,12 @@ class SharedPPORollout:
         buffer.finish(last_values, self.config.gamma, self.config.gae_lambda)
         elapsed = max(time.perf_counter() - start, 1e-9)
         return buffer, {
-            "episodes_completed": self.episodes_completed,
-            "mean_episode_return": float(np.mean(self.episode_returns))
-            if self.episode_returns
+            "episodes_completed": self.episodes_completed - completed_before,
+            "mean_episode_return": float(np.mean(self.episode_returns[returns_before:]))
+            if len(self.episode_returns) > returns_before
             else 0.0,
-            "mean_episode_length": float(np.mean(self.episode_lengths))
-            if self.episode_lengths
+            "mean_episode_length": float(np.mean(self.episode_lengths[lengths_before:]))
+            if len(self.episode_lengths) > lengths_before
             else 0.0,
             "rollout_seconds": elapsed,
             "env_steps_per_second": self.config.rollout_steps * self.config.num_envs / elapsed,
