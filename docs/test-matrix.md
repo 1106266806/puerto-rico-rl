@@ -9,7 +9,9 @@
 | Random and explicit Governor same-process replay | `tests/unit/test_replay.py` | PASS |
 | Random and explicit Governor cross-process replay | `scripts/validate_cross_process_replay.py`, `validation/acceptance_audit.py` | PASS |
 | Canonical seat rotation for all viewers | `tests/integration/test_rl_interface.py`, `validation/acceptance_audit.py` | PASS |
+| Seat permutation equivalence and structured absolute-seat metadata | `tests/integration/test_rl_interface.py` | PASS |
 | Fixed NumPy observation shapes/dtypes and reset metadata | `tests/integration/test_rl_interface.py` | PASS |
+| Step metadata and hidden-information policy regression | `tests/integration/test_rl_interface.py` | PASS |
 | Complete, bounded Mayor allocation micro space | `tests/integration/test_rl_interface.py` | PASS |
 | Complete, bounded Captain storage micro space | `tests/integration/test_rl_interface.py` | PASS |
 | Vite `/api` proxy and frontend smoke test | `web/vite.config.ts`, `web/src/App.test.tsx` | PASS |

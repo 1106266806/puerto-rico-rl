@@ -1,4 +1,6 @@
+import copy
 import random
+from dataclasses import replace
 
 from puerto_rico.core.decisions import DecisionRequest
 from puerto_rico.core.engine import apply_action, legal_actions, new_game
@@ -13,7 +15,12 @@ from puerto_rico.rl.action_codec import (
     ActionCodec,
 )
 from puerto_rico.rl.env import PuertoRicoEnv
-from puerto_rico.rl.observation import OBSERVATION_SCHEMA_VERSION, policy_observation
+from puerto_rico.rl.observation import (
+    OBSERVATION_SCHEMA_VERSION,
+    POLICY_OBSERVATION_SPEC,
+    observe,
+    policy_observation,
+)
 
 
 def test_rl_environment_runs_to_terminal_with_fixed_action_ids() -> None:
@@ -73,6 +80,93 @@ def test_policy_observation_is_canonical_for_all_viewers() -> None:
     for observation in observations:
         assert observation["players"][:, 0].tolist() == [0, 1, 2, 3]
         assert observation["global_features"][3] in range(4)
+
+
+def test_structured_observation_rotates_absolute_seats_for_all_viewers() -> None:
+    state = new_game(seed=241, governor=0)
+
+    for viewer in range(4):
+        structured = observe(state, viewer)
+        assert [player["absolute_seat"] for player in structured["players"]] == [
+            (viewer + offset) % 4 for offset in range(4)
+        ]
+        assert [player["relative_seat"] for player in structured["players"]] == [0, 1, 2, 3]
+        assert structured["players"][0]["seat"] == viewer
+
+
+def _rotated_state(state: object, offset: int) -> object:
+    rotated = copy.deepcopy(state)
+    original_players = copy.deepcopy(state.players)  # type: ignore[attr-defined]
+    rotated.players = [  # type: ignore[attr-defined]
+        next(player for player in original_players if player.seat == (seat - offset) % 4)
+        for seat in range(4)
+    ]
+    for seat, player in enumerate(rotated.players):  # type: ignore[attr-defined]
+        player.seat = seat
+    for field in ("governor", "initial_governor", "current_actor"):
+        value = getattr(state, field)
+        if value is not None:
+            setattr(rotated, field, (value + offset) % 4)
+    if rotated.pending_decision is not None:  # type: ignore[attr-defined]
+        rotated.pending_decision = replace(  # type: ignore[attr-defined]
+            rotated.pending_decision,
+            actor=(rotated.pending_decision.actor + offset) % 4,
+        )
+    return rotated
+
+
+def test_policy_observation_is_equivalent_under_absolute_seat_rotation() -> None:
+    state = new_game(seed=242, governor=0)
+    rotated = _rotated_state(state, offset=2)
+
+    for viewer in range(4):
+        expected = policy_observation(state, viewer)
+        actual = policy_observation(rotated, (viewer + 2) % 4)
+        assert expected.keys() == actual.keys()
+        for field in expected:
+            assert expected[field].shape == actual[field].shape
+            assert expected[field].dtype == actual[field].dtype
+            assert expected[field].tolist() == actual[field].tolist()
+
+
+def test_policy_observation_has_no_hidden_information() -> None:
+    state = new_game(seed=243, governor=0)
+    state.players[0].secret_vp = 12
+    state.players[1].secret_vp = 27
+
+    structured = observe(state, 0)
+    policy = policy_observation(state, 0)
+    assert "plantation_deck" not in structured
+    assert policy["players"][0, 2] == 12
+    assert policy["players"][1:, 2].tolist() == [-1, -1, -1]
+    assert policy["players"][1:, 3].tolist() == [1, 1, 1]
+
+
+def test_policy_observation_contract_is_stable_across_random_seeds() -> None:
+    expected_fields = set(POLICY_OBSERVATION_SPEC.shapes)
+    expected_shapes = dict(POLICY_OBSERVATION_SPEC.shapes)
+    expected_dtypes = dict(POLICY_OBSERVATION_SPEC.dtypes)
+
+    for seed in range(5):
+        state = new_game(seed=seed, governor=None)
+        observation = policy_observation(state, seed % 4)
+        assert set(observation) == expected_fields
+        assert {name: value.shape for name, value in observation.items()} == expected_shapes
+        assert {name: str(value.dtype) for name, value in observation.items()} == expected_dtypes
+
+
+def test_step_info_retains_schema_metadata() -> None:
+    env = PuertoRicoEnv()
+    env.reset(seed=244)
+    action_id = next(index for index, allowed in enumerate(env.action_mask()) if allowed)
+
+    _, _, terminated, truncated, info = env.step(action_id)
+
+    assert not terminated
+    assert not truncated
+    assert info["action_schema_version"] == ActionCodec.schema_version
+    assert info["observation_schema_version"] == OBSERVATION_SCHEMA_VERSION
+    assert info["ruleset_version"] == "basic-4p-v1"
 
 
 def _mayor_micro_fixture() -> tuple[object, DecisionRequest]:
