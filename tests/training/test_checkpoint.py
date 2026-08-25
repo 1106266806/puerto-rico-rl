@@ -29,6 +29,7 @@ def test_checkpoint_roundtrip_and_schema_binding(tmp_path) -> None:
     assert payload["update_count"] == 3
     assert payload["action_schema_version"] == 3
     assert payload["observation_schema_version"] == 2
+    assert "git_worktree_dirty" in payload
 
 
 def test_checkpoint_rejects_schema_mismatch(tmp_path) -> None:

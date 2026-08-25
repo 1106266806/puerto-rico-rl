@@ -384,6 +384,18 @@ def current_git_commit() -> str | None:
         return None
 
 
+def git_worktree_dirty() -> bool | None:
+    """Return whether the repository had uncommitted changes, if detectable."""
+
+    try:
+        status = subprocess.check_output(
+            ["git", "status", "--porcelain"], text=True, stderr=subprocess.DEVNULL
+        )
+        return bool(status.strip())
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
 def save_checkpoint(
     path: str | Path,
     model: Any,
@@ -415,6 +427,7 @@ def save_checkpoint(
         "observation_schema_version": OBSERVATION_SCHEMA_VERSION,
         "ruleset_version": ruleset_version,
         "git_commit": git_commit if git_commit is not None else current_git_commit(),
+        "git_worktree_dirty": git_worktree_dirty(),
     }
     t.save(payload, output)
     return output
