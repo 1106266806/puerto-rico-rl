@@ -26,6 +26,23 @@ python scripts/validate_replays.py
 python scripts/benchmark_env.py --games 20
 ```
 
+Headless PPO baseline development uses the optional PyTorch dependency and
+does not start FastAPI, Vite, or a browser:
+
+```powershell
+python -m pip install -e ".[rl]"
+$env:PYTHONPATH = "src"
+python scripts/train_ppo.py --config configs/ppo_smoke.json --run-dir runs/ppo_baseline/smoke
+python scripts/evaluate_checkpoint.py --checkpoint runs/ppo_baseline/smoke/checkpoints/latest.pt --config configs/ppo_smoke.json
+python scripts/benchmark_rl_env.py --games 20
+```
+
+The PPO baseline uses action schema 3, observation schema 2, a shared MLP
+Actor-Critic, legal-action masking, terminal-only rewards, and four-seat
+evaluation rotation. Training artifacts under `runs/` and model weights are
+ignored by Git; see `reports/05_PPO_BASELINE_REPORT.md` for the current smoke
+run and continuation checklist.
+
 如果需要以源码方式运行 Python 模块：
 
 ```powershell
