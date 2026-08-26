@@ -98,11 +98,16 @@ def strategic_calibration_assignments() -> tuple[tuple[str, ...], ...]:
 
 
 def _group_for_label(label: str) -> str:
-    if label in {"A", "B", "C"}:
+    if label in {"A", "B", "C", "D"}:
         return label
     if label.startswith("RandomBot") or label == "RandomBot":
         return "RandomBot"
-    if label == "StrategicHeuristicBot" or label == "StrategicBot":
+    if (
+        label == "StrategicHeuristicBot"
+        or label == "StrategicBot"
+        or label.startswith("StrategicHeuristicBot")
+        or label.startswith("StrategicBot")
+    ):
         return "StrategicHeuristicBot"
     raise ValueError(f"unknown table policy label {label!r}")
 

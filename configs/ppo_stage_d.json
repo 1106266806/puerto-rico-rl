@@ -1,0 +1,95 @@
+{
+  "protocol": "ppo_stage_d_opponent_curriculum_v1",
+  "base_config": "configs/ppo_stage_c.json",
+  "starting_champion": {
+    "id": "A_terminal_rank_500k",
+    "reward_type": "terminal_rank",
+    "global_env_steps": 500000,
+    "checkpoint": "runs/ppo_baseline/stage_c_20260826_terminal_rank/checkpoints/step_000500000.pt",
+    "sha256": "48D445D4F07E3A650372F2DB9976FCDD151F936C5F66A8F098E4828A472960CD"
+  },
+  "frozen_candidates": [
+    {
+      "id": "A",
+      "source_id": "A_terminal_rank_500k",
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_terminal_rank/checkpoints/step_000500000.pt",
+      "config": "configs/ppo_stage_c.json"
+    },
+    {
+      "id": "B",
+      "source_id": "B_winner_only_1m",
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_winner_only/checkpoints/step_001000000.pt",
+      "config": "configs/ppo_stage_c_winner_only.json"
+    },
+    {
+      "id": "C",
+      "source_id": "C_score_margin_1m",
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_score_margin/checkpoints/step_001000000.pt",
+      "config": "configs/ppo_stage_c_score_margin.json"
+    }
+  ],
+  "training_seeds": {
+    "base": 700000,
+    "stride": 1000003,
+    "formula": "base + stride * episode_id"
+  },
+  "seed_sets": {
+    "excluded_stage_c_and_c5": [
+      {"start": 0, "count": 63},
+      {"start": 1000, "count": 63},
+      {"start": 2000, "count": 250},
+      {"start": 3000, "count": 100},
+      {"start": 4000, "count": 100},
+      {"start": 5000, "count": 4}
+    ],
+    "phase1_eval": {"start": 11000, "count": 64},
+    "phase2_eval": {"start": 12000, "count": 64},
+    "phase3_eval": {"start": 13000, "count": 64},
+    "final_holdout": {"start": 14000, "count": 64},
+    "determinism": {"start": 15000, "count": 4},
+    "recovery": {"start": 16000, "count": 4}
+  },
+  "phases": {
+    "phase1": {
+      "opponent_compositions": ["R+R+S"],
+      "additional_steps": 250000,
+      "milestones": [50000, 100000, 150000, 200000, 250000],
+      "eval_seed_set": "phase1_eval",
+      "protocols": ["D+RRR", "D+SRR"]
+    },
+    "phase2": {
+      "opponent_compositions": ["R+S+S"],
+      "additional_steps": 250000,
+      "milestones": [50000, 100000, 150000, 200000, 250000],
+      "eval_seed_set": "phase2_eval",
+      "protocols": ["D+RRR", "D+SRR", "D+SSR", "D+SSS"]
+    },
+    "phase3": {
+      "opponent_compositions": [
+        "S+A+B",
+        "S+A+C",
+        "S+B+C",
+        "R+A+S",
+        "R+B+S",
+        "R+C+S",
+        "A+B+C"
+      ],
+      "additional_steps": 500000,
+      "milestones": [100000, 250000, 500000],
+      "eval_seed_set": "phase3_eval",
+      "protocols": ["D+RRR", "D+SRR", "D+SSR", "D+SSS", "D+ABC", "D+SAB", "D+SAC", "D+SBC"]
+    }
+  },
+  "promotion_gate": {
+    "strategic_first_delta": 0.002,
+    "strategic_rank_improvement": 0.03,
+    "strategic_margin_delta": 0.5,
+    "required_strategic_metrics": 2,
+    "random_retention_drop": 0.15,
+    "max_seat_rank_range": 1.0
+  },
+  "bootstrap": {
+    "replicates": 2000,
+    "seed": 20260826
+  }
+}
