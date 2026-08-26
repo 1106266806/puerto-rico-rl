@@ -118,6 +118,14 @@ class ActionCodec:
 
     schema_version: Final[int] = ACTION_SCHEMA_VERSION
     action_space_size: Final[int] = ACTION_SPACE_SIZE
+    # Public aliases let fixed policies reason about the versioned composite
+    # domains without depending on the module's private layout.
+    mayor_set_base: Final[int] = MAYOR_SET_BASE
+    mayor_value_range: Final[int] = MAYOR_VALUE_RANGE
+    mayor_confirm_id: Final[int] = MAYOR_CONFIRM_ID
+    storage_set_base: Final[int] = STORAGE_SET_BASE
+    storage_value_range: Final[int] = STORAGE_VALUE_RANGE
+    storage_confirm_id: Final[int] = STORAGE_CONFIRM_ID
 
     @staticmethod
     def encode(action: Action) -> int:

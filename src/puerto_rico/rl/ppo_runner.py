@@ -12,6 +12,7 @@ import numpy as np
 from puerto_rico.bots.base import Policy
 from puerto_rico.bots.heuristic_bot import HeuristicBot
 from puerto_rico.bots.random_bot import RandomBot
+from puerto_rico.bots.strategic_heuristic_bot import StrategicHeuristicBot
 from puerto_rico.core.model import GameConfig
 from puerto_rico.rl.env import PuertoRicoEnv
 from puerto_rico.rl.ppo import (
@@ -24,7 +25,7 @@ from puerto_rico.rl.ppo import (
 from puerto_rico.rl.rewards import terminal_rank, terminal_score_margin, winner_only
 from puerto_rico.rl.vector_env import VectorPuertoRicoEnv
 
-OpponentKind = Literal["random", "heuristic"]
+OpponentKind = Literal["random", "heuristic", "strategic"]
 
 
 @dataclass(slots=True)
@@ -109,6 +110,8 @@ def _make_opponent(kind: OpponentKind, seed: int) -> Policy:
         return RandomBot(seed=seed)
     if kind == "heuristic":
         return HeuristicBot()
+    if kind == "strategic":
+        return StrategicHeuristicBot()
     raise ValueError(f"unsupported opponent kind {kind!r}")
 
 

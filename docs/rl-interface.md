@@ -34,6 +34,16 @@ RL adapter 将当前 agent 旋转为 canonical seat 0，同时保留绝对 seat 
 ## Reward
 
 reward 不进入 core engine。第一版只定义可插拔的 `winner_only`、`terminal_rank` 与 `terminal_score_margin`，默认关闭 shaping。
+
+## Fixed evaluation opponents
+
+The PPO runner supports deterministic seat-rotated evaluation against
+`RandomBot`, the intentionally modest first-legal-action `HeuristicBot`, and
+`StrategicHeuristicBot`. The strategic bot is a transparent, rules-visible
+holdout opponent: it prioritizes role bonuses, production chains, buildings,
+trade value, cargo loading, and valid storage plans while remaining below the
+policy observation information boundary. It is an evaluation baseline, not a
+human-strength claim and is not used as the Stage C training opponent.
 ## Fixed policy observation contract
 
 `PuertoRicoEnv.observe()` returns NumPy arrays described by

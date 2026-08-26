@@ -23,3 +23,13 @@ def test_evaluation_supports_deterministic_heuristic_opponent() -> None:
     assert first["opponent"] == "heuristic"
     assert first["games"] == 4
     assert first["rows"] == second["rows"]
+
+
+def test_evaluation_supports_deterministic_strategic_opponent() -> None:
+    config = PPOConfig(hidden_dims=(8, 8), eval_seeds=(0,))
+    model = build_policy(config)
+    first = evaluate_policy(model, (0,), config, opponent="strategic")
+    second = evaluate_policy(model, (0,), config, opponent="strategic")
+    assert first["opponent"] == "strategic"
+    assert first["games"] == 4
+    assert first["rows"] == second["rows"]

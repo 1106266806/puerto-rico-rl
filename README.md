@@ -37,6 +37,10 @@ python scripts/evaluate_checkpoint.py --checkpoint runs/ppo_baseline/smoke/check
 python scripts/benchmark_rl_env.py --games 20
 ```
 
+The fixed checkpoint evaluator accepts `--opponent random`, `--opponent
+heuristic`, or `--opponent strategic`. The reproducible Stage C candidate
+holdout is available through `scripts/evaluate_stage_c_holdout.py`.
+
 The PPO baseline uses action schema 3, observation schema 2, a shared MLP
 Actor-Critic, legal-action masking, terminal-only rewards, and four-seat
 evaluation rotation. Training artifacts under `runs/` and model weights are

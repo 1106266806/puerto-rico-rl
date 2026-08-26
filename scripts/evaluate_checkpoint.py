@@ -25,7 +25,7 @@ def main() -> int:
     parser.add_argument("--stochastic", action="store_true")
     parser.add_argument(
         "--opponent",
-        choices=("random", "heuristic"),
+        choices=("random", "heuristic", "strategic"),
         default="random",
         help="fixed policy used by the three non-PPO seats",
     )

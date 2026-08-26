@@ -58,7 +58,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--opponent",
-        choices=("random", "heuristic"),
+        choices=("random", "heuristic", "strategic"),
         nargs="+",
         default=("random", "heuristic"),
     )
