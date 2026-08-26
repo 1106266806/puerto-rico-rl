@@ -222,7 +222,7 @@ def main() -> int:
     seeds = _seed_set(stage_config, args.seed_set)
     args.output.mkdir(parents=True, exist_ok=True)
     baseline = None if args.no_baseline else args.baseline_checkpoint
-    if baseline is None:
+    if baseline is None and not args.no_baseline:
         baseline = Path(str(stage_config["starting_champion"]["checkpoint"]))
     results: dict[str, Any] = {}
     for protocol in args.protocol:

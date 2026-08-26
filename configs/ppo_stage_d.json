@@ -45,7 +45,9 @@
     "phase1_eval": {"start": 11000, "count": 64},
     "phase1_milestone_eval": {"start": 17000, "count": 16},
     "phase2_eval": {"start": 12000, "count": 64},
+    "phase2_milestone_eval": {"start": 18000, "count": 8},
     "phase3_eval": {"start": 13000, "count": 64},
+    "phase3_milestone_eval": {"start": 19000, "count": 8},
     "final_holdout": {"start": 14000, "count": 64},
     "determinism": {"start": 15000, "count": 4},
     "recovery": {"start": 16000, "count": 4}
