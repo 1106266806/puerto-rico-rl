@@ -13,6 +13,7 @@ from puerto_rico.rl.action_codec import ActionCodec
 from puerto_rico.rl.crossplay import (
     four_way_permutations,
     load_ppo_config,
+    nontransitivity_status,
     run_table,
     strategic_calibration_assignments,
     summarize_groups,
@@ -213,6 +214,7 @@ def _run_crossplay(
     )
     summary["assignment_balance"] = balance
     summary["permutations"] = len(assignments)
+    summary["non_transitivity"] = nontransitivity_status(summary["pairwise"])
     write_json(root / directory_name / "summary.json", summary)
     return summary
 
