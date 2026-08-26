@@ -391,7 +391,10 @@ def summarize_groups(
             metrics[f"{output_name}_ci95"] = summary["ci95"]
         per_seat[group] = {}
         for seat in range(4):
-            seat_metrics: dict[str, Any] = {"player_observations": 0}
+            observation_count = len(
+                [value for row in rows for value in _group_selector(group, "rank", seat)(row)]
+            )
+            seat_metrics: dict[str, Any] = {"player_observations": observation_count}
             for field, output_name in fields.items():
                 selector = _group_selector(group, field, seat)
                 values = [value for row in rows for value in selector(row)]
@@ -407,7 +410,6 @@ def summarize_groups(
                 )
                 seat_metrics[output_name] = summary["value"]
                 seat_metrics[f"{output_name}_ci95"] = summary["ci95"]
-                seat_metrics["player_observations"] += len(values)
             if seat_metrics["player_observations"]:
                 per_seat[group][str(seat)] = seat_metrics
         agents[group] = metrics
