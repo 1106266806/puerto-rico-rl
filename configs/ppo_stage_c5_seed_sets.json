@@ -1,0 +1,39 @@
+{
+  "protocol": "ppo_stage_c5_seed_manifest_v1",
+  "bootstrap": {
+    "replicates": 2000,
+    "seed": 20260826
+  },
+  "excluded_ranges": {
+    "stage_c_formal": {
+      "start": 0,
+      "count": 63
+    },
+    "strategic_holdout": {
+      "start": 1000,
+      "count": 63
+    }
+  },
+  "sets": {
+    "SET_A": {
+      "purpose": "StrategicHeuristicBot calibration versus three RandomBots",
+      "start": 2000,
+      "count": 250
+    },
+    "SET_B": {
+      "purpose": "A+B+C+RandomBot cross-play",
+      "start": 3000,
+      "count": 100
+    },
+    "SET_C": {
+      "purpose": "A+B+C+StrategicHeuristicBot cross-play",
+      "start": 4000,
+      "count": 100
+    },
+    "SET_D": {
+      "purpose": "determinism and checkpoint recovery subset",
+      "start": 5000,
+      "count": 4
+    }
+  }
+}

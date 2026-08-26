@@ -1,0 +1,26 @@
+{
+  "protocol": "ppo_stage_c5_candidate_registry_v1",
+  "candidates": [
+    {
+      "id": "A_terminal_rank_500k",
+      "reward_type": "terminal_rank",
+      "global_env_steps": 500000,
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_terminal_rank/checkpoints/step_000500000.pt",
+      "config": "configs/ppo_stage_c.json"
+    },
+    {
+      "id": "B_winner_only_1m",
+      "reward_type": "winner_only",
+      "global_env_steps": 1000000,
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_winner_only/checkpoints/step_001000000.pt",
+      "config": "configs/ppo_stage_c_winner_only.json"
+    },
+    {
+      "id": "C_score_margin_1m",
+      "reward_type": "terminal_score_margin",
+      "global_env_steps": 1000000,
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_score_margin/checkpoints/step_001000000.pt",
+      "config": "configs/ppo_stage_c_score_margin.json"
+    }
+  ]
+}
