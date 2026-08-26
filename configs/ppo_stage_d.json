@@ -43,6 +43,7 @@
       {"start": 5000, "count": 4}
     ],
     "phase1_eval": {"start": 11000, "count": 64},
+    "phase1_milestone_eval": {"start": 17000, "count": 16},
     "phase2_eval": {"start": 12000, "count": 64},
     "phase3_eval": {"start": 13000, "count": 64},
     "final_holdout": {"start": 14000, "count": 64},

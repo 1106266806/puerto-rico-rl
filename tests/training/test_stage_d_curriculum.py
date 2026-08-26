@@ -68,6 +68,7 @@ def test_stage_d_seed_sets_are_disjoint() -> None:
     fresh_sets: list[set[int]] = []
     seed_names = (
         "phase1_eval",
+        "phase1_milestone_eval",
         "phase2_eval",
         "phase3_eval",
         "final_holdout",
