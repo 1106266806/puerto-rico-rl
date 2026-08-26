@@ -534,7 +534,10 @@ def nontransitivity_status(
         status = "INCONCLUSIVE"
     else:
         status = "NOT FOUND"
-    return {"status": status, "cycles": cycles, "directed_edges": wins}
+    directed_edges = {
+        f"{left}>{right}": value for (left, right), value in sorted(wins.items())
+    }
+    return {"status": status, "cycles": cycles, "directed_edges": directed_edges}
 
 
 def validate_assignment_balance(
