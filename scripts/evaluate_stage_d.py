@@ -198,6 +198,11 @@ def main() -> int:
     parser.add_argument("--stage-config", type=Path, default=Path("configs/ppo_stage_d.json"))
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--baseline-checkpoint", type=Path, default=None)
+    parser.add_argument(
+        "--no-baseline",
+        action="store_true",
+        help="write learner-only evaluation results for milestone selection",
+    )
     parser.add_argument("--seed-set", type=str, required=True)
     parser.add_argument("--protocol", nargs="+", required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -216,7 +221,7 @@ def main() -> int:
     stage_config = _load_stage_config(args.stage_config)
     seeds = _seed_set(stage_config, args.seed_set)
     args.output.mkdir(parents=True, exist_ok=True)
-    baseline = args.baseline_checkpoint
+    baseline = None if args.no_baseline else args.baseline_checkpoint
     if baseline is None:
         baseline = Path(str(stage_config["starting_champion"]["checkpoint"]))
     results: dict[str, Any] = {}
@@ -277,23 +282,18 @@ def main() -> int:
         )
         write_json(args.output / "promotion_gate.json", gate)
         print(json.dumps(gate, sort_keys=True))
+    compact_results: dict[str, Any] = {}
+    for protocol, result in results.items():
+        compact: dict[str, Any] = {
+            key: value for key, value in result.items() if key not in {"learner", "baseline"}
+        }
+        compact["learner"] = result["learner"]["summary"]
+        if "baseline" in result:
+            compact["baseline"] = result["baseline"]["summary"]
+        compact_results[protocol] = compact
     write_json(
         args.output / "summary.json",
-        {
-            "manifest": manifest,
-            "results": {
-                protocol: {
-                    key: value
-                    for key, value in result.items()
-                    if key not in {"learner", "baseline"}
-                }
-                | {
-                    "learner": result["learner"]["summary"],
-                    "baseline": result["baseline"]["summary"],
-                }
-                for protocol, result in results.items()
-            },
-        },
+        {"manifest": manifest, "results": compact_results},
     )
     return 0
 
