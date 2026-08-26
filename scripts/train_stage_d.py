@@ -143,7 +143,7 @@ def main() -> int:
     resume_path = args.resume or Path(str(starting["checkpoint"]))
     if not resume_path.exists():
         raise FileNotFoundError(f"Stage D resume checkpoint does not exist: {resume_path}")
-    if args.phase == "phase1":
+    if args.phase == "phase1" and args.resume is None:
         actual_sha = _sha256(resume_path)
         if actual_sha != str(starting["sha256"]).upper():
             raise ValueError(f"Stage D starting checkpoint SHA-256 mismatch: {actual_sha}")
