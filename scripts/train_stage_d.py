@@ -125,7 +125,12 @@ def main() -> int:
     )
     if additional_steps <= 0 or additional_steps % config.num_envs != 0:
         raise ValueError("additional Stage D steps must be positive and divisible by num_envs")
-    milestone_offsets = tuple(int(item) for item in phase_payload["milestones"])
+    configured_milestones = tuple(int(item) for item in phase_payload["milestones"])
+    milestone_offsets = tuple(
+        item
+        for item in configured_milestones
+        if args.additional_steps is None or item <= additional_steps
+    )
     if any(
         item <= 0 or item > additional_steps or item % config.num_envs
         for item in milestone_offsets
