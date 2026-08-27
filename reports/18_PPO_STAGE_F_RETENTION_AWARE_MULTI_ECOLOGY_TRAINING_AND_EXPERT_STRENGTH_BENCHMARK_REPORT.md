@@ -260,7 +260,13 @@ Holdout 共 `3,072` candidate rows + `3,072` fresh-D0 control rows，即 `6,144`
 457fec3 feat: add Stage F multi-ecology training and strength benchmark
 ```
 
-本报告在该 commit 之后生成，随后作为独立 docs commit 保存。最终 push 只针对当前开发 branch：`origin/training/ppo-stage-f-retention-multiecology`；没有提交用户原有未跟踪 Prompt 文件。
+本报告随后作为独立 docs commit 保存：
+
+```text
+8b02ce6 docs: record Stage F training and benchmark results
+```
+
+最终 push 只针对当前开发 branch：`origin/training/ppo-stage-f-retention-multiecology`；没有提交用户原有未跟踪 Prompt 文件。
 
 归档检查：
 
