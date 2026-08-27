@@ -204,9 +204,10 @@ RSS memory=unavailable (environment lacks psutil)
 
 ```text
 a7b64b1 feat: add Stage E1 retention repair and expert bot pool
+1c98bdb docs: record Stage E1 recovery and expert bot validation
 ```
 
-未修改 `main`，未 merge，未 tag，未 force push，未改写历史。实现 commit 只包含本任务代码、测试、配置和架构文档；用户原有未跟踪 Prompt 07–12 没有被 stage 或 commit。`runs/`、checkpoint、battle reports、replay logs 和 calibration artifacts 继续由 Git ignore。
+Push status：YES。以上两个 commit 已通过普通 `git push -u origin feature/ppo-stage-e1-retention-expertbots` 推送到 `origin/feature/ppo-stage-e1-retention-expertbots`；首次连接重置后第二次普通 push 成功。未修改 `main`，未 merge，未 tag，未 force push，未改写历史。实现 commit 只包含本任务代码、测试、配置和架构文档；用户原有未跟踪 Prompt 07–12 没有被 stage 或 commit。`runs/`、checkpoint、battle reports、replay logs 和 calibration artifacts 继续由 Git ignore。
 
 本 Prompt 已使用已有归档文件，不重复复制：
 
@@ -233,4 +234,4 @@ reports/15_PPO_STAGE_E1_STRATEGIC_RETENTION_REPAIR_EXPERT_BOT_POOL_V1_REPORT.md
 
 下一步不要自动启动 E2、league 或把 Expert Bots 混入训练。建议由下一份明确 Prompt 针对 SSS regression 先做诊断/修复设计，再使用新的开发 branch 与新的 holdout 评测；第三个 Hacienda/Hospice Expert Bot 也留到后续 Prompt。
 
-最终 Push status、report archive commit 以及工作区 clean/untracked 结果以本报告提交和最终 handoff 的 Git 检查为准。
+工作区最终状态：tracked 文件 clean；仅保留用户原有未跟踪的 Prompt 07–12，未将其纳入本任务 commit。报告状态修订会作为本报告的最终 handoff commit 推送到同一开发分支。
