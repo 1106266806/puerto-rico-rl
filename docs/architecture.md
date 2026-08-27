@@ -37,3 +37,13 @@ RL adapter ────┘
 ## 可复现性
 
 seed、语义动作、事件序列和 state hash 构成 replay 基础。随机源只属于 core state / engine，不通过前端坐标或当前 legal action 列表下标编码策略。
+
+## Expert Bot calibration boundary
+
+`SingleLuxuryDiversifiedBot` (SLD) and `QuarryBuildingBot` (QB) are
+rules-visible, deterministic policy clients in the `bots` boundary. Their
+shared tactical layer only contributes conditional action scores; it cannot
+override the core validator. Stage E.1 retention-repair training explicitly
+loads only `RandomBot`, `StrategicHeuristicBot`, and frozen PPO snapshots, so
+SLD/QB calibration and battle reports cannot change the training distribution
+or promotion gate.

@@ -44,6 +44,12 @@ holdout opponent: it prioritizes role bonuses, production chains, buildings,
 trade value, cargo loading, and valid storage plans while remaining below the
 policy observation information boundary. It is an evaluation baseline, not a
 human-strength claim and is not used as the Stage C training opponent.
+
+The isolated Expert Bot calibration track adds `SLD`
+(`SingleLuxuryDiversifiedBot`) and `QB` (`QuarryBuildingBot`). They consume
+the same rules-visible observation and fixed action mask, but are not part of
+Stage E.1 training or promotion. Their calibration artifacts and battle
+reports remain local under `runs/`.
 ## Fixed policy observation contract
 
 `PuertoRicoEnv.observe()` returns NumPy arrays described by

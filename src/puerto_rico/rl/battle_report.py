@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from puerto_rico.bots.base import Policy
+from puerto_rico.bots.expert_bots import QuarryBuildingBot, SingleLuxuryDiversifiedBot
 from puerto_rico.bots.random_bot import RandomBot
 from puerto_rico.bots.strategic_heuristic_bot import StrategicHeuristicBot
 from puerto_rico.core.catalog import BUILDING_CATALOG
@@ -45,6 +46,10 @@ def _policy_for_label(
         return policies[label]
     if label.startswith("StrategicHeuristicBot"):
         return StrategicHeuristicBot()
+    if label.startswith(("SLD", "SingleLuxuryDiversifiedBot", "ExpertBot_01")):
+        return SingleLuxuryDiversifiedBot()
+    if label.startswith(("QB", "QuarryBuildingBot", "ExpertBot_02")):
+        return QuarryBuildingBot()
     if label.startswith("RandomBot"):
         random_seed = seed * 1_000_003 + (permutation_index + 1) * 10_007 + (seat + 1) * 97
         return RandomBot(seed=random_seed)
@@ -178,6 +183,9 @@ def play_battle(
         action_id = seat_policies[actor].act(env.observe(actor), decision, mask)
         if action_id not in legal_action_ids:
             raise RuntimeError("battle report policy returned an illegal action")
+        explanation = getattr(seat_policies[actor], "last_explanation", None)
+        if not isinstance(explanation, dict):
+            explanation = None
         _observation, _reward, _terminated, _truncated, info = env.step(action_id)
         semantic_action = (
             action_to_dict(env.state.semantic_actions[-1])
@@ -196,6 +204,7 @@ def play_battle(
                 "legal_action_ids": legal_action_ids,
                 "semantic_action": semantic_action,
                 "micro_step": bool(info.get("micro_step", False)),
+                "policy_explanation": explanation,
                 "events": events,
             }
         )
@@ -256,6 +265,19 @@ def render_markdown(payload: Mapping[str, Any]) -> str:
                 f"`{item['action_id']}`; legal `{item['legal_action_ids']}`; "
                 f"semantic `{semantic_text}`; events `{events}`"
             )
+            explanation = item.get("policy_explanation")
+            if isinstance(explanation, Mapping):
+                lines.append(
+                    "  - Rationale: active_tactics=`"
+                    + json.dumps(explanation.get("active_tactics", []), ensure_ascii=False)
+                    + "`; tactical_components=`"
+                    + json.dumps(
+                        explanation.get("tactical_components", {}), ensure_ascii=False
+                    )
+                    + "`; commitment=`"
+                    + str(explanation.get("luxury_commitment"))
+                    + "`"
+                )
         for snapshot in snapshots:
             if int(snapshot["round"]) != round_number:
                 continue

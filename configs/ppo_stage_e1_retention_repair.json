@@ -1,0 +1,144 @@
+{
+  "protocol": "ppo_stage_e1_retention_repair_v1",
+  "base_config": "configs/ppo_stage_c.json",
+  "starting_champion": {
+    "id": "D_stage_d_1300k",
+    "pool_id": "D0",
+    "reward_type": "terminal_rank",
+    "global_step": 1300000,
+    "checkpoint": "runs/ppo_baseline/stage_d_curriculum/phase3/resume_after_pause_1150000_to_1300000/checkpoints/step_001300000.pt",
+    "sha256": "DF5D62F21D4F8717733BF6A579FEBD7EC4EC44388B268B825F43062BE162BC90"
+  },
+  "frozen_candidates": [
+    {
+      "id": "A",
+      "source_id": "A_terminal_rank_500k",
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_terminal_rank/checkpoints/step_000500000.pt",
+      "config": "configs/ppo_stage_c.json",
+      "global_step": 500000,
+      "sha256": "48D445D4F07E3A650372F2DB9976FCDD151F936C5F66A8F098E4828A472960CD"
+    },
+    {
+      "id": "B",
+      "source_id": "B_winner_only_1m",
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_winner_only/checkpoints/step_001000000.pt",
+      "config": "configs/ppo_stage_c_winner_only.json",
+      "global_step": 1000000,
+      "sha256": "19B9FBB381AC15C3137DFBBC011B43205AFBF2C0402C9880E27313A04C26A073"
+    },
+    {
+      "id": "C",
+      "source_id": "C_score_margin_1m",
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_score_margin/checkpoints/step_001000000.pt",
+      "config": "configs/ppo_stage_c_score_margin.json",
+      "global_step": 1000000,
+      "sha256": "27CF29E8891D28849B37F65D89836CC9464ADAE04E5D48E3BC5DD0B8FC60D670"
+    }
+  ],
+  "historical_pool": {
+    "max_new_snapshots": 0,
+    "initial_ids": ["D0", "A", "B", "C"]
+  },
+  "training_seed": {
+    "base": 2700000,
+    "stride": 1000003,
+    "formula": "base + stride * episode_id"
+  },
+  "seed_sets": {
+    "excluded_prior": [
+      {"start": 0, "count": 63},
+      {"start": 1000, "count": 63},
+      {"start": 2000, "count": 250},
+      {"start": 3000, "count": 100},
+      {"start": 4000, "count": 100},
+      {"start": 5000, "count": 4},
+      {"start": 11000, "count": 64},
+      {"start": 12000, "count": 64},
+      {"start": 13000, "count": 64},
+      {"start": 14000, "count": 64},
+      {"start": 15000, "count": 4},
+      {"start": 16000, "count": 4},
+      {"start": 17000, "count": 16},
+      {"start": 18000, "count": 8},
+      {"start": 19000, "count": 8},
+      {"start": 21000, "count": 16},
+      {"start": 22000, "count": 16},
+      {"start": 23000, "count": 16},
+      {"start": 24000, "count": 32},
+      {"start": 25000, "count": 4},
+      {"start": 26000, "count": 8}
+    ],
+    "quick_milestone": {"start": 31000, "count": 4},
+    "formal_gate": {"start": 32000, "count": 8},
+    "final_holdout": {"start": 33000, "count": 16},
+    "determinism": {"start": 34000, "count": 4},
+    "recovery": {"start": 35000, "count": 4},
+    "expert_calibration": {"start": 36000, "count": 8},
+    "expert_battle_reports": {"start": 37000, "count": 5}
+  },
+  "curriculum": {
+    "bucket_mix": {
+      "historical_self_play": 0.35,
+      "mixed_strategic": 0.35,
+      "strategic_heavy": 0.30
+    },
+    "bucket_minimum": 0.25,
+    "compositions": {
+      "historical_self_play": [
+        "D0+A+B", "D0+A+C", "D0+B+C", "A+B+C",
+        "D0+D0+A", "D0+D0+B", "D0+D0+C"
+      ],
+      "mixed_strategic": [
+        "D0+S+R", "D0+S+A", "D0+S+B", "D0+S+C",
+        "S+A+B", "S+A+C", "S+B+C"
+      ],
+      "strategic_heavy": [
+        "S+S+S", "S+S+D0", "S+S+A", "S+S+B", "S+S+C", "S+S+R"
+      ]
+    }
+  },
+  "budget": {
+    "additional_steps": 200000,
+    "milestones": [25000, 50000, 75000, 100000, 150000, 200000],
+    "recovery_steps": 4096
+  },
+  "quick_eval": {
+    "seed_set": "quick_milestone",
+    "workers": 4,
+    "protocols": ["E+RRR", "E+SSS", "E+D0+D0+D0", "E+ABC"],
+    "bootstrap_replicates": 100
+  },
+  "formal_eval": {
+    "seed_set": "formal_gate",
+    "protocols": [
+      "E+R+R+R",
+      "E+S+R+R",
+      "E+S+S+R",
+      "E+S+S+S",
+      "E+D0+D0+D0",
+      "E+A+B+C",
+      "E+D0+A+S",
+      "E+D0+B+S",
+      "E+D0+C+S"
+    ],
+    "bootstrap_replicates": 500
+  },
+  "promotion_gate": {
+    "anchored_first_delta": 0.0,
+    "anchored_rank_improvement": 0.0,
+    "anchored_margin_delta": 0.0,
+    "required_anchored_metrics": 2,
+    "random_retention_drop": 0.15,
+    "strategic_first_drop": 0.05,
+    "strategic_rank_regression": 0.25,
+    "historical_first_drop": 0.10,
+    "historical_rank_regression": 0.15,
+    "max_seat_rank_range": 1.0
+  },
+  "schema": {
+    "action_schema_version": 3,
+    "observation_schema_version": 2,
+    "ruleset_version": "basic-4p-v1",
+    "reward_type": "terminal_rank"
+  }
+}

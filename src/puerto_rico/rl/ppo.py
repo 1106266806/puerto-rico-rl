@@ -564,7 +564,7 @@ class PPOUpdater:
         return {key: float(np.mean([metric[key] for metric in metrics])) for key in metrics[0]}
 
 
-def write_json(path: str | Path, payload: dict[str, Any]) -> None:
+def write_json(path: str | Path, payload: Any) -> None:
     """Write a reproducible JSON artifact with stable formatting."""
 
     output = Path(path)

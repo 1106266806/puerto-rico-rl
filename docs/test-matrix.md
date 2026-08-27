@@ -66,3 +66,19 @@ Round 3 requirement is recorded in `reports/03_ROUND2_REMEDIATION_REPORT.md`.
 | Captain and role selection reject PASS | `tests/rules/test_optionality.py` | PASS |
 | Stable mask has no false positives/negatives on seeded rollouts | `tests/integration/test_rl_interface.py` | PASS |
 | Explicit PASS API parser and replay event | `tests/integration/test_server_api.py`, `tests/rules/test_optionality.py` | PASS |
+
+## Stage E.1 retention repair and Expert Bot calibration
+
+| Contract | Evidence | Status |
+|---|---|---|
+| Frozen D0 start, schema 3/2, terminal-rank reward | `configs/ppo_stage_e1_retention_repair.json`, `scripts/train_stage_e1.py` | PASS |
+| 35/35/30 curriculum with historical and strategic-heavy minimums | `src/puerto_rico/rl/stage_e1.py`, `tests/training/test_stage_e1_retention_expertbots.py` | PASS |
+| Fresh disjoint quick/formal/holdout/recovery/calibration seed namespaces | `src/puerto_rico/rl/stage_e1.py`, `tests/training/test_stage_e1_retention_expertbots.py` | PASS |
+| Two-consecutive-milestone strategic early-stop guard | `src/puerto_rico/rl/stage_e1.py`, `tests/training/test_stage_e1_retention_expertbots.py` | PASS |
+| Non-latest retention-safe checkpoint selection | `scripts/select_stage_e1_best.py`, `tests/training/test_stage_e1_retention_expertbots.py` | PASS |
+| Optimizer/counter/byte-identical recovery validation | `scripts/validate_stage_e1_recovery.py` | PASS (smoke) |
+| Deterministic repeated E1 evaluation artifact comparison | `scripts/validate_stage_e1_determinism.py` | PASS |
+| Expert Bot isolation from PPO training and promotion | `scripts/train_stage_e1.py`, `docs/architecture.md` | PASS |
+| SLD/QB rules-visible deterministic action selection | `src/puerto_rico/bots/expert_bots.py`, `tests/training/test_stage_e1_retention_expertbots.py` | PASS |
+| T01/T02/T03 conditional tactical scoring | `src/puerto_rico/bots/expert_tactics.py`, `tests/training/test_stage_e1_retention_expertbots.py` | PASS |
+| Required SLD/QB calibration suites and five local battle reports | `scripts/evaluate_expert_bots.py`, `scripts/export_expert_battles.py` | PASS |
