@@ -98,7 +98,19 @@ def strategic_calibration_assignments() -> tuple[tuple[str, ...], ...]:
 
 
 def _group_for_label(label: str) -> str:
-    if label in {"A", "B", "C", "D"}:
+    if label in {
+        "A",
+        "B",
+        "C",
+        "D",
+        "D0",
+        "E",
+        "E1",
+        "E2",
+        "E3",
+        "BASELINE",
+        "PREVIOUS",
+    }:
         return label
     if label.startswith("RandomBot") or label == "RandomBot":
         return "RandomBot"

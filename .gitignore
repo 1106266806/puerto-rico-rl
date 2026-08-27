@@ -22,6 +22,7 @@ env/
 
 # Training outputs
 runs/
+runs/game_reports/
 checkpoints/
 wandb/
 tensorboard/
