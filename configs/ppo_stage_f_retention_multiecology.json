@@ -1,0 +1,172 @@
+{
+  "protocol": "ppo_stage_f_retention_aware_multiecology_v1",
+  "base_config": "configs/ppo_stage_c.json",
+  "starting_champion": {
+    "id": "D0",
+    "global_step": 1300000,
+    "checkpoint": "runs/ppo_baseline/stage_d_curriculum/phase3/resume_after_pause_1150000_to_1300000/checkpoints/step_001300000.pt",
+    "sha256": "DF5D62F21D4F8717733BF6A579FEBD7EC4EC44388B268B825F43062BE162BC90"
+  },
+  "frozen_candidates": [
+    {
+      "id": "A",
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_terminal_rank/checkpoints/step_000500000.pt",
+      "config": "configs/ppo_stage_c.json",
+      "global_step": 500000,
+      "sha256": "48D445D4F07E3A650372F2DB9976FCDD151F936C5F66A8F098E4828A472960CD"
+    },
+    {
+      "id": "B",
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_winner_only/checkpoints/step_001000000.pt",
+      "config": "configs/ppo_stage_c_winner_only.json",
+      "global_step": 1000000,
+      "sha256": "19B9FBB381AC15C3137DFBBC011B43205AFBF2C0402C9880E27313A04C26A073"
+    },
+    {
+      "id": "C",
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_score_margin/checkpoints/step_001000000.pt",
+      "config": "configs/ppo_stage_c_score_margin.json",
+      "global_step": 1000000,
+      "sha256": "27CF29E8891D28849B37F65D89836CC9464ADAE04E5D48E3BC5DD0B8FC60D670"
+    }
+  ],
+  "historical_pool": {
+    "max_new_snapshots": 0,
+    "initial_ids": ["D0", "A", "B", "C"],
+    "no_new_snapshots": true
+  },
+  "expert_pool": {
+    "registry": "expert_pool_v3",
+    "labels": ["SLD_v2", "QB_v2", "HHE_v2"],
+    "frozen": true,
+    "allowed_in_track_a_training": true,
+    "third_expert_added": false
+  },
+  "network_contract": {
+    "reward_type": "terminal_rank",
+    "hidden_dims": [128, 128],
+    "action_schema_version": 3,
+    "observation_schema_version": 2,
+    "ruleset_version": "basic-4p-v1",
+    "no_schema_change": true
+  },
+  "training_seed": {
+    "base": 3800000,
+    "stride": 1000003,
+    "formula": "base + stride * episode_id",
+    "namespace": "STAGE_F_TRAINING_SEEDS"
+  },
+  "seed_sets": {
+    "EXPERT_STRENGTH_PRIMARY_SEEDS": {"start": 80000, "count": 16},
+    "EXPERT_STRENGTH_MIXED_SEEDS": {"start": 81000, "count": 16},
+    "EXPERT_STRENGTH_BOOTSTRAP_SEEDS": {"start": 82000, "count": 96},
+    "EXPERT_STRENGTH_REPLAY_SEEDS": {"start": 83000, "count": 64},
+    "MILESTONE_QUICK_EVAL_SEEDS": {"start": 84000, "count": 2},
+    "FORMAL_HOLDOUT_SEEDS": {"start": 85000, "count": 16},
+    "DETERMINISM_SEEDS": {"start": 86000, "count": 4},
+    "RECOVERY_SEEDS": {"start": 87000, "count": 4},
+    "DIAGNOSTIC_REPORT_SEEDS": {"start": 88000, "count": 8}
+  },
+  "curriculum": {
+    "target_mix": {
+      "HISTORICAL": 0.25,
+      "STRATEGIC_HEAVY": 0.30,
+      "HUMAN_EXPERT_STYLES": 0.25,
+      "MIXED_ANCHORS": 0.20
+    },
+    "bucket_floors": {
+      "HISTORICAL": 0.20,
+      "STRATEGIC_HEAVY": 0.25,
+      "HUMAN_EXPERT_STYLES": 0.20,
+      "MIXED_ANCHORS": 0.15
+    },
+    "compositions": {
+      "HISTORICAL": [
+        "D0+A+B", "D0+A+C", "D0+B+C", "A+B+C",
+        "D0+D0+A", "D0+D0+B", "D0+D0+C"
+      ],
+      "STRATEGIC_HEAVY": [
+        "S+S+S", "S+S+D0", "S+S+A", "S+S+B", "S+S+C"
+      ],
+      "HUMAN_EXPERT_STYLES": [
+        "SLD_v2+QB_v2+HHE_v2", "SLD_v2+QB_v2+S", "SLD_v2+HHE_v2+S",
+        "QB_v2+HHE_v2+S", "SLD_v2+QB_v2+D0", "SLD_v2+HHE_v2+D0",
+        "QB_v2+HHE_v2+D0"
+      ],
+      "MIXED_ANCHORS": [
+        "S+D0+SLD_v2", "S+D0+QB_v2", "S+D0+HHE_v2",
+        "R+S+SLD_v2", "R+S+QB_v2", "R+S+HHE_v2",
+        "D0+A+SLD_v2", "D0+B+QB_v2", "D0+C+HHE_v2"
+      ]
+    },
+    "slot_schedule": [
+      "HISTORICAL", "STRATEGIC_HEAVY", "HUMAN_EXPERT_STYLES", "MIXED_ANCHORS",
+      "STRATEGIC_HEAVY", "HISTORICAL", "HUMAN_EXPERT_STYLES", "MIXED_ANCHORS",
+      "HISTORICAL", "STRATEGIC_HEAVY", "HUMAN_EXPERT_STYLES", "MIXED_ANCHORS",
+      "STRATEGIC_HEAVY", "HISTORICAL", "HUMAN_EXPERT_STYLES", "MIXED_ANCHORS",
+      "HISTORICAL", "STRATEGIC_HEAVY", "HUMAN_EXPERT_STYLES", "STRATEGIC_HEAVY"
+    ],
+    "expert_bots_frozen": true,
+    "new_historical_snapshots": 0
+  },
+  "budget": {
+    "additional_steps": 200000,
+    "milestones": [25000, 50000, 75000, 100000, 150000, 200000],
+    "absolute_cap_global_step": 1500000,
+    "recovery_steps": 4096
+  },
+  "milestone_quick_eval": {
+    "seed_set": "MILESTONE_QUICK_EVAL_SEEDS",
+    "protocols": ["Q1_RRR", "Q2_SSS", "Q3_D0_3", "Q4_ABC", "Q5_S_D0_A", "Q6_S_S_D0", "Q7_EXPERT_TRIPLE", "Q8_S_SLD_QB", "Q9_S_QB_HHE", "Q10_S_SLD_HHE"],
+    "bootstrap_replicates": 100,
+    "same_seeds_and_assignments_for_fresh_d0": true
+  },
+  "formal_holdout": {
+    "seed_set": "FORMAL_HOLDOUT_SEEDS",
+    "protocols": ["F1_RRR", "F2_SRR", "F3_SSR", "F4_SSS", "F5_D0_3", "F6_ABC", "F7_S_D0_A", "F8_S_S_D0", "F9_EXPERT_TRIPLE", "F10_S_SLD_QB", "F11_S_QB_HHE", "F12_S_SLD_HHE"],
+    "bootstrap_replicates": 500,
+    "only_if_stage_f_best": true
+  },
+  "guards": {
+    "sss_max_average_rank_regression": 0.25,
+    "sss_max_score_margin_regression": 3.0,
+    "rrr_max_first_place_drop": 0.05,
+    "rrr_max_average_rank_regression": 0.15,
+    "abc_max_first_place_drop": 0.05,
+    "abc_max_average_rank_regression": 0.10,
+    "conversion_rate_delta_fail": -0.15,
+    "unused_goods_delta_fail": 1.0,
+    "unused_money_delta_fail": 3.0,
+    "role_distribution_l1_max": 0.35,
+    "pace_relative_regression_max": 0.25,
+    "expert_core_improvement_min_count": 2,
+    "d0_anchored_improvement_min_count": 2,
+    "two_consecutive_sss_failures_early_stop": true,
+    "nan_inf_illegal_empty_mask_immediate_stop": true
+  },
+  "expert_strength_benchmark": {
+    "required_games_per_suite": 384,
+    "classification_thresholds": {
+      "DOMINANT": {"first_place_min": 0.75, "average_rank_max": 1.50, "score_margin_min": -1.0},
+      "STRONG": {"first_place_min": 0.50, "average_rank_max": 1.90, "score_margin_min": -3.0},
+      "COMPETITIVE": {"first_place_min": 0.25, "average_rank_max": 2.50, "score_margin_min": -7.0},
+      "WEAK": {"first_place_min": 0.0, "average_rank_max": 4.0, "score_margin_min": -100.0}
+    },
+    "bootstrap_replicates": 400,
+    "unresolved_when_ci_overlaps_threshold": true,
+    "direct_suites": ["EB1", "EB2", "EB3", "EB4"],
+    "mixed_suites": ["EB5", "EB6", "EB7"]
+  },
+  "checkpoint_selection": {
+    "layers": ["health_determinism_recovery_retention", "strength_and_conversion"],
+    "latest_not_privileged": true,
+    "filename": "StageF_best.pt",
+    "no_candidate_filename": "NO_PROMOTION_CANDIDATE.json"
+  },
+  "schema": {
+    "action_schema_version": 3,
+    "observation_schema_version": 2,
+    "ruleset_version": "basic-4p-v1",
+    "reward_type": "terminal_rank"
+  }
+}

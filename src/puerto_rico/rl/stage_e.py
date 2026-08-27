@@ -34,8 +34,23 @@ from puerto_rico.rl.ppo import (
 from puerto_rico.rl.ppo_runner import _policy_steps, terminal_reward
 from puerto_rico.rl.vector_env import VectorPuertoRicoEnv
 
-StageEToken = Literal["R", "S", "A", "B", "C", "D0", "E1", "E2", "E3"]
-_TOKENS: frozenset[str] = frozenset({"R", "S", "A", "B", "C", "D0", "E1", "E2", "E3"})
+StageEToken = Literal[
+    "R",
+    "S",
+    "A",
+    "B",
+    "C",
+    "D0",
+    "E1",
+    "E2",
+    "E3",
+    "SLD_v2",
+    "QB_v2",
+    "HHE_v2",
+]
+_TOKENS: frozenset[str] = frozenset(
+    {"R", "S", "A", "B", "C", "D0", "E1", "E2", "E3", "SLD_v2", "QB_v2", "HHE_v2"}
+)
 _INITIAL_POOL_IDS: frozenset[str] = frozenset({"D0", "A", "B", "C"})
 
 
