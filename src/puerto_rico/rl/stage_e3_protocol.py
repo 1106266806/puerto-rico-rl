@@ -490,7 +490,7 @@ def run_protocol_dry_run() -> dict[str, Any]:
     for bucket in CURRICULUM_BUCKETS:
         assignments = curriculum_bucket_assignments(bucket, pool_ready=True)
         labels = tuple(dict.fromkeys(CURRICULUM_BUCKETS[bucket]))
-        counts = {label: Counter() for label in labels}
+        counts: dict[str, Counter[int]] = {label: Counter() for label in labels}
         for assignment in assignments:
             for seat, label in enumerate(assignment):
                 counts[label][seat] += 1

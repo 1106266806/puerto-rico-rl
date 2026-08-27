@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from puerto_rico.bots.expert_tactics import (
     ENDGAME_ACCELERATION,
@@ -1005,9 +1005,19 @@ class GenericStrongPlayMixin:
     endgame_policy: ClassVar[str] = (
         "convert goods, money, and large-building value before terminal checks"
     )
+    tendencies: ClassVar[TacticalTendencies]
+    last_explanation: dict[str, Any]
+
+    if TYPE_CHECKING:
+
+        def _production_value(self, observation: Mapping[str, Any], good: Good) -> int: ...
+
+        def _target_activation_value(
+            self, observation: Mapping[str, Any], target: str
+        ) -> float: ...
 
     def __init__(self) -> None:
-        super().__init__()  # type: ignore[misc]
+        super().__init__()
         self._last_generic_components: dict[str, float] = {}
 
     def reset(self) -> None:
@@ -1132,13 +1142,14 @@ class GenericStrongPlayMixin:
             value += GOODS_CATALOG[good].trading_price * 0.75
         if decision is not None and decision.kind is DecisionKind.CHOOSE_ROLE:
             role = _ROLE_BY_ID.get(action_id)
-            value += {
-                Role.CAPTAIN: sum(_own_goods(observation)) * 0.7,
-                Role.TRADER: sum(_own_goods(observation)) * 0.45,
-                Role.BUILDER: 1.0
-                if self.cash_needed_for_next_build_targets(observation) == 0
-                else 0.0,
-            }.get(role, 0.0)
+            if role is not None:
+                value += {
+                    Role.CAPTAIN: sum(_own_goods(observation)) * 0.7,
+                    Role.TRADER: sum(_own_goods(observation)) * 0.45,
+                    Role.BUILDER: 1.0
+                    if self.cash_needed_for_next_build_targets(observation) == 0
+                    else 0.0,
+                }.get(role, 0.0)
         return value
 
     def opponent_threat_value(self, observation: Mapping[str, Any]) -> float:
@@ -1286,9 +1297,8 @@ class GenericStrongPlayMixin:
     ) -> float:
         components = self._generic_action_components(observation, decision, action_id)
         self._last_generic_components = components
-        return float(super()._score_action(observation, decision, action_id)) + self._generic_score(
-            components
-        )  # type: ignore[misc]
+        base_score = super()._score_action(observation, decision, action_id)  # type: ignore[misc]
+        return float(base_score) + self._generic_score(components)
 
     def _score_role(self, observation: Mapping[str, Any], role: Role | None) -> float:
         score = float(super()._score_role(observation, role))  # type: ignore[misc]
@@ -1309,7 +1319,7 @@ class GenericStrongPlayMixin:
         decision: DecisionRequest,
         legal_action_mask: ActionMask,
     ) -> int:
-        selected = super().act(observation, decision, legal_action_mask)  # type: ignore[misc]
+        selected = int(super().act(observation, decision, legal_action_mask))  # type: ignore[misc]
         self._last_generic_components = self._generic_action_components(
             observation, decision, selected
         )
