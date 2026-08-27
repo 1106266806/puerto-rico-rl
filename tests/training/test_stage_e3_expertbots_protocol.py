@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from puerto_rico.bots.expert_bots import (
     GenericStrongPlayBot,
@@ -22,7 +23,7 @@ from puerto_rico.bots.expert_tactics import (
 from puerto_rico.core.actions import ChooseRole
 from puerto_rico.core.decisions import DecisionRequest
 from puerto_rico.core.engine import new_game
-from puerto_rico.core.enums import DecisionKind, Role
+from puerto_rico.core.enums import BuildingKind, DecisionKind, PlantationType, Role
 from puerto_rico.rl.action_codec import ActionCodec
 from puerto_rico.rl.expert_v3 import (
     CALIBRATION_SUITES,
@@ -43,7 +44,7 @@ from puerto_rico.rl.stage_e3_protocol import (
 )
 
 
-def _observation(seed: int = 62001) -> dict[str, object]:
+def _observation(seed: int = 62001) -> dict[str, Any]:
     state = new_game(seed=seed)
     return {key: value.copy() for key, value in policy_observation(state, state.governor).items()}
 
@@ -110,6 +111,33 @@ def test_v3_bots_expose_distinct_plans_and_score_generic_fallback() -> None:
         )
         == 3
     )
+
+
+def test_v3_marginal_and_large_building_values_are_dynamic() -> None:
+    observation = _observation(62004)
+    generic = GenericStrongPlayBot()
+    opening_money_value = generic.money_marginal_value(observation)
+    observation["global_features"][0] = 11
+    late_money_value = generic.money_marginal_value(observation)
+    assert late_money_value < opening_money_value
+
+    observation["player_goods"][0, 0] = 2
+    role_decision = _decision(DecisionKind.CHOOSE_ROLE)
+    captain_id = ActionCodec.encode(ChooseRole(Role.CAPTAIN))
+    assert generic.vp_conversion_value(observation, role_decision, captain_id) > 0.0
+
+    quarry_bot = QuarryBuildingBotV3()
+    residence_before = quarry_bot.large_building_expected_vp(observation, BuildingKind.RESIDENCE)
+    corn_index = list(PlantationType).index(PlantationType.CORN)
+    observation["island"][0, corn_index, 0] = 8
+    residence_after = quarry_bot.large_building_expected_vp(observation, BuildingKind.RESIDENCE)
+    assert residence_after > residence_before
+
+    hhe = HaciendaHospiceExpansionBotV3()
+    fortress_before = hhe._score_violet_building(observation, BuildingKind.FORTRESS)
+    observation["players"][0, 11] = 8
+    fortress_after = hhe._score_violet_building(observation, BuildingKind.FORTRESS)
+    assert fortress_after > fortress_before
 
 
 def test_v3_hidden_information_and_determinism_contract() -> None:
