@@ -203,12 +203,10 @@ class HistoricalPolicyPool:
         initial_ids = payload.get("initial_ids", sorted(_INITIAL_POOL_IDS))
         if not isinstance(initial_ids, Sequence) or isinstance(initial_ids, (str, bytes)):
             raise ValueError("historical pool initial_ids must be a list")
+        if any(not isinstance(item, Mapping) for item in raw_snapshots):
+            raise ValueError("historical pool snapshots must contain objects")
         return cls(
-            tuple(
-                HistoricalSnapshot.from_dict(item)
-                for item in raw_snapshots
-                if isinstance(item, Mapping)
-            ),
+            tuple(HistoricalSnapshot.from_dict(item) for item in raw_snapshots),
             max_new_snapshots=int(payload.get("max_new_snapshots", 2)),
             initial_ids=tuple(str(item) for item in initial_ids),
         )

@@ -35,7 +35,22 @@ def main() -> int:
     if remaining <= 0:
         print("Stage E pause state has no remaining steps; nothing to resume.")
         return 0
-    pool_path = args.pause_state.parent / "historical_pool.json"
+    configured_pool_path = payload.get("pool_state")
+    if configured_pool_path is None:
+        configured_pool_path = payload.get("historical_pool_state")
+    pool_candidates: list[Path] = []
+    if configured_pool_path is not None:
+        pool_candidates.append(Path(str(configured_pool_path)))
+    pool_candidates.extend(
+        (
+            run_dir / "historical_pool.json",
+            args.pause_state.parent / "historical_pool.json",
+        )
+    )
+    pool_path = next(
+        (candidate for candidate in pool_candidates if candidate.exists()),
+        None,
+    )
     command = [
         sys.executable,
         "scripts/train_stage_e.py",
@@ -45,11 +60,12 @@ def main() -> int:
         str(run_dir),
         "--resume",
         str(checkpoint),
-        "--pool-state",
-        str(pool_path),
         "--additional-steps",
         str(remaining),
     ]
+    if pool_path is not None:
+        insertion = command.index("--additional-steps")
+        command[insertion:insertion] = ["--pool-state", str(pool_path)]
     print("Resuming Stage E:", " ".join(command))
     completed = subprocess.run(command, check=False)
     return int(completed.returncode)

@@ -118,6 +118,7 @@ def _write_pause_state(
         "update_count": update_count,
         "episode_cursor": collector.next_episode_id,
         "target_global_step": target_global_steps,
+        "pool_state": str(run_dir / "historical_pool.json"),
         "historical_pool": pool.to_dict(),
         "next_curriculum_state": collector.state_snapshot(),
         "last_completed_evaluation": None,

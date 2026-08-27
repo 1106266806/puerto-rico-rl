@@ -183,6 +183,12 @@ def main() -> int:
     parser.add_argument("--stage-config", type=Path, default=Path("configs/ppo_stage_e.json"))
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--pool-state", type=Path, default=None)
+    parser.add_argument(
+        "--baseline-checkpoint",
+        type=Path,
+        default=None,
+        help="override the D0 checkpoint used for the baseline branch",
+    )
     parser.add_argument("--previous-checkpoint", type=Path, default=None)
     parser.add_argument("--seed-set", type=str, required=True)
     parser.add_argument("--protocol", nargs="+", required=True)
@@ -233,15 +239,18 @@ def main() -> int:
         result: dict[str, Any] = {"protocol": protocol, "learner": learner}
         if not args.no_baseline:
             baseline_snapshot = pool.get("D0")
+            baseline_checkpoint = (
+                args.baseline_checkpoint
+                if args.baseline_checkpoint is not None
+                else Path(str(baseline_snapshot.checkpoint))
+            )
             baseline = _run_active(
                 pool=pool,
                 stage_config=stage_config,
                 protocol=protocol,
                 seeds=seeds,
                 active_checkpoint=(
-                    Path(str(baseline_snapshot.checkpoint))
-                    if args.baseline_checkpoint is None
-                    else args.baseline_checkpoint
+                    baseline_checkpoint
                 ),
                 active_label="BASELINE",
                 workers=args.workers,

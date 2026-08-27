@@ -150,6 +150,17 @@ def test_pool_from_config_binds_all_initial_checkpoint_hashes() -> None:
     assert sha256_file(pool.get("D0").checkpoint) == pool.get("D0").sha256
 
 
+def test_pool_rejects_non_object_snapshot_entries() -> None:
+    with pytest.raises(ValueError, match="snapshots must contain objects"):
+        HistoricalPolicyPool.from_dict(
+            {
+                "protocol": HistoricalPolicyPool.protocol,
+                "initial_ids": ["D0", "A", "B", "C"],
+                "snapshots": ["not-a-snapshot"],
+            }
+        )
+
+
 def test_stage_e_promotion_gate_rejects_random_forgetting() -> None:
     results = _passing_results()
     results["E+RRR"] = _result((0.05, 3.10, -12.0), (0.25, 2.40, -5.0))
