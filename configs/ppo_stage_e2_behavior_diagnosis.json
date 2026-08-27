@@ -1,0 +1,109 @@
+{
+  "protocol": "ppo_stage_e2_behavior_diagnosis_v2",
+  "trained": false,
+  "official_champion": {
+    "id": "D0",
+    "global_step": 1300000,
+    "checkpoint": "runs/ppo_baseline/stage_d_curriculum/phase3/resume_after_pause_1150000_to_1300000/checkpoints/step_001300000.pt",
+    "sha256": "DF5D62F21D4F8717733BF6A579FEBD7EC4EC44388B268B825F43062BE162BC90"
+  },
+  "candidates": [
+    {
+      "id": "D0",
+      "global_step": 1300000,
+      "checkpoint": "runs/ppo_baseline/stage_d_curriculum/phase3/resume_after_pause_1150000_to_1300000/checkpoints/step_001300000.pt",
+      "config": "configs/ppo_stage_c.json",
+      "sha256": "DF5D62F21D4F8717733BF6A579FEBD7EC4EC44388B268B825F43062BE162BC90"
+    },
+    {
+      "id": "P1",
+      "global_step": 1550000,
+      "checkpoint": "runs/ppo_baseline/stage_e_limited_selfplay/phase_e1/checkpoints/step_001550000.pt",
+      "config": "configs/ppo_stage_c.json",
+      "sha256": "B6E19883D48A0D13EE98F64B1FCE6CDEB2A12A82C9F8FCAEC7790104D646993C"
+    },
+    {
+      "id": "P2",
+      "global_step": 1350000,
+      "checkpoint": "runs/ppo_baseline/stage_e1_retention_repair/checkpoints/step_001350000.pt",
+      "config": "configs/ppo_stage_c.json",
+      "sha256": "37FFED1F0DE24444FAA03372D7C37965B690FCFCF09E2530882DEACB8EDBE4F3"
+    },
+    {
+      "id": "A",
+      "global_step": 500000,
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_terminal_rank/checkpoints/step_000500000.pt",
+      "config": "configs/ppo_stage_c.json",
+      "sha256": "48D445D4F07E3A650372F2DB9976FCDD151F936C5F66A8F098E4828A472960CD"
+    },
+    {
+      "id": "B",
+      "global_step": 1000000,
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_winner_only/checkpoints/step_001000000.pt",
+      "config": "configs/ppo_stage_c_winner_only.json",
+      "sha256": "19B9FBB381AC15C3137DFBBC011B43205AFBF2C0402C9880E27313A04C26A073"
+    },
+    {
+      "id": "C",
+      "global_step": 1000000,
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_score_margin/checkpoints/step_001000000.pt",
+      "config": "configs/ppo_stage_c_score_margin.json",
+      "sha256": "27CF29E8891D28849B37F65D89836CC9464ADAE04E5D48E3BC5DD0B8FC60D670"
+    }
+  ],
+  "seed_sets": {
+    "excluded_prior": [
+      {"start": 0, "count": 63},
+      {"start": 1000, "count": 63},
+      {"start": 2000, "count": 250},
+      {"start": 3000, "count": 100},
+      {"start": 4000, "count": 100},
+      {"start": 5000, "count": 4},
+      {"start": 11000, "count": 64},
+      {"start": 12000, "count": 64},
+      {"start": 13000, "count": 64},
+      {"start": 14000, "count": 64},
+      {"start": 15000, "count": 4},
+      {"start": 16000, "count": 4},
+      {"start": 17000, "count": 16},
+      {"start": 18000, "count": 8},
+      {"start": 19000, "count": 8},
+      {"start": 21000, "count": 16},
+      {"start": 22000, "count": 16},
+      {"start": 23000, "count": 16},
+      {"start": 24000, "count": 32},
+      {"start": 25000, "count": 4},
+      {"start": 26000, "count": 8},
+      {"start": 31000, "count": 4},
+      {"start": 32000, "count": 8},
+      {"start": 33000, "count": 16},
+      {"start": 34000, "count": 4},
+      {"start": 35000, "count": 4},
+      {"start": 36000, "count": 8},
+      {"start": 37000, "count": 5}
+    ],
+    "diag_primary": {"start": 38000, "count": 4},
+    "diag_replay": {"start": 39000, "count": 4},
+    "diag_bootstrap": {"start": 40000, "count": 32},
+    "expert_v2_calibration": {"start": 41000, "count": 8},
+    "expert_v2_reports": {"start": 42000, "count": 5},
+    "determinism": {"start": 43000, "count": 4},
+    "expert_v2_scenarios": {"start": 44000, "count": 4}
+  },
+  "diagnosis": {
+    "ecologies": ["D0_cubed", "SSS", "ABC", "S_D0_A", "SS_D0"],
+    "max_divergence_cases": 24,
+    "protocols": {
+      "D0_cubed": "policy + D0 + D0 + D0",
+      "SSS": "policy + S + S + S",
+      "ABC": "policy + A + B + C",
+      "S_D0_A": "policy + S + D0 + A",
+      "SS_D0": "policy + S + S + D0"
+    }
+  },
+  "schema": {
+    "action_schema_version": 3,
+    "observation_schema_version": 2,
+    "ruleset_version": "basic-4p-v1"
+  }
+}
