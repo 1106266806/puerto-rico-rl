@@ -21,6 +21,9 @@ from puerto_rico.rl.action_codec import ActionCodec
 TRADE_LOCK = "TRADE_LOCK"
 CAPTAIN_DENIAL = "CAPTAIN_DENIAL"
 MAYOR_COLONIST_SWING = "MAYOR_COLONIST_SWING"
+ENDGAME_ACCELERATION = "ENDGAME_ACCELERATION"
+ENDGAME_DELAY = "ENDGAME_DELAY"
+OPPONENT_THREAT = "OPPONENT_THREAT"
 
 _BUILDINGS = tuple(BUILDING_CATALOG)
 _GOODS = tuple(Good)
@@ -90,14 +93,9 @@ def _ship_can_load(observation: Mapping[str, Any], good: Good, amount: int) -> b
 
 def _has_trade_candidate(observation: Mapping[str, Any]) -> bool:
     office = _own_building_occupied(observation, BuildingKind.OFFICE) > 0
-    house = {
-        code - 1
-        for code in observation["trading_house"]
-        if int(code) > 0
-    }
+    house = {code - 1 for code in observation["trading_house"] if int(code) > 0}
     return any(
-        _own_good_amount(observation, good) > 0
-        and (index not in house or office)
+        _own_good_amount(observation, good) > 0 and (index not in house or office)
         for index, good in enumerate(_GOODS)
     )
 
@@ -109,12 +107,18 @@ class TacticalTendencies:
     trade_lock: float
     captain_denial: float
     mayor_colonist_swing: float
+    endgame_acceleration: float = 1.0
+    endgame_delay: float = 0.75
+    opponent_threat: float = 1.0
 
     def to_dict(self) -> dict[str, float]:
         return {
             TRADE_LOCK: self.trade_lock,
             CAPTAIN_DENIAL: self.captain_denial,
             MAYOR_COLONIST_SWING: self.mayor_colonist_swing,
+            ENDGAME_ACCELERATION: self.endgame_acceleration,
+            ENDGAME_DELAY: self.endgame_delay,
+            OPPONENT_THREAT: self.opponent_threat,
         }
 
 
@@ -129,29 +133,198 @@ class SharedTacticalLayer:
         action_id: int,
         tendencies: TacticalTendencies,
     ) -> dict[str, float]:
-        """Return named T01/T02/T03 contributions for an explainable action."""
+        """Return named T01--T06 contributions for an explainable action.
 
-        if decision.kind is not DecisionKind.CHOOSE_ROLE:
-            return {TRADE_LOCK: 0.0, CAPTAIN_DENIAL: 0.0, MAYOR_COLONIST_SWING: 0.0}
+        T01--T03 are role-selection tactics.  T04--T06 are deliberately
+        conditional and can also apply to a concrete shipment/building action;
+        none of them is an unconditional role preference.
+        """
+
+        components = {
+            TRADE_LOCK: 0.0,
+            CAPTAIN_DENIAL: 0.0,
+            MAYOR_COLONIST_SWING: 0.0,
+            ENDGAME_ACCELERATION: 0.0,
+            ENDGAME_DELAY: 0.0,
+            OPPONENT_THREAT: 0.0,
+        }
         role_by_id = {action_id_: role for role, action_id_ in _ROLE_IDS.items()}
         role = role_by_id.get(action_id)
-        return {
-            TRADE_LOCK: (
-                tendencies.trade_lock * cls.score_trade_lock(observation)
-                if role is Role.TRADER
-                else 0.0
-            ),
-            CAPTAIN_DENIAL: (
-                tendencies.captain_denial * cls.score_captain_denial(observation)
-                if role is Role.CAPTAIN
-                else 0.0
-            ),
-            MAYOR_COLONIST_SWING: (
-                tendencies.mayor_colonist_swing * cls.score_mayor_colonist_swing(observation)
-                if role is Role.MAYOR
-                else 0.0
-            ),
-        }
+        if decision.kind is DecisionKind.CHOOSE_ROLE:
+            components.update(
+                {
+                    TRADE_LOCK: (
+                        tendencies.trade_lock * cls.score_trade_lock(observation)
+                        if role is Role.TRADER
+                        else 0.0
+                    ),
+                    CAPTAIN_DENIAL: (
+                        tendencies.captain_denial * cls.score_captain_denial(observation)
+                        if role is Role.CAPTAIN
+                        else 0.0
+                    ),
+                    MAYOR_COLONIST_SWING: (
+                        tendencies.mayor_colonist_swing
+                        * cls.score_mayor_colonist_swing(observation)
+                        if role is Role.MAYOR
+                        else 0.0
+                    ),
+                }
+            )
+
+        components[ENDGAME_ACCELERATION] = tendencies.endgame_acceleration * (
+            cls.score_endgame_acceleration(observation, decision, action_id, role)
+        )
+        components[ENDGAME_DELAY] = tendencies.endgame_delay * (
+            cls.score_endgame_delay(observation, decision, action_id, role)
+        )
+        components[OPPONENT_THREAT] = tendencies.opponent_threat * (
+            cls.score_opponent_threat_action(observation, decision, action_id, role)
+        )
+        return components
+
+    @staticmethod
+    def score_opponent_threat(observation: Mapping[str, Any]) -> float:
+        """Estimate public opponent pressure without reading secret VP.
+
+        The returned value is intentionally a scalar.  Consumers can use the
+        same public features to decide whether a role/action addresses the
+        threat; exact opponent VP and hidden deck order are never consulted.
+        """
+
+        threat = 0.0
+        coffee_tobacco = sum(
+            _opponent_good_amount(observation, good) for good in (Good.COFFEE, Good.TOBACCO)
+        )
+        market = sum(
+            _value(observation, "buildings", relative, _BUILDINGS.index(kind), 1)
+            for relative in range(1, 4)
+            for kind in (BuildingKind.SMALL_MARKET, BuildingKind.LARGE_MARKET)
+        )
+        if coffee_tobacco and market:
+            threat += 4.0 + coffee_tobacco * 1.5
+        opponent_goods = sum(
+            _value(observation, "players", relative, 5) for relative in range(1, 4)
+        )
+        if opponent_goods >= 4:
+            threat += 3.0 + opponent_goods * 0.5
+        opponent_empty = sum(
+            max(
+                0,
+                _value(observation, "players", relative, 6)
+                + _value(observation, "players", relative, 7),
+            )
+            for relative in range(1, 4)
+        )
+        if opponent_empty >= 4:
+            threat += 2.0 + opponent_empty * 0.35
+        large_cost = 10
+        affordable_large = sum(
+            int(_value(observation, "players", relative, 1) >= large_cost)
+            for relative in range(1, 4)
+        )
+        if affordable_large:
+            threat += affordable_large * 1.5
+        factory_harbor = sum(
+            _value(observation, "buildings", relative, _BUILDINGS.index(kind), 1)
+            for relative in range(1, 4)
+            for kind in (BuildingKind.FACTORY, BuildingKind.HARBOR)
+        )
+        threat += factory_harbor * 1.25
+        return threat
+
+    @classmethod
+    def score_endgame_acceleration(
+        cls,
+        observation: Mapping[str, Any],
+        decision: DecisionRequest,
+        action_id: int,
+        role: Any,
+    ) -> float:
+        """Value a legal action that converts an existing engine before time runs out."""
+
+        del cls
+        round_index = _round(observation)
+        vp_supply = _value(observation, "global_features", 8)
+        late_pressure = max(0.0, (round_index - 7) * 0.8) + max(0.0, (20 - vp_supply) * 0.12)
+        role_pressure = float(role in {Role.CAPTAIN, Role.BUILDER, Role.CRAFTSMAN})
+        action_pressure = float(
+            role is Role.CAPTAIN
+            or 96 <= action_id < 111
+            or 115 <= action_id < 120
+            or 32 <= action_id < 57
+        )
+        if decision.kind in {
+            DecisionKind.CHOOSE_SHIPMENT,
+            DecisionKind.WHARF_SHIPMENT,
+            DecisionKind.CHOOSE_BUILDING_OR_PASS,
+        }:
+            action_pressure = max(action_pressure, 1.0)
+        return late_pressure * (0.5 * role_pressure + action_pressure)
+
+    @classmethod
+    def score_endgame_delay(
+        cls,
+        observation: Mapping[str, Any],
+        decision: DecisionRequest,
+        action_id: int,
+        role: Any,
+    ) -> float:
+        """Value preserving time when conversion is premature and the engine is weak."""
+
+        del cls, action_id
+        round_index = _round(observation)
+        own_goods = _value(observation, "players", 0, 5)
+        own_empty = sum(
+            max(
+                0,
+                _value(observation, "buildings", 0, index, 0)
+                * _value(observation, "buildings", 0, index, 2)
+                - _value(observation, "buildings", 0, index, 1),
+            )
+            for index in range(len(_BUILDINGS))
+        )
+        weak_engine = float(own_goods == 0 and own_empty >= 2)
+        early = max(0.0, 7.0 - round_index) * 0.35
+        role_fit = float(role in {Role.MAYOR, Role.CRAFTSMAN, Role.SETTLER})
+        return (
+            weak_engine * (early + role_fit) if decision.kind is DecisionKind.CHOOSE_ROLE else 0.0
+        )
+
+    @classmethod
+    def score_opponent_threat_action(
+        cls,
+        observation: Mapping[str, Any],
+        decision: DecisionRequest,
+        action_id: int,
+        role: Any,
+    ) -> float:
+        """Return a conditional denial score for an action addressing public threats."""
+
+        threat = cls.score_opponent_threat(observation)
+        if threat <= 0.0:
+            return 0.0
+        if decision.kind is DecisionKind.CHOOSE_ROLE:
+            if role is Role.TRADER and _has_trade_candidate(observation):
+                return threat * 0.8
+            if role is Role.CAPTAIN and _value(observation, "players", 0, 5) > 0:
+                return threat * 0.9
+            if role is Role.MAYOR and _value(observation, "players", 0, 6) > 0:
+                return threat * 0.5
+            if role is Role.BUILDER:
+                return threat * 0.35
+            if role is Role.CRAFTSMAN:
+                return threat * 0.3
+            return 0.0
+        if decision.kind in {
+            DecisionKind.CHOOSE_SHIPMENT,
+            DecisionKind.WHARF_SHIPMENT,
+            DecisionKind.CHOOSE_GOOD_OR_PASS,
+        }:
+            return threat * 0.25
+        if decision.kind is DecisionKind.CHOOSE_BUILDING_OR_PASS and 32 <= action_id < 57:
+            return threat * 0.2
+        return 0.0
 
     @staticmethod
     def score_trade_lock(observation: Mapping[str, Any]) -> float:
@@ -159,21 +332,14 @@ class SharedTacticalLayer:
 
         if not _has_trade_candidate(observation):
             return 0.0
-        house = {
-            int(code) - 1
-            for code in observation["trading_house"]
-            if int(code) > 0
-        }
+        house = {int(code) - 1 for code in observation["trading_house"] if int(code) > 0}
         remaining = max(0, 4 - len(house))
         own_values = sorted(
             (
                 GOODS_CATALOG[good].trading_price * _own_good_amount(observation, good)
                 for index, good in enumerate(_GOODS)
                 if _own_good_amount(observation, good) > 0
-                and (
-                    index not in house
-                    or _own_building_occupied(observation, BuildingKind.OFFICE)
-                )
+                and (index not in house or _own_building_occupied(observation, BuildingKind.OFFICE))
             ),
             reverse=True,
         )
@@ -324,7 +490,10 @@ def choose_highest(legal: Sequence[int], scores: Mapping[int, float]) -> int:
 
 __all__ = [
     "CAPTAIN_DENIAL",
+    "ENDGAME_ACCELERATION",
+    "ENDGAME_DELAY",
     "MAYOR_COLONIST_SWING",
+    "OPPONENT_THREAT",
     "TRADE_LOCK",
     "SharedTacticalLayer",
     "TacticalTendencies",

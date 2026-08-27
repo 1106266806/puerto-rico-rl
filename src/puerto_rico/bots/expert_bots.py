@@ -12,6 +12,9 @@ from collections.abc import Mapping, Sequence
 from typing import Any, ClassVar
 
 from puerto_rico.bots.expert_tactics import (
+    ENDGAME_ACCELERATION,
+    ENDGAME_DELAY,
+    OPPONENT_THREAT,
     SharedTacticalLayer,
     TacticalTendencies,
     choose_highest,
@@ -46,9 +49,7 @@ _PLANTATION_IDS = {
     index: ActionCodec.encode(ChoosePlantation(market_index=index)) for index in range(5)
 }
 _QUARRY_ID = ActionCodec.encode(ChoosePlantation(take_quarry=True))
-_BUILDING_IDS = {
-    kind: ActionCodec.encode(BuildBuilding(kind)) for kind in _BUILDINGS
-}
+_BUILDING_IDS = {kind: ActionCodec.encode(BuildBuilding(kind)) for kind in _BUILDINGS}
 _BUILDING_BY_ID = {action_id: kind for kind, action_id in _BUILDING_IDS.items()}
 _BONUS_IDS = {good: ActionCodec.encode(ChooseCraftsmanBonusGood(good)) for good in _GOODS}
 _SALE_IDS = {good: ActionCodec.encode(SellGood(good)) for good in _GOODS}
@@ -224,8 +225,7 @@ class ExpertBotBase(ABC):
         self._last_round = current_round
         self._observe_commitment(observation)
         scores = {
-            action_id: self._score_action(observation, decision, action_id)
-            for action_id in legal
+            action_id: self._score_action(observation, decision, action_id) for action_id in legal
         }
         selected = choose_highest(legal, scores)
         tactical_components = SharedTacticalLayer.action_breakdown(
@@ -243,9 +243,7 @@ class ExpertBotBase(ABC):
             "tactical_components": {
                 key: round(value, 4) for key, value in tactical_components.items()
             },
-            "active_tactics": [
-                key for key, value in tactical_components.items() if value > 0.0
-            ],
+            "active_tactics": [key for key, value in tactical_components.items() if value > 0.0],
             "luxury_commitment": self._luxury_commitment.value
             if self._luxury_commitment is not None
             else None,
@@ -270,9 +268,7 @@ class ExpertBotBase(ABC):
     def _score_action(
         self, observation: Mapping[str, Any], decision: DecisionRequest, action_id: int
     ) -> float:
-        score = SharedTacticalLayer.score_action(
-            observation, decision, action_id, self.tendencies
-        )
+        score = SharedTacticalLayer.score_action(observation, decision, action_id, self.tendencies)
         if decision.kind is DecisionKind.CHOOSE_ROLE:
             role = _ROLE_BY_ID.get(action_id)
             score += self._score_role(observation, role) if role is not None else -1000.0
@@ -394,9 +390,7 @@ class ExpertBotBase(ABC):
             _own_plantation_occupied(observation, plantation) > 0
         )
 
-    def _score_violet_building(
-        self, observation: Mapping[str, Any], kind: BuildingKind
-    ) -> float:
+    def _score_violet_building(self, observation: Mapping[str, Any], kind: BuildingKind) -> float:
         del observation, kind
         return 0.0
 
@@ -408,8 +402,7 @@ class ExpertBotBase(ABC):
         if good is None:
             return -1000.0
         return (
-            GOODS_CATALOG[good].trading_price * 10
-            + self._production_value(observation, good) * 4
+            GOODS_CATALOG[good].trading_price * 10 + self._production_value(observation, good) * 4
         )
 
     def _score_sale(self, observation: Mapping[str, Any], action_id: int) -> float:
@@ -455,11 +448,7 @@ class ExpertBotBase(ABC):
             if not isinstance(targets, Sequence) or target_index >= len(targets):
                 return -1000.0
             target = str(targets[target_index][0])
-            desired = (
-                int(targets[target_index][1])
-                if target != "san_juan"
-                else 0
-            )
+            desired = int(targets[target_index][1]) if target != "san_juan" else 0
             return (20.0 if amount == desired else -20.0) + self._target_activation_value(
                 observation, target
             )
@@ -492,6 +481,7 @@ class ExpertBotBase(ABC):
     @abstractmethod
     def _strategy_role_adjustment(self, observation: Mapping[str, Any], role: Role) -> float:
         """Return bot-specific role priorities."""
+
 
 class SingleLuxuryDiversifiedBot(ExpertBotBase):
     """SLD: one differentiated luxury good plus a diversified economy."""
@@ -533,9 +523,7 @@ class SingleLuxuryDiversifiedBot(ExpertBotBase):
         return {
             Role.CAPTAIN: 13.0 + goods * 2.0,
             Role.MAYOR: 8.0,
-            Role.BUILDER: 7.0
-            if not _own_building_count(observation, BuildingKind.HARBOR)
-            else 1.0,
+            Role.BUILDER: 7.0 if not _own_building_count(observation, BuildingKind.HARBOR) else 1.0,
             Role.TRADER: 2.0,
         }.get(role, 0.0)
 
@@ -580,9 +568,7 @@ class SingleLuxuryDiversifiedBot(ExpertBotBase):
                 value += 5.0 - self._luxury_competition(observation, good)
         return value
 
-    def _score_violet_building(
-        self, observation: Mapping[str, Any], kind: BuildingKind
-    ) -> float:
+    def _score_violet_building(self, observation: Mapping[str, Any], kind: BuildingKind) -> float:
         round_index = _round(observation)
         goods = _own_goods(observation)
         good_types = sum(amount > 0 for amount in goods)
@@ -620,12 +606,17 @@ class SingleLuxuryDiversifiedBot(ExpertBotBase):
             index = int(target.split(":", 1)[1])
             if index < len(_BUILDINGS):
                 kind = _BUILDINGS[index]
-                return 8.0 if kind in {
-                    BuildingKind.FACTORY,
-                    BuildingKind.HARBOR,
-                    BuildingKind.SMALL_MARKET,
-                    BuildingKind.SMALL_WAREHOUSE,
-                } else 2.0
+                return (
+                    8.0
+                    if kind
+                    in {
+                        BuildingKind.FACTORY,
+                        BuildingKind.HARBOR,
+                        BuildingKind.SMALL_MARKET,
+                        BuildingKind.SMALL_WAREHOUSE,
+                    }
+                    else 2.0
+                )
         return 2.0
 
     def _score_sale(self, observation: Mapping[str, Any], action_id: int) -> float:
@@ -679,9 +670,7 @@ class QuarryBuildingBot(ExpertBotBase):
             return 72.0
         if count == 1:
             return (
-                55.0
-                if _own_building_occupied(observation, BuildingKind.CONSTRUCTION_HUT)
-                else 34.0
+                55.0 if _own_building_occupied(observation, BuildingKind.CONSTRUCTION_HUT) else 34.0
             )
         if count == 2:
             return 43.0 if _own_money(observation) >= 5 else 25.0
@@ -696,11 +685,7 @@ class QuarryBuildingBot(ExpertBotBase):
         if kind is PlantationType.CORN:
             return 52.0 if not own_count else 18.0
         if kind is PlantationType.INDIGO:
-            base = (
-                42.0
-                if _own_plantation_count(observation, PlantationType.INDIGO) == 0
-                else 18.0
-            )
+            base = 42.0 if _own_plantation_count(observation, PlantationType.INDIGO) == 0 else 18.0
         elif kind is PlantationType.SUGAR:
             base = 38.0 if _own_plantation_count(observation, PlantationType.SUGAR) == 0 else 16.0
         else:
@@ -719,9 +704,7 @@ class QuarryBuildingBot(ExpertBotBase):
             value += 9.0
         return value
 
-    def _score_violet_building(
-        self, observation: Mapping[str, Any], kind: BuildingKind
-    ) -> float:
+    def _score_violet_building(self, observation: Mapping[str, Any], kind: BuildingKind) -> float:
         quarries = self._quarry_count(observation)
         goods = _own_goods(observation)
         types = sum(amount > 0 for amount in goods)
@@ -859,9 +842,9 @@ class HaciendaHospiceExpansionBot(ExpertBotBase):
             return 68.0
         if count == 1:
             combo = self._combo_online(observation)
-            building_pressure = _own_money(observation) >= 5 and _total_empty_circles(
-                observation
-            ) > 0
+            building_pressure = (
+                _own_money(observation) >= 5 and _total_empty_circles(observation) > 0
+            )
             return 39.0 if combo and building_pressure else 18.0
         if count == 2:
             # A third quarry is only defensible when the expansion engine is
@@ -900,9 +883,7 @@ class HaciendaHospiceExpansionBot(ExpertBotBase):
             + 5.0 * self._production_types(observation)
         )
 
-    def _score_violet_building(
-        self, observation: Mapping[str, Any], kind: BuildingKind
-    ) -> float:
+    def _score_violet_building(self, observation: Mapping[str, Any], kind: BuildingKind) -> float:
         combo = self._combo_online(observation)
         hacienda = self._hacienda_count(observation)
         hospice = self._hospice_count(observation)
@@ -1002,14 +983,669 @@ ExpertBot02 = QuarryBuildingBot
 ExpertBot03 = HaciendaHospiceExpansionBot
 
 
+class GenericStrongPlayMixin:
+    """Shared v3 planning and scoring layer for the isolated expert pool.
+
+    The mixin is intentionally observation-only.  It adds interpretable
+    economic, VP-conversion, worker, pace, waste, and threat terms to the
+    already tested v2 strategy scorers.  Strategy classes remain responsible
+    for their plan-specific priorities and can activate Plan B without
+    changing the engine or the RL observation contract.
+    """
+
+    version: ClassVar[str] = "v3"
+    pool_version: ClassVar[str] = "expert_pool_v3"
+    primary_plan: ClassVar[str] = "generic strong play with visible conversion"
+    plan_b: ClassVar[str] = "protect resources, then take the highest legal conversion"
+    abort_conditions: ClassVar[tuple[str, ...]] = (
+        "primary route has no public production support",
+        "remaining horizon cannot repay the next purchase",
+        "opponent threat makes the current conversion dominated",
+    )
+    endgame_policy: ClassVar[str] = (
+        "convert goods, money, and large-building value before terminal checks"
+    )
+
+    def __init__(self) -> None:
+        super().__init__()  # type: ignore[misc]
+        self._last_generic_components: dict[str, float] = {}
+
+    def reset(self) -> None:
+        super().reset()  # type: ignore[misc]
+        self._last_generic_components = {}
+
+    def phase_name(self, observation: Mapping[str, Any]) -> str:
+        """Return a stable public-information phase label."""
+
+        round_index = _round(observation)
+        if round_index <= 3:
+            return "OPENING"
+        if round_index <= 5 and not _is_post_factory(observation):
+            return "LOW_GOODS_SETUP"
+        if round_index <= 7 and not _is_post_factory(observation):
+            return "PRE_FACTORY_CASH_ENGINE"
+        if _is_post_factory(observation) and round_index <= 9:
+            return "POST_FACTORY_SHIPPING_ENGINE"
+        return "ENDGAME"
+
+    def _plan_b_active(self, observation: Mapping[str, Any]) -> bool:
+        del observation
+        return False
+
+    def plan_state(self, observation: Mapping[str, Any]) -> dict[str, Any]:
+        """Expose primary/Plan B state for reports without hidden information."""
+
+        active_plan_b = bool(self._plan_b_active(observation))
+        return {
+            "phase": self.phase_name(observation),
+            "active_plan": "PLAN_B" if active_plan_b else "PRIMARY",
+            "primary_plan": self.primary_plan,
+            "plan_b": self.plan_b,
+            "abort_conditions": list(self.abort_conditions),
+            "endgame_policy": self.endgame_policy,
+            "plan_b_active": active_plan_b,
+        }
+
+    def remaining_rounds(self, observation: Mapping[str, Any]) -> int:
+        """Use a conservative visible horizon for marginal money decisions."""
+
+        return max(1, 13 - _round(observation))
+
+    def cash_needed_for_next_build_targets(self, observation: Mapping[str, Any]) -> int:
+        """Return the visible cash reserve gap for a useful next build."""
+
+        targets: list[tuple[BuildingKind, int]] = []
+        if not _own_building_count(observation, BuildingKind.FACTORY):
+            targets.append((BuildingKind.FACTORY, BUILDING_CATALOG[BuildingKind.FACTORY].cost))
+        if not _own_building_count(observation, BuildingKind.HARBOR):
+            targets.append((BuildingKind.HARBOR, BUILDING_CATALOG[BuildingKind.HARBOR].cost))
+        if not targets:
+            targets.extend(
+                (kind, BUILDING_CATALOG[kind].cost)
+                for kind in (
+                    BuildingKind.GUILD_HALL,
+                    BuildingKind.RESIDENCE,
+                    BuildingKind.FORTRESS,
+                    BuildingKind.CUSTOMS_HOUSE,
+                    BuildingKind.CITY_HALL,
+                )
+                if not _own_building_count(observation, kind)
+            )
+        if not targets:
+            return 0
+        kind, cost = min(targets, key=lambda item: (item[1], item[0].value))
+        del kind
+        discount = min(cost, _own_plantation_occupied(observation, PlantationType.QUARRY))
+        return max(0, cost - discount - _own_money(observation))
+
+    def money_marginal_value(
+        self, observation: Mapping[str, Any], *, action_id: int | None = None
+    ) -> float:
+        """Estimate the marginal value of one doubloon at this visible state.
+
+        Early and mid-game money protects a planned Builder opportunity.  At
+        the end of the game the value falls unless a legal action can convert
+        it immediately, preventing last-round money hoarding.
+        """
+
+        del action_id
+        remaining = self.remaining_rounds(observation)
+        reserve_gap = self.cash_needed_for_next_build_targets(observation)
+        base = 1.0 + min(3.0, reserve_gap * 0.35)
+        if remaining <= 2:
+            return 0.35 if reserve_gap == 0 else 0.75
+        return base + min(2.0, remaining * 0.12)
+
+    def vp_conversion_value(
+        self,
+        observation: Mapping[str, Any],
+        decision: DecisionRequest | None = None,
+        action_id: int | None = None,
+    ) -> float:
+        """Estimate direct VP or cash-to-VP conversion for one legal action."""
+
+        if action_id is None:
+            return 0.0
+        value = 0.0
+        kind = _BUILDING_BY_ID.get(action_id)
+        if kind is not None:
+            spec = BUILDING_CATALOG[kind]
+            value += spec.vp * 2.0
+            if spec.is_large:
+                value += 3.0 if _round(observation) >= 8 else 1.0
+        if 96 <= action_id < 111:
+            good_index, ship_id = divmod(action_id - 96, 3)
+            good = _GOODS[good_index]
+            quantity = min(
+                _own_goods(observation)[good_index],
+                _value(observation, "ships", ship_id, 3),
+            )
+            value += quantity * (
+                1.0 + 0.5 * _own_building_occupied(observation, BuildingKind.HARBOR)
+            )
+            value += GOODS_CATALOG[good].trading_price * 0.08
+        elif 115 <= action_id < 120:
+            good_index = action_id - 115
+            value += _own_goods(observation)[good_index] * 1.25
+        elif 90 <= action_id < 95:
+            good = _GOODS[action_id - 90]
+            value += GOODS_CATALOG[good].trading_price * 0.75
+        if decision is not None and decision.kind is DecisionKind.CHOOSE_ROLE:
+            role = _ROLE_BY_ID.get(action_id)
+            value += {
+                Role.CAPTAIN: sum(_own_goods(observation)) * 0.7,
+                Role.TRADER: sum(_own_goods(observation)) * 0.45,
+                Role.BUILDER: 1.0
+                if self.cash_needed_for_next_build_targets(observation) == 0
+                else 0.0,
+            }.get(role, 0.0)
+        return value
+
+    def opponent_threat_value(self, observation: Mapping[str, Any]) -> float:
+        """Return the shared public opponent-threat signal."""
+
+        return SharedTacticalLayer.score_opponent_threat(observation)
+
+    def _generic_action_components(
+        self,
+        observation: Mapping[str, Any],
+        decision: DecisionRequest,
+        action_id: int,
+    ) -> dict[str, float]:
+        """Calculate the common strong-play component vector for one action."""
+
+        kind = _BUILDING_BY_ID.get(action_id)
+        role = _ROLE_BY_ID.get(action_id)
+        goods = _own_goods(observation)
+        goods_total = sum(goods)
+        goods_types = sum(amount > 0 for amount in goods)
+        money = _own_money(observation)
+        remaining = self.remaining_rounds(observation)
+        production = sum(self._production_value(observation, good) for good in _GOODS)
+        immediate = 0.0
+        expected_vp = self.vp_conversion_value(observation, decision, action_id)
+        future = 0.0
+        synergy = 0.0
+        denial = 0.0
+        flexibility = 0.0
+        worker = 0.0
+        opportunity = 0.0
+        waste = 0.0
+        endgame = 0.0
+        pace = 0.0
+
+        if role is not None:
+            immediate += {
+                Role.TRADER: goods_total * 0.4,
+                Role.CAPTAIN: goods_total * 0.55,
+                Role.BUILDER: money * 0.25,
+                Role.CRAFTSMAN: production * 0.65,
+                Role.MAYOR: _total_empty_circles(observation) * 0.25,
+                Role.SETTLER: 0.5,
+                Role.PROSPECTOR: 0.0,
+            }[role]
+            future += {
+                Role.SETTLER: 1.2,
+                Role.MAYOR: _total_empty_circles(observation) * 0.35,
+                Role.BUILDER: max(
+                    0.0, 2.5 - self.cash_needed_for_next_build_targets(observation) * 0.25
+                ),
+                Role.CRAFTSMAN: production * 0.55,
+                Role.TRADER: goods_types * 0.35,
+                Role.CAPTAIN: goods_total * 0.45,
+                Role.PROSPECTOR: 0.0,
+            }[role]
+            pace = 0.5 if role in {Role.CAPTAIN, Role.BUILDER} and _round(observation) >= 9 else 0.0
+            opportunity = max(0.0, 1.5 - future * 0.15)
+        elif kind is not None:
+            spec = BUILDING_CATALOG[kind]
+            immediate += max(0.0, spec.vp * 0.7 - max(0, spec.cost - money) * 0.4)
+            future += spec.vp * 0.7
+            if spec.production_good is not None:
+                ready = self._production_value(observation, spec.production_good)
+                synergy += ready * 0.8
+                worker += spec.colonist_slots * 0.3
+            if kind in {BuildingKind.FACTORY, BuildingKind.HARBOR, BuildingKind.LARGE_MARKET}:
+                flexibility += 1.5 + goods_types * 0.25
+            opportunity = max(0.0, (spec.cost - money) * 0.35)
+            if _round(observation) >= 10 and spec.cost > money:
+                waste += (spec.cost - money) * 0.5
+        elif decision.kind in {
+            DecisionKind.CHOOSE_GOOD_OR_PASS,
+            DecisionKind.CHOOSE_SHIPMENT,
+            DecisionKind.WHARF_SHIPMENT,
+        }:
+            immediate += self.vp_conversion_value(observation, decision, action_id)
+            future += goods_types * 0.35
+            if action_id == _PASS_ID and goods_total:
+                waste += goods_total * 0.6
+        elif decision.kind is DecisionKind.CHOOSE_PLANTATION_OR_QUARRY:
+            future += 1.0
+            flexibility += 0.5
+            worker += 0.4
+
+        if decision.kind is DecisionKind.COLONIST_ALLOCATION:
+            worker += self._target_activation_value(observation, "allocation") * 0.15
+            flexibility += _total_empty_circles(observation) * 0.08
+        if decision.kind is DecisionKind.STORAGE_PLAN:
+            waste += max(0, goods_total - 2) * 0.15
+
+        threat = self.opponent_threat_value(observation)
+        denial = SharedTacticalLayer.score_opponent_threat_action(
+            observation, decision, action_id, role
+        )
+        tactical = SharedTacticalLayer.action_breakdown(
+            observation, decision, action_id, self.tendencies
+        )
+        denial += tactical.get(OPPONENT_THREAT, 0.0) * 0.15
+        endgame += tactical.get(ENDGAME_ACCELERATION, 0.0) * 0.35
+        future += tactical.get(ENDGAME_DELAY, 0.0) * 0.2
+        if remaining <= 2:
+            endgame += expected_vp * 0.55
+            opportunity *= 0.35
+            waste += max(0.0, self.money_marginal_value(observation) - 0.5)
+        else:
+            endgame += expected_vp * 0.08
+        return {
+            "immediate_economic_value": immediate,
+            "expected_vp_value": expected_vp,
+            "future_economic_value": future,
+            "strategy_synergy": synergy,
+            "opponent_denial": denial,
+            "future_flexibility": flexibility,
+            "worker_efficiency": worker,
+            "role_opportunity_cost": opportunity,
+            "resource_waste": waste,
+            "endgame_value": endgame,
+            "game_pace": pace,
+            "opponent_threat": threat,
+        }
+
+    @staticmethod
+    def _generic_score(components: Mapping[str, float]) -> float:
+        """Combine common terms conservatively so plans remain distinguishable."""
+
+        positive = (
+            "immediate_economic_value",
+            "expected_vp_value",
+            "future_economic_value",
+            "strategy_synergy",
+            "opponent_denial",
+            "future_flexibility",
+            "worker_efficiency",
+            "endgame_value",
+            "game_pace",
+        )
+        return sum(float(components.get(name, 0.0)) for name in positive) - (
+            float(components.get("role_opportunity_cost", 0.0))
+            + float(components.get("resource_waste", 0.0))
+        )
+
+    def _score_action(
+        self, observation: Mapping[str, Any], decision: DecisionRequest, action_id: int
+    ) -> float:
+        components = self._generic_action_components(observation, decision, action_id)
+        self._last_generic_components = components
+        return float(super()._score_action(observation, decision, action_id)) + self._generic_score(
+            components
+        )  # type: ignore[misc]
+
+    def _score_role(self, observation: Mapping[str, Any], role: Role | None) -> float:
+        score = float(super()._score_role(observation, role))  # type: ignore[misc]
+        if role is None:
+            return score
+        phase = self.phase_name(observation)
+        if phase == "ENDGAME" and role is Role.CAPTAIN:
+            score += 5.0
+        if phase in {"LOW_GOODS_SETUP", "PRE_FACTORY_CASH_ENGINE"} and role is Role.BUILDER:
+            score += max(0.0, 3.0 - self.cash_needed_for_next_build_targets(observation) * 0.2)
+        if self._plan_b_active(observation) and role in {Role.CAPTAIN, Role.CRAFTSMAN}:
+            score += 2.0
+        return score
+
+    def act(
+        self,
+        observation: dict[str, Any],
+        decision: DecisionRequest,
+        legal_action_mask: ActionMask,
+    ) -> int:
+        selected = super().act(observation, decision, legal_action_mask)  # type: ignore[misc]
+        self._last_generic_components = self._generic_action_components(
+            observation, decision, selected
+        )
+        self.last_explanation.update(
+            {
+                "version": self.version,
+                "pool_version": self.pool_version,
+                "phase": self.phase_name(observation),
+                "plan": self.plan_state(observation),
+                "generic_components": {
+                    key: round(value, 4) for key, value in self._last_generic_components.items()
+                },
+                "generic_score": round(self._generic_score(self._last_generic_components), 4),
+                "money_marginal_value": round(self.money_marginal_value(observation), 4),
+                "vp_conversion_value": round(
+                    self.vp_conversion_value(observation, decision, selected), 4
+                ),
+                "opponent_threat_value": round(self.opponent_threat_value(observation), 4),
+            }
+        )
+        return selected
+
+
+class GenericStrongPlayBot(GenericStrongPlayMixin, ExpertBotBase):
+    """Fallback v3 policy that scores every supported decision domain."""
+
+    strategy_id = "GENERIC_STRONG_PLAY_v3"
+    tendencies = TacticalTendencies(0.8, 0.8, 0.8, 1.0, 0.75, 1.0)
+    primary_plan = "convert the highest-value public engine while preserving a viable next action"
+    plan_b = "choose the legal action with the best immediate VP/economic conversion"
+
+    def _strategy_role_adjustment(self, observation: Mapping[str, Any], role: Role) -> float:
+        del observation, role
+        return 0.0
+
+
+class SingleLuxuryDiversifiedBotV3(GenericStrongPlayMixin, SingleLuxuryDiversifiedBot):
+    """SLD v2 behavior contract with explicit phases, Plan B, and endgame rules."""
+
+    strategy_id = "SLD_v2"
+    pool_id = "SLD_v2"
+    tendencies = TacticalTendencies(1.20, 0.90, 1.10, 1.15, 0.65, 1.10)
+    primary_plan = (
+        "Corn + one low good + one differentiated luxury -> Trader/Market -> "
+        "Factory -> Harbor/warehouse -> Captain"
+    )
+    plan_b = (
+        "if luxury is blocked, diversify through Factory/shipping; "
+        "if Factory is late, take direct VP actions"
+    )
+    abort_conditions = (
+        "luxury route is contested and no differentiated production is visible",
+        "Factory cannot be staffed before the remaining Captain opportunities",
+        "Harbor is too late to repay its cost",
+    )
+    endgame_policy = (
+        "ship differentiated goods first; do not save a luxury unit when "
+        "Captain/VP conversion is available"
+    )
+
+    def phase_name(self, observation: Mapping[str, Any]) -> str:
+        if self._plan_b_active(observation):
+            return "PLAN_B_DIRECT_CONVERSION"
+        if _round(observation) <= 3:
+            return "OPENING"
+        if self._luxury_commitment is not None:
+            return "LUXURY_COMMITMENT"
+        if not _is_post_factory(observation) and _round(observation) <= 7:
+            return "LOW_GOODS_SETUP"
+        if not _is_post_factory(observation):
+            return "PRE_FACTORY_CASH_ENGINE"
+        if _round(observation) <= 9:
+            return "POST_FACTORY_SHIPPING_ENGINE"
+        return "ENDGAME"
+
+    def _has_public_luxury_route(self, observation: Mapping[str, Any]) -> bool:
+        return any(
+            _own_plantation_count(observation, PlantationType(good.value)) > 0
+            and _own_building_count(
+                observation,
+                {
+                    Good.COFFEE: BuildingKind.COFFEE_ROASTER,
+                    Good.TOBACCO: BuildingKind.TOBACCO_STORAGE,
+                }[good],
+            )
+            for good in (Good.COFFEE, Good.TOBACCO)
+        )
+
+    def _factory_harbor_abort(self, observation: Mapping[str, Any]) -> bool:
+        return _round(observation) >= 9 and (
+            not _own_building_count(observation, BuildingKind.FACTORY)
+            or (
+                not _own_building_count(observation, BuildingKind.HARBOR)
+                and self.remaining_rounds(observation) <= 3
+            )
+        )
+
+    def _plan_b_active(self, observation: Mapping[str, Any]) -> bool:
+        if self._factory_harbor_abort(observation):
+            return True
+        if _round(observation) >= 7 and not self._has_public_luxury_route(observation):
+            return True
+        return False
+
+    def _strategy_role_adjustment(self, observation: Mapping[str, Any], role: Role) -> float:
+        base = super()._strategy_role_adjustment(observation, role)
+        if self._plan_b_active(observation):
+            return base + {
+                Role.CAPTAIN: 8.0,
+                Role.CRAFTSMAN: 4.0,
+                Role.TRADER: 3.0,
+                Role.BUILDER: -4.0,
+            }.get(role, 0.0)
+        return base
+
+
+class QuarryBuildingBotV3(GenericStrongPlayMixin, QuarryBuildingBot):
+    """QB v2 contract with explicit quarry economics and large-building race."""
+
+    strategy_id = "QB_v2"
+    pool_id = "QB_v2"
+    tendencies = TacticalTendencies(0.90, 0.55, 1.45, 1.10, 0.70, 1.05)
+    primary_plan = (
+        "quarry foundation -> Construction Hut/borrowed Settler -> mixed production -> "
+        "Market/Factory -> three quarries -> large building"
+    )
+    plan_b = "if quarry timing fails, use a normal building economy and convert through Captain VP"
+    abort_conditions = (
+        "quarry marginal value is lower than a live production tile",
+        "large-building race is lost or no longer affordable",
+        "shipping conversion is available but would be ignored by the building route",
+    )
+    endgame_policy = (
+        "take a large building when its expected VP clears the next Captain "
+        "conversion; otherwise ship"
+    )
+
+    def quarry_marginal_value(self, observation: Mapping[str, Any]) -> float:
+        count = self._quarry_count(observation)
+        if count >= 4:
+            return 0.0
+        building_targets = max(0, 3 - count)
+        savings = min(4.0, building_targets * 1.0)
+        timing = max(0.0, 1.0 - max(0, _round(observation) - 8) * 0.12)
+        return savings * timing - (0.75 if count >= 2 else 0.0)
+
+    def large_building_expected_vp(
+        self, observation: Mapping[str, Any], kind: BuildingKind | None = None
+    ) -> float:
+        if kind is None:
+            kind = BuildingKind.GUILD_HALL
+        spec = BUILDING_CATALOG[kind]
+        plantations = sum(
+            _own_plantation_count(observation, tile)
+            for tile in _PLANTATIONS
+            if tile is not PlantationType.QUARRY
+        )
+        colonists = _value(observation, "players", 0, 11)
+        goods = sum(_own_goods(observation))
+        bonus = {
+            BuildingKind.RESIDENCE: plantations * 0.35,
+            BuildingKind.FORTRESS: colonists * 0.35,
+            BuildingKind.GUILD_HALL: sum(
+                _own_building_count(observation, item)
+                for item in _BUILDINGS
+                if BUILDING_CATALOG[item].category.value != "production"
+            )
+            * 0.25,
+            BuildingKind.CUSTOMS_HOUSE: max(0, 12 - _value(observation, "global_features", 8))
+            * 0.15,
+            BuildingKind.CITY_HALL: sum(
+                _own_building_count(observation, item)
+                for item in _BUILDINGS
+                if BUILDING_CATALOG[item].category.value == "small_violet"
+            )
+            * 0.2,
+        }.get(kind, 0.0)
+        return float(spec.vp + bonus + goods * 0.05)
+
+    def _plan_b_active(self, observation: Mapping[str, Any]) -> bool:
+        count = self._quarry_count(observation)
+        return (_round(observation) >= 8 and count < 2) or (
+            _round(observation) >= 10 and self.quarry_marginal_value(observation) < 0.5
+        )
+
+    def _strategy_role_adjustment(self, observation: Mapping[str, Any], role: Role) -> float:
+        base = super()._strategy_role_adjustment(observation, role)
+        if self._plan_b_active(observation):
+            return base + {
+                Role.CAPTAIN: 8.0,
+                Role.CRAFTSMAN: 5.0,
+                Role.BUILDER: -3.0,
+                Role.SETTLER: -5.0,
+            }.get(role, 0.0)
+        if role is Role.BUILDER:
+            return base + self.quarry_marginal_value(observation) * 1.5
+        return base
+
+    def _score_quarry(self, observation: Mapping[str, Any]) -> float:
+        base = super()._score_quarry(observation)
+        if self._plan_b_active(observation):
+            return min(base, 8.0)
+        return base + self.quarry_marginal_value(observation) * 4.0
+
+
+class HaciendaHospiceExpansionBotV3(GenericStrongPlayMixin, HaciendaHospiceExpansionBot):
+    """HHE v2 contract with an observable expansion stop and adaptive endgame."""
+
+    strategy_id = "HHE_v2"
+    pool_id = "HHE_v2"
+    tendencies = TacticalTendencies(0.65, 0.45, 2.00, 1.05, 0.85, 1.05)
+    primary_plan = (
+        "one quarry -> Hacienda + Hospice -> expansion -> adaptive production -> "
+        "Market/Factory -> Captain spike"
+    )
+    plan_b = (
+        "stop expansion when the island/worker/production bottleneck dominates; "
+        "switch to Craftsman/Captain conversion"
+    )
+    abort_conditions = (
+        "island is nearly full or worker supply is severely constrained",
+        "production buildings lag the accumulated plantations",
+        "few rounds remain and direct Captain/VP conversion dominates a new tile",
+    )
+    endgame_policy = (
+        "choose Residence or Fortress from public marginal value, then convert "
+        "goods rather than expanding automatically"
+    )
+
+    def expansion_stop_rule(self, observation: Mapping[str, Any]) -> dict[str, Any]:
+        island_tiles = sum(
+            _own_plantation_count(observation, kind)
+            for kind in _PLANTATIONS
+            if kind is not PlantationType.QUARRY
+        ) + _own_plantation_count(observation, PlantationType.QUARRY)
+        production_types = self._production_types(observation)
+        production_buildings = sum(
+            _own_building_count(observation, kind)
+            for kind in _BUILDINGS
+            if BUILDING_CATALOG[kind].production_good is not None
+        )
+        goods_total = sum(_own_goods(observation))
+        colonist_supply = _value(observation, "global_features", 5)
+        reasons: list[str] = []
+        if island_tiles >= 10:
+            reasons.append("island_nearly_full")
+        if colonist_supply <= 4 or _value(observation, "global_features", 6) <= 1:
+            reasons.append("worker_shortage_severe")
+        if _round(observation) >= 6 and production_buildings < max(1, production_types):
+            reasons.append("production_buildings_lag")
+        if _round(observation) >= 10:
+            reasons.append("few_rounds_remaining")
+        if goods_total >= 3 and production_types >= 2 and _round(observation) >= 8:
+            reasons.append("captain_conversion_higher")
+        return {
+            "stop": bool(reasons),
+            "reasons": reasons,
+            "island_tiles": island_tiles,
+            "production_types": production_types,
+            "production_buildings": production_buildings,
+            "goods_total": goods_total,
+            "colonist_supply": colonist_supply,
+        }
+
+    def _plan_b_active(self, observation: Mapping[str, Any]) -> bool:
+        return bool(self.expansion_stop_rule(observation)["stop"])
+
+    def _strategy_role_adjustment(self, observation: Mapping[str, Any], role: Role) -> float:
+        base = super()._strategy_role_adjustment(observation, role)
+        if self._plan_b_active(observation):
+            return base + {
+                Role.CRAFTSMAN: 7.0,
+                Role.CAPTAIN: 8.0,
+                Role.MAYOR: -5.0,
+                Role.SETTLER: -7.0,
+            }.get(role, 0.0)
+        return base
+
+    def _score_violet_building(self, observation: Mapping[str, Any], kind: BuildingKind) -> float:
+        score = super()._score_violet_building(observation, kind)
+        if kind is BuildingKind.RESIDENCE:
+            score += (
+                max(
+                    0,
+                    sum(_own_plantation_count(observation, tile) for tile in _PLANTATIONS[:-1]) - 4,
+                )
+                * 1.5
+            )
+            score -= max(0, 5 - _value(observation, "players", 0, 11)) * 1.0
+        if kind is BuildingKind.FORTRESS:
+            score += max(0, _value(observation, "players", 0, 11) - 5) * 1.5
+            score -= (
+                max(
+                    0,
+                    4 - sum(_own_plantation_count(observation, tile) for tile in _PLANTATIONS[:-1]),
+                )
+                * 0.8
+            )
+        if self._plan_b_active(observation) and kind in {
+            BuildingKind.HACIENDA,
+            BuildingKind.HOSPICE,
+        }:
+            score -= 18.0
+        return score
+
+
+# Explicit names make the v3 registry and reports self-describing while the
+# original v1/v2 class names remain available for historical replays.
+SLDV2Bot = SingleLuxuryDiversifiedBotV3
+QBV2Bot = QuarryBuildingBotV3
+HHEV2Bot = HaciendaHospiceExpansionBotV3
+SLD_v2 = SingleLuxuryDiversifiedBotV3
+QB_v2 = QuarryBuildingBotV3
+HHE_v2 = HaciendaHospiceExpansionBotV3
+StrongPlayBase = GenericStrongPlayMixin
+
+
 __all__ = [
     "ExpertBot01",
     "ExpertBot02",
     "ExpertBot03",
+    "GenericStrongPlayBot",
+    "HHEV2Bot",
+    "HHE_v2",
     "HHEBot",
     "HaciendaHospiceExpansionBot",
+    "HaciendaHospiceExpansionBotV3",
+    "QBV2Bot",
+    "QB_v2",
     "QBBot",
     "QuarryBuildingBot",
+    "QuarryBuildingBotV3",
+    "SLDV2Bot",
+    "SLD_v2",
     "SLDBot",
     "SingleLuxuryDiversifiedBot",
+    "SingleLuxuryDiversifiedBotV3",
+    "StrongPlayBase",
 ]

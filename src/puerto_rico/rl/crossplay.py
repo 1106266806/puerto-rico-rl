@@ -12,8 +12,11 @@ from typing import Any
 
 from puerto_rico.bots.expert_bots import (
     HaciendaHospiceExpansionBot,
+    HaciendaHospiceExpansionBotV3,
     QuarryBuildingBot,
+    QuarryBuildingBotV3,
     SingleLuxuryDiversifiedBot,
+    SingleLuxuryDiversifiedBotV3,
 )
 from puerto_rico.bots.random_bot import RandomBot
 from puerto_rico.bots.strategic_heuristic_bot import StrategicHeuristicBot
@@ -64,9 +67,7 @@ class PPOModelPolicy:
         mask = t.as_tensor(legal_action_mask, dtype=t.bool, device=self.device).unsqueeze(0)
         with t.inference_mode():
             logits, _value = self.model(tensor)
-            action, _log_prob, _entropy = select_masked_action(
-                logits, mask, deterministic=True
-            )
+            action, _log_prob, _entropy = select_masked_action(logits, mask, deterministic=True)
         return int(action[0].item())
 
 
@@ -120,7 +121,7 @@ def _group_for_label(label: str) -> str:
         "PREVIOUS",
     }:
         return label
-    if label.startswith("RandomBot") or label == "RandomBot":
+    if label in {"R", "Random"} or label.startswith("RandomBot") or label == "RandomBot":
         return "RandomBot"
     if (
         label == "StrategicHeuristicBot"
@@ -129,9 +130,7 @@ def _group_for_label(label: str) -> str:
         or label.startswith("StrategicBot")
     ):
         return "StrategicHeuristicBot"
-    if label in {"SLD", "SingleLuxuryDiversifiedBot", "ExpertBot_01"} or label.startswith(
-        "SLD"
-    ):
+    if label in {"SLD", "SingleLuxuryDiversifiedBot", "ExpertBot_01"} or label.startswith("SLD"):
         return "SLD"
     if label in {"QB", "QuarryBuildingBot", "ExpertBot_02"} or label.startswith("QB"):
         return "QB"
@@ -155,6 +154,12 @@ def _policy_for_label(
 ) -> Any:
     if label in model_policies:
         return model_policies[label]
+    if label in {"SLD_v2", "SLD_v3"}:
+        return SingleLuxuryDiversifiedBotV3()
+    if label in {"QB_v2", "QB_v3"}:
+        return QuarryBuildingBotV3()
+    if label in {"HHE_v2", "HHE_v3"}:
+        return HaciendaHospiceExpansionBotV3()
     if _group_for_label(label) == "SLD":
         return SingleLuxuryDiversifiedBot()
     if _group_for_label(label) == "QB":
@@ -280,10 +285,7 @@ def run_table(
     if worker_count == 1:
         rows = _run_chunk(ordered_seeds, ordered_assignments, payloads)
     else:
-        chunks = tuple(
-            tuple(ordered_seeds[index::worker_count])
-            for index in range(worker_count)
-        )
+        chunks = tuple(tuple(ordered_seeds[index::worker_count]) for index in range(worker_count))
         rows = []
         with ProcessPoolExecutor(max_workers=worker_count) as executor:
             futures = [
@@ -448,9 +450,7 @@ def summarize_groups(
                     rows,
                     selector,
                     bootstrap_replicates=bootstrap_replicates,
-                    bootstrap_seed=_stable_metric_seed(
-                        bootstrap_seed, group, str(seat), field
-                    ),
+                    bootstrap_seed=_stable_metric_seed(bootstrap_seed, group, str(seat), field),
                 )
                 seat_metrics[output_name] = summary["value"]
                 seat_metrics[f"{output_name}_ci95"] = summary["ci95"]
@@ -578,9 +578,7 @@ def nontransitivity_status(
         status = "INCONCLUSIVE"
     else:
         status = "NOT FOUND"
-    directed_edges = {
-        f"{left}>{right}": value for (left, right), value in sorted(wins.items())
-    }
+    directed_edges = {f"{left}>{right}": value for (left, right), value in sorted(wins.items())}
     return {"status": status, "cycles": cycles, "directed_edges": directed_edges}
 
 

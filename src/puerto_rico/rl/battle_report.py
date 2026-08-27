@@ -16,8 +16,11 @@ from typing import Any
 from puerto_rico.bots.base import Policy
 from puerto_rico.bots.expert_bots import (
     HaciendaHospiceExpansionBot,
+    HaciendaHospiceExpansionBotV3,
     QuarryBuildingBot,
+    QuarryBuildingBotV3,
     SingleLuxuryDiversifiedBot,
+    SingleLuxuryDiversifiedBotV3,
 )
 from puerto_rico.bots.random_bot import RandomBot
 from puerto_rico.bots.strategic_heuristic_bot import StrategicHeuristicBot
@@ -48,6 +51,12 @@ def _policy_for_label(
 ) -> Policy:
     if label in policies:
         return policies[label]
+    if label in {"SLD_v2", "SLD_v3"}:
+        return SingleLuxuryDiversifiedBotV3()
+    if label in {"QB_v2", "QB_v3"}:
+        return QuarryBuildingBotV3()
+    if label in {"HHE_v2", "HHE_v3"}:
+        return HaciendaHospiceExpansionBotV3()
     if label.startswith("StrategicHeuristicBot"):
         return StrategicHeuristicBot()
     if label.startswith(("SLD", "SingleLuxuryDiversifiedBot", "ExpertBot_01")):
@@ -56,7 +65,7 @@ def _policy_for_label(
         return QuarryBuildingBot()
     if label.startswith(("HHE", "HaciendaHospiceExpansionBot", "ExpertBot_03")):
         return HaciendaHospiceExpansionBot()
-    if label.startswith("RandomBot"):
+    if label in {"R", "Random"} or label.startswith("RandomBot"):
         random_seed = seed * 1_000_003 + (permutation_index + 1) * 10_007 + (seat + 1) * 97
         return RandomBot(seed=random_seed)
     raise ValueError(f"battle report has no policy for label {label!r}")
@@ -120,8 +129,7 @@ def _final_summary(env: PuertoRicoEnv, policy_labels: Sequence[str]) -> dict[str
         raise RuntimeError("cannot summarize a non-terminal battle report")
     return {
         "final_rank": {
-            str(seat): _grouped_rank(env.state.ranking_groups, seat)
-            for seat in range(4)
+            str(seat): _grouped_rank(env.state.ranking_groups, seat) for seat in range(4)
         },
         "final_scores": {str(seat): score for seat, score in env.final_scores.items()},
         "players": [
@@ -221,8 +229,7 @@ def play_battle(
                     and any(event["event_type"] == "plantation_taken" for event in events)
                 ),
                 "hospice_applied": bool(
-                    decision.kind is DecisionKind.HOSPICE_OPTION
-                    and action_type == "use_hospice"
+                    decision.kind is DecisionKind.HOSPICE_OPTION and action_type == "use_hospice"
                 ),
                 "hospice_colonist_source": (
                     "colonist_supply"
@@ -305,9 +312,7 @@ def render_markdown(payload: Mapping[str, Any]) -> str:
                     "  - Rationale: active_tactics=`"
                     + json.dumps(explanation.get("active_tactics", []), ensure_ascii=False)
                     + "`; tactical_components=`"
-                    + json.dumps(
-                        explanation.get("tactical_components", {}), ensure_ascii=False
-                    )
+                    + json.dumps(explanation.get("tactical_components", {}), ensure_ascii=False)
                     + "`; commitment=`"
                     + str(explanation.get("luxury_commitment"))
                     + "`"
@@ -327,9 +332,7 @@ def render_markdown(payload: Mapping[str, Any]) -> str:
                 )
                 lines.append(
                     "  - Plantations/Quarries: `"
-                    + json.dumps(
-                        player["plantations"] + player["quarries"], ensure_ascii=False
-                    )
+                    + json.dumps(player["plantations"] + player["quarries"], ensure_ascii=False)
                     + "`"
                 )
         lines.append("")
@@ -360,9 +363,7 @@ def write_battle_report(payload: Mapping[str, Any], output_dir: str | Path) -> t
     game_id = str(payload["game_id"])
     json_path = directory / f"{game_id}.json"
     markdown_path = directory / f"{game_id}.md"
-    canonical_payload = json.loads(
-        json.dumps(dict(payload), ensure_ascii=False, sort_keys=True)
-    )
+    canonical_payload = json.loads(json.dumps(dict(payload), ensure_ascii=False, sort_keys=True))
     json_path.write_text(
         json.dumps(canonical_payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
