@@ -266,7 +266,8 @@ Holdout 共 `3,072` candidate rows + `3,072` fresh-D0 control rows，即 `6,144`
 8b02ce6 docs: record Stage F training and benchmark results
 ```
 
-最终 push 只针对当前开发 branch：`origin/training/ppo-stage-f-retention-multiecology`；没有提交用户原有未跟踪 Prompt 文件。
+最终 handoff metadata commit：`fd2e9cb docs: finalize Stage F handoff metadata`。  
+Push status：`PASS`，`origin/training/ppo-stage-f-retention-multiecology` 已建立并包含上述 commits；没有提交用户原有未跟踪 Prompt 文件。
 
 归档检查：
 
