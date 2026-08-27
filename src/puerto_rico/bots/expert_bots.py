@@ -188,7 +188,7 @@ def _production_ready(observation: Mapping[str, Any], good: Good) -> int:
 
 
 class ExpertBotBase(ABC):
-    """Common deterministic action scorer for SLD and QB."""
+    """Common deterministic action scorer for the isolated expert pool."""
 
     strategy_id: ClassVar[str]
     tendencies: ClassVar[TacticalTendencies]
@@ -789,15 +789,225 @@ class QuarryBuildingBot(ExpertBotBase):
         return score
 
 
+class HaciendaHospiceExpansionBot(ExpertBotBase):
+    """HHE: expand through Hacienda/Hospice, then convert production to VP.
+
+    This is deliberately a public-information policy.  It scores the action
+    mask and the fixed policy observation only; Hacienda's face-down tile is
+    never observed before the engine emits it.  The core engine owns the
+    distinction between a normal Settler tile (which may use Hospice) and the
+    Hacienda extra tile (which may not).
+    """
+
+    strategy_id = "HHE"
+    tendencies = TacticalTendencies(
+        trade_lock=0.60,
+        captain_denial=0.35,
+        mayor_colonist_swing=2.00,
+    )
+
+    def _hacienda_count(self, observation: Mapping[str, Any]) -> int:
+        return _own_building_count(observation, BuildingKind.HACIENDA)
+
+    def _hospice_count(self, observation: Mapping[str, Any]) -> int:
+        return _own_building_count(observation, BuildingKind.HOSPICE)
+
+    def _combo_online(self, observation: Mapping[str, Any]) -> bool:
+        return self._hacienda_count(observation) > 0 and self._hospice_count(observation) > 0
+
+    def _production_types(self, observation: Mapping[str, Any]) -> int:
+        return sum(_production_ready(observation, good) > 0 for good in _GOODS)
+
+    def _strategy_role_adjustment(self, observation: Mapping[str, Any], role: Role) -> float:
+        round_index = _round(observation)
+        quarries = _own_plantation_count(observation, PlantationType.QUARRY)
+        combo = self._combo_online(observation)
+        production_types = self._production_types(observation)
+        empty_slots = _total_empty_circles(observation)
+        colonist_ship = _value(observation, "global_features", 5)
+        own_colonists = _value(observation, "players", 0, 11)
+        money = _own_money(observation)
+        pressure = empty_slots + max(0, 5 - colonist_ship) + max(0, own_colonists - 3)
+
+        if role is Role.SETTLER:
+            if combo:
+                return 25.0 + min(12.0, empty_slots * 1.5)
+            return 15.0 if round_index <= 5 else 5.0
+        if role is Role.MAYOR:
+            return 22.0 + pressure * 2.5 if combo else 9.0 + pressure
+        if role is Role.BUILDER:
+            if self._hacienda_count(observation) == 0 or self._hospice_count(observation) == 0:
+                return 21.0 + money
+            return 10.0 + (6.0 if quarries <= 2 else 0.0)
+        if role is Role.CRAFTSMAN:
+            return 10.0 + production_types * 6.0 if combo else production_types * 2.0
+        if role is Role.CAPTAIN:
+            goods = sum(_own_goods(observation))
+            if combo and (production_types >= 2 or goods >= 3):
+                return 20.0 + production_types * 3.0 + goods
+            return 3.0 if round_index <= 5 else 8.0
+        if role is Role.TRADER:
+            goods = sum(_own_goods(observation))
+            return 8.0 + goods * 1.5 if goods >= 2 else 1.0
+        if role is Role.PROSPECTOR:
+            return 0.0
+        return 0.0
+
+    def _score_quarry(self, observation: Mapping[str, Any]) -> float:
+        count = _own_plantation_count(observation, PlantationType.QUARRY)
+        if count == 0:
+            return 68.0
+        if count == 1:
+            combo = self._combo_online(observation)
+            building_pressure = _own_money(observation) >= 5 and _total_empty_circles(
+                observation
+            ) > 0
+            return 39.0 if combo and building_pressure else 18.0
+        if count == 2:
+            # A third quarry is only defensible when the expansion engine is
+            # already staffed and a large building is affordable soon.
+            if self._combo_online(observation) and _own_money(observation) >= 7:
+                return 12.0
+            return 2.0
+        return 0.0
+
+    def _score_visible_plantation(
+        self, observation: Mapping[str, Any], kind: PlantationType
+    ) -> float:
+        if kind is PlantationType.QUARRY:
+            return self._score_quarry(observation)
+        own = _own_plantation_count(observation, kind)
+        occupied = _own_plantation_occupied(observation, kind)
+        # Expand first, then follow the actual island composition.  The
+        # missing-good bonus is intentionally dynamic rather than a fixed
+        # sugar/coffee route.
+        missing_good = Good(kind.value)
+        score = 42.0 + (8.0 if own == 0 else 2.0) + occupied * 4.0
+        score += 9.0 if _production_ready(observation, missing_good) == 0 else 0.0
+        score -= _opponent_plantation_count(observation, kind) * 1.5
+        if kind is PlantationType.CORN and own == 0:
+            score += 8.0
+        return score
+
+    def _score_production_building(
+        self, observation: Mapping[str, Any], kind: BuildingKind, good: Good
+    ) -> float:
+        plantation_count = _own_plantation_count(observation, PlantationType(good.value))
+        occupied = _own_plantation_occupied(observation, PlantationType(good.value))
+        return (
+            18.0 * plantation_count
+            + 22.0 * int(occupied > 0)
+            + 5.0 * self._production_types(observation)
+        )
+
+    def _score_violet_building(
+        self, observation: Mapping[str, Any], kind: BuildingKind
+    ) -> float:
+        combo = self._combo_online(observation)
+        hacienda = self._hacienda_count(observation)
+        hospice = self._hospice_count(observation)
+        goods = _own_goods(observation)
+        goods_total = sum(goods)
+        goods_types = sum(amount > 0 for amount in goods)
+        production_types = self._production_types(observation)
+        empty_slots = _total_empty_circles(observation)
+        money = _own_money(observation)
+        if kind is BuildingKind.HACIENDA:
+            return 58.0 if not hacienda and _round(observation) <= 7 else 18.0
+        if kind is BuildingKind.HOSPICE:
+            return 62.0 if not hospice and (hacienda or _round(observation) <= 6) else 18.0
+        if kind is BuildingKind.CONSTRUCTION_HUT:
+            return 20.0 if _own_plantation_count(observation, PlantationType.QUARRY) else 8.0
+        if kind is BuildingKind.FACTORY:
+            return 22.0 + production_types * 14.0 if production_types >= 2 else 10.0
+        if kind is BuildingKind.LARGE_MARKET:
+            # Market wins when one or two valuable, sellable goods are ready;
+            # Factory wins when the island can actually produce breadth.
+            return 32.0 + goods_total * 5.0 if goods_types <= 2 and goods_total >= 2 else 15.0
+        if kind is BuildingKind.SMALL_MARKET:
+            return 16.0 + goods_total * 2.0
+        if kind in {BuildingKind.SMALL_WAREHOUSE, BuildingKind.LARGE_WAREHOUSE}:
+            return 13.0 + goods_types * 3.0 if goods_total >= 2 else 5.0
+        if kind is BuildingKind.HARBOR:
+            return 30.0 + goods_types * 7.0 if combo and goods_types >= 2 else 10.0
+        if kind is BuildingKind.WHARF:
+            return 17.0 + goods_total * 2.0 if combo else 5.0
+        if kind is BuildingKind.RESIDENCE:
+            plantations = sum(
+                _own_plantation_count(observation, tile) for tile in _PLANTATIONS[:-1]
+            )
+            return 12.0 + plantations * 5.0 if plantations >= 4 else 5.0
+        if kind is BuildingKind.FORTRESS:
+            colonists = _value(observation, "players", 0, 11)
+            return 12.0 + colonists * 4.0 if colonists >= 6 else 5.0
+        if kind in {
+            BuildingKind.GUILD_HALL,
+            BuildingKind.CUSTOMS_HOUSE,
+            BuildingKind.CITY_HALL,
+        }:
+            return 10.0 + max(0, _round(observation) - 7) * 2.0
+        del empty_slots, money
+        return 4.0
+
+    def _score_building(self, observation: Mapping[str, Any], action_id: int) -> float:
+        score = super()._score_building(observation, action_id)
+        kind = _BUILDING_BY_ID.get(action_id)
+        if kind is None:
+            return score
+        if kind in {BuildingKind.HACIENDA, BuildingKind.HOSPICE}:
+            if self._hacienda_count(observation) and self._hospice_count(observation):
+                score -= 20.0
+            elif self._hacienda_count(observation) != self._hospice_count(observation):
+                score += 18.0
+        return score
+
+    def _score_optional(
+        self,
+        observation: Mapping[str, Any],
+        decision: DecisionRequest,
+        action_id: int,
+        preferred_id: int,
+        value: float,
+    ) -> float:
+        # Keep the core's normal-tile/Hacienda distinction authoritative; an
+        # optional action is only scored when the engine has made it legal.
+        if decision.kind is DecisionKind.HOSPICE_OPTION:
+            value = 22.0 if self._combo_online(observation) else 14.0
+        if decision.kind is DecisionKind.HACIENDA_OPTION:
+            value = 20.0
+        return super()._score_optional(observation, decision, action_id, preferred_id, value)
+
+    def _target_activation_value(self, observation: Mapping[str, Any], target: str) -> float:
+        del observation
+        if target.startswith("plantation:"):
+            return 12.0
+        if target.startswith("quarry:"):
+            return 7.0
+        if target.startswith("building:"):
+            return 10.0
+        return 3.0
+
+    def _score_sale(self, observation: Mapping[str, Any], action_id: int) -> float:
+        score = super()._score_sale(observation, action_id)
+        if action_id != _PASS_ID and self._production_types(observation) >= 2:
+            score += 4.0
+        return score
+
+
 SLDBot = SingleLuxuryDiversifiedBot
 QBBot = QuarryBuildingBot
+HHEBot = HaciendaHospiceExpansionBot
 ExpertBot01 = SingleLuxuryDiversifiedBot
 ExpertBot02 = QuarryBuildingBot
+ExpertBot03 = HaciendaHospiceExpansionBot
 
 
 __all__ = [
     "ExpertBot01",
     "ExpertBot02",
+    "ExpertBot03",
+    "HHEBot",
+    "HaciendaHospiceExpansionBot",
     "QBBot",
     "QuarryBuildingBot",
     "SLDBot",

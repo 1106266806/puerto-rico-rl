@@ -10,7 +10,11 @@ from itertools import permutations
 from pathlib import Path
 from typing import Any
 
-from puerto_rico.bots.expert_bots import QuarryBuildingBot, SingleLuxuryDiversifiedBot
+from puerto_rico.bots.expert_bots import (
+    HaciendaHospiceExpansionBot,
+    QuarryBuildingBot,
+    SingleLuxuryDiversifiedBot,
+)
 from puerto_rico.bots.random_bot import RandomBot
 from puerto_rico.bots.strategic_heuristic_bot import StrategicHeuristicBot
 from puerto_rico.core.decisions import ActionMask, DecisionRequest
@@ -105,6 +109,9 @@ def _group_for_label(label: str) -> str:
         "C",
         "D",
         "D0",
+        "P0",
+        "P1",
+        "P2",
         "E",
         "E1",
         "E2",
@@ -128,6 +135,13 @@ def _group_for_label(label: str) -> str:
         return "SLD"
     if label in {"QB", "QuarryBuildingBot", "ExpertBot_02"} or label.startswith("QB"):
         return "QB"
+    if label in {
+        "HHE",
+        "HHEBot",
+        "HaciendaHospiceExpansionBot",
+        "ExpertBot_03",
+    } or label.startswith("HHE"):
+        return "HHE"
     raise ValueError(f"unknown table policy label {label!r}")
 
 
@@ -145,6 +159,8 @@ def _policy_for_label(
         return SingleLuxuryDiversifiedBot()
     if _group_for_label(label) == "QB":
         return QuarryBuildingBot()
+    if _group_for_label(label) == "HHE":
+        return HaciendaHospiceExpansionBot()
     if _group_for_label(label) == "StrategicHeuristicBot":
         return StrategicHeuristicBot()
     random_seed = seed * 1_000_003 + (permutation_index + 1) * 10_007 + (seat + 1) * 97
