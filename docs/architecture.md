@@ -40,10 +40,15 @@ seed、语义动作、事件序列和 state hash 构成 replay 基础。随机�
 
 ## Expert Bot calibration boundary
 
-`SingleLuxuryDiversifiedBot` (SLD) and `QuarryBuildingBot` (QB) are
-rules-visible, deterministic policy clients in the `bots` boundary. Their
-shared tactical layer only contributes conditional action scores; it cannot
-override the core validator. Stage E.1 retention-repair training explicitly
-loads only `RandomBot`, `StrategicHeuristicBot`, and frozen PPO snapshots, so
-SLD/QB calibration and battle reports cannot change the training distribution
-or promotion gate.
+`SingleLuxuryDiversifiedBot` (SLD), `QuarryBuildingBot` (QB), and
+`HaciendaHospiceExpansionBot` (HHE) are rules-visible, deterministic policy
+clients in the `bots` boundary. Their shared tactical layer only contributes
+conditional action scores; it cannot override the core validator. HHE keeps
+the Hacienda extra tile and normal Settler/Hospice decision as separate core
+events and never reads the hidden deck.
+
+The Stage E.1 retention-repair training and Stage E.2 behavior diagnosis load
+only frozen PPO snapshots, `RandomBot`, and `StrategicHeuristicBot` for Track A.
+SLD/QB/HHE are restricted to the separate calibration and battle-report track;
+they cannot change a training distribution, promotion gate, or checkpoint
+selection.

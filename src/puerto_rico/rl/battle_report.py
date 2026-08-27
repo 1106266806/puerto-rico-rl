@@ -14,11 +14,15 @@ from pathlib import Path
 from typing import Any
 
 from puerto_rico.bots.base import Policy
-from puerto_rico.bots.expert_bots import QuarryBuildingBot, SingleLuxuryDiversifiedBot
+from puerto_rico.bots.expert_bots import (
+    HaciendaHospiceExpansionBot,
+    QuarryBuildingBot,
+    SingleLuxuryDiversifiedBot,
+)
 from puerto_rico.bots.random_bot import RandomBot
 from puerto_rico.bots.strategic_heuristic_bot import StrategicHeuristicBot
 from puerto_rico.core.catalog import BUILDING_CATALOG
-from puerto_rico.core.enums import Good
+from puerto_rico.core.enums import DecisionKind, Good
 from puerto_rico.core.events import event_to_dict
 from puerto_rico.core.replay import Replay, action_to_dict
 from puerto_rico.core.scoring import large_building_bonus
@@ -50,6 +54,8 @@ def _policy_for_label(
         return SingleLuxuryDiversifiedBot()
     if label.startswith(("QB", "QuarryBuildingBot", "ExpertBot_02")):
         return QuarryBuildingBot()
+    if label.startswith(("HHE", "HaciendaHospiceExpansionBot", "ExpertBot_03")):
+        return HaciendaHospiceExpansionBot()
     if label.startswith("RandomBot"):
         random_seed = seed * 1_000_003 + (permutation_index + 1) * 10_007 + (seat + 1) * 97
         return RandomBot(seed=random_seed)
@@ -180,6 +186,8 @@ def play_battle(
             raise RuntimeError("battle report encountered an empty action mask")
         before_action_count = len(env.state.semantic_actions)
         before_event_count = len(env.state.events)
+        before_colonist_supply = env.state.colonist_supply
+        before_colonist_ship = env.state.colonist_ship
         action_id = seat_policies[actor].act(env.observe(actor), decision, mask)
         if action_id not in legal_action_ids:
             raise RuntimeError("battle report policy returned an illegal action")
@@ -193,6 +201,7 @@ def play_battle(
             else None
         )
         events = [event_to_dict(event) for event in env.state.events[before_event_count:]]
+        action_type = semantic_action.get("action_type") if semantic_action else None
         decisions.append(
             {
                 "decision_index": decision_index,
@@ -206,6 +215,28 @@ def play_battle(
                 "micro_step": bool(info.get("micro_step", False)),
                 "policy_explanation": explanation,
                 "events": events,
+                "hacienda_extra_tile_event": bool(
+                    decision.kind is DecisionKind.HACIENDA_OPTION
+                    and action_type == "use_hacienda"
+                    and any(event["event_type"] == "plantation_taken" for event in events)
+                ),
+                "hospice_applied": bool(
+                    decision.kind is DecisionKind.HOSPICE_OPTION
+                    and action_type == "use_hospice"
+                ),
+                "hospice_colonist_source": (
+                    "colonist_supply"
+                    if decision.kind is DecisionKind.HOSPICE_OPTION
+                    and action_type == "use_hospice"
+                    and before_colonist_supply > 0
+                    else (
+                        "colonist_ship"
+                        if decision.kind is DecisionKind.HOSPICE_OPTION
+                        and action_type == "use_hospice"
+                        and before_colonist_ship > 0
+                        else None
+                    )
+                ),
             }
         )
         decision_index += 1
@@ -235,6 +266,9 @@ def play_battle(
 def render_markdown(payload: Mapping[str, Any]) -> str:
     """Render a stable human-readable report from the JSON envelope."""
 
+    # JSON reports are written with sorted keys; normalize here as well so a
+    # report rendered before and after a JSON round trip is byte-for-byte equal.
+    payload = json.loads(json.dumps(dict(payload), ensure_ascii=False, sort_keys=True))
     lines = [
         f"# Stage E Battle Report — {payload['game_id']}",
         "",
@@ -326,11 +360,14 @@ def write_battle_report(payload: Mapping[str, Any], output_dir: str | Path) -> t
     game_id = str(payload["game_id"])
     json_path = directory / f"{game_id}.json"
     markdown_path = directory / f"{game_id}.md"
+    canonical_payload = json.loads(
+        json.dumps(dict(payload), ensure_ascii=False, sort_keys=True)
+    )
     json_path.write_text(
-        json.dumps(dict(payload), ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        json.dumps(canonical_payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
-    markdown_path.write_text(render_markdown(payload), encoding="utf-8")
+    markdown_path.write_text(render_markdown(canonical_payload), encoding="utf-8")
     return json_path, markdown_path
 
 

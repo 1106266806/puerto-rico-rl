@@ -82,3 +82,16 @@ Round 3 requirement is recorded in `reports/03_ROUND2_REMEDIATION_REPORT.md`.
 | SLD/QB rules-visible deterministic action selection | `src/puerto_rico/bots/expert_bots.py`, `tests/training/test_stage_e1_retention_expertbots.py` | PASS |
 | T01/T02/T03 conditional tactical scoring | `src/puerto_rico/bots/expert_tactics.py`, `tests/training/test_stage_e1_retention_expertbots.py` | PASS |
 | Required SLD/QB calibration suites and five local battle reports | `scripts/evaluate_expert_bots.py`, `scripts/export_expert_battles.py` | PASS |
+
+## Stage E.2 behavior diagnosis and Expert Bot pool v2
+
+| Contract | Evidence | Status |
+|---|---|---|
+| Frozen P0/D0, failed P1, and E.1 P2 identities with SHA-256 binding | `configs/ppo_stage_e2_behavior_diagnosis.json`, `src/puerto_rico/rl/stage_e2.py` | PASS |
+| Disjoint diagnostic/calibration/report seed namespaces and balanced ecologies | `tests/training/test_stage_e2_behavior_expertbots.py` | PASS |
+| Same-protocol outcome, role, economy, production, trading, Captain, and pace metrics | `src/puerto_rico/rl/stage_e2.py`, `scripts/evaluate_stage_e2.py` | PASS (816 games, 15 learner/ecology groups) |
+| Fixed-prefix P0/P1/P2 action divergence with legal actions and top-k probabilities | `src/puerto_rico/rl/stage_e2.py` | PASS (24 cases; deterministic rerun) |
+| Hacienda extra tile does not trigger Hospice; normal Settler tile may | `src/puerto_rico/core/engine.py`, `tests/rules/test_optionality.py` | PASS |
+| HHE quarry/combo/production/Mayor/market/large-building deterministic behavior | `src/puerto_rico/bots/expert_bots.py`, `tests/training/test_stage_e2_behavior_expertbots.py` | PASS |
+| HHE hidden-information audit and Track A isolation | `tests/training/test_stage_e2_behavior_expertbots.py` | PASS |
+| HHE v2 calibration and local battle reports | `scripts/evaluate_expert_bots_v2.py`, `scripts/export_stage_e2_reports.py` | PASS (400 calibration games; 5 local reports) |

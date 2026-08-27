@@ -46,10 +46,13 @@ policy observation information boundary. It is an evaluation baseline, not a
 human-strength claim and is not used as the Stage C training opponent.
 
 The isolated Expert Bot calibration track adds `SLD`
-(`SingleLuxuryDiversifiedBot`) and `QB` (`QuarryBuildingBot`). They consume
-the same rules-visible observation and fixed action mask, but are not part of
-Stage E.1 training or promotion. Their calibration artifacts and battle
-reports remain local under `runs/`.
+(`SingleLuxuryDiversifiedBot`), `QB` (`QuarryBuildingBot`), and HHE
+(`HaciendaHospiceExpansionBot`). They consume the same rules-visible
+observation and fixed action mask, but are not part of Stage E.1/E.2 training,
+diagnostic candidate comparisons, or promotion. Their calibration artifacts
+and battle reports remain local under `runs/`. Stage E.2 uses only frozen
+checkpoint identities P0/D0, P1, and P2 plus the historical PPO comparison
+pool for Track A.
 ## Fixed policy observation contract
 
 `PuertoRicoEnv.observe()` returns NumPy arrays described by
