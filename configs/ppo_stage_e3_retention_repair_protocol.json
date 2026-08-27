@@ -1,0 +1,84 @@
+{
+  "protocol": "ppo_stage_e3_retention_aware_repair_protocol",
+  "version": "v1",
+  "trained": false,
+  "promotion_enabled": false,
+  "official_champion": {
+    "id": "D0",
+    "global_step": 1300000,
+    "checkpoint": "runs/ppo_baseline/stage_d_curriculum/phase3/resume_after_pause_1150000_to_1300000/checkpoints/step_001300000.pt",
+    "sha256": "DF5D62F21D4F8717733BF6A579FEBD7EC4EC44388B268B825F43062BE162BC90"
+  },
+  "expert_bots_in_track_a_training": false,
+  "future_opponent_pool": ["R", "S", "D0", "A", "B", "C", "SLD_v2", "QB_v2", "HHE_v2"],
+  "curriculum_buckets": {
+    "HISTORICAL": ["R", "D0", "A", "B"],
+    "STRATEGIC_HEAVY": ["S", "S", "D0", "A"],
+    "HUMAN_EXPERT_STYLES": ["SLD_v2", "QB_v2", "HHE_v2", "S"],
+    "MIXED_ANCHORS": ["S", "D0", "A", "C"]
+  },
+  "curriculum_compositions": {
+    "HISTORICAL": [
+      ["D0", "A", "B"],
+      ["D0", "A", "C"],
+      ["D0", "B", "C"],
+      ["A", "B", "C"],
+      ["D0", "D0", "A"],
+      ["D0", "D0", "B"],
+      ["D0", "D0", "C"]
+    ],
+    "STRATEGIC_HEAVY": [
+      ["S", "S", "S"],
+      ["S", "S", "D0"],
+      ["S", "S", "A"],
+      ["S", "S", "B"],
+      ["S", "S", "C"]
+    ],
+    "HUMAN_EXPERT_STYLES": [
+      ["SLD_v2", "QB_v2", "HHE_v2"],
+      ["SLD_v2", "QB_v2", "S"],
+      ["SLD_v2", "HHE_v2", "S"],
+      ["QB_v2", "HHE_v2", "S"],
+      ["SLD_v2", "QB_v2", "D0"],
+      ["SLD_v2", "HHE_v2", "D0"],
+      ["QB_v2", "HHE_v2", "D0"]
+    ],
+    "MIXED_ANCHORS": [
+      ["S", "D0", "SLD_v2"],
+      ["R", "S", "SLD_v2"],
+      ["D0", "A", "SLD_v2"],
+      ["D0", "B", "QB_v2"],
+      ["D0", "C", "HHE_v2"]
+    ]
+  },
+  "seed_sets": {
+    "TRAIN_SEEDS": {"start": 70000, "count": 256},
+    "MILESTONE_EVAL_SEEDS": {"start": 71000, "count": 32},
+    "STRATEGIC_GUARD_SEEDS": {"start": 72000, "count": 32},
+    "EXPERT_GUARD_SEEDS": {"start": 73000, "count": 32},
+    "FINAL_HOLDOUT_SEEDS": {"start": 74000, "count": 64},
+    "DETERMINISM_SEEDS": {"start": 75000, "count": 8},
+    "RECOVERY_SEEDS": {"start": 76000, "count": 8},
+    "DRY_RUN_SEEDS": {"start": 77000, "count": 4}
+  },
+  "prompt_13_diagnosis_carry_forward": {
+    "role_selection_shift": true,
+    "delayed_conversion": true,
+    "shipping_trading_colonist_capacity_and_pace": true,
+    "guard_against_latest_checkpoint_selection": true
+  },
+  "guard_order": [
+    "SSS_non_collapse",
+    "random_historical_retention",
+    "illegal_actions_zero",
+    "nan_inf_zero",
+    "determinism_pass",
+    "recovery_pass",
+    "role_selection",
+    "conversion",
+    "colonist_capacity",
+    "pace"
+  ],
+  "checkpoint_selection": ["hard_behavior_gate", "strength_selection"],
+  "long_ppo_training_this_stage": false
+}
