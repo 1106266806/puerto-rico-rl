@@ -11,6 +11,14 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from puerto_rico.bots.cross_round_planning import (
+    P04_CROSS_ROUND_SETUP,
+    P05_PRODUCTION_HANDOFF_RISK,
+    P06_PRODUCTION_WINDOW_CONTROL,
+    CrossRoundSignals,
+    production_timing_engine,
+    score_cross_round_action,
+)
 from puerto_rico.bots.expert_tactics import (
     ENDGAME_ACCELERATION,
     ENDGAME_DELAY,
@@ -1626,6 +1634,145 @@ class HaciendaHospiceExpansionBotV3(GenericStrongPlayMixin, HaciendaHospiceExpan
         return score
 
 
+class CrossRoundPlanningMixin:
+    """Add the Stage F.1 planning layer to an already distinct strategy.
+
+    The mixin is intentionally additive.  The v2 expert scorer remains the
+    source of style-specific decisions, while this layer contributes public
+    cross-round timing signals and records them in the explanation envelope.
+    """
+
+    version: ClassVar[str] = "v4"
+    pool_version: ClassVar[str] = "expert_pool_v4"
+    cross_round_weight: ClassVar[float] = 1.0
+    last_explanation: dict[str, Any]
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._cross_round_observation: object | None = None
+        self._cross_round_timing: dict[str, float] | None = None
+
+    def reset(self) -> None:
+        super().reset()  # type: ignore[misc]
+        self._cross_round_observation = None
+        self._cross_round_timing = None
+
+    def _cached_cross_round_timing(self, observation: Mapping[str, Any]) -> dict[str, float]:
+        if self._cross_round_observation is not observation or self._cross_round_timing is None:
+            self._cross_round_observation = observation
+            self._cross_round_timing = production_timing_engine(observation)
+        return self._cross_round_timing
+
+    def cross_round_signals(self, observation: Mapping[str, Any]) -> CrossRoundSignals:
+        """Return the serializable planning signals for the visible state."""
+
+        return CrossRoundSignals.from_observation(observation)
+
+    def production_timing(self, observation: Mapping[str, Any]) -> dict[str, float]:
+        """Return the production timing engine output for diagnostics."""
+
+        return production_timing_engine(observation)
+
+    def _score_action(
+        self, observation: Mapping[str, Any], decision: DecisionRequest, action_id: int
+    ) -> float:
+        base = float(super()._score_action(observation, decision, action_id))  # type: ignore[misc]
+        timing = None
+        if decision.kind in {
+            DecisionKind.CHOOSE_ROLE,
+            DecisionKind.CHOOSE_CRAFTSMAN_PRODUCTION,
+            DecisionKind.CHOOSE_SHIPMENT,
+            DecisionKind.WHARF_SHIPMENT,
+            DecisionKind.CHOOSE_GOOD_OR_PASS,
+        }:
+            timing = self._cached_cross_round_timing(observation)
+        return base + self.cross_round_weight * score_cross_round_action(
+            observation,
+            decision,
+            action_id,
+            timing=timing,
+        )
+
+    def act(
+        self,
+        observation: dict[str, Any],
+        decision: DecisionRequest,
+        legal_action_mask: ActionMask,
+    ) -> int:
+        selected = int(super().act(observation, decision, legal_action_mask))  # type: ignore[misc]
+        breakdown = dict(self._cached_cross_round_timing(observation))
+        self.last_explanation.update(
+            {
+                "cross_round_version": self.version,
+                "cross_round_pool": self.pool_version,
+                "cross_round": {key: round(float(value), 4) for key, value in breakdown.items()},
+                "cross_round_signals": self.cross_round_signals(observation).to_dict(),
+            }
+        )
+        return selected
+
+
+class SingleLuxuryDiversifiedBotV4(CrossRoundPlanningMixin, SingleLuxuryDiversifiedBotV3):
+    """SLD v3: preserve one luxury while timing the production window."""
+
+    strategy_id = "SLD_v3"
+    pool_id = "SLD_v3"
+    version = "v4"
+    pool_version = "expert_pool_v4"
+    tendencies = TacticalTendencies(1.25, 0.95, 1.10, 1.20, 0.65, 1.15)
+
+    def _strategy_role_adjustment(self, observation: Mapping[str, Any], role: Role) -> float:
+        base = super()._strategy_role_adjustment(observation, role)
+        timing = self._cached_cross_round_timing(observation)
+        if role is Role.CRAFTSMAN:
+            base += timing[P06_PRODUCTION_WINDOW_CONTROL] * 0.55
+            base -= timing[P05_PRODUCTION_HANDOFF_RISK] * 0.45
+        if role is Role.TRADER:
+            base += timing[P04_CROSS_ROUND_SETUP] * 0.9
+        return base
+
+
+class QuarryBuildingBotV4(CrossRoundPlanningMixin, QuarryBuildingBotV3):
+    """QB v3: keep the quarry plan but take supply-denial conversions."""
+
+    strategy_id = "QB_v3"
+    pool_id = "QB_v3"
+    version = "v4"
+    pool_version = "expert_pool_v4"
+    tendencies = TacticalTendencies(0.95, 0.60, 1.45, 1.15, 0.70, 1.10)
+
+    def _strategy_role_adjustment(self, observation: Mapping[str, Any], role: Role) -> float:
+        base = super()._strategy_role_adjustment(observation, role)
+        timing = self._cached_cross_round_timing(observation)
+        if role is Role.BUILDER:
+            base += timing[P04_CROSS_ROUND_SETUP] * 0.2
+        if role is Role.CRAFTSMAN:
+            base += timing[P06_PRODUCTION_WINDOW_CONTROL] * 0.35
+            base += timing.get("GOODS_TOKEN_DENIAL", 0.0) * 0.25
+        return base
+
+
+class HaciendaHospiceExpansionBotV4(CrossRoundPlanningMixin, HaciendaHospiceExpansionBotV3):
+    """HHE v3: stop expansion when production timing becomes the engine."""
+
+    strategy_id = "HHE_v3"
+    pool_id = "HHE_v3"
+    version = "v4"
+    pool_version = "expert_pool_v4"
+    tendencies = TacticalTendencies(0.70, 0.50, 2.05, 1.10, 0.85, 1.10)
+
+    def _strategy_role_adjustment(self, observation: Mapping[str, Any], role: Role) -> float:
+        base = super()._strategy_role_adjustment(observation, role)
+        timing = self._cached_cross_round_timing(observation)
+        if role is Role.CRAFTSMAN:
+            base += timing[P06_PRODUCTION_WINDOW_CONTROL] * 0.45
+        if role is Role.CAPTAIN:
+            base += timing.get("GOODS_EXIT_SAFETY", 0.0) * 1.5
+        if role is Role.SETTLER and timing[P05_PRODUCTION_HANDOFF_RISK] > 3.0:
+            base -= 3.0
+        return base
+
+
 # Explicit names make the v3 registry and reports self-describing while the
 # original v1/v2 class names remain available for historical replays.
 SLDV2Bot = SingleLuxuryDiversifiedBotV3
@@ -1634,6 +1781,12 @@ HHEV2Bot = HaciendaHospiceExpansionBotV3
 SLD_v2 = SingleLuxuryDiversifiedBotV3
 QB_v2 = QuarryBuildingBotV3
 HHE_v2 = HaciendaHospiceExpansionBotV3
+SLDV3Bot = SingleLuxuryDiversifiedBotV4
+QBV3Bot = QuarryBuildingBotV4
+HHEV3Bot = HaciendaHospiceExpansionBotV4
+SLD_v3 = SingleLuxuryDiversifiedBotV4
+QB_v3 = QuarryBuildingBotV4
+HHE_v3 = HaciendaHospiceExpansionBotV4
 StrongPlayBase = GenericStrongPlayMixin
 
 
@@ -1642,20 +1795,30 @@ __all__ = [
     "ExpertBot02",
     "ExpertBot03",
     "GenericStrongPlayBot",
+    "CrossRoundPlanningMixin",
+    "HHEV3Bot",
+    "HHE_v3",
     "HHEV2Bot",
     "HHE_v2",
     "HHEBot",
     "HaciendaHospiceExpansionBot",
     "HaciendaHospiceExpansionBotV3",
     "QBV2Bot",
+    "QBV3Bot",
     "QB_v2",
+    "QB_v3",
     "QBBot",
     "QuarryBuildingBot",
     "QuarryBuildingBotV3",
     "SLDV2Bot",
+    "SLDV3Bot",
     "SLD_v2",
+    "SLD_v3",
     "SLDBot",
     "SingleLuxuryDiversifiedBot",
     "SingleLuxuryDiversifiedBotV3",
+    "SingleLuxuryDiversifiedBotV4",
+    "QuarryBuildingBotV4",
+    "HaciendaHospiceExpansionBotV4",
     "StrongPlayBase",
 ]

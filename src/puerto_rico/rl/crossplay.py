@@ -13,13 +13,19 @@ from typing import Any
 from puerto_rico.bots.expert_bots import (
     HaciendaHospiceExpansionBot,
     HaciendaHospiceExpansionBotV3,
+    HaciendaHospiceExpansionBotV4,
     QuarryBuildingBot,
     QuarryBuildingBotV3,
+    QuarryBuildingBotV4,
     SingleLuxuryDiversifiedBot,
     SingleLuxuryDiversifiedBotV3,
+    SingleLuxuryDiversifiedBotV4,
 )
 from puerto_rico.bots.random_bot import RandomBot
-from puerto_rico.bots.strategic_heuristic_bot import StrategicHeuristicBot
+from puerto_rico.bots.strategic_heuristic_bot import (
+    LegacyStrategicHeuristicBot,
+    StrategicHeuristicBot,
+)
 from puerto_rico.core.decisions import ActionMask, DecisionRequest
 from puerto_rico.rl.env import PuertoRicoEnv
 from puerto_rico.rl.ppo import (
@@ -154,11 +160,17 @@ def _policy_for_label(
 ) -> Any:
     if label in model_policies:
         return model_policies[label]
-    if label in {"SLD_v2", "SLD_v3"}:
+    if label == "SLD_v3":
+        return SingleLuxuryDiversifiedBotV4()
+    if label == "SLD_v2":
         return SingleLuxuryDiversifiedBotV3()
-    if label in {"QB_v2", "QB_v3"}:
+    if label == "QB_v3":
+        return QuarryBuildingBotV4()
+    if label == "QB_v2":
         return QuarryBuildingBotV3()
-    if label in {"HHE_v2", "HHE_v3"}:
+    if label == "HHE_v3":
+        return HaciendaHospiceExpansionBotV4()
+    if label == "HHE_v2":
         return HaciendaHospiceExpansionBotV3()
     if _group_for_label(label) == "SLD":
         return SingleLuxuryDiversifiedBot()
@@ -167,6 +179,8 @@ def _policy_for_label(
     if _group_for_label(label) == "HHE":
         return HaciendaHospiceExpansionBot()
     if _group_for_label(label) == "StrategicHeuristicBot":
+        if "Legacy" in label or "Old" in label:
+            return LegacyStrategicHeuristicBot()
         return StrategicHeuristicBot()
     random_seed = seed * 1_000_003 + (permutation_index + 1) * 10_007 + (seat + 1) * 97
     return RandomBot(seed=random_seed)

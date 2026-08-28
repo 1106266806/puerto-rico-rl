@@ -47,9 +47,28 @@ StageEToken = Literal[
     "SLD_v2",
     "QB_v2",
     "HHE_v2",
+    "SLD_v3",
+    "QB_v3",
+    "HHE_v3",
 ]
 _TOKENS: frozenset[str] = frozenset(
-    {"R", "S", "A", "B", "C", "D0", "E1", "E2", "E3", "SLD_v2", "QB_v2", "HHE_v2"}
+    {
+        "R",
+        "S",
+        "A",
+        "B",
+        "C",
+        "D0",
+        "E1",
+        "E2",
+        "E3",
+        "SLD_v2",
+        "QB_v2",
+        "HHE_v2",
+        "SLD_v3",
+        "QB_v3",
+        "HHE_v3",
+    }
 )
 _INITIAL_POOL_IDS: frozenset[str] = frozenset({"D0", "A", "B", "C"})
 
@@ -263,9 +282,7 @@ class HistoricalPolicyPool:
         """Return strict checkpoint-loading payloads for the requested IDs."""
 
         selected = (
-            self._snapshots
-            if snapshot_ids is None
-            else [self.get(item) for item in snapshot_ids]
+            self._snapshots if snapshot_ids is None else [self.get(item) for item in snapshot_ids]
         )
         return [
             {
@@ -446,9 +463,7 @@ def _empty_distribution_record() -> dict[str, Any]:
         "episode_count": 0,
         "sample_count": 0,
         "learner_seats": {str(seat): 0 for seat in range(4)},
-        "opponent_seats": {
-            token: {str(seat): 0 for seat in range(4)} for token in sorted(_TOKENS)
-        },
+        "opponent_seats": {token: {str(seat): 0 for seat in range(4)} for token in sorted(_TOKENS)},
     }
 
 
@@ -477,10 +492,7 @@ class LimitedSelfPlayPPORollout:
         if training_seed_base < 0 or training_seed_stride <= 0:
             raise ValueError("Stage E training seed namespace is invalid")
         required = {
-            token
-            for item in compositions
-            for token in item.tokens
-            if token not in {"R", "S"}
+            token for item in compositions for token in item.tokens if token not in {"R", "S"}
         }
         missing = sorted(required - set(frozen_policies))
         if missing:
@@ -951,8 +963,7 @@ def historical_nontransitivity_status(
         "status": status,
         "cycles": cycles,
         "directed_edges": {
-            f"{left}>{right}": value
-            for (left, right), value in sorted(wins.items())
+            f"{left}>{right}": value for (left, right), value in sorted(wins.items())
         },
     }
 

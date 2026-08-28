@@ -1,0 +1,94 @@
+{
+  "protocol": "ppo_stage_f2_cross_round_sample_weighted_v1",
+  "training_enabled": false,
+  "training_authorization": "future_prompt_only",
+  "starting_champion": {
+    "id": "D0",
+    "global_step": 1300000,
+    "checkpoint": "runs/ppo_baseline/stage_d_curriculum/phase3/resume_after_pause_1150000_to_1300000/checkpoints/step_001300000.pt",
+    "sha256": "DF5D62F21D4F8717733BF6A579FEBD7EC4EC44388B268B825F43062BE162BC90"
+  },
+  "forbidden_training_starts": [
+    "runs/ppo_baseline/stage_e_limited_selfplay/phase_e1/checkpoints/step_001550000.pt",
+    "runs/ppo_baseline/stage_e1_retention_repair/checkpoints/step_001350000.pt",
+    "runs/ppo_baseline/stage_f_retention_multiecology/checkpoints/step_001500000.pt",
+    "runs/ppo_baseline/stage_f_retention_multiecology/checkpoints/StageF_best.pt"
+  ],
+  "network_contract": {
+    "reward_type": "terminal_rank",
+    "hidden_dims": [128, 128],
+    "action_schema_version": 3,
+    "observation_schema_version": 2,
+    "ruleset_version": "basic-4p-v1",
+    "no_schema_change": true
+  },
+  "expert_pool": {
+    "registry": "expert_pool_v4",
+    "labels": ["SLD_v3", "QB_v3", "HHE_v3"],
+    "frozen_only": true,
+    "allowed_after_stage_f1_freeze": true,
+    "third_expert_added": false
+  },
+  "historical_pool": {
+    "ids": ["D0", "A", "B", "C"],
+    "max_new_snapshots": 0,
+    "no_new_snapshots": true
+  },
+  "curriculum": {
+    "protocol": "ppo_stage_f1_sample_weighted_curriculum_v1",
+    "target_mix": {
+      "HISTORICAL": 0.25,
+      "STRATEGIC_HEAVY": 0.30,
+      "HUMAN_EXPERT_STYLES": 0.25,
+      "MIXED_ANCHORS": 0.20
+    },
+    "bucket_floors": {
+      "HISTORICAL": 0.20,
+      "STRATEGIC_HEAVY": 0.25,
+      "HUMAN_EXPERT_STYLES": 0.20,
+      "MIXED_ANCHORS": 0.15
+    },
+    "scheduler": "deficit_based_sample_weighted",
+    "accounting_units": ["env_steps", "decisions", "episodes"],
+    "expected_episode_samples": {
+      "HISTORICAL": 125.8412,
+      "STRATEGIC_HEAVY": 181.2056,
+      "HUMAN_EXPERT_STYLES": 181.8581,
+      "MIXED_ANCHORS": 188.9534
+    },
+    "composition_labels": {
+      "expert_version": "SLD_v3/QB_v3/HHE_v3"
+    }
+  },
+  "guards": {
+    "sample_floor_required": true,
+    "max_absolute_target_deviation": 0.03,
+    "sss_retention": true,
+    "conversion_guard": true,
+    "role_guard": true,
+    "colonist_capacity_guard": true,
+    "game_pace_guard": true,
+    "rrr_retention": true,
+    "abc_retention": true,
+    "expert_style_guard": true,
+    "mixed_strategic_guard": true,
+    "latest_not_best": true
+  },
+  "cross_round_diagnostics": {
+    "P01": "RELATIVE_ADVANTAGE",
+    "P02": "NEXT_ROUND_INITIATIVE",
+    "P03": "GOVERNOR_RESERVE",
+    "P04": "CROSS_ROUND_SETUP",
+    "P05": "PRODUCTION_HANDOFF_RISK",
+    "P06": "PRODUCTION_WINDOW_CONTROL",
+    "P07": "GOODS_SUPPLY_PRESSURE",
+    "not_imitation_objective": true
+  },
+  "seed_namespaces": {
+    "scheduler_dry_run": {"start": 91000, "count": 1},
+    "scenario": {"start": 91100, "count": 32},
+    "paired_benchmark": {"start": 92000, "count": 96},
+    "determinism": {"start": 93000, "count": 8},
+    "recovery": {"start": 94000, "count": 8}
+  }
+}

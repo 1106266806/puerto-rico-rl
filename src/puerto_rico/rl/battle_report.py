@@ -17,13 +17,19 @@ from puerto_rico.bots.base import Policy
 from puerto_rico.bots.expert_bots import (
     HaciendaHospiceExpansionBot,
     HaciendaHospiceExpansionBotV3,
+    HaciendaHospiceExpansionBotV4,
     QuarryBuildingBot,
     QuarryBuildingBotV3,
+    QuarryBuildingBotV4,
     SingleLuxuryDiversifiedBot,
     SingleLuxuryDiversifiedBotV3,
+    SingleLuxuryDiversifiedBotV4,
 )
 from puerto_rico.bots.random_bot import RandomBot
-from puerto_rico.bots.strategic_heuristic_bot import StrategicHeuristicBot
+from puerto_rico.bots.strategic_heuristic_bot import (
+    LegacyStrategicHeuristicBot,
+    StrategicHeuristicBot,
+)
 from puerto_rico.core.catalog import BUILDING_CATALOG
 from puerto_rico.core.enums import DecisionKind, Good
 from puerto_rico.core.events import event_to_dict
@@ -51,13 +57,21 @@ def _policy_for_label(
 ) -> Policy:
     if label in policies:
         return policies[label]
-    if label in {"SLD_v2", "SLD_v3"}:
+    if label == "SLD_v3":
+        return SingleLuxuryDiversifiedBotV4()
+    if label == "SLD_v2":
         return SingleLuxuryDiversifiedBotV3()
-    if label in {"QB_v2", "QB_v3"}:
+    if label == "QB_v3":
+        return QuarryBuildingBotV4()
+    if label == "QB_v2":
         return QuarryBuildingBotV3()
-    if label in {"HHE_v2", "HHE_v3"}:
+    if label == "HHE_v3":
+        return HaciendaHospiceExpansionBotV4()
+    if label == "HHE_v2":
         return HaciendaHospiceExpansionBotV3()
     if label.startswith("StrategicHeuristicBot"):
+        if "Legacy" in label or "Old" in label:
+            return LegacyStrategicHeuristicBot()
         return StrategicHeuristicBot()
     if label.startswith(("SLD", "SingleLuxuryDiversifiedBot", "ExpertBot_01")):
         return SingleLuxuryDiversifiedBot()

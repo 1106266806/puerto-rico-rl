@@ -5,6 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from typing import Any
 
+from puerto_rico.bots.cross_round_planning import (
+    production_timing_engine,
+    score_cross_round_action,
+)
 from puerto_rico.core.actions import (
     BuildBuilding,
     ChooseCraftsmanBonusGood,
@@ -37,12 +41,8 @@ _PRODUCE_ACTION = ActionCodec.encode(ProduceGoods())
 _HACIENDA_ACTION = ActionCodec.encode(UseHacienda())
 _HOSPICE_ACTION = ActionCodec.encode(UseHospice())
 _UNIVERSITY_ACTION = ActionCodec.encode(UseUniversity())
-_BUILDING_ACTIONS = {
-    kind: ActionCodec.encode(BuildBuilding(kind)) for kind in _BUILDING_KINDS
-}
-_BONUS_ACTIONS = {
-    good: ActionCodec.encode(ChooseCraftsmanBonusGood(good)) for good in _GOOD_KINDS
-}
+_BUILDING_ACTIONS = {kind: ActionCodec.encode(BuildBuilding(kind)) for kind in _BUILDING_KINDS}
+_BONUS_ACTIONS = {good: ActionCodec.encode(ChooseCraftsmanBonusGood(good)) for good in _GOOD_KINDS}
 _SELL_ACTIONS = {good: ActionCodec.encode(SellGood(good)) for good in _GOOD_KINDS}
 _SHIP_ACTIONS = {
     (good, ship_id): ActionCodec.encode(ShipGoods(good, ship_id))
@@ -98,6 +98,44 @@ class StrategicHeuristicBot:
     secret VP is consulted.
     """
 
+    cross_round_enabled = True
+
+    def __init__(self, *, cross_round_enabled: bool = True) -> None:
+        self.cross_round_enabled = bool(cross_round_enabled)
+        self.last_explanation: dict[str, Any] = {}
+        self._cross_round_observation: object | None = None
+        self._cross_round_timing: dict[str, float] | None = None
+
+    def reset(self) -> None:
+        """Clear the per-decision planning cache and visible explanation."""
+
+        self.last_explanation = {}
+        self._cross_round_observation = None
+        self._cross_round_timing = None
+
+    def _cached_cross_round_timing(self, observation: dict[str, Any]) -> dict[str, float]:
+        if self._cross_round_observation is not observation or self._cross_round_timing is None:
+            self._cross_round_observation = observation
+            self._cross_round_timing = production_timing_engine(observation)
+        return self._cross_round_timing
+
+    def _cross_round_bonus(
+        self,
+        observation: dict[str, Any],
+        decision: DecisionRequest,
+        action_id: int,
+        role: Role | None = None,
+    ) -> float:
+        if not self.cross_round_enabled:
+            return 0.0
+        return score_cross_round_action(
+            observation,
+            decision,
+            action_id,
+            role=role,
+            timing=self._cached_cross_round_timing(observation),
+        )
+
     def act(
         self,
         observation: dict[str, Any],
@@ -120,7 +158,14 @@ class StrategicHeuristicBot:
         }
         handler = handlers.get(decision.kind)
         if handler is not None:
-            return handler(observation, decision, legal)
+            selected = handler(observation, decision, legal)
+            self.last_explanation = {
+                "strategy": "StrategicHeuristicBot",
+                "cross_round_enabled": self.cross_round_enabled,
+                "decision": decision.kind.value,
+                "selected_action_id": selected,
+            }
+            return selected
         if decision.kind is DecisionKind.HACIENDA_OPTION:
             return self._prefer(legal, (_HACIENDA_ACTION, _PASS_ACTION))
         if decision.kind is DecisionKind.HOSPICE_OPTION:
@@ -133,7 +178,14 @@ class StrategicHeuristicBot:
             return self._prefer(legal, (_WHARF_ACTIONS[Good.COFFEE], _PASS_ACTION))
         if decision.kind is DecisionKind.WHARF_SHIPMENT:
             return self._choose_wharf(observation, legal)
-        return legal[0]
+        selected = legal[0]
+        self.last_explanation = {
+            "strategy": "StrategicHeuristicBot",
+            "cross_round_enabled": self.cross_round_enabled,
+            "decision": decision.kind.value,
+            "selected_action_id": selected,
+        }
+        return selected
 
     @staticmethod
     def _prefer(legal: Sequence[int], preferred: Sequence[int]) -> int:
@@ -173,24 +225,27 @@ class StrategicHeuristicBot:
         )
 
     def _choose_role(
-        self, observation: dict[str, Any], _decision: DecisionRequest, legal: Sequence[int]
+        self, observation: dict[str, Any], decision: DecisionRequest, legal: Sequence[int]
     ) -> int:
         goods = self._own_goods(observation)
         plantations = self._own_plantations(observation)
         buildings = self._own_buildings(observation)
         money = self._own_money(observation)
         total_goods = sum(goods)
-        production_ready = sum(
-            min(
-                plantations[_PLANTATION_KINDS.index(plantation)][1],
-                buildings[_BUILDING_KINDS.index(kind)][2],
+        production_ready = (
+            sum(
+                min(
+                    plantations[_PLANTATION_KINDS.index(plantation)][1],
+                    buildings[_BUILDING_KINDS.index(kind)][2],
+                )
+                for kind, plantation in _PRODUCTION_PLANTATIONS.items()
             )
-            for kind, plantation in _PRODUCTION_PLANTATIONS.items()
-        ) + plantations[_PLANTATION_KINDS.index(PlantationType.CORN)][1]
+            + plantations[_PLANTATION_KINDS.index(PlantationType.CORN)][1]
+        )
         empty_circles = sum(slots - occupied for _, occupied, slots in buildings)
         island_spaces = sum(count for count, _ in plantations)
 
-        def score(action_id: int) -> int:
+        def score(action_id: int) -> float:
             role = next(
                 (
                     candidate
@@ -210,7 +265,11 @@ class StrategicHeuristicBot:
             }[role]
             role_index = FOUR_PLAYER_ROLES.index(role)
             bonus = _scalar(observation, "roles", role_index, 1)
-            return role_score + bonus * 7
+            return (
+                role_score
+                + bonus * 7
+                + self._cross_round_bonus(observation, decision, action_id, role)
+            )
 
         return _best(legal, score)
 
@@ -219,11 +278,7 @@ class StrategicHeuristicBot:
     ) -> int:
         plantations = self._own_plantations(observation)
         buildings = self._own_buildings(observation)
-        own_kinds = {
-            kind
-            for kind, row in zip(_BUILDING_KINDS, buildings, strict=True)
-            if row[0]
-        }
+        own_kinds = {kind for kind, row in zip(_BUILDING_KINDS, buildings, strict=True) if row[0]}
 
         def score(action_id: int) -> int:
             if action_id == _QUARRY_ACTION:
@@ -383,10 +438,12 @@ class StrategicHeuristicBot:
         goods = self._own_goods(observation)
         return _best(
             legal,
-            lambda action_id: goods[action_id - 115] * 100
-            + GOODS_CATALOG[_GOOD_KINDS[action_id - 115]].trading_price * 4
-            if 115 <= action_id < 120
-            else -1000,
+            lambda action_id: (
+                goods[action_id - 115] * 100
+                + GOODS_CATALOG[_GOOD_KINDS[action_id - 115]].trading_price * 4
+                if 115 <= action_id < 120
+                else -1000
+            ),
         )
 
     def _choose_mayor_micro(
@@ -441,10 +498,17 @@ class StrategicHeuristicBot:
         desired = amounts[current_index] if current_index in bulk else int(current_index == extra)
         return _best(
             set_actions,
-            lambda action_id: -abs(
-                (action_id - base) % ActionCodec.storage_value_range - desired
-            ),
+            lambda action_id: -abs((action_id - base) % ActionCodec.storage_value_range - desired),
         )
 
 
-__all__ = ["StrategicHeuristicBot"]
+class LegacyStrategicHeuristicBot(StrategicHeuristicBot):
+    """Prompt 15-compatible scorer used only for paired old/new diagnostics."""
+
+    cross_round_enabled = False
+
+    def __init__(self) -> None:
+        super().__init__(cross_round_enabled=False)
+
+
+__all__ = ["LegacyStrategicHeuristicBot", "StrategicHeuristicBot"]
