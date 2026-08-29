@@ -354,6 +354,10 @@ class SampleWeightedCurriculumScheduler:
         self._bucket_episodes = {bucket: 0 for bucket in BUCKETS}
         self._learner_seats = {bucket: {str(seat): 0 for seat in range(4)} for bucket in BUCKETS}
         self._episode_buckets: dict[str, str] = {}
+        # A learner episode can cross several fixed-size PPO rollouts.  Keep
+        # its partial sample count so a checkpoint resume cannot lose or
+        # double-count the tail of an active episode.
+        self._episode_sample_counters: dict[str, int] = {}
         self._pending: set[str] = set()
         self._rolling_sample_history: list[tuple[str, int]] = []
         self._next_episode_id = 0
@@ -459,6 +463,7 @@ class SampleWeightedCurriculumScheduler:
         self._bucket_episodes[bucket] += 1
         self._learner_seats[bucket][str(assignment.ppo_seat)] += 1
         self._episode_buckets[str(requested)] = bucket
+        self._episode_sample_counters[str(requested)] = 0
         self._pending.add(str(requested))
         return SampleWeightedEpisodeAssignment(
             assignment=assignment,
@@ -490,8 +495,11 @@ class SampleWeightedCurriculumScheduler:
         bucket = self._episode_buckets.get(str(episode_id))
         if bucket is None:
             raise KeyError(f"unknown sample-weighted episode {episode_id}")
+        if str(episode_id) not in self._pending:
+            raise ValueError(f"sample-weighted episode {episode_id} is not pending")
         self._bucket_samples[bucket] += int(sample_count)
         self._bucket_decisions[bucket] += decisions
+        self._episode_sample_counters[str(episode_id)] += int(sample_count)
 
     def record_episode(
         self, episode_id: int, sample_count: int, decision_count: int | None = None
@@ -506,7 +514,23 @@ class SampleWeightedCurriculumScheduler:
             raise ValueError(f"sample-weighted episode {episode_id} was already completed")
         self.record_samples(episode_id, sample_count, decision_count)
         self._pending.discard(episode_key)
-        self._rolling_sample_history.append((bucket, int(sample_count)))
+        self._rolling_sample_history.append((bucket, self._episode_sample_counters[episode_key]))
+        self._episode_sample_counters.pop(episode_key, None)
+        if len(self._rolling_sample_history) > self._rolling_window_episodes:
+            del self._rolling_sample_history[: -self._rolling_window_episodes]
+
+    def complete_episode(self, episode_id: int) -> None:
+        """Close an episode after its samples were recorded incrementally."""
+
+        episode_key = str(episode_id)
+        bucket = self._episode_buckets.get(episode_key)
+        if bucket is None:
+            raise KeyError(f"unknown sample-weighted episode {episode_id}")
+        if episode_key not in self._pending:
+            raise ValueError(f"sample-weighted episode {episode_id} was already completed")
+        self._pending.discard(episode_key)
+        sample_count = self._episode_sample_counters.pop(episode_key, 0)
+        self._rolling_sample_history.append((bucket, sample_count))
         if len(self._rolling_sample_history) > self._rolling_window_episodes:
             del self._rolling_sample_history[: -self._rolling_window_episodes]
 
@@ -553,6 +577,7 @@ class SampleWeightedCurriculumScheduler:
             "target_mix": dict(self.target_mix),
             "bucket_floors": dict(self.floors),
             "expected_episode_samples": dict(self.expected_episode_samples),
+            "rolling_window_episodes": self._rolling_window_episodes,
             "next_episode_id": self._next_episode_id,
             "curriculum_cursor": self._next_episode_id,
             "seed_cursor": self.seed_cursor,
@@ -565,6 +590,7 @@ class SampleWeightedCurriculumScheduler:
                 bucket: dict(counts) for bucket, counts in self._learner_seats.items()
             },
             "episode_buckets": dict(self._episode_buckets),
+            "episode_sample_counters": dict(self._episode_sample_counters),
             "pending_episode_ids": sorted(self._pending, key=int),
             "sample_shares": self.sample_shares(),
             "decision_shares": self.decision_shares(),
@@ -608,9 +634,20 @@ class SampleWeightedCurriculumScheduler:
                 if str(bucket) not in BUCKETS:
                     raise ValueError("scheduler state contains an unknown bucket")
                 self._episode_buckets[str(episode_id)] = str(bucket)
+        raw_episode_samples = state.get("episode_sample_counters", {})
+        if isinstance(raw_episode_samples, Mapping):
+            for episode_id, count in raw_episode_samples.items():
+                value = int(count)
+                if value < 0:
+                    raise ValueError("scheduler episode sample counters cannot be negative")
+                self._episode_sample_counters[str(episode_id)] = value
         raw_pending = state.get("pending_episode_ids", [])
         if isinstance(raw_pending, Sequence) and not isinstance(raw_pending, (str, bytes)):
             self._pending = {str(item) for item in raw_pending}
+        for episode_id in self._pending:
+            self._episode_sample_counters.setdefault(episode_id, 0)
+        if set(self._episode_sample_counters) - self._pending:
+            raise ValueError("scheduler has partial samples for a completed episode")
         raw_history = state.get("rolling_sample_history", [])
         if isinstance(raw_history, Sequence) and not isinstance(raw_history, (str, bytes)):
             history: list[tuple[str, int]] = []

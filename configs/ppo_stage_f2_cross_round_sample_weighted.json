@@ -1,13 +1,37 @@
 {
   "protocol": "ppo_stage_f2_cross_round_sample_weighted_v1",
-  "training_enabled": false,
-  "training_authorization": "future_prompt_only",
+  "base_config": "configs/ppo_stage_c.json",
+  "training_enabled": true,
+  "training_authorization": "prompt_17",
   "starting_champion": {
     "id": "D0",
     "global_step": 1300000,
     "checkpoint": "runs/ppo_baseline/stage_d_curriculum/phase3/resume_after_pause_1150000_to_1300000/checkpoints/step_001300000.pt",
     "sha256": "DF5D62F21D4F8717733BF6A579FEBD7EC4EC44388B268B825F43062BE162BC90"
   },
+  "frozen_candidates": [
+    {
+      "id": "A",
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_terminal_rank/checkpoints/step_000500000.pt",
+      "config": "configs/ppo_stage_c.json",
+      "global_step": 500000,
+      "sha256": "48D445D4F07E3A650372F2DB9976FCDD151F936C5F66A8F098E4828A472960CD"
+    },
+    {
+      "id": "B",
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_winner_only/checkpoints/step_001000000.pt",
+      "config": "configs/ppo_stage_c_winner_only.json",
+      "global_step": 1000000,
+      "sha256": "19B9FBB381AC15C3137DFBBC011B43205AFBF2C0402C9880E27313A04C26A073"
+    },
+    {
+      "id": "C",
+      "checkpoint": "runs/ppo_baseline/stage_c_20260826_score_margin/checkpoints/step_001000000.pt",
+      "config": "configs/ppo_stage_c_score_margin.json",
+      "global_step": 1000000,
+      "sha256": "27CF29E8891D28849B37F65D89836CC9464ADAE04E5D48E3BC5DD0B8FC60D670"
+    }
+  ],
   "forbidden_training_starts": [
     "runs/ppo_baseline/stage_e_limited_selfplay/phase_e1/checkpoints/step_001550000.pt",
     "runs/ppo_baseline/stage_e1_retention_repair/checkpoints/step_001350000.pt",
@@ -27,10 +51,12 @@
     "labels": ["SLD_v3", "QB_v3", "HHE_v3"],
     "frozen_only": true,
     "allowed_after_stage_f1_freeze": true,
-    "third_expert_added": false
+    "third_expert_added": false,
+    "registry_sha256": "86561195CE2930C106A65F5AD80D4FB108CF0D700E8C5A98C39F6B25CE437118"
   },
   "historical_pool": {
     "ids": ["D0", "A", "B", "C"],
+    "initial_ids": ["D0", "A", "B", "C"],
     "max_new_snapshots": 0,
     "no_new_snapshots": true
   },
@@ -56,6 +82,25 @@
       "HUMAN_EXPERT_STYLES": 181.8581,
       "MIXED_ANCHORS": 188.9534
     },
+    "compositions": {
+      "HISTORICAL": [
+        "D0+A+B", "D0+A+C", "D0+B+C", "A+B+C",
+        "D0+D0+A", "D0+D0+B", "D0+D0+C"
+      ],
+      "STRATEGIC_HEAVY": [
+        "S+S+S", "S+S+D0", "S+S+A", "S+S+B", "S+S+C"
+      ],
+      "HUMAN_EXPERT_STYLES": [
+        "SLD_v3+QB_v3+HHE_v3", "SLD_v3+QB_v3+S", "SLD_v3+HHE_v3+S",
+        "QB_v3+HHE_v3+S", "SLD_v3+QB_v3+D0", "SLD_v3+HHE_v3+D0",
+        "QB_v3+HHE_v3+D0"
+      ],
+      "MIXED_ANCHORS": [
+        "S+D0+SLD_v3", "S+D0+QB_v3", "S+D0+HHE_v3",
+        "R+S+SLD_v3", "R+S+QB_v3", "R+S+HHE_v3",
+        "D0+A+SLD_v3", "D0+B+QB_v3", "D0+C+HHE_v3"
+      ]
+    },
     "composition_labels": {
       "expert_version": "SLD_v3/QB_v3/HHE_v3"
     }
@@ -63,6 +108,31 @@
   "guards": {
     "sample_floor_required": true,
     "max_absolute_target_deviation": 0.03,
+    "warmup_steps": 20000,
+    "recovery_window_steps": 20000,
+    "sss_max_average_rank_regression": 0.25,
+    "sss_max_score_margin_regression": 3.0,
+    "rrr_max_first_place_drop": 0.05,
+    "rrr_max_average_rank_regression": 0.15,
+    "abc_max_first_place_drop": 0.05,
+    "abc_max_average_rank_regression": 0.10,
+    "conversion_rate_delta_fail": -0.15,
+    "unused_goods_delta_fail": 1.0,
+    "role_distribution_l1_max": 0.35,
+    "pace_relative_regression_max": 0.25,
+    "d0_practical_first_place_delta": 0.03,
+    "d0_practical_average_rank_improvement": 0.10,
+    "d0_practical_score_margin_delta": 1.0,
+    "d0_practical_min_count": 2,
+    "mixed_non_regression_first_place_delta": -0.03,
+    "mixed_non_regression_average_rank_improvement": -0.10,
+    "mixed_non_regression_score_margin_delta": -1.5,
+    "mixed_practical_first_place_delta": 0.03,
+    "mixed_practical_average_rank_improvement": 0.10,
+    "mixed_practical_score_margin_delta": 1.5,
+    "expert_practical_min_count": 2,
+    "expert_catastrophic_rank_regression": 0.35,
+    "expert_catastrophic_margin_regression": 5.0,
     "sss_retention": true,
     "conversion_guard": true,
     "role_guard": true,
@@ -84,11 +154,75 @@
     "P07": "GOODS_SUPPLY_PRESSURE",
     "not_imitation_objective": true
   },
+  "training_seed": {
+    "base": 100000000,
+    "stride": 1000003,
+    "formula": "base + stride * episode_id",
+    "namespace": "TRAIN_SEEDS"
+  },
   "seed_namespaces": {
-    "scheduler_dry_run": {"start": 91000, "count": 1},
-    "scenario": {"start": 91100, "count": 32},
-    "paired_benchmark": {"start": 92000, "count": 96},
-    "determinism": {"start": 93000, "count": 8},
-    "recovery": {"start": 94000, "count": 8}
+    "TRAIN_SEEDS": {"start": 100000000, "count": 1000000},
+    "MILESTONE_EVAL_SEEDS": {"start": 101000000, "count": 32},
+    "STRATEGIC_GUARD_SEEDS": {"start": 101001000, "count": 64},
+    "EXPERT_GUARD_SEEDS": {"start": 101002000, "count": 64},
+    "FINAL_HOLDOUT_SEEDS": {"start": 101003000, "count": 16},
+    "DETERMINISM_SEEDS": {"start": 101004000, "count": 16},
+    "RECOVERY_SEEDS": {"start": 101005000, "count": 16},
+    "CROSS_ROUND_DIAGNOSTIC_SEEDS": {"start": 101006000, "count": 32}
+  },
+  "dry_run": {
+    "equivalent_env_steps": 50000,
+    "no_ppo_update": true,
+    "max_target_deviation": 0.03
+  },
+  "smoke": {
+    "env_steps": 4096,
+    "diagnostic_only": true,
+    "not_candidate": true
+  },
+  "budget": {
+    "additional_steps": 200000,
+    "milestones": [25000, 50000, 75000, 100000, 150000, 200000],
+    "absolute_cap_global_step": 1500000,
+    "recovery_steps": 4096
+  },
+  "milestone_quick_eval": {
+    "seed_namespace": "MILESTONE_EVAL_SEEDS",
+    "seed_start": 101000000,
+    "seed_count": 2,
+    "bootstrap_replicates": 100,
+    "protocols": [
+      "Q1_RRR", "Q2_SSS", "Q3_D0_3", "Q4_ABC", "Q5_S_D0_A", "Q6_S_S_D0",
+      "Q7_EXPERT_TRIPLE", "Q8_S_SLD_QB", "Q9_S_QB_HHE", "Q10_S_SLD_HHE"
+    ],
+    "same_seeds_and_assignments_for_fresh_d0": true
+  },
+  "formal_holdout": {
+    "seed_namespace": "FINAL_HOLDOUT_SEEDS",
+    "seed_start": 101003000,
+    "seed_count": 16,
+    "bootstrap_replicates": 500,
+    "minimum_candidate_games": 3072,
+    "minimum_baseline_games": 3072,
+    "minimum_total_games": 6144,
+    "only_if_stage_f2_best": true,
+    "protocols": [
+      "F1_RRR", "F2_SRR", "F3_SSR", "F4_SSS", "F5_D0_3", "F6_ABC",
+      "F7_S_D0_A", "F8_S_S_D0", "F9_EXPERT_TRIPLE", "F10_S_SLD_QB",
+      "F11_S_QB_HHE", "F12_S_SLD_HHE"
+    ]
+  },
+  "checkpoint_selection": {
+    "layers": ["health_determinism_recovery_sample_floor_retention", "strength"],
+    "latest_not_privileged": true,
+    "latest_not_rejected": true,
+    "best_filename": "StageF2_best.pt",
+    "no_candidate_filename": "NO_PROMOTION_CANDIDATE.json"
+  },
+  "schema": {
+    "action_schema_version": 3,
+    "observation_schema_version": 2,
+    "ruleset_version": "basic-4p-v1",
+    "reward_type": "terminal_rank"
   }
 }
