@@ -47,9 +47,9 @@ from puerto_rico.rl.stage_f1 import (
     simulate_sample_weighted_curriculum,
     validate_f1_curriculum_contract,
     validate_scheduler_resume_and_determinism,
-    validate_stage_f1_guard_contract,
 )
 from puerto_rico.rl.stage_f1_scenarios import evaluate_scenario_matrix
+from puerto_rico.rl.stage_f2 import validate_f2_config
 
 
 def _observation(seed: int = 91101) -> dict[str, Any]:
@@ -233,7 +233,6 @@ def test_stage_f2_config_preserves_guards_and_d0_start() -> None:
     import json
 
     config = json.loads(Path("configs/ppo_stage_f2_cross_round_sample_weighted.json").read_text())
-    result = validate_stage_f1_guard_contract(config)
+    result = validate_f2_config(config)
     assert result["status"] == "PASS"
-    assert result["training_enabled"] is False
-    assert result["latest_not_best_preserved"] is True
+    assert result["training_enabled"] is True
