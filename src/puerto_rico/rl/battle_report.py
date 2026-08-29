@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from puerto_rico.bots.base import Policy
+from puerto_rico.bots.cross_round_planning import cross_round_breakdown, next_round_position
 from puerto_rico.bots.expert_bots import (
     HaciendaHospiceExpansionBot,
     HaciendaHospiceExpansionBotV3,
@@ -210,7 +211,11 @@ def play_battle(
         before_event_count = len(env.state.events)
         before_colonist_supply = env.state.colonist_supply
         before_colonist_ship = env.state.colonist_ship
-        action_id = seat_policies[actor].act(env.observe(actor), decision, mask)
+        observation = env.observe(actor)
+        cross_round_diagnostics = cross_round_breakdown(observation)
+        cross_round_diagnostics["NEXT_ROUND_POSITION"] = float(next_round_position(observation))
+        trading_house_before = [int(value) for value in observation["trading_house"]]
+        action_id = seat_policies[actor].act(observation, decision, mask)
         if action_id not in legal_action_ids:
             raise RuntimeError("battle report policy returned an illegal action")
         explanation = getattr(seat_policies[actor], "last_explanation", None)
@@ -236,6 +241,12 @@ def play_battle(
                 "semantic_action": semantic_action,
                 "micro_step": bool(info.get("micro_step", False)),
                 "policy_explanation": explanation,
+                "cross_round_diagnostics": {
+                    key: round(float(value), 6) for key, value in cross_round_diagnostics.items()
+                },
+                "trading_house_before_count": sum(value > 0 for value in trading_house_before),
+                "trading_house_after_count": len(env.state.trading_house),
+                "trading_house_cleared": bool(trading_house_before and not env.state.trading_house),
                 "events": events,
                 "hacienda_extra_tile_event": bool(
                     decision.kind is DecisionKind.HACIENDA_OPTION

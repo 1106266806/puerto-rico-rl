@@ -27,6 +27,7 @@ from puerto_rico.bots.strategic_heuristic_bot import (
     StrategicHeuristicBot,
 )
 from puerto_rico.core.decisions import ActionMask, DecisionRequest
+from puerto_rico.core.enums import EventType
 from puerto_rico.rl.env import PuertoRicoEnv
 from puerto_rico.rl.ppo import (
     PPOConfig,
@@ -196,6 +197,47 @@ def _competition_ranks(groups: Sequence[Sequence[int]]) -> dict[int, int]:
     return ranks
 
 
+def _player_behavior_metrics(state: Any, seat: int) -> dict[str, Any]:
+    """Aggregate public event-derived behavior for one finished player."""
+
+    produced = 0
+    sold = 0
+    shipped = 0
+    shipping_vp = 0
+    trading_income = 0
+    role_frequencies: dict[str, int] = {}
+    colonists_gained = 0
+    for event in state.events:
+        if event.event_type is EventType.GOODS_PRODUCED and event.player == seat:
+            produced += sum(int(quantity) for _good, quantity in event.goods)
+        elif event.event_type is EventType.GOOD_SOLD and event.player == seat:
+            sold += 1
+            trading_income += int(event.doubloons)
+        elif event.event_type is EventType.GOODS_SHIPPED and event.player == seat:
+            shipped += int(event.quantity)
+            shipping_vp += int(event.victory_points)
+        elif event.event_type is EventType.ROLE_CHOSEN and event.actor == seat:
+            role = str(event.role.value)
+            role_frequencies[role] = role_frequencies.get(role, 0) + 1
+        elif event.event_type is EventType.COLONISTS_ALLOCATED and event.player == seat:
+            colonists_gained += sum(int(amount) for _target, amount in event.placements)
+    player = state.players[seat]
+    return {
+        "produced": produced,
+        "sold": sold,
+        "shipped": shipped,
+        "shipping_vp": shipping_vp,
+        "trading_income": trading_income,
+        "terminal_goods": int(player.total_goods),
+        "terminal_unused_money": int(player.doubloons),
+        "unused_building_capacity": int(player.empty_building_slots),
+        "building_count": len(player.buildings),
+        "total_colonists": int(player.total_colonists),
+        "colonists_gained": colonists_gained,
+        "role_frequencies": role_frequencies,
+    }
+
+
 def play_assigned_game(
     *,
     seed: int,
@@ -242,6 +284,7 @@ def play_assigned_game(
             "first_place": ranks[seat] == 1,
             "joint_first": seat in top_group,
             "score_margin": int(env.final_scores[seat] - best_score),
+            "behavior": _player_behavior_metrics(env.state, seat),
         }
         for seat in range(4)
     ]
@@ -251,6 +294,8 @@ def play_assigned_game(
         "labels": list(labels),
         "ranking_groups": [list(group) for group in env.ranking_groups],
         "episode_length": len(env.state.semantic_actions),
+        "rounds": int(env.state.round_index),
+        "end_conditions": sorted(env.state.triggered_end_conditions),
         "players": players,
     }
 
