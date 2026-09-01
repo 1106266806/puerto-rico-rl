@@ -220,8 +220,16 @@ training/stage-f7-controlled-v2-v3-ppo-ablation
 ```
 
 The existing untracked historical prompt archives under `prompts/07` through
-`prompts/22` were preserved and are not part of the F7 changes. No remote push,
-merge, tag operation, or force operation was performed.
+`prompts/22` were preserved and are not part of the F7 changes. One normal
+development-branch push was attempted and failed because GitHub port 443 was
+unreachable:
+
+```text
+fatal: unable to access 'https://github.com/1106266806/puerto-rico-rl.git/':
+Failed to connect to github.com port 443
+```
+
+No retry, merge, tag operation, or force operation was performed.
 
 ## Final Status
 
@@ -232,6 +240,7 @@ V3 representation: prepared and preflight-validated
 V3 PPO advantage: NOT ESTABLISHED
 Promotion: DO NOT PROMOTE
 D0 remains champion
+Push: NOT PUSHED — GitHub port 443 connection failed
 ```
 
 To continue F7, first classify and stop/finish PID 34072 outside this task,
