@@ -13,7 +13,7 @@ import json
 import math
 import random
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Final
@@ -75,7 +75,7 @@ def require_torch() -> Any:
 
 
 def encode_policy_observation(
-    observation: dict[str, np.ndarray[Any, Any]],
+    observation: Mapping[str, Any],
 ) -> np.ndarray[Any, Any]:
     """Flatten the fixed observation schema in an explicit, stable order.
 

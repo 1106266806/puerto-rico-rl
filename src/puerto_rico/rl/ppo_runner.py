@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -49,11 +49,26 @@ def terminal_reward(env: PuertoRicoEnv, player_id: int, reward_type: str) -> flo
 
 
 def _policy_step(
-    model: Any, env: PuertoRicoEnv, player_id: int, device: Any, deterministic: bool
+    model: Any,
+    env: PuertoRicoEnv,
+    player_id: int,
+    device: Any,
+    deterministic: bool,
+    *,
+    observation_encoder: Callable[
+        [Mapping[str, Any]], np.ndarray[Any, Any]
+    ] = encode_policy_observation,
 ) -> tuple[int, float, float, np.ndarray[Any, Any], tuple[bool, ...]]:
     """Run one masked actor/value inference for the current PPO actor."""
 
-    return _policy_steps(model, (env,), (player_id,), device, deterministic)[0]
+    return _policy_steps(
+        model,
+        (env,),
+        (player_id,),
+        device,
+        deterministic,
+        observation_encoder=observation_encoder,
+    )[0]
 
 
 def _policy_steps(
@@ -62,6 +77,14 @@ def _policy_steps(
     player_ids: Sequence[int],
     device: Any,
     deterministic: bool,
+    *,
+    observation_encoder: Callable[
+        [Mapping[str, Any]], np.ndarray[Any, Any]
+    ] = encode_policy_observation,
+    batch_observation_encoder: Callable[
+        [Sequence[Mapping[str, Any]]], np.ndarray[Any, Any]
+    ]
+    | None = None,
 ) -> list[tuple[int, float, float, np.ndarray[Any, Any], tuple[bool, ...]]]:
     """Run masked actor/value inference for several independent lanes at once."""
 
@@ -70,13 +93,21 @@ def _policy_steps(
     if not envs:
         return []
     t = require_torch()
-    encoded_batch = np.stack(
-        [
-            encode_policy_observation(env.observe(player_id))
-            for env, player_id in zip(envs, player_ids, strict=True)
-        ],
-        axis=0,
+    observations = [
+        env.observe(player_id) for env, player_id in zip(envs, player_ids, strict=True)
+    ]
+    encoded_batch = (
+        np.asarray(batch_observation_encoder(observations), dtype=np.float32)
+        if batch_observation_encoder is not None
+        else np.stack(
+            [observation_encoder(observation) for observation in observations],
+            axis=0,
+        )
     )
+    if encoded_batch.ndim != 2 or encoded_batch.shape[0] != len(envs):
+        raise ValueError("policy observation encoder returned an invalid batch shape")
+    if not np.isfinite(encoded_batch).all():
+        raise ValueError("encoded policy observation contains NaN or Inf")
     mask_batch = np.asarray(
         [env.action_mask(player_id) for env, player_id in zip(envs, player_ids, strict=True)],
         dtype=np.bool_,

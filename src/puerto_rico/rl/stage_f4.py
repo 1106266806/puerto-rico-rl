@@ -15,7 +15,7 @@ import json
 import os
 import pickle
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import permutations
 from pathlib import Path
@@ -39,6 +39,7 @@ from puerto_rico.rl.expert_v4 import (
 from puerto_rico.rl.ppo import (
     PPOConfig,
     RolloutBuffer,
+    encode_policy_observation,
     policy_input_size,
     require_torch,
     save_checkpoint,
@@ -1086,6 +1087,15 @@ class F4PPORollout:
         stage_state: Mapping[str, Any] | None = None,
         opponent_registry: Mapping[str, Any] | None = None,
         opponent_hashes: Mapping[str, str] | None = None,
+        observation_encoder: Callable[
+            [Mapping[str, Any]], np.ndarray[Any, Any]
+        ] = encode_policy_observation,
+        batch_observation_encoder: Callable[
+            [Sequence[Mapping[str, Any]]], np.ndarray[Any, Any]
+        ]
+        | None = None,
+        observation_validator: Callable[[Mapping[str, Any]], None] | None = None,
+        policy_input_dimension: int | None = None,
     ) -> None:
         if episode_start < 0 or training_seed_base < 0 or training_seed_stride <= 0:
             raise ValueError("invalid Stage F.4 episode or seed cursor")
@@ -1112,6 +1122,14 @@ class F4PPORollout:
         self._initialized = False
         self.opponent_registry = dict(opponent_registry or f4_registry_manifest())
         self.opponent_hashes = dict(opponent_hashes or {})
+        self.observation_encoder = observation_encoder
+        self.batch_observation_encoder = batch_observation_encoder
+        self.observation_validator = observation_validator
+        self.policy_input_dimension = (
+            policy_input_size() if policy_input_dimension is None else int(policy_input_dimension)
+        )
+        if self.policy_input_dimension <= 0:
+            raise ValueError("policy input dimension must be positive")
         self.health = {
             "nan_count": 0,
             "inf_count": 0,
@@ -1200,6 +1218,8 @@ class F4PPORollout:
         self.episodes_started += 1
         lane.env.reset(seed=self.training_seed_base + self.training_seed_stride * episode_id)
         _advance_fixed_opponents(lane)
+        if self.observation_validator is not None and not lane.env.done:
+            self.observation_validator(lane.env.observe(lane.ppo_seat))
 
     def _validate_policy_inputs(self) -> None:
         for lane in self.lanes:
@@ -1322,7 +1342,7 @@ class F4PPORollout:
         buffer = RolloutBuffer(
             steps_to_collect,
             self.config.num_envs,
-            policy_input_size(),
+            self.policy_input_dimension,
             self.lanes[0].env.codec.action_space_size,
         )
         if not self._initialized:
@@ -1343,9 +1363,11 @@ class F4PPORollout:
                 rows = _policy_steps(
                     self.model,
                     tuple(lane.env for lane in self.lanes),
-                    tuple(lane.ppo_seat for lane in self.lanes),
-                    device,
-                    deterministic=False,
+                tuple(lane.ppo_seat for lane in self.lanes),
+                device,
+                deterministic=False,
+                observation_encoder=self.observation_encoder,
+                batch_observation_encoder=self.batch_observation_encoder,
                 )
             except ValueError as error:
                 if "NaN" in str(error) or "Inf" in str(error):
@@ -1393,6 +1415,8 @@ class F4PPORollout:
                 tuple(self.lanes[index].ppo_seat for index in active_indices),
                 device,
                 deterministic=False,
+                observation_encoder=self.observation_encoder,
+                batch_observation_encoder=self.batch_observation_encoder,
             )
             for index, row in zip(active_indices, rows, strict=True):
                 last_values[index] = row[2]

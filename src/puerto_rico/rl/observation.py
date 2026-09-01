@@ -258,7 +258,7 @@ def policy_observation(
     return result
 
 
-def validate_policy_observation(observation: dict[str, np.ndarray[Any, Any]]) -> None:
+def validate_policy_observation(observation: Mapping[str, np.ndarray[Any, Any]]) -> None:
     """Raise if a policy observation violates the versioned contract."""
 
     for name, shape in POLICY_OBSERVATION_SPEC.shapes.items():
