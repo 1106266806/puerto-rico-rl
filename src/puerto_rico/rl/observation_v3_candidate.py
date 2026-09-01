@@ -139,6 +139,19 @@ _GOOD_SUPPLY_VALUES: Final[tuple[int, ...]] = tuple(
 )
 
 
+def _make_encoder_field_slices() -> tuple[tuple[str, int, int], ...]:
+    result: list[tuple[str, int, int]] = []
+    start = 0
+    for field in ENCODER_FIELDS:
+        end = start + math.prod(POLICY_OBSERVATION_SPEC.shapes[field])
+        result.append((field, start, end))
+        start = end
+    return tuple(result)
+
+
+_ENCODER_FIELD_SLICES: Final[tuple[tuple[str, int, int], ...]] = _make_encoder_field_slices()
+
+
 def _validate_input(observation: Mapping[str, Any]) -> None:
     forbidden = _FORBIDDEN_INPUT_FIELDS.intersection(observation)
     if forbidden:
@@ -450,14 +463,17 @@ def _build_relational_batch(observations: Sequence[Mapping[str, Any]]) -> np.nda
     count = len(observations)
     if count == 0:
         return np.empty((0, RELATIONAL_INPUT_DIMENSION), dtype=np.float32)
-    players = np.stack([np.asarray(item["players"]) for item in observations], axis=0)
-    goods = np.stack([np.asarray(item["player_goods"]) for item in observations], axis=0)
-    island = np.stack([np.asarray(item["island"]) for item in observations], axis=0)
-    buildings = np.stack([np.asarray(item["buildings"]) for item in observations], axis=0)
-    roles = np.stack([np.asarray(item["roles"]) for item in observations], axis=0)
-    ships = np.stack([np.asarray(item["ships"]) for item in observations], axis=0)
-    trading_house = np.stack(
-        [np.asarray(item["trading_house"]) for item in observations], axis=0
+    # The observation fields already have fixed NumPy shapes and dtypes.  A
+    # single array conversion per field avoids the extra per-lane ``asarray``
+    # and stack dispatches that dominated the batch-size-four profile.
+    players = np.asarray([item["players"] for item in observations], dtype=np.int32)
+    goods = np.asarray([item["player_goods"] for item in observations], dtype=np.int32)
+    island = np.asarray([item["island"] for item in observations], dtype=np.int32)
+    buildings = np.asarray([item["buildings"] for item in observations], dtype=np.int32)
+    roles = np.asarray([item["roles"] for item in observations], dtype=np.int32)
+    ships = np.asarray([item["ships"] for item in observations], dtype=np.int32)
+    trading_house = np.asarray(
+        [item["trading_house"] for item in observations], dtype=np.int32
     )
     row_indices = np.arange(count)
 
@@ -471,14 +487,14 @@ def _build_relational_batch(observations: Sequence[Mapping[str, Any]]) -> np.nda
         theoretical[:, :, good_index] = np.minimum(planted[:, :, good_index], capacity)
 
     held = goods.sum(axis=1)
-    shipped = np.zeros((count, len(_GOODS)), dtype=np.int64)
-    for ship_code in range(1, len(_GOODS) + 1):
-        shipped[:, ship_code - 1] = np.where(
-            ships[:, :, 1] == ship_code, ships[:, :, 2], 0
-        ).sum(axis=1)
-    in_house = np.zeros((count, len(_GOODS)), dtype=np.int64)
-    for good_code in range(1, len(_GOODS) + 1):
-        in_house[:, good_code - 1] = (trading_house == good_code).sum(axis=1)
+    shipped = np.where(
+        ships[:, :, 1, None] == _GOOD_CODES[None, None, :],
+        ships[:, :, 2, None],
+        0,
+    ).sum(axis=1)
+    in_house = (
+        trading_house[:, :, None] == _GOOD_CODES[None, None, :]
+    ).sum(axis=1)
     public_supply = np.maximum(0, _GOOD_SUPPLIES[None, :] - held - shipped - in_house)
 
     current_governor = np.asarray(
@@ -500,9 +516,9 @@ def _build_relational_batch(observations: Sequence[Mapping[str, Any]]) -> np.nda
 
     adjusted_quantity = expected.sum(axis=2).astype(np.float64)
     adjusted_value = expected @ _GOOD_PRICES
-    house_present = np.zeros((count, len(_GOODS)), dtype=np.bool_)
-    for good_code in range(1, len(_GOODS) + 1):
-        house_present[:, good_code - 1] = np.any(trading_house == good_code, axis=1)
+    house_present = np.any(
+        trading_house[:, :, None] == _GOOD_CODES[None, None, :], axis=1
+    )
     office_active = building_occupied[:, :, _OFFICE_INDEX] > 0
     market_bonus = building_occupied[:, :, _SMALL_MARKET_INDEX] + 2.0 * building_occupied[
         :, :, _LARGE_MARKET_INDEX
@@ -560,16 +576,22 @@ def _build_relational_batch(observations: Sequence[Mapping[str, Any]]) -> np.nda
     next_position = (-next_governor) % 4 + 1
     initiative = (5.0 - next_position) / 4.0
     available = roles[:, _KEY_ROLE_INDICES, 0].sum(axis=1) / len(_KEY_ROLE_INDICES)
-    contested = np.zeros(count, dtype=np.float64)
-    for role_index in _KEY_ROLE_INDICES.tolist():
-        role_available = roles[:, role_index, 0] > 0
-        opponent_best = role_values[:, 1:, role_index].max(axis=1)
-        contested += np.where(
-            role_available,
-            np.clip((opponent_best - role_values[:, 0, role_index] + 4.0) / 12.0, 0.0, 1.0),
+    role_available = roles[:, _KEY_ROLE_INDICES, 0] > 0
+    opponent_best = role_values[:, 1:, _KEY_ROLE_INDICES].max(axis=1)
+    contested = np.where(
+        role_available,
+        np.clip(
+            (
+                opponent_best
+                - role_values[:, 0, _KEY_ROLE_INDICES]
+                + 4.0
+            )
+            / 12.0,
             0.0,
-        )
-    contested /= len(_KEY_ROLE_INDICES)
+            1.0,
+        ),
+        0.0,
+    ).sum(axis=1) / len(_KEY_ROLE_INDICES)
     risk = np.clip(
         ((next_position - 1) / 3.0) * 0.55
         + (1.0 - available) * 0.25
@@ -623,19 +645,19 @@ def encode_candidate_observations(
     if not items:
         return np.empty((0, V3_CANDIDATE_INPUT_DIMENSION), dtype=np.float32)
     # The formal v2 encoder validates each mapping independently.  After the
-    # caller has completed the same boundary check for every lane, stack the
-    # already fixed-shape fields directly to avoid 11 small Python-level
-    # concatenations per inference batch.
-    base = np.concatenate(
-        [
-            np.asarray([item[field] for item in items], dtype=np.float32).reshape(len(items), -1)
-            / _FIELD_SCALE[field]
-            for field in ENCODER_FIELDS
-        ],
-        axis=1,
-    ).astype(np.float32, copy=False)
+    # The caller has completed the same boundary check for every lane.  Fill
+    # one fixed buffer directly to avoid 11 small Python-level concatenations
+    # per inference batch.
+    base = np.empty((len(items), V2_INPUT_DIMENSION), dtype=np.float32)
+    for field, start, end in _ENCODER_FIELD_SLICES:
+        values = np.asarray(
+            [item[field] for item in items], dtype=np.float32
+        ).reshape(len(items), -1)
+        base[:, start:end] = values / _FIELD_SCALE[field]
     relational = _build_relational_batch(items)
-    encoded = np.concatenate((base, relational), axis=1).astype(np.float32, copy=False)
+    encoded = np.empty((len(items), V3_CANDIDATE_INPUT_DIMENSION), dtype=np.float32)
+    encoded[:, :V2_INPUT_DIMENSION] = base
+    encoded[:, V2_INPUT_DIMENSION:] = relational
     if (
         encoded.shape != (len(items), V3_CANDIDATE_INPUT_DIMENSION)
         or not np.isfinite(encoded).all()
