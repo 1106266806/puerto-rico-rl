@@ -1,7 +1,7 @@
 # Stage F.10 — Compact Relational Controlled PPO Ablation Design Report
 
-Date: 2026-09-04  
-Branch: `design/stage-f10-compact-relational-ppo-ablation`  
+Date: 2026-09-04
+Branch: `design/stage-f10-compact-relational-ppo-ablation`
 Prompt: `prompts/31_STAGE_F10_COMPACT_RELATIONAL_CONTROLLED_PPO_ABLATION_DESIGN_PROMPT.md`
 
 ## Executive Decision
@@ -398,4 +398,3 @@ or budget.
   - `a2e8149` `test: validate compact PPO preflight contracts`;
   - `afd74b0` `perf: optimize compact observation batch encoding`.
 - Push status is reported in the final handoff after the report commit and one ordinary push attempt.
-
