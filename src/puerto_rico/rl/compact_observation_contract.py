@@ -19,13 +19,12 @@ import numpy as np
 from puerto_rico.rl.action_codec import ActionCodec
 from puerto_rico.rl.observation import OBSERVATION_SCHEMA_VERSION
 from puerto_rico.rl.observation_v3_candidate import (
-    build_candidate_relational_features,
-    validate_candidate_input,
+    encode_candidate_observation,
+    encode_candidate_observations,
 )
 from puerto_rico.rl.ppo import (
     PPOConfig,
     SharedActorCritic,
-    encode_policy_observation,
     require_torch,
 )
 
@@ -123,7 +122,7 @@ FROZEN_GROUP_MEANS: Final[Mapping[str, np.ndarray[Any, Any]]] = MappingProxyType
                 -0.13532579500283526,
                 -0.187985990818358,
                 -0.2200411470326273,
-                -0.22068489572727376,
+                -0.22068489573727376,
                 0.0,
             ]
         ),
@@ -333,10 +332,9 @@ def encode_compact_observation(
 ) -> np.ndarray[Any, Any]:
     """Encode one rules-visible V2 observation for a candidate arm."""
 
-    if validate:
-        validate_candidate_input(observation)
-    base = encode_policy_observation(observation)
-    raw_relational = build_candidate_relational_features(observation, validate=False)
+    candidate_input = encode_candidate_observation(observation, validate=validate)
+    base = candidate_input[:447]
+    raw_relational = candidate_input[447:]
     compact = encode_compact_relational(raw_relational, candidate_id)
     encoded = np.concatenate((base, compact), dtype=np.float32)
     spec = candidate_spec(candidate_id)
@@ -354,13 +352,9 @@ def encode_compact_observations(
     spec = candidate_spec(candidate_id)
     if not items:
         return np.empty((0, spec.input_width), dtype=np.float32)
-    if validate:
-        for observation in items:
-            validate_candidate_input(observation)
-    base = np.stack([encode_policy_observation(item) for item in items]).astype(
-        np.float32, copy=False
-    )
-    raw = np.stack([build_candidate_relational_features(item, validate=False) for item in items])
+    candidate_inputs = encode_candidate_observations(items, validate=validate)
+    base = candidate_inputs[:, :447]
+    raw = candidate_inputs[:, 447:]
     compact = encode_compact_relational(raw, candidate_id)
     encoded = np.concatenate((base, compact), axis=1).astype(np.float32, copy=False)
     if encoded.shape != (len(items), spec.input_width) or not np.isfinite(encoded).all():

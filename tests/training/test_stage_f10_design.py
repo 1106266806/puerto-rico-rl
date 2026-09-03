@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 import pytest
 
@@ -163,10 +165,10 @@ def test_f10_contract_and_paired_protocol_generation_are_deterministic() -> None
     assert validation["checkpoint_writer_enabled"] is False
 
     contract = make_f10_contract()
-    assert tuple(contract["training"]["order"]) == F10_TRAINING_ORDER
-    assert tuple(item["name"] for item in contract["milestone_protocols"]) == tuple(
-        F7_MILESTONE_PROTOCOLS
-    )
+    training = cast(dict[str, object], contract["training"])
+    milestone_protocols = cast(list[dict[str, str]], contract["milestone_protocols"])
+    assert tuple(cast(list[str], training["order"])) == F10_TRAINING_ORDER
+    assert tuple(item["name"] for item in milestone_protocols) == tuple(F7_MILESTONE_PROTOCOLS)
     assert len(F10_MILESTONE_PROTOCOLS) == 13
     assert len(F10_FORMAL_PROTOCOLS) == 13
 
