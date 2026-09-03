@@ -396,5 +396,8 @@ or budget.
 - Commits created so far:
   - `574ed61` `feat: add compact observation candidate contracts`;
   - `a2e8149` `test: validate compact PPO preflight contracts`;
-  - `afd74b0` `perf: optimize compact observation batch encoding`.
+  - `afd74b0` `perf: optimize compact observation batch encoding`;
+  - `b7f67d7` `test: harden F10 contract validation`;
+  - `b2b18c3` `docs: record Stage F10 ablation design`;
+  - `48edc08` `docs: clean F10 report formatting`.
 - Push status is reported in the final handoff after the report commit and one ordinary push attempt.
