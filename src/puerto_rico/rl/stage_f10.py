@@ -245,10 +245,12 @@ def validate_f10_contract() -> dict[str, object]:
     if tuple(F10_ARM_CANDIDATES) != F10_TRAINING_ORDER:
         errors.append("training order is not A -> B -> C")
     try:
-        validate_seed_namespaces(
+        seed_validation = validate_seed_namespaces(
             F10_SEED_NAMESPACES,
             required=F10_REQUIRED_SEED_NAMESPACES,
         )
+        if seed_validation["status"] != "PASS":
+            errors.extend(str(error) for error in seed_validation["errors"])
     except (TypeError, ValueError) as exc:
         errors.append(f"seed namespaces invalid: {exc}")
     if len(F10_MILESTONE_PROTOCOLS) != 13 or len(F10_FORMAL_PROTOCOLS) != 13:
@@ -267,6 +269,8 @@ def validate_f10_contract() -> dict[str, object]:
         errors.append("curriculum target mix diverges from F4")
     if dict(F10_BUCKET_FLOORS) != dict(F4_BUCKET_FLOORS):
         errors.append("curriculum floors diverge from F4")
+    if dict(F10_BUCKET_COMPOSITIONS) != dict(F4_BUCKET_COMPOSITIONS):
+        errors.append("curriculum compositions diverge from F4")
     if sum(F10_TARGET_MIX.values()) != 1.0:
         errors.append("curriculum target mix does not sum to one")
     if F10_FORMAL_GAMES_PER_MODEL != 3_000 or F10_BOOTSTRAP_REPLICATES != 500:
