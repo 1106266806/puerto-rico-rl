@@ -119,7 +119,13 @@ def load_f11_model_policies(
         else:
             standard.append(dict(raw))
     if standard:
-        policies.update(load_model_policies(standard))
+        standard_policies = load_model_policies(standard)
+        policies.update(
+            {
+                identifier: F11ModelPolicy(policy.model, policy.device, "formal-v2")
+                for identifier, policy in standard_policies.items()
+            }
+        )
     return policies
 
 

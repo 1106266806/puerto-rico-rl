@@ -256,8 +256,8 @@ def validate_f11_contract(contract: Mapping[str, Any] | None = None) -> dict[str
     else:
         check = validate_seed_namespaces(namespaces, required=tuple(F11_SEED_NAMESPACES))
         errors.extend(str(item) for item in check["errors"])
-        for key, expected in F11_SEED_NAMESPACES.items():
-            if dict(namespaces.get(key, {})) != dict(expected):
+        for key, expected_namespace in F11_SEED_NAMESPACES.items():
+            if dict(namespaces.get(key, {})) != dict(expected_namespace):
                 errors.append(f"F11 seed namespace changed: {key}")
     curriculum = value.get("curriculum", {})
     if not isinstance(curriculum, Mapping):

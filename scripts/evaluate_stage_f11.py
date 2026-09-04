@@ -105,8 +105,7 @@ def _seed_schedule(namespace: str, count: int) -> tuple[int, ...]:
 
 def _schedule_manifest(protocols: tuple[str, ...], seeds: tuple[int, ...]) -> dict[str, Any]:
     assignments = {
-        protocol: [list(item) for item in protocol_assignments(protocol)]
-        for protocol in protocols
+        protocol: [list(item) for item in protocol_assignments(protocol)] for protocol in protocols
     }
     digest = (
         hashlib.sha256(
@@ -182,9 +181,7 @@ def _write_pair(
 
 
 def _arm_quality(root: Path, arm: str, *, formal: bool) -> dict[str, Any]:
-    directory = (
-        "arm_a_v2" if arm == "A_V2" else "arm_b_c11" if arm == "B_C11" else "arm_c_c9"
-    )
+    directory = "arm_a_v2" if arm == "A_V2" else "arm_b_c11" if arm == "B_C11" else "arm_c_c9"
     summary_path = (
         root / "runs" / "ppo_baseline" / "stage_f11_compact_ablation" / directory / "summary.json"
     )
@@ -214,9 +211,7 @@ def _arm_quality(root: Path, arm: str, *, formal: bool) -> dict[str, Any]:
 
 
 def _milestone_accounting(root: Path, arm: str, step: int) -> dict[str, Any]:
-    directory = (
-        "arm_a_v2" if arm == "A_V2" else "arm_b_c11" if arm == "B_C11" else "arm_c_c9"
-    )
+    directory = "arm_a_v2" if arm == "A_V2" else "arm_b_c11" if arm == "B_C11" else "arm_c_c9"
     prefix = {"A_V2": "A", "B_C11": "B_C11", "C_C9": "C_C9"}[arm]
     path = (
         root
@@ -472,7 +467,7 @@ def main() -> int:
     del run_root
     milestone_results = (
         run_milestones(root, config, args.workers, args.milestone_seeds)
-        if args.mode in {"milestones", "formal", "fixed-prefix", "all"}
+        if args.mode in {"milestones", "all"}
         else _load_json(
             root
             / "runs/ppo_baseline/stage_f11_compact_ablation/evaluations/milestones/summary.json"
