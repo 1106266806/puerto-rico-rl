@@ -5,6 +5,7 @@ import pytest
 
 from puerto_rico.rl.action_codec import ActionCodec
 from puerto_rico.rl.ppo import PPOConfig, build_policy, policy_input_size, require_torch
+from puerto_rico.rl.stage_f4 import F4_BUCKETS
 from puerto_rico.rl.stage_f13 import (
     CONTROL_RETENTION_SET,
     F13_SET_NAMES,
@@ -13,13 +14,13 @@ from puerto_rico.rl.stage_f13 import (
     aggregate_group_gradients,
     audit_ppo_weighting,
     f13_set_for_bucket,
+    g1_or_vanilla_trunk_gradient,
     partition_trainable_parameters,
     ppo_gradient_vectors,
     project_mixed_gradient,
     projection_metrics,
     provenance_payload,
 )
-from puerto_rico.rl.stage_f4 import F4_BUCKETS
 
 
 def test_f13_bucket_provenance_is_total_and_single_label() -> None:
@@ -74,6 +75,24 @@ def test_g1_uses_sample_mass_and_leaves_head_gradients_vanilla() -> None:
     expected = (2 * control + mixed + other) / 4
     assert np.allclose(vanilla, expected)
     assert not np.allclose(vanilla, (control + mixed + other) / 3)
+
+
+def test_empty_control_or_mixed_group_falls_back_to_vanilla() -> None:
+    gradients = {
+        CONTROL_RETENTION_SET: np.array([1.0, 0.0]),
+        MIXED_SET: np.array([0.0, 1.0]),
+        OTHER_SET: np.array([2.0, 2.0]),
+    }
+    _, control_status = g1_or_vanilla_trunk_gradient(
+        gradients,
+        {CONTROL_RETENTION_SET: 0, MIXED_SET: 2, OTHER_SET: 2},
+    )
+    _, mixed_status = g1_or_vanilla_trunk_gradient(
+        gradients,
+        {CONTROL_RETENTION_SET: 2, MIXED_SET: 0, OTHER_SET: 2},
+    )
+    assert control_status == "VANILLA_EMPTY_GROUP_FALLBACK"
+    assert mixed_status == "VANILLA_EMPTY_GROUP_FALLBACK"
 
 
 def test_ppo_group_means_reconstruct_full_vanilla_gradient_without_update() -> None:

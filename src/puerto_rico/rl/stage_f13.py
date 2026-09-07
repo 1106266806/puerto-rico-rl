@@ -288,6 +288,19 @@ def g1_trunk_gradient(
     ) / total
 
 
+def g1_or_vanilla_trunk_gradient(
+    gradients: Mapping[str, Any],
+    counts: Mapping[str, int] | Mapping[str, float],
+) -> tuple[np.ndarray, str]:
+    """Apply G1 or use vanilla aggregation when a required group is empty."""
+
+    if float(counts.get(CONTROL_RETENTION_SET, 0.0)) <= 0.0 or float(
+        counts.get(MIXED_SET, 0.0)
+    ) <= 0.0:
+        return aggregate_group_gradients(gradients, counts), "VANILLA_EMPTY_GROUP_FALLBACK"
+    return g1_trunk_gradient(gradients, counts), "G1"
+
+
 def f14_design_contract(*, v2_decision: str = "RERUN_V2") -> dict[str, Any]:
     """Return the frozen F14 comparison contract prepared by F13."""
 
@@ -409,6 +422,7 @@ __all__ = [
     "f13_set_for_bucket",
     "f14_design_contract",
     "g1_trunk_gradient",
+    "g1_or_vanilla_trunk_gradient",
     "partition_trainable_parameters",
     "ppo_gradient_vectors",
     "project_mixed_gradient",
