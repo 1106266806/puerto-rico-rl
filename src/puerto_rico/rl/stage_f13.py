@@ -263,10 +263,10 @@ def aggregate_group_gradients(
     vectors = [_as_vector(gradients[name]) for name in F13_SET_NAMES]
     if len({vector.shape for vector in vectors}) != 1:
         raise ValueError("gradient groups must have equal shape")
-    return sum(
-        (float(counts[name]) / total) * vector
-        for name, vector in zip(F13_SET_NAMES, vectors, strict=True)
-    )
+    result = np.zeros_like(vectors[0])
+    for name, vector in zip(F13_SET_NAMES, vectors, strict=True):
+        result += (float(counts[name]) / total) * vector
+    return result
 
 
 def g1_trunk_gradient(
