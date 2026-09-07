@@ -1096,6 +1096,7 @@ class F4PPORollout:
         | None = None,
         observation_validator: Callable[[Mapping[str, Any]], None] | None = None,
         policy_input_dimension: int | None = None,
+        sample_hook: Callable[..., None] | None = None,
     ) -> None:
         if episode_start < 0 or training_seed_base < 0 or training_seed_stride <= 0:
             raise ValueError("invalid Stage F.4 episode or seed cursor")
@@ -1125,6 +1126,9 @@ class F4PPORollout:
         self.observation_encoder = observation_encoder
         self.batch_observation_encoder = batch_observation_encoder
         self.observation_validator = observation_validator
+        # Optional diagnostics hook.  The default collector path does not
+        # observe or call it, so ordinary F4 behavior remains unchanged.
+        self.sample_hook = sample_hook
         self.policy_input_dimension = (
             policy_input_size() if policy_input_dimension is None else int(policy_input_dimension)
         )
@@ -1359,6 +1363,11 @@ class F4PPORollout:
                     self._start_lane(lane)
                 _advance_fixed_opponents(lane)
             self._validate_policy_inputs()
+            sample_observations = (
+                tuple(lane.env.observe(lane.ppo_seat) for lane in self.lanes)
+                if self.sample_hook is not None
+                else None
+            )
             try:
                 rows = _policy_steps(
                     self.model,
@@ -1398,6 +1407,18 @@ class F4PPORollout:
                     lane.episode_id,
                     lane.ppo_seat,
                 )
+                if self.sample_hook is not None:
+                    if sample_observations is None:
+                        raise RuntimeError("F.4 sample hook observations were not captured")
+                    self.sample_hook(
+                        step_index,
+                        env_index,
+                        lane,
+                        sample_observations[env_index],
+                        row,
+                        reward,
+                        done,
+                    )
                 if done:
                     self.episodes_completed += 1
                     self.episode_returns.append(reward)
