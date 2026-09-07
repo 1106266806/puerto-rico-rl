@@ -317,6 +317,80 @@ def f14_design_contract(*, v2_decision: str = "RERUN_V2") -> dict[str, Any]:
     }
 
 
+def ppo_gradient_vectors(
+    model: Any,
+    batch: Mapping[str, Any],
+    *,
+    normalized_advantages: Any | None = None,
+    clip_coef: float = 0.2,
+    value_coef: float = 0.5,
+    entropy_coef: float = 0.01,
+) -> tuple[dict[str, np.ndarray], dict[str, float]]:
+    """Compute one PPO loss gradient without constructing or stepping an optimizer.
+
+    ``normalized_advantages`` is accepted so set-specific gradients can use
+    the exact full-batch normalization performed by the trainer.  The caller
+    must pass the corresponding subset when calculating a group mean.
+    """
+
+    from puerto_rico.rl.ppo import masked_categorical, require_torch
+
+    t = require_torch()
+    observations = t.as_tensor(batch["observations"], dtype=t.float32)
+    masks = t.as_tensor(batch["action_masks"], dtype=t.bool)
+    actions = t.as_tensor(batch["actions"], dtype=t.int64)
+    old_log_probs = t.as_tensor(batch["log_probs"], dtype=t.float32)
+    returns = t.as_tensor(batch["returns"], dtype=t.float32)
+    raw_advantages = t.as_tensor(batch["advantages"], dtype=t.float32)
+    if normalized_advantages is None:
+        advantages = (raw_advantages - raw_advantages.mean()) / raw_advantages.std(
+            unbiased=False
+        ).clamp_min(1e-8)
+    else:
+        advantages = t.as_tensor(normalized_advantages, dtype=t.float32)
+    if observations.ndim != 2 or observations.shape[0] == 0:
+        raise ValueError("PPO diagnostic batch must contain non-empty two-dimensional observations")
+    if not t.isfinite(advantages).all() or not t.isfinite(returns).all():
+        raise ValueError("PPO diagnostic batch contains non-finite targets")
+    if advantages.shape != actions.shape or returns.shape != actions.shape:
+        raise ValueError("PPO diagnostic batch fields have incompatible shapes")
+
+    was_training = bool(model.training)
+    model.eval()
+    model.zero_grad(set_to_none=True)
+    logits, values = model(observations)
+    distribution = masked_categorical(logits, masks)
+    new_log_probs = distribution.log_prob(actions)
+    entropy = distribution.entropy().mean()
+    ratio = (new_log_probs - old_log_probs).exp()
+    unclipped = ratio * advantages
+    clipped = ratio.clamp(1.0 - clip_coef, 1.0 + clip_coef)
+    policy_loss = -t.minimum(unclipped, clipped * advantages).mean()
+    value_loss = 0.5 * (returns - values).pow(2).mean()
+    loss = policy_loss + value_coef * value_loss - entropy_coef * entropy
+    if not t.isfinite(loss):
+        raise ValueError("PPO diagnostic loss is non-finite")
+    loss.backward()
+    gradients: dict[str, np.ndarray] = {}
+    for name, parameter in model.named_parameters():
+        if parameter.grad is None:
+            gradients[name] = np.zeros(parameter.numel(), dtype=np.float64)
+        else:
+            values_array = parameter.grad.detach().cpu().numpy().astype(np.float64, copy=True)
+            if not np.isfinite(values_array).all():
+                raise ValueError(f"PPO diagnostic gradient is non-finite: {name}")
+            gradients[name] = values_array.reshape(-1)
+    metrics = {
+        "loss": float(loss.detach().cpu()),
+        "policy_loss": float(policy_loss.detach().cpu()),
+        "value_loss": float(value_loss.detach().cpu()),
+        "entropy": float(entropy.detach().cpu()),
+    }
+    model.zero_grad(set_to_none=True)
+    model.train(was_training)
+    return gradients, metrics
+
+
 __all__ = [
     "CONTROL_RETENTION_SET",
     "F13_GRADIENT_PROTOCOL",
@@ -336,6 +410,7 @@ __all__ = [
     "f14_design_contract",
     "g1_trunk_gradient",
     "partition_trainable_parameters",
+    "ppo_gradient_vectors",
     "project_mixed_gradient",
     "projection_metrics",
     "provenance_payload",
