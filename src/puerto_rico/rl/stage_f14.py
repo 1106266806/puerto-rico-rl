@@ -755,7 +755,7 @@ def checkpoint_identity_f14(path: str | os.PathLike[str], config: PPOConfig) -> 
     state = payload.get("stage_f14_state")
     return {
         "path": str(path),
-        "sha256": sha256_file(path),
+        "sha256": sha256_file(Path(path)),
         "global_env_steps": int(payload["global_env_steps"]),
         "update_count": int(payload["update_count"]),
         "episode_cursor": int(payload.get("episode_cursor", 0)),
