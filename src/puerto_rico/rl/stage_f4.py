@@ -459,6 +459,7 @@ class F4SampleWeightedScheduler:
         floors: Mapping[str, float] = F4_BUCKET_FLOORS,
         expected_episode_samples: Mapping[str, float] = F4_EXPECTED_EPISODE_SAMPLES,
         rolling_window_episodes: int = 20,
+        learner_seat_formula: str = "balanced_per_bucket",
         state: Mapping[str, Any] | None = None,
     ) -> None:
         self.compositions = tuple(compositions or default_f4_compositions())
@@ -476,6 +477,9 @@ class F4SampleWeightedScheduler:
         if rolling_window_episodes <= 0:
             raise ValueError("F.4 rolling window must be positive")
         self.rolling_window_episodes = int(rolling_window_episodes)
+        if learner_seat_formula not in {"balanced_per_bucket", "episode_id_mod_4"}:
+            raise ValueError("unsupported F.4 learner seat formula")
+        self.learner_seat_formula = str(learner_seat_formula)
         self._by_bucket = {
             bucket: tuple(item for item in self.compositions if self.bucket_for(item) == bucket)
             for bucket in F4_BUCKETS
@@ -562,10 +566,15 @@ class F4SampleWeightedScheduler:
         cursor = self._composition_cursors[bucket]
         composition = options[cursor % len(options)]
         self._composition_cursors[bucket] = cursor + 1
-        seat_counts = self._learner_seats[bucket]
-        minimum = min(seat_counts.values())
-        tie_order = [(episode_id + F4_BUCKETS.index(bucket) + offset) % 4 for offset in range(4)]
-        ppo_seat = next(seat for seat in tie_order if seat_counts[str(seat)] == minimum)
+        if self.learner_seat_formula == "episode_id_mod_4":
+            ppo_seat = episode_id % 4
+        else:
+            seat_counts = self._learner_seats[bucket]
+            minimum = min(seat_counts.values())
+            tie_order = [
+                (episode_id + F4_BUCKETS.index(bucket) + offset) % 4 for offset in range(4)
+            ]
+            ppo_seat = next(seat for seat in tie_order if seat_counts[str(seat)] == minimum)
         opponent_orders = tuple(sorted({tuple(item) for item in permutations(composition.tokens)}))
         permutation_index = (self._bucket_episodes[bucket] // 4) % len(opponent_orders)
         remaining = tuple(seat for seat in range(4) if seat != ppo_seat)
@@ -661,6 +670,7 @@ class F4SampleWeightedScheduler:
             "bucket_floors": dict(self.floors),
             "expected_episode_samples": dict(self.expected_episode_samples),
             "rolling_window_episodes": self.rolling_window_episodes,
+            "learner_seat_formula": self.learner_seat_formula,
         }
 
     def state_snapshot(self) -> dict[str, Any]:
@@ -671,6 +681,7 @@ class F4SampleWeightedScheduler:
             "bucket_floors": dict(self.floors),
             "expected_episode_samples": dict(self.expected_episode_samples),
             "rolling_window_episodes": self.rolling_window_episodes,
+            "learner_seat_formula": self.learner_seat_formula,
             "next_episode_id": self._next_episode_id,
             "curriculum_cursor": self._next_episode_id,
             "seed_cursor": self.seed_cursor,
@@ -694,6 +705,9 @@ class F4SampleWeightedScheduler:
     def _restore(self, state: Mapping[str, Any]) -> None:
         if state.get("protocol") != self.protocol:
             raise ValueError("unsupported Stage F.4 scheduler protocol")
+        saved_formula = str(state.get("learner_seat_formula", "balanced_per_bucket"))
+        if saved_formula != self.learner_seat_formula:
+            raise ValueError("F.4 scheduler learner seat formula changed during recovery")
         self._next_episode_id = int(state.get("next_episode_id", 0))
         if self._next_episode_id < 0:
             raise ValueError("F.4 episode cursor cannot be negative")
@@ -1087,12 +1101,11 @@ class F4PPORollout:
         stage_state: Mapping[str, Any] | None = None,
         opponent_registry: Mapping[str, Any] | None = None,
         opponent_hashes: Mapping[str, str] | None = None,
+        learner_seat_formula: str = "balanced_per_bucket",
         observation_encoder: Callable[
             [Mapping[str, Any]], np.ndarray[Any, Any]
         ] = encode_policy_observation,
-        batch_observation_encoder: Callable[
-            [Sequence[Mapping[str, Any]]], np.ndarray[Any, Any]
-        ]
+        batch_observation_encoder: Callable[[Sequence[Mapping[str, Any]]], np.ndarray[Any, Any]]
         | None = None,
         observation_validator: Callable[[Mapping[str, Any]], None] | None = None,
         policy_input_dimension: int | None = None,
@@ -1107,7 +1120,11 @@ class F4PPORollout:
         self.frozen_policies = dict(frozen_policies)
         self.training_seed_base = training_seed_base
         self.training_seed_stride = training_seed_stride
-        self.sample_scheduler = F4SampleWeightedScheduler(self.compositions, state=scheduler_state)
+        self.sample_scheduler = F4SampleWeightedScheduler(
+            self.compositions,
+            learner_seat_formula=learner_seat_formula,
+            state=scheduler_state,
+        )
         if self.sample_scheduler.next_episode_id != episode_start:
             raise ValueError("F.4 scheduler cursor does not match episode cursor")
         self.vector_env = VectorPuertoRicoEnv(config.num_envs, game_config or GameConfig())
@@ -1372,11 +1389,11 @@ class F4PPORollout:
                 rows = _policy_steps(
                     self.model,
                     tuple(lane.env for lane in self.lanes),
-                tuple(lane.ppo_seat for lane in self.lanes),
-                device,
-                deterministic=False,
-                observation_encoder=self.observation_encoder,
-                batch_observation_encoder=self.batch_observation_encoder,
+                    tuple(lane.ppo_seat for lane in self.lanes),
+                    device,
+                    deterministic=False,
+                    observation_encoder=self.observation_encoder,
+                    batch_observation_encoder=self.batch_observation_encoder,
                 )
             except ValueError as error:
                 if "NaN" in str(error) or "Inf" in str(error):
