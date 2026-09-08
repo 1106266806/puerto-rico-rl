@@ -1073,7 +1073,7 @@ def _counterfactual_chunk(
                     }[branch]
                     policy = models[policy_id] if current_actor == actor else models["D0"]
                     env.step(policy.act(observation, decision, env.action_mask(current_actor)))
-                result = terminal_result(env, actor)
+                result = _counterfactual_metrics(terminal_result(env, actor))
                 rows.append(
                     {
                         "state_id": record["state_id"],
@@ -1084,6 +1084,12 @@ def _counterfactual_chunk(
                     }
                 )
     return rows
+
+
+def _counterfactual_metrics(result: Mapping[str, Any]) -> dict[str, Any]:
+    """Add the derived first-place indicator used by counterfactual deltas."""
+
+    return {**result, "first_place": int(int(result["rank"]) == 1)}
 
 
 def _counterfactual_chunk_worker(
@@ -1112,6 +1118,7 @@ def _run_counterfactuals(workers: int) -> dict[str, Any]:
         with ProcessPoolExecutor(max_workers=min(workers, len(specs))) as executor:
             chunks = list(executor.map(_counterfactual_chunk_worker, specs))
     rows = [row for chunk in chunks for row in chunk]
+    _write(OUTPUT_ROOT / "m3_counterfactuals" / "rows.json", rows)
     by_state_branch: dict[tuple[str, str], list[Mapping[str, Any]]] = defaultdict(list)
     for row in rows:
         by_state_branch[(str(row["state_id"]), str(row["branch"]))].append(row)
@@ -1154,7 +1161,6 @@ def _run_counterfactuals(workers: int) -> dict[str, Any]:
         "determinism": {"status": "PASS" if first == second else "FAIL", "rows": len(first)},
         "interpretation": "one-step forced-action continuation evidence, not formal causal proof",
     }
-    _write(OUTPUT_ROOT / "m3_counterfactuals" / "rows.json", rows)
     _write(OUTPUT_ROOT / "m3_counterfactuals" / "summary.json", result)
     return result
 

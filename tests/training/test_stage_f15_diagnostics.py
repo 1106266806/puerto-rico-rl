@@ -85,3 +85,8 @@ def test_f15_pair_metrics_accepts_baseline_focal_label() -> None:
     assert result["paired_games"] == 1
     assert result["metrics"]["first_place_delta"]["value"] == 1.0
     assert result["metrics"]["average_rank_improvement"]["value"] == 1.0
+
+
+def test_f15_counterfactual_metrics_derives_first_place_from_rank() -> None:
+    assert diagnostics._counterfactual_metrics({"rank": 1, "score": 42})["first_place"] == 1
+    assert diagnostics._counterfactual_metrics({"rank": 2, "score": 40})["first_place"] == 0
