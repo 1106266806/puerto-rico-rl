@@ -38,6 +38,7 @@ from puerto_rico.rl.stage_f3 import (
 from puerto_rico.rl.stage_f4_eval import protocol_assignments
 from puerto_rico.rl.stage_f11_eval import (
     F11ModelPolicy,
+    _run_items,
     load_f11_model_policies,
     make_model_payload,
     run_f11_protocols,
@@ -464,25 +465,61 @@ def _m3_candidate_summary(summary: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _run_m3_side(
+    *,
+    model_id: str,
+    side_label: str,
+    seeds: Sequence[int],
+    workers: int,
+) -> list[dict[str, Any]]:
+    assignments = protocol_assignments(M3_PROTOCOL)
+    items = tuple(
+        (
+            M3_PROTOCOL,
+            int(seed),
+            permutation_index,
+            tuple(side_label if label == "E" else label for label in labels),
+        )
+        for seed in seeds
+        for permutation_index, labels in enumerate(assignments)
+    )
+    primary = _payload(model_id)
+    primary["id"] = side_label
+    rows = _run_items(items, (primary, _payload("D0")), workers)
+    cleaned = [{key: value for key, value in row.items() if key != "_f11_protocol"} for row in rows]
+    cleaned.sort(key=lambda row: (int(row["seed"]), int(row["permutation_index"])))
+    return cleaned
+
+
 def _run_m3_games(workers: int) -> dict[str, Any]:
-    seeds = _seed_schedule("M3_GAMES", M3_GAMES_PER_MODEL // len(protocol_assignments(M3_PROTOCOL)))
-    d0_payload = _payload("D0")
+    assignment_count = len(protocol_assignments(M3_PROTOCOL))
+    seeds = _seed_schedule(
+        "M3_GAMES", (M3_GAMES_PER_MODEL + assignment_count - 1) // assignment_count
+    )
     output = OUTPUT_ROOT / "m3_expanded"
     output.mkdir(parents=True, exist_ok=True)
+    baseline_rows = _run_m3_side(
+        model_id="D0",
+        side_label="BASELINE",
+        seeds=seeds,
+        workers=workers,
+    )
     raw_by_model: dict[str, dict[str, Any]] = {}
     summaries: dict[str, Any] = {}
     for index, model_id in enumerate(CONTROLLED_MODELS):
-        raw = run_f11_protocols(
+        candidate_rows = _run_m3_side(
+            model_id=model_id,
+            side_label="E",
             seeds=seeds,
-            protocols=(M3_PROTOCOL,),
-            candidate_checkpoint=CHECKPOINTS[model_id][0],
-            candidate_representation=CHECKPOINTS[model_id][2],
-            baseline_checkpoint=D0_CHECKPOINT,
-            baseline_representation="formal-v2",
-            base_config=BASE_CONFIG,
-            frozen_payloads=(d0_payload,),
             workers=workers,
         )
+        raw = {
+            M3_PROTOCOL: {
+                "assignments": [list(item) for item in protocol_assignments(M3_PROTOCOL)],
+                "candidate_rows": candidate_rows,
+                "baseline_rows": baseline_rows,
+            }
+        }
         summary = summarize_f11_protocols(
             raw,
             bootstrap_replicates=BOOTSTRAP_REPLICATES,
