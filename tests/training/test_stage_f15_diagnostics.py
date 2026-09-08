@@ -54,3 +54,34 @@ def test_f15_seed_namespaces_are_disjoint() -> None:
     gate_c = diagnostics._seed_schedule("GATE_C", 3)
     assert m3[1] - m3[0] == diagnostics.SEED_STRIDE
     assert set(m3).isdisjoint(gate_c)
+
+
+def test_f15_pair_metrics_accepts_baseline_focal_label() -> None:
+    left = [
+        {
+            "seed": 1,
+            "permutation_index": 0,
+            "players": [
+                {"label": "E", "first_place": True, "rank": 1, "score_margin": 2, "score": 42}
+            ],
+        }
+    ]
+    right = [
+        {
+            "seed": 1,
+            "permutation_index": 0,
+            "players": [
+                {
+                    "label": "BASELINE",
+                    "first_place": False,
+                    "rank": 2,
+                    "score_margin": 0,
+                    "score": 40,
+                }
+            ],
+        }
+    ]
+    result = diagnostics._pair_game_metrics(left, right)
+    assert result["paired_games"] == 1
+    assert result["metrics"]["first_place_delta"]["value"] == 1.0
+    assert result["metrics"]["average_rank_improvement"]["value"] == 1.0

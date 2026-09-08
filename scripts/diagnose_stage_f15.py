@@ -398,6 +398,13 @@ def _mean_ci(values_by_cluster: Mapping[str, Sequence[float]], seed: int) -> dic
 def _pair_game_metrics(
     left_rows: Sequence[Mapping[str, Any]], right_rows: Sequence[Mapping[str, Any]]
 ) -> dict[str, Any]:
+    def focal_player(row: Mapping[str, Any]) -> Mapping[str, Any]:
+        for label in ("E", "BASELINE"):
+            for player in row["players"]:
+                if player["label"] == label:
+                    return player
+        raise ValueError("paired game row has no E or BASELINE focal player")
+
     left = {(int(row["seed"]), int(row["permutation_index"])): row for row in left_rows}
     right = {(int(row["seed"]), int(row["permutation_index"])): row for row in right_rows}
     keys = sorted(set(left) & set(right))
@@ -408,8 +415,8 @@ def _pair_game_metrics(
             float(bool(lrow["players"][0]["first_place"]))
             - float(bool(rrow["players"][0]["first_place"]))
         )
-        lplayer = next(item for item in lrow["players"] if item["label"] == "E")
-        rplayer = next(item for item in rrow["players"] if item["label"] == "E")
+        lplayer = focal_player(lrow)
+        rplayer = focal_player(rrow)
         by_seed[str(key[0])]["first_place_delta"][-1] = float(lplayer["first_place"]) - float(
             rplayer["first_place"]
         )
@@ -874,6 +881,7 @@ def _run_gate_c(workers: int) -> dict[str, Any]:
         bootstrap_replicates=BOOTSTRAP_REPLICATES,
         bootstrap_seed=907_000_000,
     )
+    _write(OUTPUT_ROOT / "gate_c_expanded" / "raw.json", raw)
     cells: dict[str, Any] = {}
     for protocol in MIXED_PROTOCOLS:
         delta = summary[protocol]["deltas"]
@@ -907,7 +915,6 @@ def _run_gate_c(workers: int) -> dict[str, Any]:
         "failed_f14_cells": list(FAILED_GATE_C_CELLS),
         "cells": cells,
     }
-    _write(OUTPUT_ROOT / "gate_c_expanded" / "raw.json", raw)
     _write(OUTPUT_ROOT / "gate_c_expanded" / "summary.json", result)
     return result
 
