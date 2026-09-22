@@ -59,3 +59,17 @@ FastAPI authoritative API 与 React/Vite 桌面首版已实现，生产构建已
 状态：`completed`
 
 已运行 formatter、Ruff、mypy、全量测试、compileall、1000/3000 局 rollout、replay、server smoke、benchmark 与 web build，均通过。
+
+## Stage F18 — Frozen plantation position/value diagnostic
+
+Current task: implement the archived Prompt 40, validate the diagnostic instruments,
+then run five-ecology collection, all distinct public-market permutations, and
+paired crop continuations. Fixed inputs: D0 and F14 V2/vanilla/G1. No PPO update.
+
+Execution order: instrument tests and preflight -> 24 seeds x 4 seats per ecology
+(48 seeds only on shortage) -> 60 states/ecology + 12 sensitivity states/ecology
+-> 16 paired continuation seeds per distinct legal crop -> seed-clustered
+summary and coverage router -> full verification -> Report 43 and branch backup.
+
+Outputs are checkpoint-free shards under runs/strategy_diagnostics/stage_f18.
+Historical prompts/reports and all checkpoint files remain immutable.

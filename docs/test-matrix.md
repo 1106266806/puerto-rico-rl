@@ -95,3 +95,19 @@ Round 3 requirement is recorded in `reports/03_ROUND2_REMEDIATION_REPORT.md`.
 | HHE quarry/combo/production/Mayor/market/large-building deterministic behavior | `src/puerto_rico/bots/expert_bots.py`, `tests/training/test_stage_e2_behavior_expertbots.py` | PASS |
 | HHE hidden-information audit and Track A isolation | `tests/training/test_stage_e2_behavior_expertbots.py` | PASS |
 | HHE v2 calibration and local battle reports | `scripts/evaluate_expert_bots_v2.py`, `scripts/export_stage_e2_reports.py` | PASS (400 calibration games; 5 local reports) |
+
+## Stage F18 — frozen plantation position and value diagnostics
+
+| Contract | Evidence | Result |
+|---|---|---|
+| Stable slot IDs, duplicate crops, short markets and optional actions | `tests/training/test_stage_f18_diagnostics.py` | PASS |
+| Identity/inverse permutations and frozen-model encoding | same test module; batched identity checks in runner | PASS |
+| Actual Factory occupancy, production, trade and shipping deltas | artificial rule states exercised through the RL environment | PASS |
+| Round boundaries, terminal timing and immutable immediate snapshots | six boundary cases and real continuation replay | PASS |
+| Seed-cluster inference, tied best actions and stratified sample determinism | targeted statistical tests | PASS |
+| Resume input binding, dispatch deadline and frozen opponent assignments | shard/assignment tests | PASS |
+| Full regression before formal F18 execution | pytest, 314 passed | PASS |
+
+No core rules or formal observation/action schema changed. The F18 run and its
+coverage-dependent conclusion are archived in Report 43; numerical execution
+artifacts remain local and ignored under `runs/strategy_diagnostics/stage_f18/`.
