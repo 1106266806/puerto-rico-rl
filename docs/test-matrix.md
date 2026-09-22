@@ -106,7 +106,8 @@ Round 3 requirement is recorded in `reports/03_ROUND2_REMEDIATION_REPORT.md`.
 | Round boundaries, terminal timing and immutable immediate snapshots | six boundary cases and real continuation replay | PASS |
 | Seed-cluster inference, tied best actions and stratified sample determinism | targeted statistical tests | PASS |
 | Resume input binding, dispatch deadline and frozen opponent assignments | shard/assignment tests | PASS |
-| Full regression before formal F18 execution | pytest, 314 passed | PASS |
+| Detailed building/plantation staffing strata | supplementary aggregation regression; 19 targeted F18 tests | PASS |
+| Full regression including F18 supplementary aggregation | pytest, 315 passed | PASS |
 
 No core rules or formal observation/action schema changed. The F18 run and its
 coverage-dependent conclusion are archived in Report 43; numerical execution

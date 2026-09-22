@@ -209,3 +209,31 @@ def test_real_frozen_identity_and_continuation_replay():
         for p in f.models().values()
         for parameter in p.model.parameters()
     )
+
+
+def test_detailed_staffing_strata_do_not_conflate_equal_worker_totals():
+    from scripts.summarize_stage_f18_evidence import staffing_keys
+
+    own = {
+        "buildings": [
+            {"kind": "small_indigo_plant", "colonists": 1},
+            {"kind": "small_sugar_mill", "colonists": 0},
+        ],
+        "plantations": [{"kind": "corn", "colonists": 1}],
+        "quarries": [],
+        "san_juan_colonists": 0,
+    }
+    alternative = {
+        **own,
+        "buildings": [
+            {"kind": "small_indigo_plant", "colonists": 0},
+            {"kind": "small_sugar_mill", "colonists": 1},
+        ],
+    }
+    assert (
+        staffing_keys(own)["building_staffing"] != staffing_keys(alternative)["building_staffing"]
+    )
+    assert (
+        staffing_keys(own)["plantation_staffing"]
+        == staffing_keys(alternative)["plantation_staffing"]
+    )

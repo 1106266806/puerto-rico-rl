@@ -62,8 +62,8 @@ FastAPI authoritative API 与 React/Vite 桌面首版已实现，生产构建已
 
 ## Stage F18 — Frozen plantation position/value diagnostic
 
-Current task: implement the archived Prompt 40, validate the diagnostic instruments,
-then run five-ecology collection, all distinct public-market permutations, and
+Status: completed. Implemented archived Prompt 40, validated the diagnostic instruments,
+and ran five-ecology collection, all distinct public-market permutations, and
 paired crop continuations. Fixed inputs: D0 and F14 V2/vanilla/G1. No PPO update.
 
 Execution order: instrument tests and preflight -> 24 seeds x 4 seats per ecology
@@ -73,3 +73,14 @@ summary and coverage router -> full verification -> Report 43 and branch backup.
 
 Outputs are checkpoint-free shards under runs/strategy_diagnostics/stage_f18.
 Historical prompts/reports and all checkpoint files remain immutable.
+
+Actual completion: 480 collection games / 120 original seeds, 300 main states,
+60 sensitivity states, 4,761 eligible historical permutation states / 114,600
+arrangements, and 15,744 continuation rows across all 360 requested units.
+The full frozen run completed in 1.62 hours after preflight, within the budget.
+No sample reduction or extension was required. Final integrity checks passed.
+
+Decision: INSUFFICIENT_EVIDENCE. Position dependence is shared by all four models;
+G1-vs-vanilla gains are supported only in M2. M3 lacks production/shipping phase
+coverage, and each sensitivity comparison has only 10 comparable original seeds.
+No next PPO experiment or promotion was started. See Report 43 for the evidence.

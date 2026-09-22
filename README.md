@@ -93,3 +93,38 @@ address (`http://127.0.0.1:5173`) after starting both processes.
 仓库只保存结构化事实、页码和自己的总结，不复制规则书全文。
 
 当前已验证：Python formatter、Ruff、mypy、pytest、compileall、server smoke、随机 rollout、replay、benchmark，以及 `npm.cmd run build` 均通过。首次安装依赖时若 registry 不可用，可使用项目锁文件和本地 npm 缓存重试。
+
+## Frozen F18 diagnostics
+
+F18 measures plantation market-position dependence and downstream value using
+frozen D0/F14 V2/C11 vanilla/G1 policies. It never trains PPO or promotes a model.
+With the protected local checkpoints and F17 artifacts present, run:
+
+```powershell
+python scripts/diagnose_stage_f18.py --mode all --workers 4
+```
+
+The modes `preflight`, `collect`, `permutation`, `continuation`, and `summarize`
+can also be run separately. Run the targeted F18 tests before a new experiment.
+Atomic shards under `runs/strategy_diagnostics/stage_f18/` are reused only when
+their inputs match. The manifest freezes code, checkpoint hashes, opponents,
+seeds and sample targets; a changed source/input identity is rejected rather
+than silently mixed with old output. No new work is dispatched after ten hours
+from manifest creation. Each active unit has a 15-minute safety bound, and the
+final two hours are reserved for reporting/validation. An incomplete run must
+remain explicitly incomplete; restarting does not reset its time budget.
+
+The archived execution request is Prompt 40 and the result is Report 43.
+D0 remains the official champion; V2 remains the formal observation baseline.
+
+After the run, `python scripts/summarize_stage_f18_evidence.py` writes the
+supplementary paired position contrasts, detailed building/plantation staffing
+strata, and positive-yield coverage. This only reads frozen shards and does not
+change the sample, policies, primary summary, or router decision.
+
+The completed F18 run contains 480 collection games, 114,600 market arrangements
+and 15,744 paired continuation rows. Its decision is **INSUFFICIENT_EVIDENCE**:
+position dependence is shared across models, stable G1 gains appear only in M2,
+and M3/sensitivity coverage is insufficient. See
+[`Report 43`](reports/43_STAGE_F18_PLANTATION_POSITION_VALUE_DIAGNOSTIC_REPORT.md)
+for the measurements and next diagnostic priorities. No training was started.
