@@ -139,3 +139,10 @@ handoff, identity mapping, recovery order, classification and escalation matrix.
 Prompt 43 / Report 46 record this design refinement. F20 is still not implemented
 or running; unresolved G1 semantic failures require an evidence handoff, not a
 night-time protocol change. Holdout budget calibration uses a conservative 2.5h.
+
+The user separately authorized G1 preparation before the overnight run. Prompt 44
+and Report 47 record the actual bounded PPO update, recovery and full-game smoke.
+The formal 12-hour clock begins with the later formal manifest and includes the
+remaining implementation; its G0 must revalidate G1 before pilot or training.
+F20's new module lives in `scripts/` because F18 fingerprints every file under
+`src/puerto_rico`, and placing it there broke two historical F19 checks.

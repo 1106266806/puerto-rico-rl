@@ -169,3 +169,9 @@ statistics are explanatory only. The plan includes core loss/label/statistics
 code, throughput-based sample budgets and G0–G5 gates for later implementation.
 This is a design document; no F20 training has been launched. See Report 45 for
 the design review and verification record.
+
+The F20 G1 preparation is now implemented on its experiment branch: a bounded
+PPO update, exact role-mask sidecar, cross-process recovery and one complete
+M4 game smoke. Formal pilot, training and holdout commands still reject launch.
+See [the G1 preparation report](reports/47_STAGE_F20_G1_PREPARATION_IMPLEMENTATION_REPORT.md)
+and [the night execution contract](docs/stage-f20-night-execution-contract.md).

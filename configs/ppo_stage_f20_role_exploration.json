@@ -1,0 +1,21 @@
+{
+  "protocol": "stage_f20_role_exploration_v1",
+  "implementation_status": "G1_PREFLIGHT_ONLY",
+  "ppo_config": "configs/ppo_stage_c.json",
+  "f4_source_config": "configs/ppo_stage_f4_targeted_mixed_table.json",
+  "starting_champion": {
+    "id": "D0",
+    "global_step": 1300000,
+    "checkpoint": "runs/ppo_baseline/stage_d_curriculum/phase3/resume_after_pause_1150000_to_1300000/checkpoints/step_001300000.pt",
+    "sha256": "DF5D62F21D4F8717733BF6A579FEBD7EC4EC44388B268B825F43062BE162BC90"
+  },
+  "arms": ["A", "B"],
+  "training_replicates": 3,
+  "targets": [524288, 1048576, 2097152],
+  "extra_role_entropy": 0.04,
+  "extra_role_plateau_fraction": 0.20,
+  "extra_role_off_fraction": 0.80,
+  "base_entropy": 0.01,
+  "reward_type": "terminal_rank",
+  "formal_training_enabled": false
+}

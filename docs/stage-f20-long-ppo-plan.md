@@ -1,7 +1,8 @@
 # F20：终局表现导向的长期 PPO 与角色探索对照
 
-状态：**设计稿，尚未实现或启动训练**。用户已选择 **12 小时总墙钟上限**。
-本文件是后续执行的具体规格；代码块是拟实现的核心逻辑，不代表仓库已有 F20 入口。
+状态：**G1 前置代码已实现，正式实验尚未启动**。用户已选择 **12 小时总墙钟上限**。
+本文件是后续执行的具体规格；完整 F20 pilot、训练和评测入口尚未实现。
+G1 实测结果与新增代码见 Report 47；尚不可将 G1 的短更新当成正式训练样本。
 本轮设计依据 Report 39、40、44 和现有 PPO/F4/F14 实现。
 
 夜间执行须同时读取 [Sol 机械执行与升级处理规格](stage-f20-night-execution-contract.md)。
@@ -170,8 +171,10 @@ ARMS = ("A", "B")
 **用实测吞吐选择可承受的最大档，不盲目按 F19 耗时线性外推。** F19 是冻结续局，
 不能代表完整新对局采样、反向传播与独立评测的吞吐。
 
-G0 创建执行 manifest 时开始计总墙钟，包含本轮实现、预检、试跑、训练、评测和归档；
-本设计文档编写时间单列。恢复不改 started_at。源码在 G1 完成后冻结，正式训练后不得替换。
+G0 创建**正式**执行 manifest 时开始计总墙钟，包含夜间剩余实现、预检、试跑、训练、
+评测和归档；已被用户单独要求提前完成的 G1 前置实现另计，依据见 Report 47。
+恢复不改 started_at。夜间须重新核验 G1，并在所有正式代码验收后冻结源码哈希；
+正式训练后不得替换源码。
 
 | 时间上限（从执行 manifest 起） | 工作 |
 |---|---|
@@ -341,7 +344,7 @@ initial_status = {
 
 拟新增：
 
-- `src/puerto_rico/rl/stage_f20.py`：协议、sidecar、角色熵 updater、状态保存、时间预算。
+- `scripts/stage_f20.py`：协议、sidecar、角色熵 updater、状态保存、时间预算。
 - `scripts/train_stage_f20.py`：`preflight / pilot / train / all`。
 - `scripts/evaluate_stage_f20.py`：`dev / holdout / summarize`。
 - `tests/training/test_stage_f20_training.py`、`test_stage_f20_evaluation.py`。
@@ -349,6 +352,8 @@ initial_status = {
 
 不要改 F14 的 1.4M 上限后直接运行其主入口；F20 自己维护新计数、协议和目录。
 不重构 F16–F19，不修改核心引擎或正式 schema。允许复用 F4 collector 的现有 hooks；
+F18 的历史 `source_identity()` 会扫描整个 `src/puerto_rico` 目录，故 F20 新模块置于
+`scripts/`，避免仅新增文件就令 F18/F19 历史输入指纹失效；此处以 G1 实测修订原目录建议。
 新增诊断字段放 F20 sidecar，不能塞入策略 observation。
 
 拟运行产物：`runs/ppo_baseline/stage_f20_role_exploration/`，含 manifest、frozen_plan、
