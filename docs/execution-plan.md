@@ -84,3 +84,17 @@ Decision: INSUFFICIENT_EVIDENCE. Position dependence is shared by all four model
 G1-vs-vanilla gains are supported only in M2. M3 lacks production/shipping phase
 coverage, and each sensitivity comparison has only 10 comparable original seeds.
 No next PPO experiment or promotion was started. See Report 43 for the evidence.
+
+## Stage F19 — Natural chain and continuation sensitivity
+
+Status: in progress. Follow archived Prompt 41 through gates G0–G5.
+Freeze the existing F18 state population, policies, opponents and continuation seeds.
+Comparison C: 251 states; trace T: 120 M2/M3 states. The deduplicated plan has
+540 state/policy units: 180 references and 360 executions/replays, producing
+15,808 new/replayed rows and 10,720 trace rows. No collection or permutation rerun.
+
+Sequence: input/hash/count gates -> instrument tests -> 40-case pilot and cross-process
+replay -> four-worker natural continuation and tracing -> paired seed-clustered
+statistics -> full verification -> Report 44, archive and development-branch backup.
+Dispatch ends three hours after manifest creation; total run budget is four hours.
+Record phase times and total wall time. Preserve F16–F18 and all protected models.

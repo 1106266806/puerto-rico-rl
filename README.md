@@ -128,3 +128,26 @@ position dependence is shared across models, stable G1 gains appear only in M2,
 and M3/sensitivity coverage is insufficient. See
 [`Report 43`](reports/43_STAGE_F18_PLANTATION_POSITION_VALUE_DIAGNOSTIC_REPORT.md)
 for the measurements and next diagnostic priorities. No training was started.
+
+## Frozen F19 diagnostics
+
+F19 reuses the immutable F18 sample to complete Strategic continuation sensitivity
+and trace natural M2/M3 production and role choices. The approved specification is
+Prompt 41. With the protected local inputs available:
+
+```powershell
+python scripts/diagnose_stage_f19.py --mode all --workers 4
+```
+
+Modes: `preflight`, `pilot`, `trace`, `continuation`, `summarize`, `all`.
+The runner checks 15 instrument tests and a 40-case pilot before formal dispatch.
+Its manifest fixes all inputs, sources, 16 paired seeds and 540 required units;
+180 units are referenced and 360 executed/replayed. Existing trace shards are
+reused only after identity and completeness checks. Dispatch stops after three
+hours; the total budget is four hours and restarting never resets the clock.
+
+Outputs, phase timings and G0–G5 handoff records are under
+`runs/strategy_diagnostics/stage_f19/`. Historical output directories are rejected.
+An invalid/incomplete run must remain explicit; source/input changes cannot be
+mixed into an existing run. F19 never trains, promotes a model, forces a later
+role choice, recollects games or repeats the market-permutation experiment.
