@@ -159,3 +159,13 @@ and training remains unauthorized. Expanded Strategic comparisons cover
 opportunities but never selected it; this does not establish the value of a
 forced role choice. See [Report 44](reports/44_STAGE_F19_NATURAL_CHAIN_SENSITIVITY_DIAGNOSTIC_REPORT.md)
 for paired intervals, role-chain coverage, runtimes and final checks.
+
+### Proposed F20 training standard and long-run plan
+
+[Training standard](docs/training-standard.md) and
+[F20 12-hour design](docs/stage-f20-long-ppo-plan.md) define outcome-based acceptance
+and a three-seed, two-arm long PPO comparison from D0. Production and role-choice
+statistics are explanatory only. The plan includes core loss/label/statistics
+code, throughput-based sample budgets and G0–G5 gates for later implementation.
+This is a design document; no F20 training has been launched. See Report 45 for
+the design review and verification record.

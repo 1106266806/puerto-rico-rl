@@ -113,3 +113,23 @@ never selects Craftsman; the three frozen D0 opponents do not select it either.
 This is an observed natural role-selection pattern, not proof that forcing a
 role improves value. The next diagnostic focus is role choice and cross-round
 conversion, not a new PPO intervention. See Report 44 for intervals and coverage.
+
+## Stage F20 — proposed long PPO and neutral role exploration
+
+Status: design only; no F20 implementation, optimizer update or checkpoint yet.
+User selected a 12-hour execution budget. See `stage-f20-long-ppo-plan.md` and
+`training-standard.md` for the proposed protocol; design provenance is Prompt 42
+and Report 45. Historical F19 evidence remains INSUFFICIENT.
+
+Two V2 arms start from D0 with its Adam state, each with three paired independent
+training seeds: standard long PPO versus early role-only entropy exploration.
+Terminal-rank reward, curriculum, opponents, network and schemas stay fixed.
+No role receives an action bonus or a production target. Old behavior-based
+conversion/inventory/role-frequency gates are excluded from the new evaluator.
+
+Pilot throughput selects one common additional budget from 524,288 / 1,048,576 /
+2,097,152 learner samples per run before formal training. Fixed endpoints and
+13-ecology, seat-balanced evaluation use 12 development and 96 held-out seeds.
+Judge paired final rank, win retention and training-seed stability. Do not choose
+the best run/checkpoint or use production counts as training-success criteria.
+Any positive intervention result is only a replication candidate, not promotion.
