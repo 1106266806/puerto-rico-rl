@@ -1,6 +1,6 @@
 {
   "protocol": "stage_f20_role_exploration_v1",
-  "implementation_status": "G1_PREFLIGHT_ONLY",
+  "implementation_status": "FORMAL_ENTRY_IMPLEMENTED",
   "ppo_config": "configs/ppo_stage_c.json",
   "f4_source_config": "configs/ppo_stage_f4_targeted_mixed_table.json",
   "starting_champion": {
@@ -17,5 +17,5 @@
   "extra_role_off_fraction": 0.80,
   "base_entropy": 0.01,
   "reward_type": "terminal_rank",
-  "formal_training_enabled": false
+  "formal_training_enabled": true
 }

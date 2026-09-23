@@ -2,12 +2,21 @@
 
 from __future__ import annotations
 
+import time
 from itertools import permutations
 
 import pytest
 from scripts import evaluate_stage_f20, train_stage_f20
-from scripts.stage_f20 import balanced_assignments, focal_policy_map, validate_eval_shard
+from scripts.stage_f20 import (
+    balanced_assignments,
+    eval_key,
+    expected_game_counts,
+    focal_policy_map,
+    validate_eval_shard,
+)
+from scripts.train_stage_f11 import _load_frozen_policies
 
+from puerto_rico.rl.crossplay import play_assigned_game
 from puerto_rico.rl.stage_f4_eval import F4_PROTOCOL_TEMPLATES
 
 
@@ -75,3 +84,37 @@ def test_f20_shard_rejects_missing_rows_and_changed_identity() -> None:
         validate_eval_shard(rows[:3], **identity)
     with pytest.raises(ValueError, match="identity"):
         validate_eval_shard(rows, **{**identity, "source_hashes": {"src": "changed"}})
+
+
+def test_f20_eval_milestones_have_distinct_keys_and_fixed_counts() -> None:
+    left = eval_key("DEV", "r0A", 131_072, "M4_ABC", 0, 210_000_012, 0)
+    right = eval_key("DEV", "r0A", 262_144, "M4_ABC", 0, 210_000_012, 0)
+    assert left != right
+    assert expected_game_counts() == {
+        "pilot": 624,
+        "dev": 11_856,
+        "holdout": 34_944,
+        "formal": 46_800,
+    }
+
+
+def test_f20_tracked_loop_matches_crossplay_exact_terminal() -> None:
+    source = train_stage_f20._inputs()[1]
+    frozen = _load_frozen_policies(evaluate_stage_f20.ROOT, source)[0]
+    policies = focal_policy_map(frozen, frozen["D0"])
+    labels = balanced_assignments(F4_PROTOCOL_TEMPLATES["M4_ABC"], 0)[0]
+    observed = evaluate_stage_f20._tracked_game(
+        seed=0,
+        focal=0,
+        labels=labels,
+        policies=policies,
+        deadline_at=time.time() + 60,
+    )
+    reference = play_assigned_game(
+        seed=0,
+        permutation_index=0,
+        labels=labels,
+        model_policies=policies,
+    )
+    assert {key: observed[key] for key in reference} == reference
+    assert observed["public_opportunities"]["focal_role_opportunities"] > 0

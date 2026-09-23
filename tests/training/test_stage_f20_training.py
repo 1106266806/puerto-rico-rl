@@ -4,6 +4,11 @@ from __future__ import annotations
 
 import copy
 import itertools
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -16,11 +21,15 @@ from scripts.stage_f20 import (
     active_unit_deadline,
     balanced_assignments,
     can_dispatch,
+    choose_target,
+    collector_decision_deadline,
     crossed_paired_ci,
     evidence_label,
     extra_role_coef,
     focal_policy_map,
     load_f20_checkpoint,
+    make_seed_plan,
+    progression_intersects,
     restore_opponents,
     sampled_role_flag,
     snapshot_opponents,
@@ -312,3 +321,83 @@ def test_f20_recovery_rejects_source_change_before_loading_weights(tmp_path) -> 
         )
     assert runner._digest(model.state_dict()) == model_before
     assert runner._digest(optimizer.state_dict()) == optimizer_before
+
+
+def test_f20_exact_seed_progressions_and_budget_grid() -> None:
+    assert progression_intersects(210_000_000, 1_000_003, 3, 211_000_003, 1, 1)
+    assert not progression_intersects(210_000_000, 1_000_003, 3, 211_000_004, 1, 1)
+    plan = make_seed_plan({210_000_000}, [], [], candidate_limit=1000)
+    assert plan["TRAIN_r0"]["base"] == 210_000_001
+    assert len({item["base"] for item in plan.values()}) == 10
+    with pytest.raises(ValueError, match="cannot allocate"):
+        make_seed_plan(set(range(210_000_000, 210_000_010)), [], [], candidate_limit=10)
+    started = 100.0
+    cycle = 60.0
+    assert choose_target(started + 100, started, cycle, 1000, 1000) == 2_097_152
+    assert choose_target(started + 8 * 3600, started, cycle, 1000, 1000) is None
+    assert choose_target(started + 100, started, cycle, 1000, 8_000) is None
+
+
+def test_f20_deadline_wrapper_preserves_observation_and_rng() -> None:
+    env = PuertoRicoEnv()
+    env.reset(seed=7)
+    actor = env.agent_selection
+    original = env.observe(actor)
+    assert env.state is not None
+    before = env.state.rng.getstate()
+    fake_collector = SimpleNamespace(lanes=[SimpleNamespace(env=env)])
+    with collector_decision_deadline(fake_collector, time.time() + 30):
+        assert runner._digest(env.observe(actor)) == runner._digest(original)
+    assert "observe" not in env.__dict__
+    assert env.state.rng.getstate() == before
+    with pytest.raises(TimeoutError):
+        with collector_decision_deadline(fake_collector, time.time() - 1):
+            env.observe(actor)
+    assert "observe" not in env.__dict__
+
+
+def _formal_fixture(root: Path) -> None:
+    root.mkdir(parents=True, exist_ok=True)
+    for name in ("manifest.json", "input_manifest.json", "seed_manifest.json"):
+        shutil.copy2(runner.FORMAL_ROOT / name, root / name)
+    runner.freeze_source(root)
+
+
+def test_f20_full_rollout_cross_process_recovery(tmp_path: Path) -> None:
+    a, b = tmp_path / "continuous", tmp_path / "restarted"
+    _formal_fixture(a)
+    _formal_fixture(b)
+    seed = 210_000_003
+    continuous = runner.formal_run_segment(
+        str(a), "r0A", 524_288, 4096, seed, True, time.time() + 300
+    )
+    assert continuous["added_samples"] == 4096
+    first = runner.formal_run_segment(str(b), "r0A", 524_288, 2048, seed, True, time.time() + 300)
+    assert first["added_samples"] == 2048
+    command = [
+        sys.executable,
+        "-c",
+        "import sys,time; from scripts.train_stage_f20 import formal_run_segment; "
+        "formal_run_segment(sys.argv[1], 'r0A', 524288, 4096, 210000003, True, time.time()+300)",
+        str(b),
+    ]
+    completed = subprocess.run(command, cwd=runner.ROOT, capture_output=True, text=True)
+    assert completed.returncode == 0, completed.stderr[-2000:]
+    model_a, optimizer_a, collector_a, *_ = runner.formal_runtime(
+        a, "r0A", 524_288, seed, pilot=True
+    )
+    model_b, optimizer_b, collector_b, *_ = runner.formal_runtime(
+        b, "r0A", 524_288, seed, pilot=True
+    )
+    summary_a = runner._summary(model_a, optimizer_a, collector_a, {}, {})
+    summary_b = runner._summary(model_b, optimizer_b, collector_b, {}, {})
+    assert summary_a == summary_b
+    assert runner.read_json(b / "pilot/r0A/progress.json")["updates"] == 2
+
+
+def test_f20_parent_wave_owns_worker_and_commits_complete_update(tmp_path: Path) -> None:
+    _formal_fixture(tmp_path)
+    result = runner.run_wave(tmp_path, ("r0A",), 524_288, 2048, pilot=True)
+    assert result["status"] == "PASS"
+    assert result["runs"]["r0A"]["added_samples"] == 2048
+    assert runner.read_json(tmp_path / "pilot/r0A/progress.json")["updates"] == 1

@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+import math
 import os
 import pickle
-from collections.abc import Mapping, Sequence
+import time
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from datetime import UTC, datetime
 from itertools import permutations
 from pathlib import Path
 from typing import Any
@@ -27,7 +33,163 @@ PROTOCOL = "stage_f20_role_exploration_v1"
 PARENT_STEP = 1_300_000
 SAMPLES_PER_ROLLOUT = 2_048
 TRAINING_TARGETS = (524_288, 1_048_576, 2_097_152)
+FORMAL_ROLLOUT_STEPS = 512
+FORMAL_NUM_ENVS = 4
+SEED_STRIDE = 1_000_003
+PILOT_SAMPLES = 16_384
+ROOT_NAME = "stage_f20_role_exploration"
 ROLE_ACTION_IDS = frozenset(ActionCodec.encode(ChooseRole(role)) for role in Role)
+
+
+def file_sha256(path: str | Path) -> str:
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest().upper()
+
+
+def atomic_json(path: str | Path, payload: Mapping[str, Any]) -> None:
+    output = Path(path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temporary = output.with_name(output.name + ".tmp")
+    with temporary.open("w", encoding="utf-8", newline="\n") as stream:
+        json.dump(payload, stream, ensure_ascii=False, sort_keys=True, indent=2)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary, output)
+
+
+def read_json(path: str | Path) -> dict[str, Any]:
+    value = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError(f"F20 expected a JSON object: {path}")
+    return value
+
+
+def clock_seconds(manifest: Mapping[str, Any]) -> tuple[float, float]:
+    start = datetime.fromisoformat(str(manifest["started_at_utc"])).timestamp()
+    end = datetime.fromisoformat(str(manifest["deadline_at_utc"])).timestamp()
+    if abs(end - start - 43_200) > 0.01:
+        raise ValueError("F20 budget clock differs from twelve hours")
+    return start, end
+
+
+def utc_now() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def progression_intersects(
+    start_a: int,
+    stride_a: int,
+    count_a: int,
+    start_b: int,
+    stride_b: int,
+    count_b: int,
+) -> bool:
+    """Exact intersection of two bounded positive integer progressions."""
+    if min(stride_a, stride_b, count_a, count_b) <= 0:
+        raise ValueError("F20 progression requires positive stride/count")
+    low = max(start_a, start_b)
+    high = min(start_a + stride_a * (count_a - 1), start_b + stride_b * (count_b - 1))
+    if low > high:
+        return False
+    divisor = math.gcd(stride_a, stride_b)
+    delta = start_b - start_a
+    if delta % divisor:
+        return False
+    reduced_b = stride_b // divisor
+    index = (
+        (delta // divisor * pow(stride_a // divisor, -1, reduced_b)) % reduced_b
+        if reduced_b > 1
+        else 0
+    )
+    first = start_a + stride_a * index
+    period = stride_a * reduced_b
+    first += -((first - low) // period) * period
+    return first <= high
+
+
+def choose_target(
+    now: float,
+    started_at: float,
+    cycle_seconds: float,
+    dev_seconds: float,
+    holdout_seconds: float,
+) -> int | None:
+    if min(cycle_seconds, dev_seconds, holdout_seconds) <= 0 or now < started_at:
+        raise ValueError("F20 pilot timing is invalid")
+    if 1.25 * holdout_seconds > 2.5 * 3600:
+        return None
+    available = started_at + 8 * 3600 - now
+    feasible = [
+        target
+        for target in TRAINING_TARGETS
+        if 1.25 * (cycle_seconds * target / PILOT_SAMPLES + dev_seconds) <= available
+    ]
+    return max(feasible, default=None)
+
+
+def make_seed_plan(
+    historical_values: set[int],
+    historical_intervals: Sequence[tuple[int, int]],
+    historical_progressions: Sequence[tuple[int, int, int]],
+    *,
+    start: int = 210_000_000,
+    candidate_limit: int = 10_000,
+) -> dict[str, Any]:
+    """Allocate disjoint future game seeds using exact integer intersections."""
+    specifications = (
+        [(f"TRAIN_r{replicate}", 2_097_152 + 4, SEED_STRIDE) for replicate in range(3)]
+        + [(f"PILOT_TRAIN_r{replicate}", PILOT_SAMPLES + 4, SEED_STRIDE) for replicate in range(3)]
+        + [
+            ("PILOT_EVAL", 6, 1),
+            ("DEV", 12, 1),
+            ("HOLDOUT", 96, 1),
+            ("REPLAY", 16, 1),
+        ]
+    )
+    occupied = list(historical_progressions)
+    occupied.extend((first, 1, count) for first, count in historical_intervals)
+    occupied.extend((value, 1, 1) for value in historical_values)
+    plan: dict[str, Any] = {}
+    for name, count, stride in specifications:
+        for candidate in range(start, start + candidate_limit):
+            if candidate >= 2**32:
+                raise ValueError("F20 global RNG seed exceeds uint32")
+            proposed = (candidate, stride, count)
+            if all(not progression_intersects(*proposed, *prior) for prior in occupied):
+                occupied.append(proposed)
+                plan[name] = {"base": candidate, "count": count, "stride": stride}
+                break
+        else:
+            raise ValueError(f"F20 cannot allocate seed namespace {name} in 10000 candidates")
+    return plan
+
+
+def eval_key(
+    split: str,
+    candidate_id: str,
+    checkpoint_samples: int,
+    protocol: str,
+    seed_index: int,
+    seed: int,
+    focal: int,
+) -> tuple[str, str, int, str, int, int, int]:
+    if split not in {"PILOT_EVAL", "DEV", "HOLDOUT"}:
+        raise ValueError("invalid F20 evaluation split")
+    if focal not in range(4) or seed_index < 0 or checkpoint_samples < 0:
+        raise ValueError("invalid F20 evaluation key")
+    return split, candidate_id, checkpoint_samples, protocol, seed_index, seed, focal
+
+
+def expected_game_counts() -> dict[str, int]:
+    pilot = 6 * 13 * 4 * 2
+    dev = 12 * 13 * 4 * (6 * 3 + 1)
+    holdout = 96 * 13 * 4 * (6 + 1)
+    if (pilot, dev, holdout) != (624, 11_856, 34_944):
+        raise AssertionError("F20 evaluation count changed")
+    return {"pilot": pilot, "dev": dev, "holdout": holdout, "formal": dev + holdout}
 
 
 def balanced_assignments(template: Sequence[str], seed_index: int) -> tuple[tuple[str, ...], ...]:
@@ -118,6 +280,39 @@ def active_unit_deadline(kind: str, started_at: float, dispatched_at: float) -> 
     return min(dispatched_at + 900, started_at + limits[kind], started_at + 12 * 3600)
 
 
+def check_deadline(deadline_at: float | None) -> None:
+    if deadline_at is not None and time.time() >= deadline_at:
+        raise TimeoutError("F20 active unit deadline reached")
+
+
+@contextmanager
+def collector_decision_deadline(
+    collector: F4PPORollout, deadline_at: float | None
+) -> Iterator[None]:
+    """Check before every player observation without persisting wrappers."""
+    if deadline_at is None:
+        yield
+        return
+    originals = [
+        (lane.env, lane.env.__dict__.get("observe"), lane.env.observe) for lane in collector.lanes
+    ]
+    try:
+        for env, _saved, original in originals:
+
+            def guarded(actor: int, *, _original: Any = original) -> Any:
+                check_deadline(deadline_at)
+                return _original(actor)
+
+            env.observe = guarded
+        yield
+    finally:
+        for env, saved, _original in originals:
+            if saved is None:
+                del env.__dict__["observe"]
+            else:
+                env.observe = saved
+
+
 def validate_eval_shard(
     rows: Sequence[Mapping[str, Any]],
     *,
@@ -128,12 +323,13 @@ def validate_eval_shard(
     seed: int,
     model_sha256: str,
     source_hashes: Mapping[str, str],
+    checkpoint_samples: int | None = None,
 ) -> None:
     """Reject incomplete or stale four-seat evaluation shards before reuse."""
 
     from puerto_rico.rl.stage_f4_eval import F4_PROTOCOL_TEMPLATES
 
-    if split not in {"DEV", "HOLDOUT"} or protocol not in F4_PROTOCOL_TEMPLATES:
+    if split not in {"PILOT_EVAL", "DEV", "HOLDOUT"} or protocol not in F4_PROTOCOL_TEMPLATES:
         raise ValueError("F20 evaluation shard has unknown split or protocol")
     expected_assignments = balanced_assignments(F4_PROTOCOL_TEMPLATES[protocol], seed_index)
     if len(rows) != 4 or {int(row.get("focal", -1)) for row in rows} != set(range(4)):
@@ -152,6 +348,8 @@ def validate_eval_shard(
             "model_sha256": model_sha256,
             "source_hashes": dict(source_hashes),
         }
+        if checkpoint_samples is not None:
+            expected["checkpoint_samples"] = checkpoint_samples
         if any(row.get(key) != value for key, value in expected.items()):
             raise ValueError("F20 evaluation shard identity differs")
         if row.get("terminal_rank") not in (1, 2, 3, 4):
@@ -257,7 +455,11 @@ class F20PPOUpdater:
         self.optimizer = optimizer or torch.optim.Adam(model.parameters(), lr=config.learning_rate)
 
     def update(
-        self, buffer: RolloutBuffer, is_role: np.ndarray[Any, Any], extra: float
+        self,
+        buffer: RolloutBuffer,
+        is_role: np.ndarray[Any, Any],
+        extra: float,
+        deadline_at: float | None = None,
     ) -> dict[str, float]:
         torch = require_torch()
         from puerto_rico.rl.ppo import masked_categorical
@@ -287,6 +489,7 @@ class F20PPOUpdater:
         for _ in range(self.config.update_epochs):
             permutation = torch.randperm(sample_count, device=device)
             for start in range(0, sample_count, minibatch):
+                check_deadline(deadline_at)
                 indices = permutation[start : start + minibatch]
                 logits, values = self.model(observations[indices])
                 distribution = masked_categorical(logits, masks[indices])
@@ -399,6 +602,8 @@ def save_f20_checkpoint(
     update_count: int,
     seed: int,
     source_hashes: Mapping[str, str],
+    recovery_identity: Mapping[str, Any] | None = None,
+    telemetry_state: Mapping[str, Any] | None = None,
 ) -> Path:
     """Atomically store the complete state after one PPO update."""
 
@@ -427,6 +632,8 @@ def save_f20_checkpoint(
             "source_hashes": dict(source_hashes),
             "collector_state": collector.state_snapshot(),
             "opponents": snapshot_opponents(collector),
+            "recovery_identity": dict(recovery_identity) if recovery_identity is not None else None,
+            "telemetry_state": dict(telemetry_state) if telemetry_state is not None else None,
         }
         torch.save(payload, temporary)
         check = torch.load(temporary, map_location=config.device, weights_only=False)
@@ -448,6 +655,7 @@ def load_f20_checkpoint(
     run_id: str,
     target: int,
     source_hashes: Mapping[str, str],
+    recovery_identity: Mapping[str, Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Validate F20 identity before a caller reconstructs the collector."""
 
@@ -462,6 +670,8 @@ def load_f20_checkpoint(
         state.get("run_id") != run_id
         or state.get("target") != target
         or state.get("source_hashes") != dict(source_hashes)
+        or state.get("recovery_identity")
+        != (dict(recovery_identity) if recovery_identity is not None else None)
     ):
         raise ValueError("F20 recovery identity differs")
     payload = load_checkpoint(path, model, optimizer, config)
