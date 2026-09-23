@@ -133,3 +133,9 @@ Pilot throughput selects one common additional budget from 524,288 / 1,048,576 /
 Judge paired final rank, win retention and training-seed stability. Do not choose
 the best run/checkpoint or use production counts as training-success criteria.
 Any positive intervention result is only a replication candidate, not promotion.
+
+Night execution addendum: `stage-f20-night-execution-contract.md` fixes the Sol
+handoff, identity mapping, recovery order, classification and escalation matrix.
+Prompt 43 / Report 46 record this design refinement. F20 is still not implemented
+or running; unresolved G1 semantic failures require an evidence handoff, not a
+night-time protocol change. Holdout budget calibration uses a conservative 2.5h.

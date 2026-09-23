@@ -4,6 +4,10 @@
 本文件是后续执行的具体规格；代码块是拟实现的核心逻辑，不代表仓库已有 F20 入口。
 本轮设计依据 Report 39、40、44 和现有 PPO/F4/F14 实现。
 
+夜间执行须同时读取 [Sol 机械执行与升级处理规格](stage-f20-night-execution-contract.md)。
+该补充固定实现映射、模型标签、恢复顺序、异常处理和判定优先级；不改变实验假设与效果门槛。
+本文件的预算函数已按补充修正为 2.5 小时留出评测保守预算，修订依据见 Report 46。
+
 ## 0. 问题、假设与边界
 
 回答两个不同问题：
@@ -138,6 +142,7 @@ loss/梯度/参数更新等价测试。若执行时源码与此约定不一致�
 
 熵仍对整个 mini-batch 求均值，不能改成只对 role 行求均值；后者会随 role 稀疏度放大干预。
 额外系数在一次 PPO update 的多个 epoch 内固定，取该 rollout 采样前的累计样本计数。
+跨过 80% 分界的完整 rollout 提前关闭额外熵，按夜间规格的 `update_extra` 精确定义执行。
 最后 20% 的正式样本量只有原基础熵项。评测用现有确定性 masked argmax，不使用探索包装器。
 
 不强制随机动作、不强制角色、不重标旧 rollout 的 log-prob，不在训练分布外补采“好生产局面”。
@@ -191,7 +196,7 @@ r0/r1 的 A/B，第二波 r2 的 A/B，测量这两波完成相同步数的总�
 def choose_target(now, started_at, cycle_seconds, pilot_samples,
                   dev_seconds, holdout_seconds):
     # cycle_seconds 是六个运行各完成 pilot_samples 的两波总墙钟。
-    if 1.25 * holdout_seconds > 2.75 * 3600:
+    if 1.25 * holdout_seconds > 2.50 * 3600:
         raise RuntimeError("BUDGET_INSUFFICIENT: fixed holdout will not fit")
     available = started_at + 8 * 3600 - now
     feasible = [n for n in TRAINING_TARGETS
