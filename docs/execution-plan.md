@@ -87,7 +87,8 @@ No next PPO experiment or promotion was started. See Report 43 for the evidence.
 
 ## Stage F19 — Natural chain and continuation sensitivity
 
-Status: in progress. Follow archived Prompt 41 through gates G0–G5.
+Status: complete; G0–G4 passed and evidence archived in Report 44.
+Follow archived Prompt 41 through gates G0–G5.
 Freeze the existing F18 state population, policies, opponents and continuation seeds.
 Comparison C: 251 states; trace T: 120 M2/M3 states. The deduplicated plan has
 540 state/policy units: 180 references and 360 executions/replays, producing
@@ -98,3 +99,17 @@ replay -> four-worker natural continuation and tracing -> paired seed-clustered
 statistics -> full verification -> Report 44, archive and development-branch backup.
 Dispatch ends three hours after manifest creation; total run budget is four hours.
 Record phase times and total wall time. Preserve F16–F18 and all protected models.
+
+Actual frozen execution: all 540 required units resolved (180 references plus
+360 executions/replays), 23,392 unique trajectories including 15,808 formal
+executions and 10,720 traces. Runtime from manifest creation through summary:
+6,183.02 seconds (1 hour 43 minutes 3 seconds). No missing units or reduced sample.
+
+Evidence status is INSUFFICIENT; training remains unauthorized. Expanded Strategic
+comparisons cover 22–24 original seeds. M2's G1 crop rank gain is +0.2826 under D0
+but +0.0072 under Strategic continuation. All 2,976 M3/D0 trace trajectories have
+public production capacity/supply and a legal Craftsman opportunity, yet D0
+never selects Craftsman; the three frozen D0 opponents do not select it either.
+This is an observed natural role-selection pattern, not proof that forcing a
+role improves value. The next diagnostic focus is role choice and cross-round
+conversion, not a new PPO intervention. See Report 44 for intervals and coverage.

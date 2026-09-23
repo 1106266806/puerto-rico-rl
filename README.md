@@ -151,3 +151,11 @@ Outputs, phase timings and G0–G5 handoff records are under
 An invalid/incomplete run must remain explicit; source/input changes cannot be
 mixed into an existing run. F19 never trains, promotes a model, forces a later
 role choice, recollects games or repeats the market-permutation experiment.
+
+The completed F19 run resolved all 540 units / 23,392 unique trajectories in
+1 hour 43 minutes 3 seconds. Execution is COMPLETE; evidence is INSUFFICIENT
+and training remains unauthorized. Expanded Strategic comparisons cover
+22–24 original seeds. M3/D0 natural continuations had public Craftsman
+opportunities but never selected it; this does not establish the value of a
+forced role choice. See [Report 44](reports/44_STAGE_F19_NATURAL_CHAIN_SENSITIVITY_DIAGNOSTIC_REPORT.md)
+for paired intervals, role-chain coverage, runtimes and final checks.

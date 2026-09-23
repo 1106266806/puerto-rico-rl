@@ -579,4 +579,3 @@ python scripts/validate_cross_process_replay.py --games 2 --seed 0
 ## 执行期间补充要求（原话）
 
 最后报告里面请包含运行时间
-

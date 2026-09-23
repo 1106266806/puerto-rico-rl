@@ -112,3 +112,24 @@ Round 3 requirement is recorded in `reports/03_ROUND2_REMEDIATION_REPORT.md`.
 No core rules or formal observation/action schema changed. The F18 run and its
 coverage-dependent conclusion are archived in Report 43; numerical execution
 artifacts remain local and ignored under `runs/strategy_diagnostics/stage_f18/`.
+
+## Stage F19 — natural-chain tracing and continuation sensitivity
+
+| Contract | Evidence | Result |
+|---|---|---|
+| Outcome-independent C selection, same-crop retention and C/T task union | `tests/training/test_stage_f19_diagnostics.py` | PASS |
+| Trace on/off equality of actions, RNG, terminal result and windows; one policy call per decision | instrument tests and 40-case frozen pilot | PASS |
+| Public capacity, staffing, depleted supply, Corn and hidden-information isolation | synthetic instrument states | PASS |
+| Focal/opponent opportunity ownership and ordered production/conversion events | instrument tests | PASS |
+| Stage coverage versus positive yield, same-seed paired coverage and missing windows | instrument tests | PASS |
+| Original-seed clusters, same-action zero gain and continuation interaction sign | deterministic statistical fixtures | PASS |
+| Partial shard/input/source rejection, dispatch deadline and incomplete status | instrument tests | PASS |
+| Historic output directory protection and runtime/checkpoint persistence | instrument tests | PASS |
+| Full regression including all 15 F19 instrument tests | final G4 pytest, 330 passed in 72.41 seconds | PASS |
+| Random whole-game smoke and cross-process replay | 10 games / 2570 decisions; 2 seeds / 4 configurations / 1095 decisions | PASS |
+
+No F16–F18 code, core rules or formal action/observation schema changed. Instrument
+verification is distinct from statistical evidence sufficiency. The frozen run
+completed all 540 units / 23,392 unique trajectories in 6,183.02 seconds. Final
+artifact audit verified 6,448 repeated F18 rows exactly and all protected hashes.
+Report 44 records COMPLETE execution with INSUFFICIENT evidence; no training.
