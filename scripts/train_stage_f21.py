@@ -1,4 +1,4 @@
-"""F21 18-hour resumable six-run PPO controller. No PPO or rule changes."""
+"""F21 v3 28-hour resumable six-run PPO controller. No PPO or rule changes."""
 
 from __future__ import annotations
 
@@ -81,8 +81,8 @@ from scripts.stage_f21 import (  # noqa: E402
 )
 from scripts.train_stage_f11 import _load_frozen_policies  # noqa: E402
 
-RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f21_role_exploration_v2"
-ENGINEERING_ROOT = ROOT / "runs/engineering_validation/stage_f21_v2"
+RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f21_role_exploration_v3"
+ENGINEERING_ROOT = ROOT / "runs/engineering_validation/stage_f21_v3"
 CONTRACT_PATH = ROOT / "configs/ppo_stage_f21_role_exploration.json"
 
 
@@ -270,7 +270,7 @@ def create_instrument_context(root: Path, target_samples: int = 4096) -> Path:
     atomic_json(root / "input_manifest.json", input_snapshot())
     namespaces = {
         f"INSTRUMENT_r{i}": {
-            "base": 930_000_041 + i,
+            "base": 940_000_041 + i,
             "stride": SEED_STRIDE,
             "count": target_samples + 4,
         }
@@ -279,7 +279,7 @@ def create_instrument_context(root: Path, target_samples: int = 4096) -> Path:
     # These evaluation namespaces test inventory generation, never a formal split.
     namespaces.update(
         {
-            name: {"base": 930_100_041 + offset, "count": count, "stride": 1}
+            name: {"base": 940_100_041 + offset, "count": count, "stride": 1}
             for name, count, offset in (("PILOT_EVAL", 6, 0), ("DEV", 12, 20), ("HOLDOUT", 96, 40))
         }
     )
@@ -299,6 +299,8 @@ def verify_historical_baseline(root: Path) -> None:
             "runs/strategy_diagnostics/stage_f19",
             "runs/ppo_baseline/stage_f20_role_exploration",
             "runs/ppo_baseline/stage_f21_role_exploration",
+            "runs/ppo_baseline/stage_f21_role_exploration_v2",
+            "runs/engineering_validation/stage_f21_v2",
         ):
             paths.extend(p for p in (ROOT / name).rglob("*") if p.is_file())
         paths.extend((ROOT / "src").rglob("*.py"))
@@ -311,39 +313,182 @@ def verify_historical_baseline(root: Path) -> None:
             raise ProtocolViolation(f"protected historical file changed: {relative}")
 
 
+def audit_prior_f21_pilot(
+    history: dict[str, Any], prior_root: Path, version: str, *, require_complete_eval: bool
+) -> dict[str, Any]:
+    """Exclude starts evidenced by committed v1/v2 pilot state and actual eval shards."""
+    manifest_path = prior_root / "manifest.json"
+    seeds_path = prior_root / "seed_manifest.json"
+    manifest = read_json(manifest_path)
+    seeds = read_json(seeds_path)
+    prior_protocol = f"stage_f21_role_exploration_{version}"
+    if manifest.get("protocol") != prior_protocol or seeds.get("protocol") != prior_protocol:
+        raise ProtocolViolation(f"{version} manifest/seed protocol differs")
+    namespaces = seeds["namespaces"]
+    provenance = history["provenance"]
+    for source in (manifest_path, seeds_path):
+        provenance.append(
+            {"path": source.relative_to(ROOT).as_posix(), "sha256": file_sha256(source)}
+        )
+
+    torch = require_torch()
+    cursors: dict[str, int] = {}
+    checkpoint_sources: list[dict[str, Any]] = []
+    for run_id in RUN_IDS:
+        directory = prior_root / "pilot" / run_id
+        pointer_path = directory / "latest.json"
+        pointer = read_json(pointer_path)
+        current = pointer["current"]
+        checkpoint_path = directory / current["relative_path"]
+        digest = file_sha256(checkpoint_path)
+        if digest != current["sha256"]:
+            raise ProtocolViolation(f"{version} pilot checkpoint hash differs: {run_id}")
+        payload = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        state = payload["stage_f21_state"]
+        identity = state["recovery_identity"]
+        namespace = namespaces[f"PILOT_TRAIN_r{run_id[1]}"]
+        expected_seed = int(namespace["base"])
+        if (
+            identity.get("protocol") != prior_protocol
+            or identity.get("run_kind") != "PILOT"
+            or identity.get("run_id") != run_id
+            or identity.get("arm") != run_id[-1]
+            or identity.get("replicate") != int(run_id[1])
+            or identity.get("training_seed") != expected_seed
+            or identity.get("started_at") != manifest["started_at"]
+            or identity.get("deadline_at") != manifest["deadline_at"]
+            or identity.get("seed_manifest_hash") != file_sha256(seeds_path)
+            or int(state["added_samples"]) != PILOT_SAMPLES
+            or int(state["added_updates"]) != PILOT_SAMPLES // SAMPLES_PER_UPDATE
+            or int(current["added_samples"]) != PILOT_SAMPLES
+            or int(current["update_count"]) != PILOT_SAMPLES // SAMPLES_PER_UPDATE
+        ):
+            raise ProtocolViolation(f"{version} pilot identity/count differs: {run_id}")
+        cursor = int(state["collector_state"]["episode_cursor"])
+        if not 4 <= cursor <= int(namespace["count"]):
+            raise ProtocolViolation(f"{version} pilot episode bound differs: {run_id}")
+        cursors[run_id] = cursor
+        provenance.append(
+            {"path": pointer_path.relative_to(ROOT).as_posix(), "sha256": file_sha256(pointer_path)}
+        )
+        checkpoint_sources.append(
+            {
+                "path": checkpoint_path.relative_to(ROOT).as_posix(),
+                "sha256": digest,
+                "cursor": cursor,
+            }
+        )
+    for replicate in range(3):
+        namespace = namespaces[f"PILOT_TRAIN_r{replicate}"]
+        history["progressions"].add(
+            (
+                int(namespace["base"]),
+                SEED_STRIDE,
+                max(cursors[f"r{replicate}A"], cursors[f"r{replicate}B"]),
+            )
+        )
+
+    eval_base = int(namespaces["PILOT_EVAL"]["base"])
+    eval_files = sorted((prior_root / "evaluation" / "PILOT_EVAL").glob("*/*/seed_*.json"))
+    summary_path = prior_root / "pilot_summary.json"
+    if require_complete_eval:
+        summary = read_json(summary_path)
+        hashes = summary["evaluation"]["artifact_hashes"]
+        if (
+            summary["evaluation"].get("complete_shards") != EXPECTED_SHARDS["PILOT_EVAL"]
+            or summary["evaluation"].get("games") != EXPECTED_SHARDS["PILOT_EVAL"] * 4
+            or len(hashes) != EXPECTED_SHARDS["PILOT_EVAL"]
+            or len(eval_files) != EXPECTED_SHARDS["PILOT_EVAL"]
+        ):
+            raise ProtocolViolation(f"{version} pilot evaluation incomplete")
+        provenance.append(
+            {"path": summary_path.relative_to(ROOT).as_posix(), "sha256": file_sha256(summary_path)}
+        )
+    else:
+        hashes = {}
+        # v1 workers started additional shards before the stop. Conservatively
+        # exclude the full six-seed pilot evaluation reservation.
+        history["values"].update(range(eval_base, eval_base + 6))
+    seen: set[str] = set()
+    for file in eval_files:
+        item = read_json(file)
+        relative = file.relative_to(prior_root / "evaluation").as_posix()
+        task_id = "eval/" + relative.removesuffix(".json").replace("/seed_", "/")
+        index = int(file.stem.removeprefix("seed_"))
+        seed = eval_base + index
+        if (
+            item.get("identity") != task_id
+            or len(item.get("rows", [])) != 4
+            or {int(row["focal"]) for row in item["rows"]} != {0, 1, 2, 3}
+            or any(
+                row.get("terminal") is not True or int(row["seed"]) != seed for row in item["rows"]
+            )
+        ):
+            raise ProtocolViolation(f"{version} pilot shard differs: {relative}")
+        digest = file_sha256(file)
+        if require_complete_eval and hashes.get(task_id) != digest:
+            raise ProtocolViolation(f"{version} pilot shard hash differs: {relative}")
+        if task_id in seen:
+            raise ProtocolViolation(f"{version} duplicate pilot shard: {task_id}")
+        seen.add(task_id)
+        history["values"].add(seed)
+        provenance.append({"path": file.relative_to(ROOT).as_posix(), "sha256": digest})
+    if require_complete_eval and len(seen) != EXPECTED_SHARDS["PILOT_EVAL"]:
+        raise ProtocolViolation(f"{version} pilot shard count differs")
+    # These namespaces were allocated but never started in either stopped run.
+    reservations = []
+    for name in ("TRAIN_r0", "TRAIN_r1", "TRAIN_r2", "DEV", "HOLDOUT", "REPLAY"):
+        spec = namespaces[name]
+        reservations.append({"name": name, "base": int(spec["base"]), "count": int(spec["count"])})
+    return {
+        "version": version,
+        "pilot_cursors": cursors,
+        "pilot_eval_shards": len(seen),
+        "pilot_eval_seed_count": 6
+        if not require_complete_eval
+        else len({eval_base + i for i in range(6)}),
+        "checkpoint_sources": checkpoint_sources,
+        "reserved_not_used": reservations,
+        "evaluation_evidence": "conservative full namespace"
+        if not require_complete_eval
+        else "complete committed shards",
+    }
+
+
 def freeze_seed_history(root: Path) -> None:
     """Snapshot transient historical evidence before a later pytest can replace it."""
     path = root / "seed_history.json"
     if path.exists():
         return
     history = seed_audit()
-    torch = require_torch()
-    old_root = ROOT / "runs/ppo_baseline/stage_f21_role_exploration"
-    old_seeds = read_json(old_root / "seed_manifest.json")["namespaces"]
-    for run_id in RUN_IDS:
-        run = old_root / "pilot" / run_id
-        pointer = read_json(run / "latest.json")["current"]
-        file = run / pointer["relative_path"]
-        if file_sha256(file) != pointer["sha256"]:
-            raise ProtocolViolation("old pilot checkpoint hash differs")
-        payload = torch.load(file, map_location="cpu", weights_only=False)
-        cursor = int(payload["stage_f21_state"]["collector_state"]["episode_cursor"])
-        history["progressions"].add(
-            (int(old_seeds[f"PILOT_TRAIN_r{run_id[1]}"]["base"]), SEED_STRIDE, cursor)
-        )
+    prior_audits = [
+        audit_prior_f21_pilot(
+            history,
+            ROOT / "runs/ppo_baseline/stage_f21_role_exploration",
+            "v1",
+            require_complete_eval=False,
+        ),
+        audit_prior_f21_pilot(
+            history,
+            ROOT / "runs/ppo_baseline/stage_f21_role_exploration_v2",
+            "v2",
+            require_complete_eval=True,
+        ),
+    ]
+    for source in (
+        ROOT / "runs/engineering_validation/stage_f21_v2/seed_history.json",
+        ROOT / "runs/engineering_validation/stage_f21_v2/PREPARATION_READY.json",
+    ):
         history["provenance"].append(
-            {
-                "path": str((run / "latest.json").relative_to(ROOT)),
-                "sha256": file_sha256(run / "latest.json"),
-            }
+            {"path": source.relative_to(ROOT).as_posix(), "sha256": file_sha256(source)}
         )
-    # All six v1 pilot evaluation seeds may have begun before their workers were stopped.
-    history["values"].update(
-        range(int(old_seeds["PILOT_EVAL"]["base"]), int(old_seeds["PILOT_EVAL"]["base"]) + 6)
-    )
     history["values"].update({19, 41, *range(930_100_041, 930_100_057)})
     history["progressions"].update(
         (930_000_041 + i, SEED_STRIDE, PILOT_SAMPLES + 4) for i in range(3)
+    )
+    history["values"].update(range(940_100_041, 940_100_057))
+    history["progressions"].update(
+        (940_000_041 + i, SEED_STRIDE, PILOT_SAMPLES + 4) for i in range(3)
     )
     evidence = []
     for item in history["provenance"]:
@@ -372,6 +517,7 @@ def freeze_seed_history(root: Path) -> None:
             "provenance": evidence,
             "formula_sources": history["formula_sources"],
             "cursor_sources": history["cursor_sources"],
+            "prior_f21_audits": prior_audits,
         },
     )
 
@@ -556,7 +702,7 @@ def run_g0(root: Path) -> dict[str, Any]:
         plan = allocate_seeds(
             set(history["values"]),
             [tuple(item) for item in history["progressions"]],
-            start=220_000_000,
+            start=240_000_000,
         )
         frozen = {
             "protocol": PROTOCOL,
@@ -597,9 +743,9 @@ def run_g1(root: Path) -> dict[str, Any]:
             "pytest",
             "-q",
             "--basetemp",
-            "runs/f21_v2_pytest_tmp",
+            "runs/f21_v3_g1_pytest_tmp",
             "-o",
-            "cache_dir=runs/f21_v2_pytest_cache",
+            "cache_dir=runs/f21_v3_g1_pytest_cache",
         ],
         [
             sys.executable,
@@ -633,7 +779,7 @@ def run_g1(root: Path) -> dict[str, Any]:
             "scripts/evaluate_stage_f21.py",
             "--follow-imports=silent",
             "--cache-dir",
-            "runs/f21_mypy_cache",
+            "runs/f21_v3_g1_mypy_cache",
         ],
         [
             sys.executable,
@@ -647,7 +793,7 @@ def run_g1(root: Path) -> dict[str, Any]:
     ]
     commands.extend(
         [
-            [sys.executable, "-m", "mypy", "src", "--cache-dir", "runs/f21_v2_mypy_cache"],
+            [sys.executable, "-m", "mypy", "src", "--cache-dir", "runs/f21_v3_g1_mypy_cache"],
             [sys.executable, "-m", "compileall", "-q", "src", "scripts", "tests", "validation"],
             [sys.executable, "scripts/play_random_games.py", "--games", "10", "--seed", "0"],
             [
@@ -1571,9 +1717,9 @@ def run_g5(root: Path) -> dict[str, Any]:
             "pytest",
             "-q",
             "--basetemp",
-            "runs/f21_pytest_tmp",
+            "runs/f21_v3_g5_pytest_tmp",
             "-o",
-            "cache_dir=runs/f21_pytest_cache",
+            "cache_dir=runs/f21_v3_g5_pytest_cache",
         ],
         [sys.executable, "-m", "ruff", "check", "src", "tests", "scripts", "validation"],
         [
@@ -1588,7 +1734,7 @@ def run_g5(root: Path) -> dict[str, Any]:
             "tests/training/test_stage_f21_training.py",
             "tests/training/test_stage_f21_evaluation.py",
         ],
-        [sys.executable, "-m", "mypy", "src", "--cache-dir", "runs/f21_mypy_cache"],
+        [sys.executable, "-m", "mypy", "src", "--cache-dir", "runs/f21_v3_g5_mypy_cache"],
         [
             sys.executable,
             "-m",
@@ -1598,7 +1744,7 @@ def run_g5(root: Path) -> dict[str, Any]:
             "scripts/evaluate_stage_f21.py",
             "--follow-imports=silent",
             "--cache-dir",
-            "runs/f21_mypy_cache",
+            "runs/f21_v3_g5_mypy_cache",
         ],
         [sys.executable, "-m", "compileall", "-q", "src", "scripts", "tests", "validation"],
         [sys.executable, "scripts/play_random_games.py", "--games", "10", "--seed", "0"],

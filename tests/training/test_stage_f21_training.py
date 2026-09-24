@@ -102,12 +102,12 @@ def test_f21_budget_uses_full_evaluation_and_never_shrinks_target() -> None:
         started_at=0, now=3000, pilot_cycle_seconds=380, dev_seconds=2200, holdout_seconds=17000
     )
     assert feasible is not None
-    assert feasible.deadline == 64800
+    assert feasible.deadline == 100800
     assert feasible.train_finish < feasible.dev_finish < feasible.holdout_finish
     assert (
         freeze_budget(
             started_at=0,
-            now=20000,
+            now=90000,
             pilot_cycle_seconds=380,
             dev_seconds=2200,
             holdout_seconds=17000,
@@ -121,6 +121,143 @@ def test_f21_budget_uses_full_evaluation_and_never_shrinks_target() -> None:
             pilot_cycle_seconds=380,
             dev_seconds=2200,
             holdout_seconds=17000,
+        )
+
+
+def test_f21_v3_budget_accepts_v2_measured_scale_but_18h_does_not() -> None:
+    cycle = 627.1391667227435
+    dev = 3369.561398744583
+    holdout = 26956.491189956665
+    elapsed = 1034.6907420158386
+    required = elapsed + 1.25 * (cycle * 64 + dev + holdout) + 3600
+    assert 92_713 < required < 92_714
+    assert 18 * 3600 < required < 28 * 3600
+    budget = freeze_budget(
+        started_at=0,
+        now=elapsed,
+        pilot_cycle_seconds=cycle,
+        dev_seconds=dev,
+        holdout_seconds=holdout,
+    )
+    assert budget is not None
+    assert budget.deadline == 100800
+    assert budget.train_finish < budget.dev_finish < budget.holdout_finish
+    assert (
+        freeze_budget(
+            started_at=0,
+            now=budget.train_finish - 1.25 * budget.estimated_train_seconds,
+            pilot_cycle_seconds=cycle,
+            dev_seconds=dev,
+            holdout_seconds=holdout,
+        )
+        is not None
+    )
+    assert (
+        freeze_budget(
+            started_at=0,
+            now=budget.train_finish - 1.25 * budget.estimated_train_seconds + 0.001,
+            pilot_cycle_seconds=cycle,
+            dev_seconds=dev,
+            holdout_seconds=holdout,
+        )
+        is None
+    )
+
+
+def test_f21_v3_rejects_old_recovery_protocol() -> None:
+    for old in ("stage_f21_role_exploration_v1", "stage_f21_role_exploration_v2"):
+        with pytest.raises(ValueError, match="protocol"):
+            dataclasses.replace(_identity(), protocol=old)
+
+
+def test_f21_v3_rejects_old_manifest_without_rewriting_it(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(runner, "validate_preparation", lambda: {"engineering_status": "PASS"})
+    monkeypatch.setattr(runner, "file_sha256", lambda path: "frozen-preparation")
+    for old in ("stage_f21_role_exploration_v1", "stage_f21_role_exploration_v2"):
+        root = tmp_path / old
+        path = root / "manifest.json"
+        atomic_json(
+            path,
+            {
+                "protocol": old,
+                "started_at": 100.0,
+                "deadline_at": 100.0 + runner.TOTAL_SECONDS,
+                "target_samples": TARGET_SAMPLES,
+                "workers": 4,
+                "torch_threads": 1,
+                "preparation_manifest_hash": "frozen-preparation",
+            },
+        )
+        original = path.read_bytes()
+        with pytest.raises(ValueError, match="identity/budget"):
+            runner.open_or_create_manifest(root)
+        assert path.read_bytes() == original
+
+
+def test_f21_v3_historical_pilot_audit_covers_both_versions(monkeypatch) -> None:
+    history: dict[str, Any] = {"values": set(), "progressions": set(), "provenance": []}
+    v1 = runner.audit_prior_f21_pilot(
+        history,
+        runner.ROOT / "runs/ppo_baseline/stage_f21_role_exploration",
+        "v1",
+        require_complete_eval=False,
+    )
+    v2_root = runner.ROOT / "runs/ppo_baseline/stage_f21_role_exploration_v2"
+    v2 = runner.audit_prior_f21_pilot(history, v2_root, "v2", require_complete_eval=True)
+    assert v1["pilot_eval_shards"] == 2
+    assert v2["pilot_eval_shards"] == 156
+    assert len(v2["checkpoint_sources"]) == 6
+    assert all(v2["pilot_cursors"][run_id] > 4 for run_id in RUN_IDS)
+    v2_seeds = runner.read_json(v2_root / "seed_manifest.json")["namespaces"]
+    assert all(
+        (
+            int(v2_seeds[f"PILOT_TRAIN_r{i}"]["base"]),
+            runner.SEED_STRIDE,
+            max(v2["pilot_cursors"][f"r{i}A"], v2["pilot_cursors"][f"r{i}B"]),
+        )
+        in history["progressions"]
+        for i in range(3)
+    )
+    assert {int(v2_seeds["PILOT_EVAL"]["base"]) + i for i in range(6)} <= history["values"]
+    assert {item["name"] for item in v2["reserved_not_used"]} == {
+        "TRAIN_r0",
+        "TRAIN_r1",
+        "TRAIN_r2",
+        "DEV",
+        "HOLDOUT",
+        "REPLAY",
+    }
+    original = runner.read_json
+
+    def altered(path: Path) -> dict[str, Any]:
+        result = original(path)
+        if path == v2_root / "seed_manifest.json":
+            result["namespaces"]["PILOT_TRAIN_r0"]["base"] += 1
+        return result
+
+    monkeypatch.setattr(runner, "read_json", altered)
+    with pytest.raises(ProtocolViolation, match="identity/count"):
+        runner.audit_prior_f21_pilot(
+            {"values": set(), "progressions": set(), "provenance": []},
+            v2_root,
+            "v2",
+            require_complete_eval=True,
+        )
+    monkeypatch.undo()
+    original_hash = runner.file_sha256
+
+    def missing_source(path: Path) -> str:
+        if path == v2_root / "pilot/r0A/latest.json":
+            raise FileNotFoundError(path)
+        return original_hash(path)
+
+    monkeypatch.setattr(runner, "file_sha256", missing_source)
+    with pytest.raises(FileNotFoundError):
+        runner.audit_prior_f21_pilot(
+            {"values": set(), "progressions": set(), "provenance": []},
+            v2_root,
+            "v2",
+            require_complete_eval=True,
         )
 
 

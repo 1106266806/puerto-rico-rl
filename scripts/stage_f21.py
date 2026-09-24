@@ -19,7 +19,7 @@ from typing import Any
 
 from scripts.stage_f20 import atomic_json, file_sha256, progression_intersects
 
-PROTOCOL = "stage_f21_role_exploration_v2"
+PROTOCOL = "stage_f21_role_exploration_v3"
 PARENT_GLOBAL_STEPS = 1_300_000
 TARGET_SAMPLES = 1_048_576
 ROLLOUT_STEPS = 512
@@ -31,7 +31,7 @@ PILOT_SAMPLES = 16_384
 RUN_IDS = ("r0A", "r0B", "r1A", "r1B", "r2A", "r2B")
 WAVES = (("r0A", "r0B", "r1A", "r1B"), ("r2A", "r2B"))
 MILESTONES = (262_144, 524_288, 1_048_576)
-TOTAL_SECONDS = 18 * 3600
+TOTAL_SECONDS = 28 * 3600
 FINALIZATION_SECONDS = 3600
 MAX_UNIT_SECONDS = 900
 SAFETY_FACTOR = 1.25
@@ -65,7 +65,7 @@ def allocate_seeds(
     historical_values: set[int],
     historical_progressions: Sequence[tuple[int, int, int]],
     *,
-    start: int = 220_000_000,
+    start: int = 240_000_000,
 ) -> dict[str, dict[str, int]]:
     occupied = list(historical_progressions)
     occupied.extend((value, 1, 1) for value in historical_values)
