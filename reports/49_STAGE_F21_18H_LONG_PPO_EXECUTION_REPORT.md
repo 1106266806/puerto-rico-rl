@@ -18,7 +18,7 @@
 | `execution_status` | `INVALID`；G0/G1 PASS，G2 FAIL，G3/G4 NOT_RUN |
 | `learning_evidence_status` | `NOT_ASSESSED`；无正式训练终点与留出结果 |
 | `promotion_status` | `NOT_AUTHORIZED`；D0 继续为冠军 |
-| `backup_status` | `IMPLEMENTATION_BACKED_UP`；报告归档提交的远程状态见文末 |
+| `backup_status` | `BACKED_UP`；执行源码与本报告均已正常推送到开发分支 |
 
 pilot 权重只用于吞吐校准，不能用于晋级或作为 A/B 效果证据。正式计划原定六路共
 **6,291,456** learner 样本、开发 **4,368** 局、留出 **34,944** 局；实际分别为
@@ -138,5 +138,6 @@ B−D0、首位率保留、组合分层、生产／角色解释性覆盖及配�
 未创建或移动 Tag。F21 执行源码、测试、配置、Prompt 与实现记录已提交为
 `e66281b experiment: preserve frozen F21 runner and invalid pilot evidence`，
 并正常推送到 `origin/codex/stage-f21-18h-long-ppo`；此次推送也备份了此前留在
-本地的 F20 提交 `59dd1d6` 与 `5738252`。本报告归档作为单独提交，报告冻结时
-其远程备份尚待该提交的正常 push。最终 push 结果以任务交付消息与远程分支为准。
+本地的 F20 提交 `59dd1d6` 与 `5738252`。本报告归档为
+`3b3d703 docs: archive F21 invalid pilot execution report`，该提交也已正常推送。
+交付状态复核以远程 `origin/codex/stage-f21-18h-long-ppo` 为准。
