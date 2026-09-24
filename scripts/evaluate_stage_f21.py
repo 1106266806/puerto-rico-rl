@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import multiprocessing as mp
 import sys
 import time
 import traceback
@@ -56,8 +55,11 @@ from scripts.stage_f21 import (  # noqa: E402
     PILOT_SAMPLES,
     RUN_IDS,
     TARGET_SAMPLES,
+    ProtocolViolation,
+    WorkerJob,
     check_deadline,
     read_json,
+    supervise_workers,
 )
 from scripts.train_stage_f11 import _load_frozen_policies  # noqa: E402
 
@@ -327,7 +329,10 @@ def _eval_worker(conn: Any, root_text: str, split: str) -> None:
     try:
         root = Path(root_text)
         runner.verify_sources(root)
-        if split != "PILOT_EVAL":
+        if split == "INSTRUMENT":
+            if read_json(root / "manifest.json").get("run_kind") != "INSTRUMENT":
+                raise ProtocolViolation("instrument evaluation requires isolated root")
+        elif split != "PILOT_EVAL":
             runner.validate_formal_ready(root)
         configure_torch_threads(1)
         source = runner.inputs()[1]
@@ -418,6 +423,7 @@ def _eval_worker(conn: Any, root_text: str, split: str) -> None:
             validate_complete_shard(rows, spec)
             seconds = time.perf_counter() - started
             output = shard_path(root, spec)
+            check_deadline(deadline)
             if output.exists():
                 raise ValueError("F21 eval shard was committed concurrently")
             atomic_json(
@@ -440,6 +446,7 @@ def _eval_worker(conn: Any, root_text: str, split: str) -> None:
                 {
                     "status": "ERROR",
                     "error": str(error),
+                    "error_type": type(error).__name__,
                     "traceback": traceback.format_exc()[-8000:],
                 }
             )
@@ -449,160 +456,132 @@ def _eval_worker(conn: Any, root_text: str, split: str) -> None:
         conn.close()
 
 
-def _stop_owned(children: list[tuple[Any, Any]]) -> None:
-    for process, conn in children:
-        if process.is_alive():
-            try:
-                conn.send("STOP")
-            except (BrokenPipeError, EOFError, OSError):
-                pass
-            process.join(timeout=2)
-        if process.is_alive():
-            process.terminate()
-            process.join(timeout=3)
-        if process.is_alive():
-            process.kill()
-            process.join(timeout=3)
-        conn.close()
-
-
 def run_evaluation(root: Path, split: str, workers: int, phase_finish: float) -> dict[str, Any]:
     if not 1 <= workers <= 4:
         raise ValueError("F21 eval workers must be 1..4")
-    specs = evaluation_specs(root, split)
+    if split == "INSTRUMENT":
+        if read_json(root / "manifest.json").get("run_kind") != "INSTRUMENT":
+            raise ProtocolViolation("instrument evaluation requires isolated root")
+        specs = read_json(root / "instrument_eval_specs.json")["tasks"]
+        if not specs or any(spec["split"] != split for spec in specs):
+            raise ProtocolViolation("invalid instrument evaluation tasks")
+    else:
+        specs = evaluation_specs(root, split)
+    if len({spec["task_id"] for spec in specs}) != len(specs):
+        raise ProtocolViolation("duplicate evaluation tasks")
+    directory = root / "evaluation" / split
+    timing_path = directory / "timing.json"
+    if timing_path.exists():
+        timing = read_json(timing_path)
+    else:
+        timing = {"started_at": time.time(), "intervals": []}
+        atomic_json(timing_path, timing)
+    completed: dict[str, dict[str, Any]] = {}
     pending = []
-    completed = 0
-    worker_seconds = 0.0
-    by_protocol: dict[str, float] = {}
-    for spec in specs:
+
+    def record_for(spec: dict[str, Any]) -> dict[str, Any] | None:
         output = shard_path(root, spec)
-        if output.exists():
-            record = read_json(output)
-            if record.get("identity") != spec["task_id"]:
-                raise ValueError("F21 committed eval shard task identity differs")
-            validate_complete_shard(record["rows"], spec)
-            completed += 1
-            by_protocol[spec["protocol"]] = by_protocol.get(spec["protocol"], 0.0) + float(
-                record["game_seconds"]
-            )
-        else:
+        if not output.exists():
+            return None
+        record = read_json(output)
+        if record.get("identity") != spec["task_id"]:
+            raise ProtocolViolation("committed eval shard identity differs")
+        validate_complete_shard(record["rows"], spec)
+        seconds = float(record["game_seconds"])
+        if not np.isfinite(seconds) or seconds <= 0:
+            raise ProtocolViolation("committed eval timing invalid")
+        return {
+            "task_id": spec["task_id"],
+            "sha256": file_sha256(output),
+            "seconds": seconds,
+            "protocol": spec["protocol"],
+            "rows": 4,
+        }
+
+    for spec in specs:
+        record = record_for(spec)
+        if record is None:
             pending.append(spec)
-    start = time.perf_counter()
-    if pending and time.time() >= phase_finish:
-        raise TimeoutError(f"F21 {split} dispatch phase expired")
-    children: list[tuple[Any, Any]] = []
-    active: dict[int, tuple[dict[str, Any], float]] = {}
-    iterator = iter(pending)
-    last_progress = 0.0
-    try:
-        if pending:
-            ctx = mp.get_context("spawn")
-            for _index in range(min(workers, len(pending))):
-                parent_conn, child_conn = ctx.Pipe()
-                process = ctx.Process(target=_eval_worker, args=(child_conn, str(root), split))
-                process.start()
-                child_conn.close()
-                children.append((process, parent_conn))
-        while children:
-            for index, (process, conn) in enumerate(children):
-                if conn.poll():
-                    try:
-                        message = conn.recv()
-                    except EOFError as error:
-                        raise RuntimeError("F21 eval worker pipe closed") from error
-                    if message["status"] == "ERROR":
-                        raise RuntimeError(
-                            f"F21 eval worker failed: {message['error']}\n{message['traceback']}"
-                        )
-                    if message["status"] == "READY":
-                        if index in active:
-                            raise ValueError("F21 duplicate eval worker READY")
-                    elif message["status"] == "COMMITTED":
-                        assigned = active.pop(index, None)
-                        if assigned is None or message["task_id"] != assigned[0]["task_id"]:
-                            raise ValueError("F21 eval ACK identity differs")
-                        output = shard_path(root, assigned[0])
-                        if file_sha256(output) != message["sha256"]:
-                            raise ValueError("F21 eval ACK hash differs")
-                        record = read_json(output)
-                        validate_complete_shard(record["rows"], assigned[0])
-                        completed += 1
-                        worker_seconds += float(message["seconds"])
-                        by_protocol[message["protocol"]] = by_protocol.get(
-                            message["protocol"], 0.0
-                        ) + float(message["seconds"])
-                    else:
-                        raise ValueError("F21 eval worker message differs")
-                if index in active and time.time() >= active[index][1]:
-                    spec = active[index][0]
-                    output = shard_path(root, spec)
-                    if output.exists():
-                        record = read_json(output)
-                        validate_complete_shard(record["rows"], spec)
-                        active.pop(index)
-                        completed += 1
-                        worker_seconds += float(record["game_seconds"])
-                        by_protocol[spec["protocol"]] = by_protocol.get(
-                            spec["protocol"], 0.0
-                        ) + float(record["game_seconds"])
-                        continue
-                    raise TimeoutError(f"F21 eval UNIT_TIMEOUT: {spec['task_id']}")
-                if not process.is_alive() and index in active:
-                    spec = active[index][0]
-                    output = shard_path(root, spec)
-                    if output.exists():
-                        record = read_json(output)
-                        validate_complete_shard(record["rows"], spec)
-                        active.pop(index)
-                        completed += 1
-                        worker_seconds += float(record["game_seconds"])
-                        by_protocol[spec["protocol"]] = by_protocol.get(
-                            spec["protocol"], 0.0
-                        ) + float(record["game_seconds"])
-                    else:
-                        raise RuntimeError(
-                            f"F21 eval worker exited before commit: {spec['task_id']}"
-                        )
-                if index not in active:
-                    next_spec = next(iterator, None)
-                    if next_spec is not None:
-                        if time.time() >= phase_finish:
-                            raise TimeoutError(f"F21 {split} dispatch phase expired")
-                        deadline = min(time.time() + MAX_UNIT_SECONDS, phase_finish)
-                        conn.send({"op": "EVAL", "spec": next_spec, "deadline": deadline})
-                        active[index] = (next_spec, deadline)
-            if completed == len(specs) and not active:
-                break
-            if any(
-                not process.is_alive() and index not in active
-                for index, (process, _conn) in enumerate(children)
-            ):
-                raise RuntimeError("F21 eval worker exited unexpectedly")
-            if time.time() - last_progress >= 60:
-                progress = {
-                    "split": split,
-                    "complete_shards": completed,
-                    "total_shards": len(specs),
-                    "missing_shards": len(specs) - completed,
-                    "updated_at": time.time(),
-                }
-                atomic_json(root / "evaluation" / split / "progress.json", progress)
-                print(json.dumps(progress), flush=True)
-                last_progress = time.time()
-            time.sleep(0.2)
-    finally:
-        _stop_owned(children)
-    if completed != len(specs):
+        else:
+            completed[spec["task_id"]] = record
+    old_summary = directory / "summary.json"
+    if old_summary.exists():
+        old = read_json(old_summary)
+        if (
+            len(completed) != len(specs)
+            or old.get("complete_shards") != len(specs)
+            or old.get("games") != 4 * len(specs)
+        ):
+            raise ProtocolViolation("evaluation summary disagrees with committed shards")
+        if old.get("artifact_hashes") != {key: row["sha256"] for key, row in completed.items()}:
+            raise ProtocolViolation("evaluation summary artifact hashes differ")
+        return old
+    queue = iter(pending)
+
+    def next_job(index: int) -> WorkerJob | None:
+        spec = next(queue, None)
+        if spec is None:
+            return None
+        deadline = min(time.time() + MAX_UNIT_SECONDS, phase_finish)
+        return WorkerJob(
+            spec["task_id"], {"op": "EVAL", "spec": spec, "deadline": deadline}, deadline
+        )
+
+    def lookup(job: WorkerJob) -> dict[str, Any] | None:
+        return record_for(job.request["spec"])
+
+    def on_commit(index: int, job: WorkerJob, receipt: dict[str, Any]) -> None:
+        if job.task_id in completed and completed[job.task_id] != receipt:
+            raise ProtocolViolation("conflicting evaluation completion")
+        completed[job.task_id] = receipt
+        atomic_json(
+            directory / "progress.json",
+            {
+                "split": split,
+                "complete_shards": len(completed),
+                "total_shards": len(specs),
+                "missing_shards": len(specs) - len(completed),
+            },
+        )
+
+    if pending:
+        began = time.time()
+        interval = {"started_at": began, "ended_at": None}
+        timing["intervals"].append(interval)
+        atomic_json(timing_path, timing)
+        try:
+            supervise_workers(
+                root=root,
+                targets=[
+                    (_eval_worker, (str(root), split)) for _ in range(min(workers, len(pending)))
+                ],
+                next_job=next_job,
+                lookup_commit=lookup,
+                on_commit=on_commit,
+                done=lambda: len(completed) == len(specs),
+                phase_finish=phase_finish,
+                recovery_keys=[f"eval/{split}"] * min(workers, len(pending)),
+                journal_path=directory / "worker_events.json",
+                instrument=split == "INSTRUMENT",
+            )
+        finally:
+            interval["ended_at"] = time.time()
+            atomic_json(timing_path, timing)
+    if len(completed) != len(specs):
         raise ValueError("F21 evaluation missing complete shards")
+    by_protocol: dict[str, float] = {}
+    for row in completed.values():
+        by_protocol[row["protocol"]] = by_protocol.get(row["protocol"], 0.0) + row["seconds"]
     result = {
         "split": split,
-        "complete_shards": completed,
-        "games": completed * 4,
-        "wall_seconds": time.perf_counter() - start,
-        "worker_seconds": worker_seconds,
-        "per_protocol_game_seconds": dict(by_protocol),
+        "complete_shards": len(specs),
+        "games": len(specs) * 4,
+        "wall_seconds": time.time() - float(timing["started_at"]),
+        "worker_seconds": sum(row["seconds"] for row in completed.values()),
+        "per_protocol_game_seconds": by_protocol,
+        "artifact_hashes": {key: row["sha256"] for key, row in completed.items()},
     }
-    atomic_json(root / "evaluation" / split / "summary.json", result)
+    atomic_json(old_summary, result)
     return result
 
 
@@ -806,13 +785,18 @@ def main() -> int:
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
     root = runner.RUN_ROOT
-    if args.mode == "summarize":
-        result = summarize(root)
-    else:
-        plan = read_json(root / "frozen_plan.json")
-        budget = plan["budget"]
-        finish = budget["dev_finish" if args.mode == "dev" else "holdout_finish"]
-        result = run_evaluation(root, args.mode.upper(), args.workers, float(finish))
+    runner.validate_preparation()
+    with runner.exclusive_controller_lock(root):
+        previous = runner.validate_resume_status(root)
+        if previous is not None:
+            result = previous
+        elif args.mode == "summarize":
+            result = summarize(root)
+        else:
+            plan = read_json(root / "frozen_plan.json")
+            budget = plan["budget"]
+            finish = budget["dev_finish" if args.mode == "dev" else "holdout_finish"]
+            result = run_evaluation(root, args.mode.upper(), args.workers, float(finish))
     print(json.dumps(result, ensure_ascii=False, default=str))
     return 0 if result.get("execution_status", "COMPLETE") == "COMPLETE" else 1
 

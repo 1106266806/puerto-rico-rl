@@ -1,5 +1,5 @@
 {
-  "protocol": "stage_f21_role_exploration_v1",
+  "protocol": "stage_f21_role_exploration_v2",
   "ppo_config": "configs/ppo_stage_c.json",
   "f4_source_config": "configs/ppo_stage_f4_targeted_mixed_table.json",
   "starting_champion": {

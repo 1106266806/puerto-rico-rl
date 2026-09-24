@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import multiprocessing as mp
 import time
 from pathlib import Path
 
@@ -20,8 +19,17 @@ from puerto_rico.rl.env import PuertoRicoEnv
 from puerto_rico.rl.stage_f4_eval import F4_PROTOCOL_TEMPLATES
 
 
-def test_f21_task_counts_are_endpoint_only() -> None:
-    inventory = runner.task_manifest(runner.RUN_ROOT)
+@pytest.fixture(autouse=True)
+def _preserve_existing_experiment():
+    path = runner.RUN_ROOT / "manifest.json"
+    before = path.read_bytes() if path.exists() else None
+    yield
+    assert (path.read_bytes() if path.exists() else None) == before
+
+
+def test_f21_task_counts_are_endpoint_only(tmp_path: Path) -> None:
+    root = runner.create_instrument_context(tmp_path / "inventory")
+    inventory = runner.task_manifest(root)
     assert inventory["games"] == {"PILOT_EVAL": 624, "DEV": 4368, "HOLDOUT": 34944}
     assert {name: len(rows) for name, rows in inventory["shards"].items()} == EXPECTED_SHARDS
     assert {row[1] for row in inventory["shards"]["DEV"]} == {0, TARGET_SAMPLES}
@@ -165,48 +173,88 @@ def test_f21_trace_is_action_and_rng_neutral_against_crossplay() -> None:
     assert original["episode_length"] == tracked["semantic_actions"]
 
 
+def instrument_specs(root: Path, checkpoint: Path, count: int = 8) -> list[dict]:
+    specs = []
+    for index in range(count):
+        spec = {
+            "split": "INSTRUMENT",
+            "candidate_id": "D0",
+            "checkpoint_samples": 0,
+            "protocol": "M4_ABC",
+            "seed_index": index,
+            "seed": 930_100_041 + index,
+            "checkpoint": str(checkpoint),
+            "checkpoint_sha256": file_sha256(checkpoint),
+            "source_manifest_hash": file_sha256(root / "source_manifest.json"),
+            "opponent_registry_hash": runner.read_json(root / "input_manifest.json")[
+                "opponent_registry_hash"
+            ],
+            "task_id": f"eval/INSTRUMENT/D0/M4_ABC/{index:04d}",
+        }
+        specs.append(spec)
+    atomic_json(root / "instrument_eval_specs.json", {"tasks": specs})
+    return specs
+
+
 def test_f21_spawned_four_seat_shard_is_atomic(tmp_path: Path) -> None:
-    root = tmp_path / "instrument_eval"
-    atomic_json(root / "source_manifest.json", runner.source_identity())
-    atomic_json(
-        root / "input_manifest.json", runner.read_json(runner.RUN_ROOT / "input_manifest.json")
-    )
-    checkpoint = runner.f20_runner.FORMAL_ROOT / "pilot/r0A/latest.pt"
-    spec = {
-        "split": "PILOT_EVAL",
-        "candidate_id": "r0A",
-        "checkpoint_samples": 16384,
-        "protocol": "M4_ABC",
-        "seed_index": 0,
-        "seed": 220_000_007,
-        "checkpoint": str(checkpoint),
-        "checkpoint_sha256": file_sha256(checkpoint),
-        "source_manifest_hash": file_sha256(root / "source_manifest.json"),
-        "opponent_registry_hash": runner.read_json(runner.RUN_ROOT / "input_manifest.json")[
-            "opponent_registry_hash"
-        ],
-        "task_id": "eval/PILOT_EVAL/r0A/M4_ABC/0000",
-    }
-    ctx = mp.get_context("spawn")
-    parent, child = ctx.Pipe()
-    process = ctx.Process(target=evaluator._eval_worker, args=(child, str(root), "PILOT_EVAL"))
-    process.start()
-    child.close()
-    try:
-        assert parent.poll(120)
-        assert parent.recv()["status"] == "READY"
-        parent.send({"op": "EVAL", "spec": spec, "deadline": time.time() + 120})
-        assert parent.poll(120)
-        result = parent.recv()
-        assert result["status"] == "COMMITTED", result
-        assert result["rows"] == 4
+    root = runner.create_instrument_context(tmp_path / "instrument_eval")
+    specs = instrument_specs(root, runner.inputs()[3])
+    result = evaluator.run_evaluation(root, "INSTRUMENT", 4, time.time() + 180)
+    assert result["complete_shards"] == 8
+    assert result["games"] == 32
+    for spec in specs:
         record = runner.read_json(evaluator.shard_path(root, spec))
         evaluator.validate_complete_shard(record["rows"], spec)
-        parent.send("STOP")
-        process.join(timeout=10)
-        assert process.exitcode == 0
-    finally:
-        if process.is_alive():
-            process.terminate()
-            process.join(timeout=5)
-        parent.close()
+    events = runner.read_json(root / "evaluation/INSTRUMENT/worker_events.json")["events"]
+    ready = set()
+    dispatched = []
+    for event in events:
+        if event["kind"] == "READY":
+            ready.add(event["worker"])
+        if event["kind"] == "DISPATCH":
+            assert event["worker"] in ready
+            dispatched.append(event["task_id"])
+    assert len(dispatched) == len(set(dispatched)) == 8
+    assert len(ready) == 4
+    restored = evaluator.run_evaluation(root, "INSTRUMENT", 4, time.time() + 180)
+    assert restored == result
+
+
+def test_f21_instrument_end_to_end_controller_interruption(tmp_path, monkeypatch):
+    root = runner.create_instrument_context(tmp_path / "end_to_end")
+    original = runner.supervise_workers
+
+    def interrupted_supervisor(**kwargs):
+        original_commit = kwargs["on_commit"]
+
+        def commit_then_interrupt(*args):
+            original_commit(*args)
+            raise runner.NeedsHandoff("instrument controller interruption")
+
+        kwargs["on_commit"] = commit_then_interrupt
+        return original(**kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(runner, "supervise_workers", interrupted_supervisor)
+        with pytest.raises(runner.NeedsHandoff, match="instrument controller"):
+            runner.run_training_wave(root, ("r0A",), 4096, "INSTRUMENT", time.time() + 180)
+    pointer = runner.read_json(root / "instrument/r0A/latest.json")
+    assert pointer["current"]["added_samples"] == 2048
+    result = runner.run_training_wave(root, ("r0A",), 4096, "INSTRUMENT", time.time() + 180)
+    assert len(result["acks"]["r0A"]) == 2
+    runtime = runner.build_runtime(root, "r0A", "INSTRUMENT")
+    specs = instrument_specs(root, runtime["store"].committed_checkpoint(), count=1)
+    evaluated = evaluator.run_evaluation(root, "INSTRUMENT", 1, time.time() + 180)
+    assert evaluated["games"] == 4
+    assert specs[0]["split"] == "INSTRUMENT"
+    atomic_json(
+        root / "instrument_summary.json",
+        {
+            "engineering_status": "PASS",
+            "run_kind": "INSTRUMENT",
+            "learner_samples": 4096,
+            "games": 4,
+            "learning_evidence_status": "NOT_ASSESSED",
+            "formal_training_started": False,
+        },
+    )

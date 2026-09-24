@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -360,6 +361,12 @@ def _formal_fixture(root: Path) -> None:
     root.mkdir(parents=True, exist_ok=True)
     for name in ("manifest.json", "input_manifest.json", "seed_manifest.json"):
         shutil.copy2(runner.FORMAL_ROOT / name, root / name)
+    manifest = runner.read_json(root / "manifest.json")
+    start, end = runner.clock_seconds(manifest)
+    now = datetime.now(UTC)
+    manifest["started_at_utc"] = now.isoformat()
+    manifest["deadline_at_utc"] = (now + timedelta(seconds=end - start)).isoformat()
+    runner.atomic_json(root / "manifest.json", manifest)
     runner.freeze_source(root)
 
 

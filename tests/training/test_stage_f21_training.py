@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import base64
 import dataclasses
-import json
+import multiprocessing as mp
+import os
+import pickle
 import subprocess
 import sys
 import time
@@ -19,15 +22,29 @@ from scripts.stage_f21 import (
     RUN_IDS,
     TARGET_SAMPLES,
     GenerationStore,
+    NeedsHandoff,
+    ProtocolViolation,
     RecoveryIdentity,
+    WorkerJob,
+    WorkerState,
     allocate_seeds,
     commit_update,
+    consume_recovery,
     freeze_budget,
     make_update_lease,
+    supervise_workers,
     validate_ready,
 )
 
 from puerto_rico.rl.ppo import require_torch
+
+
+@pytest.fixture(autouse=True)
+def _preserve_existing_experiment():
+    path = runner.RUN_ROOT / "manifest.json"
+    before = path.read_bytes() if path.exists() else None
+    yield
+    assert (path.read_bytes() if path.exists() else None) == before
 
 
 def _identity() -> RecoveryIdentity:
@@ -70,25 +87,7 @@ def _instrument_payload(identity: RecoveryIdentity, samples: int = 2048) -> dict
 
 
 def _instrument_root(tmp_path: Path) -> Path:
-    root = tmp_path / "instrument"
-    manifest = {
-        "protocol": PROTOCOL,
-        "started_at": time.time(),
-        "deadline_at": time.time() + 18 * 3600,
-        "target_samples": TARGET_SAMPLES,
-        "workers": 4,
-        "torch_threads": 1,
-    }
-    atomic_json(root / "manifest.json", manifest)
-    atomic_json(
-        root / "input_manifest.json", runner.read_json(runner.RUN_ROOT / "input_manifest.json")
-    )
-    atomic_json(
-        root / "seed_manifest.json", runner.read_json(runner.RUN_ROOT / "seed_manifest.json")
-    )
-    atomic_json(root / "source_manifest.json", runner.source_identity())
-    atomic_json(root / "pilot_spec.json", {"kind": "INSTRUMENT", "target": PILOT_SAMPLES})
-    return root
+    return runner.create_instrument_context(tmp_path / "instrument", target_samples=4096)
 
 
 def test_f21_fixed_counts_and_boundary() -> None:
@@ -219,38 +218,369 @@ def test_f21_pointer_failure_preserves_orphan_then_retries(monkeypatch, tmp_path
 
 def test_f21_spawned_wave_is_one_update_and_resumable(tmp_path: Path) -> None:
     root = _instrument_root(tmp_path)
-    first = runner.run_training_wave(root, ("r0A",), 2048, "PILOT", time.time() + 180)
+    first = runner.run_training_wave(root, ("r0A",), 2048, "INSTRUMENT", time.time() + 180)
     assert first["status"] == "PASS"
     assert len(first["acks"]["r0A"]) == 1
     assert first["acks"]["r0A"][0]["added_samples"] == 2048
-    second = runner.run_training_wave(root, ("r0A",), 2048, "PILOT", time.time() + 180)
+    second = runner.run_training_wave(root, ("r0A",), 2048, "INSTRUMENT", time.time() + 180)
     assert second == first
 
 
 @pytest.mark.parametrize("run_id", ("r0A", "r0B"))
 def test_f21_real_formal_rollout_and_cross_process_restore(tmp_path: Path, run_id: str) -> None:
-    root = _instrument_root(tmp_path)
-    runtime = runner.build_runtime(root, run_id, "PILOT")
-    lease = make_update_lease(run_id, 0, time.time() + 180, time.time())
-    ack = runner.execute_one_update(runtime, lease)
-    assert ack["added_samples"] == 2048
-    assert runtime["store"].committed_samples() == 2048
-    local = runner.build_runtime(root, run_id, "PILOT")
-    assert local["added"] == 2048
-    model_digest = runner.f20_runner._digest(local["model"].state_dict())
+    continuous = runner.create_instrument_context(tmp_path / "continuous")
+    restarted = runner.create_instrument_context(tmp_path / "restarted")
+    direct = runner.build_runtime(continuous, run_id, "INSTRUMENT")
+    for before in (0, 2048):
+        runner.execute_one_update(
+            direct, make_update_lease(run_id, before, time.time() + 180, time.time())
+        )
+    first = runner.build_runtime(restarted, run_id, "INSTRUMENT")
+    runner.execute_one_update(first, make_update_lease(run_id, 0, time.time() + 180, time.time()))
     script = (
-        "import json,sys; from pathlib import Path; "
+        "import sys,time; from pathlib import Path; "
         "from scripts import train_stage_f21 as r; "
-        "x=r.build_runtime(Path(sys.argv[1]),sys.argv[2],'PILOT'); "
-        "print(json.dumps({'added':x['added'],'model':r.f20_runner._digest(x['model'].state_dict())}))"
+        "x=r.build_runtime(Path(sys.argv[1]),sys.argv[2],'INSTRUMENT'); "
+        "r.execute_one_update(x,r.make_update_lease(sys.argv[2],2048,time.time()+180,time.time()))"
     )
     process = subprocess.run(
-        [sys.executable, "-c", script, str(root), run_id],
+        [sys.executable, "-c", script, str(restarted), run_id],
         cwd=runner.ROOT,
         capture_output=True,
         text=True,
-        timeout=120,
+        timeout=180,
     )
     assert process.returncode == 0, process.stderr
-    cross = json.loads(process.stdout)
-    assert cross == {"added": 2048, "model": model_digest}
+    torch = require_torch()
+    left = torch.load(
+        direct["store"].committed_checkpoint(), map_location="cpu", weights_only=False
+    )
+    other = runner.build_runtime(restarted, run_id, "INSTRUMENT")
+    right = torch.load(
+        other["store"].committed_checkpoint(), map_location="cpu", weights_only=False
+    )
+    for field in ("model_state", "optimizer_state", "global_env_steps", "update_count"):
+        assert runner.f20_runner._digest(left[field]) == runner.f20_runner._digest(right[field]), (
+            field
+        )
+    for field in (
+        "collector_state",
+        "opponents",
+        "added_samples",
+        "added_updates",
+        "last_rollout",
+        "last_update",
+        "last_extra",
+        "last_role_samples",
+    ):
+        values = [payload["stage_f21_state"][field] for payload in (left, right)]
+        if field == "collector_state":
+            values = [
+                {
+                    **value,
+                    "lanes": [
+                        {**lane, "environment": pickle.loads(base64.b64decode(lane["environment"]))}
+                        for lane in value["lanes"]
+                    ],
+                }
+                for value in values
+            ]
+        if field == "last_rollout":
+            values = [
+                {
+                    key: item
+                    for key, item in value.items()
+                    if key not in {"rollout_seconds", "env_steps_per_second"}
+                }
+                for value in values
+            ]
+        digests = [runner.f20_runner._digest(value) for value in values]
+        if digests[0] != digests[1]:
+            atomic_json(
+                tmp_path / "first_semantic_difference.json", {"field": field, "digests": digests}
+            )
+        assert digests[0] == digests[1], field
+    for field in ("role_samples", "completed_games"):
+        assert (
+            left["stage_f21_state"]["telemetry"][field]
+            == right["stage_f21_state"]["telemetry"][field]
+        )
+    assert other["added"] == 4096
+    assert left["stage_f21_state"]["recovery_identity"]["run_kind"] == "INSTRUMENT"
+
+
+def _lifecycle_worker(conn, root_text, gate, mode):
+    root = Path(root_text)
+    if mode == "hang_start":
+        gate.wait(60)
+        return
+    assert gate.wait(10)
+    assert not conn.connection.poll(), "dispatch occurred before READY"
+    conn.send({"status": "READY"})
+    if mode == "duplicate_ready":
+        conn.send({"status": "READY"})
+    while True:
+        request = conn.recv()
+        if request == "STOP":
+            break
+        task = request["task_id"]
+        marker = root / "interrupted_once.json"
+        if mode == "exit_before" or (mode == "external_once" and not marker.exists()):
+            atomic_json(marker, {"seen": True})
+            os._exit(3)
+        if mode == "hang_task":
+            mp.get_context("spawn").Event().wait(60)
+            return
+        output = root / (task + ".json")
+        atomic_json(output, {"task_id": task, "value": 1})
+        if mode == "exit_after":
+            os._exit(0)
+        ack = {"status": "COMMITTED", "task_id": task, "sha256": runner.file_sha256(output)}
+        if mode == "wrong_ack":
+            ack["task_id"] = "wrong"
+        conn.send(ack)
+        if mode == "late_ack":
+            conn.send(ack)
+    conn.close()
+
+
+def _exercise_supervisor(
+    root, *, mode="normal", count=8, workers=4, unit_seconds=20, startup_seconds=10, confirm=False
+):
+    gate = mp.get_context("spawn").Event()
+    pending = iter(f"task_{i}" for i in range(count))
+    completions = []
+    identities = []
+
+    def next_job(index):
+        task = next(pending, None)
+        if task is None:
+            return None
+        return WorkerJob(task, {"op": "INSTRUMENT", "task_id": task}, time.time() + unit_seconds)
+
+    def lookup(job):
+        path = root / (job.task_id + ".json")
+        if not path.exists():
+            return None
+        return {"task_id": job.task_id, "sha256": runner.file_sha256(path)}
+
+    def completed(index, job, receipt):
+        assert job.task_id not in completions
+        completions.append(job.task_id)
+
+    def tick(slots):
+        identities[:] = slots
+        if mode != "hang_start":
+            gate.set()
+        if confirm:
+            for slot in slots:
+                if slot.state is WorkerState.BUSY:
+                    atomic_json(
+                        root / "external_interruptions.json",
+                        {
+                            "instrument": {
+                                "confirmed": True,
+                                "reason": "test external interruption",
+                                "worker_token": slot.token,
+                            }
+                        },
+                    )
+
+    try:
+        result = supervise_workers(
+            root=root,
+            targets=[(_lifecycle_worker, (str(root), gate, mode)) for _ in range(workers)],
+            next_job=next_job,
+            lookup_commit=lookup,
+            on_commit=completed,
+            done=lambda: len(completions) == count,
+            phase_finish=time.time() + 35,
+            recovery_keys=["instrument"] * workers,
+            journal_path=root / "events.json",
+            instrument=True,
+            startup_seconds=startup_seconds,
+            instrument_tick=tick,
+        )
+        return result, completions
+    finally:
+        assert all(not slot.process.is_alive() for slot in identities)
+
+
+def test_f21_parent_waits_for_ready_and_dispatches_each_task_once(tmp_path):
+    result, completed = _exercise_supervisor(tmp_path)
+    assert len(completed) == result["completed_this_controller"] == 8
+    events = runner.read_json(tmp_path / "events.json")["events"]
+    ready = set()
+    for event in events:
+        if event["kind"] == "READY":
+            ready.add(event["worker"])
+        if event["kind"] == "DISPATCH":
+            assert event["worker"] in ready
+    assert len(ready) == 4
+
+
+@pytest.mark.parametrize("mode", ("duplicate_ready", "wrong_ack"))
+def test_f21_parent_rejects_invalid_worker_messages(tmp_path, mode):
+    with pytest.raises(ProtocolViolation):
+        _exercise_supervisor(tmp_path, mode=mode, workers=1, count=2)
+
+
+def test_f21_commit_before_eof_is_counted_once(tmp_path):
+    _, completed = _exercise_supervisor(tmp_path, mode="exit_after", workers=1, count=1)
+    assert completed == ["task_0"]
+
+
+def test_f21_eof_before_commit_is_not_retried_without_evidence(tmp_path):
+    with pytest.raises(NeedsHandoff, match="unconfirmed"):
+        _exercise_supervisor(tmp_path, mode="exit_before", workers=1, count=1)
+    assert not (tmp_path / "task_0.json").exists()
+
+
+def test_f21_identical_late_ack_does_not_double_count(tmp_path):
+    _, completed = _exercise_supervisor(tmp_path, mode="late_ack", workers=1, count=3)
+    assert completed == ["task_0", "task_1", "task_2"]
+
+
+@pytest.mark.parametrize("mode", ("hang_start", "hang_task"))
+def test_f21_hung_owned_process_is_reaped_with_hard_limit(tmp_path, mode):
+    began = time.monotonic()
+    with pytest.raises(NeedsHandoff, match="TIMEOUT"):
+        _exercise_supervisor(
+            tmp_path, mode=mode, workers=1, count=1, unit_seconds=0.5, startup_seconds=3
+        )
+    assert time.monotonic() - began < 15
+
+
+def test_f21_confirmed_external_interruption_recovers_only_once(tmp_path):
+    _, completed = _exercise_supervisor(
+        tmp_path, mode="external_once", workers=1, count=2, confirm=True
+    )
+    assert completed == ["task_0", "task_1"]
+    evidence = runner.read_json(tmp_path / "external_interruptions.json")["instrument"]
+    with pytest.raises(NeedsHandoff, match="exhausted"):
+        consume_recovery(tmp_path, "instrument", evidence["worker_token"])
+
+
+@pytest.mark.parametrize(
+    "boundary", ("temporary", "generation", "pointer", "milestone", "receipt", "progress")
+)
+def test_f21_commit_boundaries_reconcile_without_fake_samples(tmp_path, monkeypatch, boundary):
+    from scripts import stage_f21 as stage
+
+    identity = dataclasses.replace(_identity(), target_samples=2048)
+    store = GenerationStore(tmp_path / "run", identity)
+    receipt = {"task_id": "train/r0A/000002048", "added_samples": 2048, "update_count": 1}
+    payload = _instrument_payload(identity)
+    original_json = stage.atomic_json
+    original_replace = stage.os.replace
+    original_save = require_torch().save
+    original_pointer = store.commit_pointer
+    original_milestone = store.ensure_milestone
+
+    def fail_save(*args, **kwargs):
+        original_save(*args, **kwargs)
+        raise OSError("fault temporary")
+
+    def fail_replace(source, target):
+        original_replace(source, target)
+        if Path(target) == store.generation_path(1):
+            raise OSError("fault generation")
+
+    def fail_pointer(*args):
+        original_pointer(*args)
+        raise OSError("fault pointer")
+
+    def fail_milestone():
+        original_milestone()
+        raise OSError("fault milestone")
+
+    def fail_json(path, value):
+        if (boundary == "receipt" and path.parent.name == "receipts") or (
+            boundary == "progress" and path.name == "progress.json"
+        ):
+            raise OSError("fault derived file")
+        return original_json(path, value)
+
+    with monkeypatch.context() as patch:
+        if boundary == "temporary":
+            patch.setattr(require_torch(), "save", fail_save)
+        if boundary == "generation":
+            patch.setattr(stage.os, "replace", fail_replace)
+        if boundary == "pointer":
+            patch.setattr(store, "commit_pointer", fail_pointer)
+        if boundary == "milestone":
+            patch.setattr(store, "ensure_milestone", fail_milestone)
+        if boundary in {"receipt", "progress"}:
+            patch.setattr(stage, "atomic_json", fail_json)
+        with pytest.raises(OSError, match="fault"):
+            commit_update(store, payload, receipt, time.time() + 30)
+    if boundary in {"temporary", "generation"}:
+        assert store.committed_samples() == 0
+        commit_update(store, _instrument_payload(identity), receipt, time.time() + 30)
+    recovered = store.reconcile()
+    assert store.committed_samples() == 2048
+    assert recovered["checkpoint_seconds"] is None
+    assert (store.run_dir / "milestone_000002048.pt").exists()
+    assert store.receipt_path(1).exists()
+    assert runner.read_json(store.run_dir / "progress.json")["added_samples"] == 2048
+
+
+def test_f21_instrument_identity_cannot_enter_real_runtime(tmp_path):
+    root = runner.create_instrument_context(tmp_path / "instrument")
+    with pytest.raises(ProtocolViolation, match="cannot enter"):
+        runner.recovery_identity(root, "r0A", "PILOT", 930_000_041)
+    with pytest.raises(ProtocolViolation, match="experiment directory"):
+        runner.create_instrument_context(runner.RUN_ROOT)
+
+
+def test_f21_invalid_resume_preserves_original_error(tmp_path):
+    path = tmp_path / "final_execution.json"
+    atomic_json(path, {"execution_status": "INVALID", "error": "original"})
+    before = path.read_bytes()
+    with pytest.raises(ProtocolViolation, match="cannot resume"):
+        runner.validate_resume_status(tmp_path)
+    assert path.read_bytes() == before
+
+
+def test_f21_preflight_does_not_start_experiment(tmp_path, monkeypatch):
+    root = tmp_path / "engineering"
+    existing = tmp_path / "existing_experiment"
+    atomic_json(existing / "manifest.json", {"started_at": 123, "deadline_at": 456})
+    before = (existing / "manifest.json").read_bytes()
+    monkeypatch.setattr(runner, "RUN_ROOT", existing)
+    monkeypatch.setattr(runner, "verify_historical_baseline", lambda root: None)
+    monkeypatch.setattr(runner, "freeze_seed_history", lambda root: None)
+    monkeypatch.setattr(runner, "preparation_expected", lambda root: {"protocol": PROTOCOL})
+    calls = []
+    monkeypatch.setattr(runner, "run_g1", lambda root: calls.append("tests"))
+    monkeypatch.setattr(
+        runner, "open_or_create_manifest", lambda *_: pytest.fail("formal clock opened")
+    )
+    monkeypatch.setattr(runner, "run_or_restore_pilot", lambda *_: pytest.fail("pilot started"))
+    result = runner.preflight(root)
+    assert result["engineering_status"] == "PASS"
+    assert calls == ["tests"]
+    assert not (root / "manifest.json").exists()
+    assert not (root / "READY_FOR_FORMAL.json").exists()
+    assert (existing / "manifest.json").read_bytes() == before
+
+
+def test_f21_publish_missing_ready_preserves_frozen_budget(tmp_path):
+    root = runner.create_instrument_context(tmp_path / "instrument")
+    atomic_json(root / "checkpoints/G1.json", {"status": "PASS"})
+    budget = dataclasses.asdict(
+        freeze_budget(
+            started_at=0, now=100, pilot_cycle_seconds=380, dev_seconds=2200, holdout_seconds=17000
+        )
+    )
+    result = {"status": "PASS", "budget": budget}
+    atomic_json(root / "pilot_summary.json", result)
+    runner.publish_pilot_plan(root, result)
+    first = (root / "frozen_plan.json").read_bytes()
+    (root / "READY_FOR_FORMAL.json").unlink()
+    runner.publish_pilot_plan(root, result)
+    assert (root / "frozen_plan.json").read_bytes() == first
+    assert runner.read_json(root / "frozen_plan.json")["budget"] == budget
+    changed = {"status": "PASS", "budget": {**budget, "deadline": 999}}
+    with pytest.raises(ProtocolViolation, match="immutable"):
+        runner.publish_pilot_plan(root, changed)
