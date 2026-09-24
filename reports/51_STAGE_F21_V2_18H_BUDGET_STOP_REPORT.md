@@ -59,3 +59,9 @@
 - 本轮新 Prompt：`prompts/48_STAGE_F21_V2_18H_EXECUTION_PROMPT.md`；本 Report：`reports/51_STAGE_F21_V2_18H_BUDGET_STOP_REPORT.md`。
 - 原有 33 个未跟踪历史 Prompt 不纳入提交；不合并 main，不创建 Tag。最终提交、远程同步和工作区状态在下方交付补记。
 - 为长期运行创建的本任务定时续查已在预算停止后暂停，不会继续尝试恢复这个已终止的实验。
+
+## 交付补记
+
+- 实验归档提交：`2b5ed75fc88160c04214ad39fc459490b4881041`，正常推送至 `origin/codex/stage-f21-v2-runtime-repair`；该提交的本地／远程哈希一致。`backup_status = PUSHED`。本补记作为追加文档提交保存，最终 HEAD 由 Git 历史确认。
+- 补记时间：UTC 2026-09-24T18:56:39.743+00:00；北京时间 2026-09-25T02:56:39.743+08:00。实验本身结束时间及总墙钟仍以 `final_execution.json` 的 **1034.691 秒**为准。
+- 分支跟踪文件没有其他未提交代码修改；原有 33 个未跟踪历史 Prompt 仍在。main 和 Tag 均未更改，是否合并由用户决定。
