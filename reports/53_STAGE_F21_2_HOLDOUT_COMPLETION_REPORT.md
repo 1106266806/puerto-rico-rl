@@ -11,7 +11,7 @@
 | `evaluation_complete` | `true` |
 | `learning_evidence_status` | `LONG_TRAINING_SIGNAL_ONLY`，由冻结的 `evidence_label()` 输出 |
 | `promotion_status` | `NOT_AUTHORIZED`；D0 继续为冠军 |
-| `backup_status` | `PUSH_PENDING`；GitHub 连接失败，已有本地提交，报告提交和推送见文末 |
+| `backup_status` | `PUSHED`；开发分支已正常备份至 `origin` |
 
 主问题是额外早期角色熵 B 相对标准 PPO 续训 A 是否带来收益。M7–M12 上，**B−A 排名改善仅 +0.0029，配对 95% 区间 [−0.1703, +0.2374]**；三个训练重复为 −0.1467、−0.0968、+0.2522，未达到预设的改善与一致性门槛。A−D0 与 B−D0 均有明显正向长训信号，但不能据此认定 B 干预优于 A。区间跨零也不证明两臂等价。结果不授权晋级、续训或修改冠军。
 
@@ -93,4 +93,4 @@ D0 checkpoint               DF5D62F21D4F8717733BF6A579FEBD7EC4EC44388B268B825F43
 
 使用分支 `codex/stage-f21-v3-holdout-completion`，工程实现提交 `9978339 feat: complete interrupted F21 holdout with pause support`。本轮实际使用 [Prompt 50](../prompts/50_STAGE_F21_2_HOLDOUT_COMPLETION_PROMPT.md)，本文件是新增 Report 53。原有 33 个未跟踪历史 Prompt 07–39 保留原状，未暂存、覆盖或清理。仅提交本轮报告；不合并 `main`，不创建或修改 Tag，不晋级 D0。远程 `origin` 为 `https://github.com/1106266806/puerto-rico-rl.git`。
 
-截至报告冻结时 **2026-09-25 17:18:30.877 UTC／09-26 01:18:30.877 北京时间**，manifest 创建至此的本轮总墙钟为 **20,398.503 秒（5 小时 39 分 58.503 秒）**，含控制器结束后的统计核对和报告归档。报告仅进入本地开发分支提交；正常 push 与一次重试均因无法连接 `github.com:443` 失败，故 `backup_status=PUSH_PENDING`，远程尚未取得本轮工程提交与报告。后续网络恢复时只需在当前开发分支正常 push，不需要重跑评测；不使用 force push。
+截至报告更新时 **2026-09-25 17:21:32.654 UTC／09-26 01:21:32.654 北京时间**，manifest 创建至此的本轮总墙钟为 **20,580.279 秒（5 小时 43 分 0.279 秒）**，含控制器结束后的统计核对和报告归档。受限网络中的正常 push 与一次重试无法连接 `github.com:443`；使用同一普通 Git push 命令在获准的网络环境中成功备份开发分支，未强推或改写历史。`backup_status=PUSHED`，远程分支为 `origin/codex/stage-f21-v3-holdout-completion`。
