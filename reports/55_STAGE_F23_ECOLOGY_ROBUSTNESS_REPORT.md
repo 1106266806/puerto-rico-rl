@@ -65,3 +65,7 @@
 - 未合并 main、未创建或移动 Tag、未晋级 D0。
 
 最终状态：`execution_status=INVALID`；`learning_evidence_status=NOT_ASSESSED`；`promotion_status=NOT_AUTHORIZED`；`training_started=false`。
+
+### 报告归档与远程备份记录
+
+首次报告提交 `4f57bb6 report: record F23 frozen preflight failure` 已正常推送到 `origin/codex/stage-f23-ecology-robustness`。截至 2026-09-26 16:16:21 UTC／2026-09-27 00:16:21 北京，首次 manifest 至报告远程备份约 **1,744.361 秒（29分04.361秒）**；其中控制器停止至该备份约 **257.088 秒**，属于报告和 Git 交付，不计入 worker 活动秒数。本补记将作为同一开发分支的后续文档提交并正常推送。`backup_status=PUSHED`。
