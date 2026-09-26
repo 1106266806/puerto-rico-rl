@@ -110,4 +110,10 @@ G1 与 G5 分别执行全量 pytest、全范围 Ruff、F22 文件格式检查、
 - 本轮 Prompt 归档：`prompts/51_STAGE_F22_CANDIDATE_CONFIRMATION_PROMPT.md`；本报告：`reports/54_STAGE_F22_CANDIDATE_CONFIRMATION_REPORT.md`。原有 33 个未跟踪历史 Prompt 保留。
 - 未修改 `main`，未创建或移动 Tag，未合并或晋级 D0。
 
-`execution_status=COMPLETE`；`learning_evidence_status=CANDIDATE_ACCEPTANCE_PASS`；`promotion_status=NOT_AUTHORIZED`；`backup_status=PENDING_REPORT_PUSH`（报告落盘时）。
+`execution_status=COMPLETE`；`learning_evidence_status=CANDIDATE_ACCEPTANCE_PASS`；`promotion_status=NOT_AUTHORIZED`；`backup_status=PUSHED`。
+
+### 报告归档与首次远程备份
+
+报告归档及提交／首次 push 从 2026-09-26 00:18:32 UTC / 2026-09-26 08:18:32 北京 至 2026-09-26 00:54:57 UTC / 2026-09-26 08:54:57 北京，历时 **2184.821 秒**。从本轮 manifest 首次创建到本交付记录写入的总墙钟为 **19680.344 秒**；上文 17,495.523 秒是实验控制器的独立墙钟，两者没有把并行 worker 秒数相加。
+
+报告提交 `2f437ec report: archive F22 candidate confirmation results` 已正常 push 到 `origin/codex/stage-f22-candidate-confirmation`；本段交付记录将作为同分支后续文档提交正常 push。
