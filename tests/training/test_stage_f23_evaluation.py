@@ -17,6 +17,7 @@ from scripts.stage_f21 import ProtocolViolation, WorkerJob, supervise_workers
 def fixture_manifest(root: Path, started: float) -> dict[str, Any]:
     value = {
         "protocol": f23.PROTOCOL,
+        "run_kind": "INSTRUMENT",
         "started_at": started,
         "deadline_at": started + f23.TOTAL_SECONDS,
         "eval_finish_at": started + f23.TOTAL_SECONDS - f23.FINALIZATION_SECONDS,
@@ -33,11 +34,11 @@ def test_status_is_read_only_and_clock_cannot_reset(tmp_path: Path) -> None:
     assert f23.status(tmp_path)["status"] == "NOT_STARTED"
     assert not (tmp_path / "manifest.json").exists()
     value = fixture_manifest(tmp_path, 1000.0)
-    assert f23.open_or_create_manifest(tmp_path)["started_at"] == 1000.0
+    assert f23.manifest(tmp_path)["started_at"] == 1000.0
     value["deadline_at"] += 1
     atomic_json(tmp_path / "manifest.json", value)
     with pytest.raises(ProtocolViolation, match="clock"):
-        f23.open_or_create_manifest(tmp_path)
+        f23.manifest(tmp_path)
 
 
 def test_sixteen_tables_and_equal_family_weights() -> None:
@@ -245,27 +246,8 @@ def test_entrypoint_excludes_training_calls() -> None:
 
 def test_real_worker_controller_commits_new_template(tmp_path: Path) -> None:
     root = tmp_path / "instrument"
-    root.mkdir()
-    fixture_manifest(root, time.time())
-    atomic_json(root / "input_manifest.json", {"instrument": True})
-    old_seed = int(
-        f23.read_json(
-            f23.ROOT
-            / "runs/strategy_diagnostics/stage_f22_candidate_confirmation/seed_manifest.json"
-        )["namespaces"]["CALIBRATION"]["base"]
-    )
-    atomic_json(
-        root / "seed_manifest.json",
-        {
-            "namespaces": {
-                "CALIBRATION": {"base": old_seed, "count": 6, "stride": 1},
-                "CONFIRM": {"base": old_seed + 100, "count": 192, "stride": 1},
-            }
-        },
-    )
-    f23.freeze_source(root)
-    plan = f23.freeze_tasks(root)
-    spec = plan["tasks"]["CALIBRATION"][0]
+    plan = f23.create_instrument(root)
+    spec = plan["tasks"]["INSTRUMENT"][0]
     sent = False
     committed: list[str] = []
 
@@ -298,3 +280,134 @@ def test_real_worker_controller_commits_new_template(tmp_path: Path) -> None:
     assert [
         item["kind"] for item in events if item["kind"] in {"READY", "DISPATCH", "COMMITTED"}
     ] == ["READY", "DISPATCH", "COMMITTED"]
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), {1: "bad"}, {1, 2}, Path("x")])
+def test_json_rejects_unsupported_values(value: Any) -> None:
+    with pytest.raises((TypeError, ValueError)):
+        f23.canonical_json_bytes(value)
+
+
+def test_json_roundtrip_is_immutable_and_type_strict(tmp_path: Path) -> None:
+    import json
+
+    path = tmp_path / "input.json"
+    original = {"tables": f23.TABLES, "model": "abc", "seed": 41}
+    f23.write_once(path, original)
+    saved = f23.read_json(path)
+    assert saved != original  # Regression: the original comparison fails.
+    before = (path.read_bytes(), path.stat().st_mtime_ns)
+    f23.write_once(path, original)
+    f23.write_once(path, json.loads(json.dumps(original)))
+    assert before == (path.read_bytes(), path.stat().st_mtime_ns)
+    for field, changed in (("tables", list(reversed(f23.TABLES))), ("model", "xyz"), ("seed", 42)):
+        with pytest.raises(ProtocolViolation, match=field):
+            f23.write_once(path, {**original, field: changed})
+    assert f23.canonical_json_bytes(True) != f23.canonical_json_bytes(1)
+    assert f23.canonical_json_bytes(1) != f23.canonical_json_bytes(1.0)
+    assert f23.canonical_json_bytes({"b": 2, "a": 1}) == f23.canonical_json_bytes({"a": 1, "b": 2})
+
+
+def test_corrupt_frozen_json_is_not_rewritten(tmp_path: Path) -> None:
+    path = tmp_path / "broken.json"
+    path.write_text("{", encoding="utf-8")
+    with pytest.raises(ValueError):
+        f23.write_once(path, {"ok": True})
+    assert path.read_text(encoding="utf-8") == "{"
+
+
+@pytest.mark.parametrize("state", ["INVALID", "INCOMPLETE", "NEEDS_HANDOFF", "BUDGET_INSUFFICIENT"])
+def test_execution_guard_refuses_terminal_state(tmp_path: Path, state: str) -> None:
+    fixture_manifest(tmp_path, time.time())
+    f23.atomic_json(tmp_path / "final.json", {"status": state, "original_error": "retained"})
+    before = (tmp_path / "final.json").read_bytes()
+    with pytest.raises(ProtocolViolation, match="terminal"):
+        f23.execution_guard(tmp_path)
+    assert (tmp_path / "final.json").read_bytes() == before
+
+
+def test_pause_consumed_once_and_deadline_not_extended(tmp_path: Path) -> None:
+    value = fixture_manifest(tmp_path, time.time())
+    f23.atomic_json(tmp_path / "pause_request.json", {"request_id": "one"})
+    assert f23.pause_requested(tmp_path)
+    f23.atomic_json(tmp_path / "pause_ack.json", {"request_id": "one"})
+    assert not f23.pause_requested(tmp_path)
+    assert f23.execution_guard(tmp_path) == value
+    fixture_manifest(tmp_path, time.time() - f23.TOTAL_SECONDS - 1)
+    with pytest.raises(TimeoutError):
+        f23.execution_guard(tmp_path)
+
+
+def test_preparation_required_before_manifest_creation(tmp_path: Path, monkeypatch) -> None:
+    def absent():
+        raise ProtocolViolation("preparation absent")
+
+    monkeypatch.setattr(f23, "load_and_verify_preparation_ready", absent)
+    with pytest.raises(ProtocolViolation, match="preparation absent"):
+        f23.all_modes(tmp_path)
+    assert not (tmp_path / "manifest.json").exists()
+    assert not (tmp_path / "controller.lock").exists()
+
+
+@pytest.mark.parametrize(
+    "field,new",
+    [
+        ("protocol", "stage_f23_ecology_robustness_v1"),
+        ("run_kind", "PILOT"),
+        ("candidate", "r1A"),
+        ("training_started", True),
+    ],
+)
+def test_manifest_rejects_old_or_wrong_identity(tmp_path: Path, field: str, new: Any) -> None:
+    value = fixture_manifest(tmp_path, time.time())
+    value[field] = new
+    f23.atomic_json(tmp_path / "manifest.json", value)
+    with pytest.raises(ProtocolViolation):
+        f23.manifest(tmp_path)
+
+
+def test_formal_split_cannot_use_instrument_context(tmp_path: Path) -> None:
+    fixture_manifest(tmp_path, time.time())
+    with pytest.raises((ProtocolViolation, FileNotFoundError)):
+        f23.run_split(tmp_path, "CONFIRM", 4)
+    assert not (tmp_path / "evaluation").exists()
+
+
+def test_validation_cache_requires_identity_and_all_commands(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(f23, "source_identity", lambda: {"files": {"x": "hash"}})
+    f23.atomic_json(
+        tmp_path / "validation_g1.json",
+        {"status": "PASS", "source": {"files": {"x": "hash"}}, "results": []},
+    )
+    with pytest.raises(ProtocolViolation, match="command evidence"):
+        f23.run_validation(tmp_path, "G1", engineering=True)
+    f23.atomic_json(
+        tmp_path / "validation_g1.json",
+        {"status": "PASS", "source": {"files": {"x": "changed"}}, "results": []},
+    )
+    with pytest.raises(ProtocolViolation, match="identity"):
+        f23.run_validation(tmp_path, "G1", engineering=True)
+
+
+def test_replay_cache_rejects_missing_cases(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(f23, "artifact_identity", lambda root: {"source": "actual"})
+    f23.atomic_json(
+        tmp_path / "replay.json", {"status": "PASS", "identity": {"source": "actual"}, "cases": []}
+    )
+    with pytest.raises(ProtocolViolation, match="cases"):
+        f23.validate_replay_cache(tmp_path)
+
+
+def test_json_reentry_through_child_process(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    path = tmp_path / "input.json"
+    f23.write_once(path, {"tables": f23.TABLES})
+    before = (path.read_bytes(), path.stat().st_mtime_ns)
+    code = (
+        "from scripts.evaluate_stage_f23 import write_once,TABLES; from pathlib import Path; "
+        "import sys; write_once(Path(sys.argv[1]), {'tables': TABLES})"
+    )
+    subprocess.run([sys.executable, "-c", code, str(path)], cwd=f23.ROOT, check=True, timeout=30)
+    assert before == (path.read_bytes(), path.stat().st_mtime_ns)
