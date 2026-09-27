@@ -1,0 +1,377 @@
+"""F24 curriculum accounting, identity and exploratory statistics."""
+
+from __future__ import annotations
+
+import base64
+import pickle
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import pytest
+from scripts import train_stage_f24 as runner
+from scripts.stage_f20 import atomic_json
+from scripts.stage_f21 import ProtocolViolation
+from scripts.stage_f24 import (
+    B_EXPECTED_SAMPLES,
+    B_FLOORS,
+    B_TARGET_MIX,
+    BUCKET_ORDER,
+    PILOT_SAMPLES,
+    POOL_BUCKET,
+    SAFE_OFF_AT,
+    F24Composition,
+    F24PPORollout,
+    F24SampleWeightedScheduler,
+    choose_budget,
+    crossed_ci,
+    initial_clock,
+    validate_b_curriculum,
+)
+from scripts.train_stage_f20 import _digest
+
+from puerto_rico.rl.ppo import require_torch, seed_everything
+from puerto_rico.rl.stage_f4 import (
+    F4_BUCKET_FLOORS,
+    F4_BUCKETS,
+    F4_EXPECTED_EPISODE_SAMPLES,
+    F4_TARGET_MIX,
+    F4SampleWeightedScheduler,
+    default_f4_compositions,
+)
+
+
+def test_clock_preserves_absolute_safe_off() -> None:
+    early = initial_clock(SAFE_OFF_AT - 8 * 3600)
+    assert early["deadline_at"] == SAFE_OFF_AT
+    assert early["evaluation_finish_at"] == SAFE_OFF_AT - 3600
+    with pytest.raises(ValueError, match="insufficient"):
+        initial_clock(SAFE_OFF_AT - 3600)
+
+
+def test_budget_chooses_once_from_fixed_tiers() -> None:
+    manifest = {
+        "started_at": 0.0,
+        "evaluation_finish_at": 30_000.0,
+    }
+    chosen = choose_budget(manifest, 1000.0, 500.0, [8_000.0, 9_000.0, 10_000.0])
+    assert chosen is not None
+    assert chosen["target_samples"] in (131_072, 262_144)
+    assert choose_budget(manifest, 20_000.0, 500.0, [8_000.0] * 3) is None
+    with pytest.raises(ValueError):
+        choose_budget(manifest, 1000.0, float("nan"), [1.0, 2.0, 3.0])
+
+
+def test_five_bucket_adapter_matches_frozen_scheduler() -> None:
+    compositions = default_f4_compositions()
+    old = F4SampleWeightedScheduler(compositions, learner_seat_formula="episode_id_mod_4")
+    new = F24SampleWeightedScheduler(
+        compositions,
+        order=F4_BUCKETS,
+        targets=F4_TARGET_MIX,
+        floors=F4_BUCKET_FLOORS,
+        expected_samples=F4_EXPECTED_EPISODE_SAMPLES,
+    )
+    for episode in range(60):
+        a = old.next_assignment(episode)
+        b = new.next_assignment(episode)
+        assert a.bucket == b.bucket
+        assert a.assignment == b.assignment
+        count = 80 + episode % 9
+        old.record_samples(episode, count)
+        new.record_samples(episode, count)
+        old.complete_episode(episode)
+        new.complete_episode(episode)
+
+
+def test_five_bucket_collector_matches_f4_trajectory(tmp_path: Path) -> None:
+    root = _instrument_root(tmp_path / "five_buckets")
+    runtime = runner.build_runtime(root, "s0A", "INSTRUMENT")
+    old = runtime["collector"]
+    seed_everything(runtime["seed"])
+    before, _metrics = old.collect(64)
+    new = F24PPORollout(
+        runtime["model"],
+        runtime["config"],
+        old.compositions,
+        old.frozen_policies,
+        phase=old.phase,
+        training_seed_base=old.training_seed_base,
+        training_seed_stride=old.training_seed_stride,
+        opponent_registry=old.opponent_registry,
+        opponent_hashes=old.opponent_hashes,
+        learner_seat_formula="episode_id_mod_4",
+        scheduler_order=F4_BUCKETS,
+        scheduler_targets=F4_TARGET_MIX,
+        scheduler_floors=F4_BUCKET_FLOORS,
+        scheduler_expected=F4_EXPECTED_EPISODE_SAMPLES,
+    )
+    seed_everything(runtime["seed"])
+    after, _new_metrics = new.collect(64)
+    for key in ("observations", "actions", "rewards", "dones", "values", "log_probs"):
+        assert _digest(before.flattened()[key]) == _digest(after.flattened()[key]), key
+    old_state = old.state_snapshot()
+    new_state = new.state_snapshot()
+    for key in ("episode_cursor", "rng_state", "health", "active_assignments"):
+        assert _digest(old_state[key]) == _digest(new_state[key]), key
+    assert new_state["distribution"]["total_samples"] == 256
+
+
+def test_pool_schedule_and_recovery_are_exact() -> None:
+    scheduler = F24SampleWeightedScheduler(default_f4_compositions())
+    seen = set()
+    for episode in range(50):
+        scheduled = scheduler.next_assignment(episode)
+        seen.add(scheduled.bucket)
+        assert scheduled.assignment.ppo_seat == episode % 4
+        if scheduled.bucket == POOL_BUCKET:
+            assert set(scheduled.assignment.composition.tokens) <= {"P0", "P1", "P2"}
+        scheduler.record_samples(episode, 150)
+        scheduler.complete_episode(episode)
+    assert seen == set(BUCKET_ORDER)
+    snapshot = scheduler.state_snapshot()
+    restored = F24SampleWeightedScheduler(default_f4_compositions(), state=snapshot)
+    assert restored.state_snapshot() == snapshot
+    assert restored.next_assignment(50) == scheduler.next_assignment(50)
+    corrupted = dict(snapshot)
+    corrupted["targets"] = dict(B_TARGET_MIX, FROZEN_POOL=0.3)
+    with pytest.raises(ValueError, match="identity"):
+        F24SampleWeightedScheduler(default_f4_compositions(), state=corrupted)
+
+
+def test_pool_composition_validation() -> None:
+    assert F24Composition(("P0", "P1", "P2")).name == "P0+P1+P2"
+    with pytest.raises(ValueError):
+        F24Composition(("P0", "SECRET", "P2"))
+
+
+def test_curriculum_uses_learner_samples_not_episode_counts() -> None:
+    count = 100_000
+    buckets = {
+        bucket: {"sample_count": int(count * B_TARGET_MIX[bucket])} for bucket in BUCKET_ORDER
+    }
+    buckets[F4_BUCKETS[0]]["sample_count"] += count - sum(
+        row["sample_count"] for row in buckets.values()
+    )
+    assert validate_b_curriculum({"buckets": buckets}, count)["status"] == "PASS"
+    buckets[POOL_BUCKET]["sample_count"] = 10_000
+    buckets[F4_BUCKETS[0]]["sample_count"] += 10_000
+    assert validate_b_curriculum({"buckets": buckets}, count)["status"] == "FAIL"
+
+
+def test_crossed_ci_preserves_sign_and_replicate_axis() -> None:
+    gains = np.ones((3, 28, 24), dtype=float) * 0.25
+    gains[2] = -0.05
+    draws = np.random.default_rng(24024)
+    reps = draws.integers(0, 3, size=(10_000, 3))
+    seeds = draws.integers(0, 24, size=(10_000, 24))
+    point, (low, high) = crossed_ci(gains, [0, 1], reps, seeds)
+    assert point == pytest.approx(0.15)
+    assert low < point < high
+    with pytest.raises(ValueError):
+        crossed_ci(gains, [0, 0], reps, seeds)
+
+
+def test_fixed_protocol_constants() -> None:
+    assert PILOT_SAMPLES == 16_384
+    assert sum(B_TARGET_MIX.values()) == pytest.approx(1.0)
+    assert B_FLOORS[POOL_BUCKET] == 0.15
+    assert B_EXPECTED_SAMPLES[POOL_BUCKET] == 190.0
+
+
+def _instrument_root(path: Path, target: int = 4096) -> Path:
+    path.mkdir(parents=True)
+    # Instrument identity has its own fixed origin; G5 may run after the
+    # formal evaluation cut-off without fabricating a new formal clock.
+    stamp = SAFE_OFF_AT - 7 * 3600
+    atomic_json(
+        path / "manifest.json",
+        {
+            "protocol": runner.PROTOCOL,
+            **initial_clock(stamp),
+            "workers": 4,
+            "torch_threads": 1,
+            "run_kind": "INSTRUMENT",
+            "training_started": False,
+        },
+    )
+    runner.freeze_input_and_source(path)
+    atomic_json(
+        path / "seed_manifest.json",
+        {
+            "protocol": runner.PROTOCOL,
+            "namespaces": {},
+            "instrument_reservation": [
+                runner.INSTRUMENT_BASE,
+                runner.SEED_STRIDE,
+                runner.INSTRUMENT_COUNT,
+            ],
+        },
+    )
+    atomic_json(
+        path / "instrument_spec.json",
+        {
+            "protocol": runner.PROTOCOL,
+            "run_kind": "INSTRUMENT",
+            "target_samples": target,
+            "seed_base": runner.INSTRUMENT_BASE,
+        },
+    )
+    return path
+
+
+def _lease(run_id: str, before: int) -> dict:
+    after = before + 2048
+    now = time.time()
+    return {
+        "task_id": f"instrument/{run_id}/{after}",
+        "run_id": run_id,
+        "from_samples": before,
+        "to_samples": after,
+        "dispatched_at": now,
+        "deadline_at": now + 600,
+    }
+
+
+@pytest.mark.parametrize("run_id", ("s0A", "s0B"))
+def test_real_update_matches_next_update_after_cross_process_restore(
+    tmp_path: Path, run_id: str
+) -> None:
+    direct_root = _instrument_root(tmp_path / "direct")
+    resumed_root = _instrument_root(tmp_path / "resumed")
+    direct = runner.build_runtime(direct_root, run_id, "INSTRUMENT")
+    runner.execute_one_update(direct, _lease(run_id, 0))
+    runner.execute_one_update(direct, _lease(run_id, 2048))
+    first = runner.build_runtime(resumed_root, run_id, "INSTRUMENT")
+    runner.execute_one_update(first, _lease(run_id, 0))
+    script = (
+        "import sys,time; from pathlib import Path; "
+        "from scripts import train_stage_f24 as r; "
+        "root=Path(sys.argv[1]); run=sys.argv[2]; "
+        "x=r.build_runtime(root,run,'INSTRUMENT'); "
+        "r.execute_one_update(x,{'task_id':f'instrument/{run}/4096',"
+        "'run_id':run,'from_samples':2048,'to_samples':4096,"
+        "'dispatched_at':time.time(),'deadline_at':time.time()+600})"
+    )
+    process = subprocess.run(
+        [sys.executable, "-c", script, str(resumed_root), run_id],
+        cwd=runner.ROOT,
+        capture_output=True,
+        text=True,
+        timeout=600,
+    )
+    assert process.returncode == 0, process.stderr
+    torch = require_torch()
+    left = torch.load(
+        direct["store"].committed_checkpoint(), map_location="cpu", weights_only=False
+    )
+    right_store = runner.GenerationStore(
+        resumed_root / "instrument" / run_id,
+        runner.recovery_identity(resumed_root, run_id, "INSTRUMENT"),
+    )
+    right = torch.load(right_store.committed_checkpoint(), map_location="cpu", weights_only=False)
+    for name in ("model_state", "optimizer_state", "global_env_steps", "update_count"):
+        assert _digest(left[name]) == _digest(right[name]), name
+    for name in (
+        "collector_state",
+        "opponents",
+        "added_samples",
+        "added_updates",
+        "last_rollout",
+        "last_update",
+        "last_role_samples",
+    ):
+        values = [payload["stage_f24_state"][name] for payload in (left, right)]
+        if name == "collector_state":
+            values = [
+                {
+                    **value,
+                    "lanes": [
+                        {**lane, "environment": pickle.loads(base64.b64decode(lane["environment"]))}
+                        for lane in value["lanes"]
+                    ],
+                }
+                for value in values
+            ]
+        if name == "last_rollout":
+            values = [
+                {
+                    key: item
+                    for key, item in value.items()
+                    if key not in {"rollout_seconds", "env_steps_per_second"}
+                }
+                for value in values
+            ]
+        assert _digest(values[0]) == _digest(values[1]), name
+
+
+def test_spawned_four_worker_wave_commits_each_update_once(tmp_path: Path) -> None:
+    root = _instrument_root(tmp_path / "wave", target=4096)
+    result = runner.run_training_wave(
+        root,
+        ("s0A", "s0B", "s1A", "s1B"),
+        4096,
+        "INSTRUMENT",
+        time.time() + 1500,
+    )
+    assert result["status"] == "PASS"
+    assert result["cursors"] == {name: 4096 for name in ("s0A", "s0B", "s1A", "s1B")}
+    for name in result["cursors"]:
+        assert len(result["acks"][name]) == 2
+        store = runner.GenerationStore(
+            root / "instrument" / name,
+            runner.recovery_identity(root, name, "INSTRUMENT"),
+        )
+        assert store.committed_samples() == 4096
+
+
+def test_instrument_source_conflict_rejected_before_weight_load(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _instrument_root(tmp_path / "source")
+    monkeypatch.setattr(runner, "source_identity", lambda: {"changed": True})
+    monkeypatch.setattr(runner, "build_policy", lambda _config: pytest.fail("loaded weights"))
+    with pytest.raises(ProtocolViolation, match="source"):
+        runner.build_runtime(root, "s0A", "INSTRUMENT")
+
+
+def test_immutable_f24_json_keeps_bytes_and_order(tmp_path: Path) -> None:
+    path = tmp_path / "frozen.json"
+    runner.write_once(path, {"tables": (("X01", "P0"), ("H03", "P2")), "target": 1})
+    original = (path.read_bytes(), path.stat().st_mtime_ns)
+    runner.write_once(path, {"target": 1, "tables": [["X01", "P0"], ["H03", "P2"]]})
+    assert (path.read_bytes(), path.stat().st_mtime_ns) == original
+    for changed in (
+        {"tables": [["H03", "P2"], ["X01", "P0"]], "target": 1},
+        {"tables": [["X01", "P0"], ["H03", "P2"]], "target": 1.0},
+    ):
+        with pytest.raises(ProtocolViolation):
+            runner.write_once(path, changed)
+
+
+def test_pointer_failure_does_not_count_orphan_generation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from scripts import stage_f20
+
+    root = _instrument_root(tmp_path / "pointer", target=2048)
+    runtime = runner.build_runtime(root, "s0A", "INSTRUMENT")
+    original = stage_f20.atomic_json
+
+    def fail_pointer(path, value):
+        if Path(path).name == "latest.json":
+            raise OSError("injected pointer failure")
+        return original(path, value)
+
+    monkeypatch.setattr(stage_f20, "atomic_json", fail_pointer)
+    with pytest.raises(OSError, match="pointer failure"):
+        runner.execute_one_update(runtime, _lease("s0A", 0))
+    assert runtime["store"].committed_samples() == 0
+    assert runtime["store"].generation_path(1).exists()
+    monkeypatch.setattr(stage_f20, "atomic_json", original)
+    fresh = runner.build_runtime(root, "s0A", "INSTRUMENT")
+    runner.execute_one_update(fresh, _lease("s0A", 0))
+    assert fresh["store"].committed_samples() == 2048
+    assert list((fresh["store"].run_dir / "quarantine").glob("update_*.pt"))
