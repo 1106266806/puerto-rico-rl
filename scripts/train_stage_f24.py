@@ -77,11 +77,14 @@ from scripts.stage_f24 import (  # noqa: E402
     RecoveryIdentity,
     choose_budget,
     initial_clock,
+    next_barrier,
     validate_b_curriculum,
 )
 from scripts.train_stage_f11 import _load_frozen_policies  # noqa: E402
 
-RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f24_frozen_pool_curriculum"
+RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f24_frozen_pool_curriculum_v2"
+LEGACY_ROOT = ROOT / "runs/ppo_baseline/stage_f24_frozen_pool_curriculum"
+LEGACY_PROTOCOL = "stage_f24_frozen_pool_curriculum_v1"
 PARENT = ROOT / "runs/ppo_baseline/stage_f21_role_exploration_v3/formal/r0A/milestone_001048576.pt"
 RUN_IDS = ("s0A", "s0B", "s1A", "s1B", "s2A", "s2B")
 WAVES = (("s0A", "s0B", "s1A", "s1B"), ("s2A", "s2B"))
@@ -152,6 +155,25 @@ def process_start(pid: int) -> float | None:
         kernel.CloseHandle(handle)
 
 
+def process_running(pid: int, created_at: float) -> bool:
+    """Check both Windows creation identity and its signaled exit state."""
+    actual = process_start(pid)
+    if actual is None or abs(actual - created_at) >= 0.01:
+        return False
+    kernel = ctypes.windll.kernel32
+    kernel.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    handle = kernel.OpenProcess(0x100000 | 0x1000, False, pid)
+    if not handle:
+        return False
+    try:
+        kernel.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+        kernel.WaitForSingleObject.restype = wintypes.DWORD
+        return bool(kernel.WaitForSingleObject(handle, 0) == 0x102)  # WAIT_TIMEOUT
+    finally:
+        kernel.CloseHandle(handle)
+
+
 def process_children(parent_pid: int) -> set[int]:
     """Enumerate descendants via Toolhelp without selecting unrelated processes."""
     kernel = ctypes.windll.kernel32
@@ -184,20 +206,28 @@ def process_children(parent_pid: int) -> set[int]:
     return found
 
 
-def terminate_registered(pid: int, created_at: float) -> bool:
-    actual = process_start(pid)
-    if actual is None or abs(actual - created_at) >= 0.01 or pid == os.getpid():
+def terminate_registered(pid: int, created_at: float, deadline_at: float | None = None) -> bool:
+    if pid == os.getpid() or not process_running(pid, created_at):
         return False
     kernel = ctypes.windll.kernel32
     handle = kernel.OpenProcess(0x1000 | 0x0001 | 0x00100000, False, pid)
     if not handle:
         return False
     try:
+        kernel.TerminateProcess.argtypes = (wintypes.HANDLE, wintypes.UINT)
+        kernel.TerminateProcess.restype = wintypes.BOOL
+        kernel.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+        kernel.WaitForSingleObject.restype = wintypes.DWORD
         kernel.TerminateProcess(handle, 1)
-        kernel.WaitForSingleObject(handle, 5000)
+        remaining_ms = (
+            5000
+            if deadline_at is None
+            else max(0, min(5000, int((deadline_at - time.time()) * 1000)))
+        )
+        kernel.WaitForSingleObject(handle, remaining_ms)
     finally:
         kernel.CloseHandle(handle)
-    return process_start(pid) is None
+    return not process_running(pid, created_at)
 
 
 def utc_now(stamp: float | None = None) -> str:
@@ -304,6 +334,8 @@ def source_identity() -> dict[str, Any]:
 
     f23.verify_source(f23.RUN_ROOT)
     files = {name: file_sha256(ROOT / name) for name in SOURCE_FILES}
+    files["AGENTS.md"] = file_sha256(ROOT / "AGENTS.md")
+    files["docs/training-standard.md"] = file_sha256(ROOT / "docs/training-standard.md")
     files.update(
         {
             path.relative_to(ROOT).as_posix(): file_sha256(path)
@@ -360,6 +392,42 @@ def allocate_seeds(root: Path) -> dict[str, Any]:
         if triple[1:] != (1, count):
             raise ProtocolViolation("F23 seed namespace count differs")
         progressions.append(triple)
+    old_manifest = read_json(LEGACY_ROOT / "manifest.json")
+    old_final = read_json(LEGACY_ROOT / "final.json")
+    old_seed_path = LEGACY_ROOT / "seed_manifest.json"
+    old_seeds = read_json(old_seed_path)
+    if (
+        old_manifest.get("protocol") != LEGACY_PROTOCOL
+        or old_final.get("protocol") != LEGACY_PROTOCOL
+        or old_final.get("status") != "NEEDS_HANDOFF"
+        or old_final.get("pilot_started") is not False
+        or old_final.get("formal_training_started") is not False
+        or old_final.get("seed_manifest_sha256") != file_sha256(old_seed_path)
+        or old_seeds.get("protocol") != LEGACY_PROTOCOL
+    ):
+        raise ProtocolViolation("F24 v1 seed reservation evidence differs")
+    expected_old_names = {
+        *(f"TRAIN_s{i}" for i in range(3)),
+        *(f"PILOT_s{i}" for i in range(3)),
+        "CALIBRATION",
+        "EVALUATION",
+    }
+    if set(old_seeds.get("namespaces", {})) != expected_old_names:
+        raise ProtocolViolation("F24 v1 reserved namespace set differs")
+    for old_name, old_spec in old_seeds["namespaces"].items():
+        expected_count = (
+            262_148
+            if old_name.startswith("TRAIN_s")
+            else (
+                16_388
+                if old_name.startswith("PILOT_s")
+                else (6 if old_name == "CALIBRATION" else 24)
+            )
+        )
+        expected_stride = SEED_STRIDE if old_name.startswith(("TRAIN_s", "PILOT_s")) else 1
+        if (int(old_spec["count"]), int(old_spec["stride"])) != (expected_count, expected_stride):
+            raise ProtocolViolation("F24 v1 reserved seed shape differs")
+        progressions.append((int(old_spec["base"]), expected_stride, expected_count))
     progressions.append((INSTRUMENT_BASE, SEED_STRIDE, INSTRUMENT_COUNT))
     specs = [
         *((f"TRAIN_s{i}", 262_144 + 4, SEED_STRIDE) for i in range(3)),
@@ -389,6 +457,8 @@ def allocate_seeds(root: Path) -> dict[str, Any]:
         "provenance": {
             **provenance,
             "f23_seed_sha256": file_sha256(f23.RUN_ROOT / "seed_manifest.json"),
+            "f24_v1_seed_sha256": file_sha256(old_seed_path),
+            "f24_v1_reservations_used": False,
             "instrument_reservation": [INSTRUMENT_BASE, SEED_STRIDE, INSTRUMENT_COUNT],
         },
     }
@@ -791,6 +861,31 @@ def run_training_wave(
         prior.get("run_ids") != list(run_ids) or prior.get("until_samples") != until_samples
     ):
         raise ProtocolViolation("F24 wave journal identity differs")
+    if prior is not None and prior.get("status") == "PASS":
+        if not all(value == until_samples for value in cursors.values()):
+            raise ProtocolViolation("F24 saved wave PASS differs from committed pointers")
+        for run_id in run_ids:
+            for update in range(1, until_samples // SAMPLES_PER_UPDATE + 1):
+                receipt = read_json(stores[run_id].receipt_path(update))
+                if receipt.get("added_samples") != update * SAMPLES_PER_UPDATE:
+                    raise ProtocolViolation("F24 saved wave receipt differs")
+        if kind == "PILOT" and (
+            prior.get("unknown_activity_seconds") or prior.get("unknown_checkpoint_seconds")
+        ):
+            raise NeedsHandoff("F24 saved pilot wave has unknown timing")
+        return prior
+    if prior is not None and prior.get("status") not in {"STARTED", "INCOMPLETE"}:
+        raise ProtocolViolation("F24 saved wave status differs")
+    intervals = list(prior.get("activity_intervals", [])) if prior else []
+    if prior and not intervals:
+        raise NeedsHandoff("F24 wave has no persisted activity interval")
+    unknown_activity = bool(prior.get("unknown_activity_seconds", False)) if prior else False
+    if intervals and intervals[-1].get("ended_at") is None:
+        if kind == "PILOT":
+            raise NeedsHandoff("F24 interrupted pilot activity timing is unknown")
+        unknown_activity = True
+    active_start = time.time()
+    intervals.append({"started_at": active_start, "ended_at": None})
     if prior is None:
         atomic_json(
             wave_path,
@@ -799,8 +894,11 @@ def run_training_wave(
                 "started_at": began,
                 "run_ids": list(run_ids),
                 "until_samples": until_samples,
+                "activity_intervals": intervals,
             },
         )
+    else:
+        atomic_json(wave_path, {**prior, "status": "STARTED", "activity_intervals": intervals})
 
     def done() -> bool:
         return all(value == until_samples for value in cursors.values()) or (closed and not active)
@@ -848,18 +946,32 @@ def run_training_wave(
         cursors[run_id] = int(receipt["added_samples"])
         active.remove(job.task_id)
 
-    if not done():
-        supervise_workers(
-            root=root,
-            targets=[(_training_worker, (str(root), run_id, kind)) for run_id in run_ids],
-            next_job=next_job,
-            lookup_commit=lookup,
-            on_commit=on_commit,
-            done=done,
-            phase_finish=phase_finish,
-            recovery_keys=[f"train/{kind}/{run_id}" for run_id in run_ids],
-            journal_path=wave_path.with_suffix(".events.json"),
-            instrument=kind == "INSTRUMENT",
+    try:
+        if not done():
+            supervise_workers(
+                root=root,
+                targets=[(_training_worker, (str(root), run_id, kind)) for run_id in run_ids],
+                next_job=next_job,
+                lookup_commit=lookup,
+                on_commit=on_commit,
+                done=done,
+                phase_finish=phase_finish,
+                recovery_keys=[f"train/{kind}/{run_id}" for run_id in run_ids],
+                journal_path=wave_path.with_suffix(".events.json"),
+                instrument=kind == "INSTRUMENT",
+            )
+    finally:
+        intervals[-1]["ended_at"] = time.time()
+        atomic_json(
+            wave_path,
+            {
+                "status": "STARTED",
+                "started_at": began,
+                "run_ids": list(run_ids),
+                "until_samples": until_samples,
+                "activity_intervals": intervals,
+                "unknown_activity_seconds": unknown_activity,
+            },
         )
     receipts = {
         run_id: [
@@ -883,7 +995,13 @@ def run_training_wave(
         "until_samples": until_samples,
         "started_at": began,
         "ended_at": time.time(),
-        "wall_seconds": time.time() - began,
+        "wall_seconds": sum(
+            float(row["ended_at"]) - float(row["started_at"])
+            for row in intervals
+            if row.get("ended_at") is not None
+        ),
+        "activity_intervals": intervals,
+        "unknown_activity_seconds": unknown_activity,
         "cursors": cursors,
         "acks": receipts,
         "load_seconds": load_seconds,
@@ -939,13 +1057,7 @@ def run_pilot_and_calibration(root: Path, workers: int) -> dict[str, Any]:
             store.reconcile()
             if store.committed_samples() != PILOT_SAMPLES:
                 raise ProtocolViolation("F24 saved pilot endpoint incomplete")
-        if (
-            evaluation.run_evaluation(
-                root, "CALIBRATION", workers, float(validate_manifest(root)["evaluation_finish_at"])
-            )["status"]
-            != "PASS"
-        ):
-            raise ProtocolViolation("F24 saved pilot calibration incomplete")
+        evaluation.verify_finished_evaluation(root, "CALIBRATION")
         return saved
     from scripts import evaluate_stage_f24 as evaluation
 
@@ -1078,24 +1190,37 @@ def run_formal_training(root: Path) -> dict[str, Any]:
     plan = read_json(root / "frozen_plan.json")
     target = int(plan["target_samples"])
     finish = float(read_json(root / "budget.json")["decision"]["train_finish_at"])
+    committed_levels: list[int] = []
     for segment_end in range(SEGMENT_SAMPLES, target + 1, SEGMENT_SAMPLES):
         barrier_path = root / "barriers" / f"segment_{segment_end:09d}.json"
-        actual = {
+        stores = {
             run_id: GenerationStore(
-                root / "formal" / run_id,
-                recovery_identity(root, run_id, "FORMAL"),
-            ).committed_samples()
+                root / "formal" / run_id, recovery_identity(root, run_id, "FORMAL")
+            )
             for run_id in RUN_IDS
+        }
+        actual = {}
+        for run_id, store in stores.items():
+            store.reconcile()
+            actual[run_id] = store.committed_samples()
+        receipt_hashes = {
+            run_id: file_sha256(store.receipt_path(segment_end // SAMPLES_PER_UPDATE))
+            for run_id, store in stores.items()
+            if actual[run_id] >= segment_end
         }
         if barrier_path.exists():
             barrier = read_json(barrier_path)
             if (
-                barrier.get("cursors") != {run_id: segment_end for run_id in RUN_IDS}
-                or actual != barrier["cursors"]
+                barrier.get("status") != "PASS"
+                or barrier.get("protocol") != PROTOCOL
+                or barrier.get("plan_sha256") != file_sha256(root / "frozen_plan.json")
+                or barrier.get("cursors") != {run_id: segment_end for run_id in RUN_IDS}
+                or barrier.get("receipt_hashes") != receipt_hashes
             ):
                 raise ProtocolViolation("F24 saved barrier differs from committed pointers")
+            committed_levels.append(segment_end)
             continue
-        if any(value > segment_end for value in actual.values()):
+        if next_barrier(target, actual, committed_levels) != segment_end:
             raise ProtocolViolation("F24 run crossed incomplete fairness barrier")
         for wave in WAVES:
             result = run_training_wave(root, wave, segment_end, "FORMAL", finish)
@@ -1114,14 +1239,23 @@ def run_formal_training(root: Path) -> dict[str, Any]:
         }
         if any(value != segment_end for value in actual.values()):
             raise ProtocolViolation("F24 exact six-run sample barrier differs")
-        atomic_json(
+        write_once(
             barrier_path,
             {
                 "status": "PASS",
+                "protocol": PROTOCOL,
+                "plan_sha256": file_sha256(root / "frozen_plan.json"),
                 "cursors": actual,
+                "receipt_hashes": {
+                    run_id: file_sha256(
+                        stores[run_id].receipt_path(segment_end // SAMPLES_PER_UPDATE)
+                    )
+                    for run_id in RUN_IDS
+                },
                 "committed_at": utc_now(),
             },
         )
+        committed_levels.append(segment_end)
     endpoints = {}
     torch = require_torch()
     for run_id in RUN_IDS:
@@ -1163,7 +1297,7 @@ def run_formal_training(root: Path) -> dict[str, Any]:
 
 
 def validation_commands(stage: str) -> list[list[str]]:
-    suffix = f"f24_{stage.lower()}"
+    suffix = f"f24_v2_{stage.lower()}"
     py = sys.executable
     return [
         [
@@ -1223,11 +1357,25 @@ def run_validation(root: Path, stage: str) -> dict[str, Any]:
         ):
             raise ProtocolViolation(f"F24 cached {stage} validation evidence differs")
         return record
-    results: list[dict[str, Any]] = []
-    for command in commands:
+    progress_path = root / f"validation_{stage.lower()}_progress.json"
+    prior = read_json(progress_path) if progress_path.exists() else None
+    results: list[dict[str, Any]] = list(prior["results"]) if prior else []
+    if prior and (
+        prior.get("source") != source
+        or prior.get("commands") != commands
+        or len(results) > len(commands)
+        or any(
+            row.get("command") != commands[index] or row.get("exit_code") != 0
+            for index, row in enumerate(results)
+        )
+    ):
+        raise ProtocolViolation(f"F24 {stage} partial validation evidence differs")
+    for command in commands[len(results) :]:
         if pause_requested(root):
             raise NeedsHandoff("F24 pause requested at validation command boundary")
-        remaining = float(validate_manifest(root)["deadline_at"]) - time.time()
+        clock = validate_manifest(root)
+        finish = float(clock["validation_finish_at"] if stage == "G5" else clock["deadline_at"])
+        remaining = finish - time.time()
         if remaining <= 0:
             raise TimeoutError("F24 total deadline reached in validation")
         started = time.perf_counter()
@@ -1250,7 +1398,7 @@ def run_validation(root: Path, stage: str) -> dict[str, Any]:
             "output_tail": (result.stdout + result.stderr)[-4000:],
         }
         results.append(row)
-        atomic_json(root / f"validation_{stage.lower()}_progress.json", {"results": results})
+        atomic_json(progress_path, {"source": source, "commands": commands, "results": results})
         if result.returncode != 0:
             raise ProtocolViolation(f"F24 {stage} failed: {command}; {row['output_tail'][-1000:]}")
     record = {
@@ -1301,6 +1449,41 @@ def verify_preflight(root: Path) -> dict[str, Any]:
         raise ProtocolViolation("F24 protected input identity differs")
     allocate_seeds(root)
     return ready
+
+
+def verify_local_commit(root: Path) -> dict[str, Any]:
+    """Require a readable committed copy of every frozen execution dependency."""
+    files = tuple(read_json(root / "source_manifest.json")["files"])
+    source_hash = verify_source(root)
+
+    def git(*args: str) -> str:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        return result.stdout.strip()
+
+    if git("branch", "--show-current") in {"main", "master", ""}:
+        raise ProtocolViolation("F24 requires a development branch")
+    record_path = root / "local_backup.json"
+    existing = read_json(record_path) if record_path.exists() else None
+    commit = str(existing["local_commit"]) if existing else git("rev-parse", "HEAD")
+    git("cat-file", "-e", f"{commit}^{{commit}}")
+    git("ls-files", "--error-unmatch", "--", *files)
+    git("diff", "--exit-code", commit, "--", *files)
+    record = {
+        "status": "VERIFIED",
+        "local_commit": commit,
+        "source_manifest_sha256": source_hash,
+        "execution_file_count": len(files),
+    }
+    write_once(record_path, record)
+    return record
 
 
 def status(root: Path = RUN_ROOT) -> dict[str, Any]:
@@ -1383,9 +1566,22 @@ def _pause_after_drain(root: Path) -> dict[str, Any]:
 def run_all(root: Path = RUN_ROOT, workers: int = 4) -> dict[str, Any]:
     manifest = validate_manifest(root)
     if root.joinpath("final.json").exists():
-        return read_json(root / "final.json")
+        final = read_json(root / "final.json")
+        if final.get("status") != "COMPLETE":
+            raise NeedsHandoff("F24 terminal execution status cannot be resumed")
+        verify_preflight(root)
+        verify_local_commit(root)
+        from scripts import evaluate_stage_f24 as completed_evaluation
+
+        completed_evaluation.verify_finished_evaluation(root, "CALIBRATION")
+        completed_evaluation.verify_finished_evaluation(root, "EVALUATION")
+        run_validation(root, "G5")
+        return final
     verify_preflight(root)
-    if time.time() >= float(manifest["evaluation_finish_at"]) - 900:
+    if (
+        not (root / "pilot_summary.json").exists()
+        and time.time() >= float(manifest["evaluation_finish_at"]) - 900
+    ):
         return _finalize(root, "INCOMPLETE", {"reason": "evaluation dispatch window closed"})
     pilot = run_pilot_and_calibration(root, workers)
     if pilot["status"] != "PASS":
@@ -1410,35 +1606,102 @@ def run_all(root: Path = RUN_ROOT, workers: int = 4) -> dict[str, Any]:
         if pause_requested(root):
             return _pause_after_drain(root)
         return _finalize(root, "INCOMPLETE", {"evaluation": evaluated})
-    run_validation(root, "G5")
+    try:
+        run_validation(root, "G5")
+    except NeedsHandoff:
+        if pause_requested(root):
+            return _pause_after_drain(root)
+        raise
     result = evaluation.summarize_complete(root)
     write_once(root / "summary.json", result)
     return _finalize(root, "COMPLETE", result)
 
 
+def guard_execution_mode(root: Path, mode: str, resume_paused: bool) -> None:
+    """Reject standalone entry points that would bypass a frozen phase or stop."""
+    validate_manifest(root)
+    final_path = root / "final.json"
+    if final_path.exists():
+        final = read_json(final_path)
+        if final.get("status") != "COMPLETE" or mode != "all":
+            raise NeedsHandoff("F24 terminal status forbids this execution mode")
+        return
+    status_path = root / "execution_status.json"
+    if status_path.exists() and read_json(status_path).get("status") == "PAUSED":
+        if mode != "all" or not resume_paused:
+            raise NeedsHandoff("F24 PAUSED requires explicit --resume-paused --mode all")
+        if time.time() >= float(validate_manifest(root)["deadline_at"]):
+            raise NeedsHandoff("F24 original deadline passed during pause")
+    elif resume_paused:
+        raise ProtocolViolation("F24 has no PAUSED run to resume")
+    if mode == "train":
+        validate_ready(root)
+    elif mode in {"evaluate", "summarize"}:
+        validate_ready(root)
+        if read_json(root / "training_summary.json").get("status") != "PASS":
+            raise ProtocolViolation("F24 training has not completed")
+        if mode == "summarize":
+            from scripts import evaluate_stage_f24 as evaluation
+
+            evaluation.verify_finished_evaluation(root, "EVALUATION")
+            run_validation(root, "G5")
+
+
 def watchdog(root: Path, controller_pid: int, controller_created: float) -> None:
     """At the absolute stop, reclaim only descendants of this exact controller."""
-    deadline = float(validate_manifest(root)["deadline_at"])
-    seen: dict[int, float] = {}
+    manifest = validate_manifest(root)
+    deadline = float(manifest["deadline_at"])
+    reap_at = float(manifest["watchdog_reap_at"])
+    registry = root / (
+        f"watchdog_registry_{controller_pid}_{int(controller_created * 1_000_000)}.json"
+    )
+    saved = read_json(registry) if registry.exists() else None
+    if saved is not None and (
+        saved.get("controller_pid") != controller_pid
+        or saved.get("controller_created") != controller_created
+    ):
+        raise ProtocolViolation("F24 watchdog registry identity differs")
+    seen: dict[int, float] = (
+        {int(pid): float(created) for pid, created in saved.get("descendants", {}).items()}
+        if saved
+        else {}
+    )
     while True:
-        actual = process_start(controller_pid)
-        if actual is None or abs(actual - controller_created) >= 0.01:
-            return
-        for pid in process_children(controller_pid):
-            if pid != os.getpid():
-                created = process_start(pid)
-                if created is not None:
-                    seen[pid] = created
-        if time.time() >= deadline:
-            for pid, created in list(seen.items()) + [(controller_pid, controller_created)]:
-                terminate_registered(pid, created)
+        controller_alive = process_running(controller_pid, controller_created)
+        if controller_alive:
+            for pid in process_children(controller_pid):
+                if pid != os.getpid():
+                    created = process_start(pid)
+                    if created is not None and process_running(pid, created):
+                        seen[pid] = created
             atomic_json(
-                root / "HARD_STOP.json",
+                registry,
                 {
-                    "status": "HARD_STOP",
+                    "controller_pid": controller_pid,
+                    "controller_created": controller_created,
+                    "descendants": seen,
+                    "observed_at": utc_now(),
+                },
+            )
+        if not controller_alive or time.time() >= reap_at:
+            for pid, created in seen.items():
+                if process_running(pid, created):
+                    terminate_registered(pid, created, deadline)
+            if controller_alive:
+                terminate_registered(controller_pid, controller_created, deadline)
+            survivors = {
+                pid: created for pid, created in seen.items() if process_running(pid, created)
+            }
+            if process_running(controller_pid, controller_created):
+                survivors[controller_pid] = controller_created
+            atomic_json(
+                root / ("HARD_STOP.json" if controller_alive else "watchdog_cleanup.json"),
+                {
+                    "status": "HARD_STOP" if controller_alive else "CONTROLLER_EXIT_CLEANUP",
                     "at": utc_now(),
                     "controller_pid": controller_pid,
                     "registered_descendants": seen,
+                    "survivors": survivors,
                 },
             )
             return
@@ -1465,6 +1728,7 @@ def main() -> int:
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--controller-pid", type=int)
     parser.add_argument("--controller-created", type=float)
+    parser.add_argument("--resume-paused", action="store_true")
     args = parser.parse_args()
     if args.mode == "status":
         print(json.dumps(status(), ensure_ascii=False))
@@ -1481,6 +1745,12 @@ def main() -> int:
         parser.error("F24 formal scheduling requires exactly four workers")
     RUN_ROOT.mkdir(parents=True, exist_ok=True)
     with exclusive_controller_lock(RUN_ROOT):
+        guard_execution_mode(RUN_ROOT, args.mode, args.resume_paused)
+        if args.resume_paused:
+            atomic_json(
+                RUN_ROOT / "execution_status.json",
+                {"status": "RUNNING", "resumed_at": utc_now()},
+            )
         created = process_start(os.getpid())
         if created is None:
             raise NeedsHandoff("F24 controller creation time unavailable")
@@ -1514,6 +1784,7 @@ def main() -> int:
                 result = preflight()
             else:
                 verify_preflight(RUN_ROOT)
+                verify_local_commit(RUN_ROOT)
                 if args.mode == "all":
                     result = run_all(RUN_ROOT, args.workers)
                 elif args.mode == "pilot":

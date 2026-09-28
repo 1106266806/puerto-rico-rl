@@ -28,6 +28,7 @@ from scripts.stage_f24 import (
     choose_budget,
     crossed_ci,
     initial_clock,
+    next_barrier,
     validate_b_curriculum,
 )
 from scripts.train_stage_f20 import _digest
@@ -49,6 +50,87 @@ def test_clock_preserves_absolute_safe_off() -> None:
     assert early["evaluation_finish_at"] == SAFE_OFF_AT - 3600
     with pytest.raises(ValueError, match="insufficient"):
         initial_clock(SAFE_OFF_AT - 3600)
+
+
+def test_barrier_reentry_uses_historical_prefix() -> None:
+    zero = dict.fromkeys(runner.RUN_IDS, 0)
+    assert next_barrier(131_072, zero, []) == 65_536
+    first = dict.fromkeys(runner.RUN_IDS, 65_536)
+    assert next_barrier(131_072, first, []) == 65_536
+    second_partial = {**first, "s0A": 67_584, "s0B": 69_632}
+    assert next_barrier(131_072, second_partial, [65_536]) == 131_072
+    completed = dict.fromkeys(runner.RUN_IDS, 131_072)
+    assert next_barrier(131_072, completed, [65_536]) == 131_072
+    assert next_barrier(131_072, completed, [65_536, 131_072]) is None
+    with pytest.raises(ValueError, match="contiguous"):
+        next_barrier(131_072, completed, [131_072])
+    with pytest.raises(ValueError, match="crossed"):
+        next_barrier(262_144, {**first, "s0A": 133_120}, [])
+
+
+def test_paused_and_terminal_modes_do_not_bypass_guards(tmp_path: Path) -> None:
+    root = _instrument_root(tmp_path / "modes")
+    atomic_json(root / "execution_status.json", {"status": "PAUSED"})
+    with pytest.raises(runner.NeedsHandoff, match="resume-paused"):
+        runner.guard_execution_mode(root, "all", False)
+    runner.guard_execution_mode(root, "all", True)
+    with pytest.raises(runner.NeedsHandoff, match="resume-paused"):
+        runner.guard_execution_mode(root, "train", False)
+    atomic_json(root / "final.json", {"status": "INVALID"})
+    with pytest.raises(runner.NeedsHandoff, match="terminal"):
+        runner.guard_execution_mode(root, "all", False)
+
+
+def test_watchdog_reaps_registered_child_after_controller_exits(tmp_path: Path) -> None:
+    root = tmp_path / "watchdog"
+    root.mkdir()
+    atomic_json(
+        root / "manifest.json",
+        {
+            "protocol": runner.PROTOCOL,
+            **initial_clock(SAFE_OFF_AT - 7 * 3600),
+            "workers": 4,
+            "torch_threads": 1,
+            "run_kind": "INSTRUMENT",
+            "training_started": False,
+        },
+    )
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    controller = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(1)"],
+        creationflags=flags,
+    )
+    child = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(60)"],
+        creationflags=flags,
+    )
+    try:
+        controller_created = runner.process_start(controller.pid)
+        child_created = runner.process_start(child.pid)
+        assert controller_created is not None and child_created is not None
+        assert not runner.process_running(child.pid, child_created + 10)
+        registry = root / (
+            f"watchdog_registry_{controller.pid}_{int(controller_created * 1_000_000)}.json"
+        )
+        atomic_json(
+            registry,
+            {
+                "controller_pid": controller.pid,
+                "controller_created": controller_created,
+                "descendants": {str(child.pid): child_created},
+            },
+        )
+        controller.wait(timeout=5)
+        runner.watchdog(root, controller.pid, controller_created)
+        child.wait(timeout=5)
+        evidence = runner.read_json(root / "watchdog_cleanup.json")
+        assert evidence["status"] == "CONTROLLER_EXIT_CLEANUP"
+        assert evidence["survivors"] == {}
+    finally:
+        for process in (controller, child):
+            if process.poll() is None:
+                process.terminate()
+            process.wait(timeout=5)
 
 
 def test_budget_chooses_once_from_fixed_tiers() -> None:
@@ -318,6 +400,13 @@ def test_spawned_four_worker_wave_commits_each_update_once(tmp_path: Path) -> No
     )
     assert result["status"] == "PASS"
     assert result["cursors"] == {name: 4096 for name in ("s0A", "s0B", "s1A", "s1B")}
+    journal = root / "instrument" / "wave_000004096_s0A_s0B_s1A_s1B.json"
+    frozen = (journal.read_bytes(), journal.stat().st_mtime_ns)
+    repeated = runner.run_training_wave(
+        root, ("s0A", "s0B", "s1A", "s1B"), 4096, "INSTRUMENT", time.time() + 1500
+    )
+    assert repeated == result
+    assert (journal.read_bytes(), journal.stat().st_mtime_ns) == frozen
     for name in result["cursors"]:
         assert len(result["acks"][name]) == 2
         store = runner.GenerationStore(

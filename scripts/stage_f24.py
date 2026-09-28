@@ -23,9 +23,8 @@ import numpy as np
 
 from puerto_rico.rl import stage_f4 as f4
 
-PROTOCOL = "stage_f24_frozen_pool_curriculum_v1"
-SAFE_OFF_AT = datetime(2026, 9, 28, 10, 0, tzinfo=ZoneInfo("Asia/Shanghai")).timestamp()
-MAX_TOTAL_SECONDS = 9 * 3600
+PROTOCOL = "stage_f24_frozen_pool_curriculum_v2"
+SAFE_OFF_AT = datetime(2026, 9, 29, 12, 0, tzinfo=ZoneInfo("Asia/Shanghai")).timestamp()
 FINALIZATION_SECONDS = 3600
 SAMPLES_PER_UPDATE = 2048
 TARGET_OPTIONS = (131_072, 262_144)
@@ -53,15 +52,39 @@ B_EXPECTED_SAMPLES = {**f4.F4_EXPECTED_EPISODE_SAMPLES, POOL_BUCKET: 190.0}
 def initial_clock(started_at: float) -> dict[str, float]:
     if not math.isfinite(started_at):
         raise ValueError("nonfinite start")
-    deadline = min(started_at + MAX_TOTAL_SECONDS, SAFE_OFF_AT)
-    if deadline <= started_at + FINALIZATION_SECONDS:
+    deadline = SAFE_OFF_AT
+    if started_at >= deadline - FINALIZATION_SECONDS:
         raise ValueError("insufficient execution window")
     return {
         "started_at": started_at,
         "deadline_at": deadline,
         "evaluation_finish_at": deadline - FINALIZATION_SECONDS,
+        "validation_finish_at": deadline - 300,
+        "watchdog_reap_at": deadline - 60,
         "safe_off_at": SAFE_OFF_AT,
     }
+
+
+def next_barrier(
+    target: int, cursors: Mapping[str, int], committed_barriers: Sequence[int]
+) -> int | None:
+    """Return the only unfinished fairness segment after a validated barrier prefix."""
+    run_ids = {"s0A", "s0B", "s1A", "s1B", "s2A", "s2B"}
+    step = 65_536
+    if set(cursors) != run_ids or target not in (131_072, 262_144):
+        raise ValueError("F24 run set or target differs")
+    if any(value < 0 or value > target or value % 2048 for value in cursors.values()):
+        raise ValueError("F24 committed cursor invalid")
+    levels = sorted(committed_barriers)
+    if levels != list(range(step, (len(levels) + 1) * step, step)) or any(
+        value > target for value in levels
+    ):
+        raise ValueError("F24 barrier history is not a contiguous prefix")
+    floor = levels[-1] if levels else 0
+    ceiling = min(target, floor + step)
+    if any(not floor <= value <= ceiling for value in cursors.values()):
+        raise ValueError("F24 run crossed incomplete fairness barrier")
+    return None if floor == target else ceiling
 
 
 def choose_budget(

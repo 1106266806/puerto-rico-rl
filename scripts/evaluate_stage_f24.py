@@ -34,7 +34,7 @@ from scripts.stage_f21 import (  # noqa: E402
 from scripts.stage_f24 import PARENT_SHA256, PROTOCOL, crossed_ci  # noqa: E402
 from scripts.train_stage_f11 import _load_frozen_policies  # noqa: E402
 
-RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f24_frozen_pool_curriculum"
+RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f24_frozen_pool_curriculum_v2"
 EVAL_MODELS = ("PARENT", "s0A", "s0B", "s1A", "s1B", "s2A", "s2B")
 TABLE_ORDER = (*F4_PROTOCOL_TEMPLATES, *(name for name in f23.TABLE_ORDER if name != "D00"))
 TABLE_TEMPLATES = {
@@ -464,7 +464,7 @@ def run_evaluation(root: Path, split: str, workers: int, phase_finish: float) ->
         if prior.get("status") == "PASS":
             if len(completed) != len(specs) or prior.get("complete") != len(specs):
                 raise ProtocolViolation("F24 saved evaluation PASS lacks complete shards")
-            return prior
+            return verify_finished_evaluation(root, split)
     queue = iter(pending)
     inflight: set[str] = set()
     closed = False
@@ -539,6 +539,36 @@ def run_evaluation(root: Path, split: str, workers: int, phase_finish: float) ->
     }
     atomic_json(root / f"{split.lower()}_status.json", result)
     return result
+
+
+def verify_finished_evaluation(root: Path, split: str) -> dict[str, Any]:
+    """Validate a finished split without dispatching work or changing its timing."""
+    if split not in EXPECTED_SHARDS:
+        raise ValueError("invalid F24 evaluation split")
+    specs = verify_tasks(root, split)
+    status = read_json(root / f"{split.lower()}_status.json")
+    if (
+        len(specs) != EXPECTED_SHARDS[split]
+        or status.get("status") != "PASS"
+        or status.get("complete") != len(specs)
+    ):
+        raise ProtocolViolation("F24 saved evaluation status differs")
+    receipts = [validated_shard(root, spec) for spec in specs]
+    if any(receipt is None for receipt in receipts):
+        raise ProtocolViolation("F24 saved evaluation shard missing")
+    unknown = any(receipt["seconds"] is None for receipt in receipts if receipt is not None)
+    if status.get("unknown_timing") is not unknown:
+        raise ProtocolViolation("F24 saved evaluation timing status differs")
+    intervals = read_json(root / f"{split.lower()}_activity.json")["intervals"]
+    if not intervals or any(
+        row.get("ended_at") is None or float(row["ended_at"]) <= float(row["started_at"])
+        for row in intervals
+    ):
+        raise ProtocolViolation("F24 saved evaluation activity interval differs")
+    wall = sum(float(row["ended_at"]) - float(row["started_at"]) for row in intervals)
+    if abs(float(status["wall_seconds"]) - wall) > 0.001:
+        raise ProtocolViolation("F24 saved evaluation wall time differs")
+    return status
 
 
 def calibration_estimates(root: Path) -> list[float]:

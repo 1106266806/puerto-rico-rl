@@ -6,14 +6,18 @@ two opponent curricula. A uses the frozen F4 five-bucket curriculum. B reserves
 entropy to zero. Three paired training repetitions start from the same parent
 model and Adam state. No model is promoted automatically.
 
-The experiment clock is the existing manifest under
-`runs/ppo_baseline/stage_f24_frozen_pool_curriculum/manifest.json`, beginning
-2026-09-28 02:10:45.349 Beijing time. Evaluation dispatch ends at 09:00 and
-all computation must stop by 10:00. The script never resets that clock.
+The v2 clock is fixed by the manifest under
+`runs/ppo_baseline/stage_f24_frozen_pool_curriculum_v2/manifest.json`.
+Evaluation dispatch ends by 11:00 Beijing time on September 29, 2026;
+validation ends by 11:55 and owned computation stops by 12:00. Resuming the
+controller retains the manifest's original `started_at`. The v1 directory and
+its terminal `NEEDS_HANDOFF` state remain historical evidence.
 
 After engineering validation, run `python scripts/train_stage_f24.py --mode
-preflight --workers 4`. Only when G1 and remote backup pass, run `python
-scripts/train_stage_f24.py --mode all --workers 4`. `--mode status` is read-only.
+preflight --workers 4`. After G1, a verified local Git commit of frozen sources
+is required. A failed GitHub push is recorded as `PUSH_PENDING` and does not
+prevent `python scripts/train_stage_f24.py --mode all --workers 4`.
+`--mode status` is read-only.
 `--mode pause` stops dispatch, drains in-flight units and reports safe closure
 only after the controller lock is released. Resuming uses the same `all` command
 and the original clock.
