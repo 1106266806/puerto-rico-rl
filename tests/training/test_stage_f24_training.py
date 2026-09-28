@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import multiprocessing
 import pickle
 import subprocess
 import sys
@@ -438,6 +439,132 @@ def test_immutable_f24_json_keeps_bytes_and_order(tmp_path: Path) -> None:
     ):
         with pytest.raises(ProtocolViolation):
             runner.write_once(path, changed)
+
+
+def _synchronized_writer(path, value, barrier, output, operation):
+    """Make both spawned writers reach publication before either can commit."""
+    from scripts import evaluate_stage_f23 as legacy
+
+    name = "replace" if operation == "legacy" else "link"
+    original = getattr(runner.os, name)
+
+    def publish(source, destination):
+        slot = barrier.wait(timeout=30)
+        if operation == "legacy":
+            if slot == 0:
+                result = original(source, destination)
+                barrier.wait(timeout=30)
+                return result
+            barrier.wait(timeout=30)
+        return original(source, destination)
+
+    setattr(runner.os, name, publish)
+    try:
+        if operation == "runtime":
+            runtime = runner.build_runtime(Path(path), value, "INSTRUMENT")
+            output.put(
+                (
+                    "PASS",
+                    _digest(runtime["model"].state_dict()),
+                    _digest(runtime["optimizer"].state_dict()),
+                )
+            )
+        else:
+            writer = legacy.write_once if operation == "legacy" else runner.write_once
+            writer(Path(path), value)
+            output.put(("PASS",))
+    except Exception as error:
+        output.put((type(error).__name__, str(error)))
+    finally:
+        setattr(runner.os, name, original)
+
+
+def _run_synchronized_writers(path, values, operation="fixed"):
+    context = multiprocessing.get_context("spawn")
+    barrier = context.Barrier(2)
+    output = context.Queue()
+    children = [
+        context.Process(
+            target=_synchronized_writer, args=(str(path), value, barrier, output, operation)
+        )
+        for value in values
+    ]
+    try:
+        for child in children:
+            child.start()
+        results = [output.get(timeout=60) for _ in children]
+        for child in children:
+            child.join(timeout=10)
+            assert child.exitcode == 0
+        return results
+    finally:
+        for child in children:
+            if child.is_alive():
+                child.terminate()
+            if child.pid is not None:
+                child.join(timeout=5)
+        output.close()
+        output.join_thread()
+
+
+def test_old_shared_temporary_race_is_reproduced(tmp_path: Path) -> None:
+    results = _run_synchronized_writers(tmp_path / "initial.json", [{"model": 1}] * 2, "legacy")
+    assert sum(row[0] == "PASS" for row in results) == 1
+    assert any(row[0] in {"FileNotFoundError", "PermissionError"} for row in results)
+
+
+def test_concurrent_immutable_publication_and_conflict(tmp_path: Path) -> None:
+    path = tmp_path / "initial.json"
+    values = [{"tables": ("P0", "P1"), "model": 1}, {"model": 1, "tables": ["P0", "P1"]}]
+    assert all(row[0] == "PASS" for row in _run_synchronized_writers(path, values))
+    before = path.read_bytes(), path.stat().st_mtime_ns
+    runner.write_once(path, values[0])
+    assert (path.read_bytes(), path.stat().st_mtime_ns) == before
+    assert not list(tmp_path.glob(".*.tmp"))
+
+    conflicting = tmp_path / "conflict.json"
+    results = _run_synchronized_writers(conflicting, [{"model": 1}, {"model": 2}])
+    assert sorted(row[0] for row in results) == ["PASS", "ProtocolViolation"]
+    assert runner.read_json(conflicting) in ({"model": 1}, {"model": 2})
+    assert not list(tmp_path.glob(".*.tmp"))
+
+
+def test_publication_failure_leaves_no_committed_or_partial_target(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "initial.json"
+
+    def fail_link(source, destination):
+        raise OSError("injected publication failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(runner.os, "link", fail_link)
+        with pytest.raises(OSError, match="publication failure"):
+            runner.write_once(path, {"model": 1})
+    assert not path.exists()
+    assert list(tmp_path.iterdir()) == []
+    runner.write_once(path, {"model": 1})
+    path.write_text("{broken", encoding="utf-8")
+    before = path.read_bytes(), path.stat().st_mtime_ns
+    with pytest.raises(ValueError):
+        runner.write_once(path, {"model": 1})
+    assert (path.read_bytes(), path.stat().st_mtime_ns) == before
+
+
+def test_real_ab_initialization_synchronized_and_reentered(tmp_path: Path) -> None:
+    root = _instrument_root(tmp_path / "initialization")
+    results = _run_synchronized_writers(root, ["s0A", "s0B"], "runtime")
+    assert all(row[0] == "PASS" for row in results), results
+    assert results[0][1:] == results[1][1:]
+    pair = root / "instrument/s0_initial.json"
+    initial = runner.read_json(pair)
+    assert (initial["model_digest"], initial["adam_digest"]) == results[0][1:]
+    before = pair.read_bytes(), pair.stat().st_mtime_ns
+    # Existing-file reentry never reaches publication, hence needs no barrier wait.
+    repeated = _run_synchronized_writers(root, ["s0A", "s0B"], "runtime")
+    assert repeated == results
+    assert (pair.read_bytes(), pair.stat().st_mtime_ns) == before
+    assert not list(root.rglob("latest.json"))
 
 
 def test_pointer_failure_does_not_count_orphan_generation(

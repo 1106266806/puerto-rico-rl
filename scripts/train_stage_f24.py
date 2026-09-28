@@ -9,6 +9,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import traceback
 import uuid
@@ -368,9 +369,50 @@ def verify_source(root: Path) -> str:
 
 
 def write_once(path: Path, value: dict[str, Any]) -> None:
-    from scripts.evaluate_stage_f23 import write_once as f23_write_once
+    """Publish complete immutable JSON without replacing another writer's result."""
+    from scripts.evaluate_stage_f23 import (
+        canonical_json_bytes,
+        first_json_difference,
+        normalize_json,
+    )
 
-    f23_write_once(path, value)
+    expected = canonical_json_bytes(value)
+
+    def verify_existing() -> None:
+        actual = read_json(path)
+        if canonical_json_bytes(actual) != expected:
+            difference = first_json_difference(normalize_json(actual), normalize_json(value))
+            raise ProtocolViolation(f"frozen artifact differs: {path}; {difference}")
+
+    if path.exists():
+        verify_existing()
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Each writer owns its temporary file. A hard link atomically publishes a
+    # complete file only when the destination does not exist, including on NTFS.
+    with tempfile.NamedTemporaryFile(
+        mode="wb", dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False
+    ) as stream:
+        temporary = Path(stream.name)
+        try:
+            stream.write(expected)
+            stream.flush()
+            os.fsync(stream.fileno())
+        except BaseException:
+            stream.close()
+            temporary.unlink(missing_ok=True)
+            raise
+    try:
+        if temporary.read_bytes() != expected:
+            raise ProtocolViolation("F24 JSON readback differs")
+        try:
+            os.link(temporary, path)
+        except FileExistsError:
+            # Another writer won publication; only equivalent content is valid.
+            pass
+        verify_existing()
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def freeze_input_and_source(root: Path) -> tuple[str, str]:

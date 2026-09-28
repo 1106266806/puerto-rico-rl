@@ -1,5 +1,14 @@
 # F24 frozen pool curriculum
 
+The recorded v2 run is terminal `INVALID`: paired workers raced while writing
+the same initialization temporary file. It must not be restarted or have its
+terminal record removed. The repaired F24 writer uses a private temporary file
+per writer and atomically links it into place without replacing a winner.
+Concurrent equivalent content succeeds after verification; conflicting or
+damaged content still fails. This repair does not change training or RNG logic.
+Repair validation uses independent INSTRUMENT directories; a future experiment
+needs a separately authorized identity and freshly validated preparation.
+
 F24 compares standard PPO continuation from the fixed F21 r0A endpoint under
 two opponent curricula. A uses the frozen F4 five-bucket curriculum. B reserves
 20% learner samples for the frozen r0A/r1A/r2A pool; both arms set extra role
