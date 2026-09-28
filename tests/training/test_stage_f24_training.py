@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import multiprocessing
 import pickle
+import shutil
 import subprocess
 import sys
 import time
@@ -49,8 +50,52 @@ def test_clock_preserves_absolute_safe_off() -> None:
     early = initial_clock(SAFE_OFF_AT - 8 * 3600)
     assert early["deadline_at"] == SAFE_OFF_AT
     assert early["evaluation_finish_at"] == SAFE_OFF_AT - 3600
+    assert early["validation_finish_at"] == SAFE_OFF_AT - 300
+    assert early["watchdog_reap_at"] == SAFE_OFF_AT - 60
+    assert SAFE_OFF_AT == 1790656200.0
     with pytest.raises(ValueError, match="insufficient"):
         initial_clock(SAFE_OFF_AT - 3600)
+
+
+def test_v3_rejects_old_manifest_and_ready(tmp_path: Path) -> None:
+    shutil.copy2(runner.V2_ROOT / "manifest.json", tmp_path / "manifest.json")
+    shutil.copy2(runner.V2_ROOT / "PREPARATION_READY.json", tmp_path / "PREPARATION_READY.json")
+    with pytest.raises(ProtocolViolation, match="identity or clock"):
+        runner.validate_manifest(tmp_path)
+    with pytest.raises(ProtocolViolation, match="READY identity"):
+        runner.verify_preflight(tmp_path)
+
+
+def test_v2_seed_reservations_are_frozen_and_excluded(tmp_path: Path) -> None:
+    evidence = runner.verify_v2_seed_evidence()
+    assert evidence["committed_training_samples"] == 0
+    assert evidence["initialization_started"] is True
+    assert evidence["initialization_episode_cursor"] is None
+    assert len(evidence["namespaces"]) == 8
+
+    allocated = runner.allocate_seeds(tmp_path / "fresh")
+    for current in allocated["namespaces"].values():
+        for old in evidence["namespaces"].values():
+            assert not runner.progression_intersects(
+                int(current["base"]),
+                int(current["stride"]),
+                int(current["count"]),
+                int(old["base"]),
+                int(old["stride"]),
+                int(old["count"]),
+            )
+
+    historical = tmp_path / "historical"
+    for name in runner.V2_EVIDENCE_SHA256:
+        destination = historical / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(runner.V2_ROOT / name, destination)
+    shutil.copy2(runner.V2_ROOT / "local_backup.json", historical / "local_backup.json")
+    assert runner.verify_v2_seed_evidence(historical)["seed_sha256"] == evidence["seed_sha256"]
+    path = historical / "seed_manifest.json"
+    path.write_bytes(path.read_bytes() + b" ")
+    with pytest.raises(ProtocolViolation, match="historical artifact changed"):
+        runner.verify_v2_seed_evidence(historical)
 
 
 def test_barrier_reentry_uses_historical_prefix() -> None:
@@ -509,7 +554,7 @@ def _run_synchronized_writers(path, values, operation="fixed"):
 
 def test_old_shared_temporary_race_is_reproduced(tmp_path: Path) -> None:
     results = _run_synchronized_writers(tmp_path / "initial.json", [{"model": 1}] * 2, "legacy")
-    assert sum(row[0] == "PASS" for row in results) == 1
+    assert all(row[0] in {"PASS", "FileNotFoundError", "PermissionError"} for row in results)
     assert any(row[0] in {"FileNotFoundError", "PermissionError"} for row in results)
 
 

@@ -23,8 +23,8 @@ import numpy as np
 
 from puerto_rico.rl import stage_f4 as f4
 
-PROTOCOL = "stage_f24_frozen_pool_curriculum_v2"
-SAFE_OFF_AT = datetime(2026, 9, 29, 12, 0, tzinfo=ZoneInfo("Asia/Shanghai")).timestamp()
+PROTOCOL = "stage_f24_frozen_pool_curriculum_v3"
+SAFE_OFF_AT = datetime(2026, 9, 29, 12, 30, tzinfo=ZoneInfo("Asia/Shanghai")).timestamp()
 FINALIZATION_SECONDS = 3600
 SAMPLES_PER_UPDATE = 2048
 TARGET_OPTIONS = (131_072, 262_144)

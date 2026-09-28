@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 import dataclasses
+import hashlib
 import json
 import os
 import subprocess
@@ -83,9 +84,31 @@ from scripts.stage_f24 import (  # noqa: E402
 )
 from scripts.train_stage_f11 import _load_frozen_policies  # noqa: E402
 
-RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f24_frozen_pool_curriculum_v2"
+RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f24_frozen_pool_curriculum_v3"
 LEGACY_ROOT = ROOT / "runs/ppo_baseline/stage_f24_frozen_pool_curriculum"
 LEGACY_PROTOCOL = "stage_f24_frozen_pool_curriculum_v1"
+V2_ROOT = ROOT / "runs/ppo_baseline/stage_f24_frozen_pool_curriculum_v2"
+V2_PROTOCOL = "stage_f24_frozen_pool_curriculum_v2"
+V2_SOURCE_COMMIT = "16e9701769f27c2500ffb75f312e8c4cf624594d"
+V2_WAVE_STEM = "wave_000016384_s0A_s0B_s1A_s1B"
+V2_EVIDENCE_SHA256 = {
+    "manifest.json": "27AC62D2588FA66961E306FE0F74BA86CED1BEF641FD12E1A7A2D06B5DE1EAB4",
+    "final.json": "347027AB76BA3896EC3F39919A47378EF1FC7914A4A0FF0FF89C2DFF90F91907",
+    "input_manifest.json": "6439B4801E3332F644FB9C65AC7A30D9A6D2B4975A50BF781144A28F3651803F",
+    "source_manifest.json": "0E3FFEE860E0EFD15B0387A621AD5AD3CEF35072CA86F882DB4DA449FE6BD6EB",
+    "seed_manifest.json": "73797E38D9BD65371D5183D379D38004739BAB277AACED2B0E67A29479ACDFE7",
+    "pilot_spec.json": "0B8F3BFD4A8984D69F8C7C77F80EAFF4F912CC7C3BD4E5AC8E4545CE67C0DECC",
+    "PREPARATION_READY.json": "A8FF69BFBA618040F6AA7B990691536408D01A8BBCB28FE8E50272659078ED0B",
+    "pilot/s0_initial.json": "533232D440BBB5E362DD658AA928D4449EE0479A27F0CB3631E0416C88723512",
+    "pilot/s1_initial.json": "533232D440BBB5E362DD658AA928D4449EE0479A27F0CB3631E0416C88723512",
+    f"pilot/{V2_WAVE_STEM}.json": (
+        "2030865226D32FBE2872256E3A378D08168EB97186CAA54D6814BDD128DADDA2"
+    ),
+    f"pilot/{V2_WAVE_STEM}.events.json": (
+        "771E8EFC2901DA9E1AF1A65A4D4B98E361D3550EDB7B9E2460FED2DA6AAADBFA"
+    ),
+    "watchdog_cleanup.json": "E4F615211B2591D10585B0E6C65E06624410EDBB1B437B57AE3A8C8F12190CC0",
+}
 PARENT = ROOT / "runs/ppo_baseline/stage_f21_role_exploration_v3/formal/r0A/milestone_001048576.pt"
 RUN_IDS = ("s0A", "s0B", "s1A", "s1B", "s2A", "s2B")
 WAVES = (("s0A", "s0B", "s1A", "s1B"), ("s2A", "s2B"))
@@ -422,6 +445,103 @@ def freeze_input_and_source(root: Path) -> tuple[str, str]:
     return file_sha256(root / "input_manifest.json"), verify_source(root)
 
 
+def verify_v2_seed_evidence(root: Path = V2_ROOT) -> dict[str, Any]:
+    """Verify the failed v2 run and conservatively reserve every namespace."""
+    for name, expected in V2_EVIDENCE_SHA256.items():
+        if file_sha256(root / name) != expected:
+            raise ProtocolViolation(f"F24 v2 historical artifact changed: {name}")
+    manifest = read_json(root / "manifest.json")
+    final = read_json(root / "final.json")
+    seeds = read_json(root / "seed_manifest.json")
+    ready = read_json(root / "PREPARATION_READY.json")
+    pilot = read_json(root / "pilot_spec.json")
+    wave = read_json(root / "pilot" / f"{V2_WAVE_STEM}.json")
+    cleanup = read_json(root / "watchdog_cleanup.json")
+    if (
+        manifest.get("protocol") != V2_PROTOCOL
+        or manifest.get("run_kind") != "EXPERIMENT"
+        or manifest.get("training_started") is not False
+        or final.get("protocol") != V2_PROTOCOL
+        or final.get("status") != "INVALID"
+        or final.get("started_at") != manifest.get("started_at")
+        or seeds.get("protocol") != V2_PROTOCOL
+        or ready.get("status") != "PASS"
+        or pilot.get("run_kind") != "PILOT"
+        or wave.get("status") != "STARTED"
+        or wave.get("run_ids") != ["s0A", "s0B", "s1A", "s1B"]
+        or cleanup.get("survivors") != {}
+        or (root / "controller.lock").exists()
+    ):
+        raise ProtocolViolation("F24 v2 termination or initialization evidence differs")
+    for name, key in (
+        ("source_manifest.json", "source_hash"),
+        ("input_manifest.json", "input_hash"),
+        ("seed_manifest.json", "seed_hash"),
+    ):
+        if ready.get(key) != file_sha256(root / name) or pilot.get(key) != ready[key]:
+            raise ProtocolViolation(f"F24 v2 frozen {name} identity differs")
+    source = read_json(root / "source_manifest.json")
+    backup = read_json(root / "local_backup.json")
+    if (
+        source.get("protocol") != V2_PROTOCOL
+        or backup.get("local_commit") != V2_SOURCE_COMMIT
+        or set(source.get("files", {})) != set(source_identity()["files"])
+    ):
+        raise ProtocolViolation("F24 v2 historical source identity differs")
+    for name, expected in source["files"].items():
+        if (ROOT / name).exists() and file_sha256(ROOT / name) == expected:
+            continue
+        old = subprocess.run(
+            ["git", "show", f"{V2_SOURCE_COMMIT}:{name}"],
+            cwd=ROOT,
+            capture_output=True,
+            timeout=30,
+            check=True,
+        ).stdout
+        if hashlib.sha256(old).hexdigest().upper() != expected:
+            raise ProtocolViolation(f"F24 v2 committed source changed: {name}")
+    if (
+        any(root.rglob("latest.json"))
+        or any(root.rglob("*.pt"))
+        or any(
+            (root / name).exists()
+            for name in (
+                "budget.json",
+                "frozen_plan.json",
+                "READY_FOR_FORMAL.json",
+                "endpoint_models.json",
+            )
+        )
+    ):
+        raise ProtocolViolation("F24 v2 unexpectedly contains a committed update")
+    names = {
+        *(f"TRAIN_s{i}" for i in range(3)),
+        *(f"PILOT_s{i}" for i in range(3)),
+        "CALIBRATION",
+        "EVALUATION",
+    }
+    if set(seeds.get("namespaces", {})) != names:
+        raise ProtocolViolation("F24 v2 reserved namespace set differs")
+    for name, spec in seeds["namespaces"].items():
+        count = (
+            262_148
+            if name.startswith("TRAIN_s")
+            else (16_388 if name.startswith("PILOT_s") else (6 if name == "CALIBRATION" else 24))
+        )
+        stride = SEED_STRIDE if name.startswith(("TRAIN_s", "PILOT_s")) else 1
+        if (int(spec["count"]), int(spec["stride"])) != (count, stride):
+            raise ProtocolViolation(f"F24 v2 reserved namespace shape differs: {name}")
+    return {
+        "seed_sha256": file_sha256(root / "seed_manifest.json"),
+        "source_sha256": file_sha256(root / "source_manifest.json"),
+        "namespaces": seeds["namespaces"],
+        "initialization_started": True,
+        "initialization_episode_cursor": None,
+        "committed_training_samples": 0,
+        "reservation_class": "reserved_entirely; initialization_upper_bound_unknown",
+    }
+
+
 def allocate_seeds(root: Path) -> dict[str, Any]:
     saved = root / "seed_manifest.json"
     progressions, values, provenance = f23._progressions_and_values()
@@ -470,6 +590,9 @@ def allocate_seeds(root: Path) -> dict[str, Any]:
         if (int(old_spec["count"]), int(old_spec["stride"])) != (expected_count, expected_stride):
             raise ProtocolViolation("F24 v1 reserved seed shape differs")
         progressions.append((int(old_spec["base"]), expected_stride, expected_count))
+    v2 = verify_v2_seed_evidence()
+    for spec in v2["namespaces"].values():
+        progressions.append((int(spec["base"]), int(spec["stride"]), int(spec["count"])))
     progressions.append((INSTRUMENT_BASE, SEED_STRIDE, INSTRUMENT_COUNT))
     specs = [
         *((f"TRAIN_s{i}", 262_144 + 4, SEED_STRIDE) for i in range(3)),
@@ -501,6 +624,7 @@ def allocate_seeds(root: Path) -> dict[str, Any]:
             "f23_seed_sha256": file_sha256(f23.RUN_ROOT / "seed_manifest.json"),
             "f24_v1_seed_sha256": file_sha256(old_seed_path),
             "f24_v1_reservations_used": False,
+            "f24_v2": v2,
             "instrument_reservation": [INSTRUMENT_BASE, SEED_STRIDE, INSTRUMENT_COUNT],
         },
     }
@@ -1339,7 +1463,7 @@ def run_formal_training(root: Path) -> dict[str, Any]:
 
 
 def validation_commands(stage: str) -> list[list[str]]:
-    suffix = f"f24_v2_{stage.lower()}"
+    suffix = f"f24_v3_{stage.lower()}"
     py = sys.executable
     return [
         [

@@ -34,7 +34,7 @@ from scripts.stage_f21 import (  # noqa: E402
 from scripts.stage_f24 import PARENT_SHA256, PROTOCOL, crossed_ci  # noqa: E402
 from scripts.train_stage_f11 import _load_frozen_policies  # noqa: E402
 
-RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f24_frozen_pool_curriculum_v2"
+RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f24_frozen_pool_curriculum_v3"
 EVAL_MODELS = ("PARENT", "s0A", "s0B", "s1A", "s1B", "s2A", "s2B")
 TABLE_ORDER = (*F4_PROTOCOL_TEMPLATES, *(name for name in f23.TABLE_ORDER if name != "D00"))
 TABLE_TEMPLATES = {

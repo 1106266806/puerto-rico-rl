@@ -8,6 +8,11 @@ Concurrent equivalent content succeeds after verification; conflicting or
 damaged content still fails. This repair does not change training or RNG logic.
 Repair validation uses independent INSTRUMENT directories; a future experiment
 needs a separately authorized identity and freshly validated preparation.
+That identity is v3, with a separate manifest and deadline at 12:30 Beijing
+time on September 29, 2026. The v2 seed manifest and failure evidence are
+checked by their original byte hashes; every v2 namespace is reserved. Pilot
+initialization did happen in v2, but no update was committed and its episode
+cursor was not persisted, so actual seed use has no reliable upper bound.
 
 F24 compares standard PPO continuation from the fixed F21 r0A endpoint under
 two opponent curricula. A uses the frozen F4 five-bucket curriculum. B reserves
@@ -15,12 +20,12 @@ two opponent curricula. A uses the frozen F4 five-bucket curriculum. B reserves
 entropy to zero. Three paired training repetitions start from the same parent
 model and Adam state. No model is promoted automatically.
 
-The v2 clock is fixed by the manifest under
-`runs/ppo_baseline/stage_f24_frozen_pool_curriculum_v2/manifest.json`.
-Evaluation dispatch ends by 11:00 Beijing time on September 29, 2026;
-validation ends by 11:55 and owned computation stops by 12:00. Resuming the
+The v3 clock is fixed by the manifest under
+`runs/ppo_baseline/stage_f24_frozen_pool_curriculum_v3/manifest.json`.
+Evaluation ends by 11:30 Beijing time on September 29, 2026; dispatch ends
+by 11:15, validation ends by 12:25 and owned computation stops by 12:30. Resuming the
 controller retains the manifest's original `started_at`. The v1 directory and
-its terminal `NEEDS_HANDOFF` state remain historical evidence.
+its terminal `NEEDS_HANDOFF` state and the v2 `INVALID` remain historical evidence.
 
 After engineering validation, run `python scripts/train_stage_f24.py --mode
 preflight --workers 4`. After G1, a verified local Git commit of frozen sources
