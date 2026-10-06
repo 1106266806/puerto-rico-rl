@@ -22,12 +22,12 @@
 
 | 运行 | pilot样本/update | 正式样本/update | 正式完整对局 | 正式角色样本 | 当前正式池比例 |
 |---|---:|---:|---:|---:|---:|
-| s0P20 | 0/0 | 0/0 | None | None | null |
-| s0P10 | 0/0 | 0/0 | None | None | null |
-| s1P20 | 0/0 | 0/0 | None | None | null |
-| s1P10 | 0/0 | 0/0 | None | None | null |
-| s2P20 | 0/0 | 0/0 | None | None | null |
-| s2P10 | 0/0 | 0/0 | None | None | null |
+| s0P20 | 0/0 | 0/0 | 0（未启动） | 0（未启动） | null |
+| s0P10 | 0/0 | 0/0 | 0（未启动） | 0（未启动） | null |
+| s1P20 | 0/0 | 0/0 | 0（未启动） | 0（未启动） | null |
+| s1P10 | 0/0 | 0/0 | 0（未启动） | 0（未启动） | null |
+| s2P20 | 0/0 | 0/0 | 0（未启动） | 0（未启动） | null |
+| s2P10 | 0/0 | 0/0 | 0（未启动） | 0（未启动） | null |
 
 当前池比例是已提交样本的描述，不代替131,072终点课程验收。没有中途评测、追加样本或更换候选。
 公平屏障文件：[]；只补当前未完整屏障缺口。
@@ -43,6 +43,20 @@ F27初版19项定向测试通过，包含两臂两次完整update跨进程/换�
 曾因格式修正与尚未通过的预检重叠而取消该次尝试；随后又独立复现F19两项失败并取消已失败尝试。取消记录、独立失败日志和未接受的完整G1尝试均保留，未将部分测试拼成PASS；实际源码最终完整重跑。
 
 G5与正式统计尚未执行，NOT_ASSESSED。最终源码25项定向回归通过；类型、Ruff、格式、compileall、10局随机整局、2seed跨进程replay通过。完整G1尚未通过：早期最近一次全量尝试430项通过后，在历史F25停机时钟用例失败。该旧时钟适配已定向通过，但最终源码的完整全量G1仍须重新执行。本轮没有PREPARATION_READY、正式local_backup、pilot/正式update或评测任务，不能宣称正式准入。只有全部4,704分片和G5完成后才能产生固定探索性标签。
+
+
+
+### 最终检查点实际命令
+
+- `python -m pytest -q tests/training/test_stage_f27_training.py tests/training/test_stage_f27_evaluation.py tests/training/test_stage_f25_training.py::test_watchdog_reaps_registered_child_after_controller_exits -p tests.training.f25_legacy_compat -p tests.training.f27_legacy_web_compat --basetemp runs/f27_final_targeted_tmp -o cache_dir=runs/f27_final_targeted_cache`：退出码0，600.378秒；日志SHA `F4E9CC680D3BDE2B11925CF3F8E809FF3E8E84C875A326E6F8B642DC5A295E49`。
+- `python -m mypy scripts/stage_f27.py scripts/train_stage_f27.py scripts/evaluate_stage_f27.py --follow-imports=silent --cache-dir runs/f27_checkpoint_mypy_cache`：退出码0，20.793秒；日志SHA `281A094C39385B4D7B53E5DB635F52158036861433C2A4975B9039E77A627A24`。
+- `python -m mypy src --cache-dir runs/f27_checkpoint_mypy_cache`：退出码0，26.498秒；日志SHA `EBC452C04843A6E276FCBCB457BB24C28FD326FFD6DBABB8C368B2549602046E`。
+- `python -m ruff format --check scripts/stage_f27.py scripts/train_stage_f27.py scripts/evaluate_stage_f27.py tests/training/test_stage_f27_training.py tests/training/test_stage_f27_evaluation.py tests/training/f27_legacy_web_compat.py`：退出码0，0.323秒；日志SHA `EF7D13D02214E98CA902B05257CDBE6A8E84F3B4714508EFDC19766460B54209`。
+- `python -m compileall -q src scripts tests validation`：退出码0，0.32秒；日志SHA `E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855`。
+- `python scripts/play_random_games.py --games 10 --seed 0`：退出码0，0.589秒；日志SHA `98B289718609A1ED2619AA30F2E7A48BBEEB09469B8C163028060B9CF328A9EF`。
+- `python scripts/validate_cross_process_replay.py --games 2 --seed 0`：退出码0，1.148秒；日志SHA `C6237684F7B6C20F8D470A59DB72531F2977578577FFE1704959255D8EE509ED`。
+
+以上检查点证据不替代未完成的全量G1；未来首先完整重跑最终源码。
 
 ## 一次冻结预算与活动时间
 
@@ -70,7 +84,7 @@ null
 }
 ```
 
-各已提交运行checkpoint SHA及课程原始样本计数另存window_report_evidence.json；模型和对局不进入Git。F24/F25/F26原源码、manifest、最终状态与数据保留，历史来源及所有预留seed排除记录在input/seed/protected_inventory。
+各已提交运行checkpoint SHA及课程原始样本计数另存window_report_evidence.json；模型和对局不进入Git。F24/F25/F26原源码、manifest、最终状态与数据保留，历史来源核验及数据审计记录保存在engineering_checkpoint/protected_inventory；正式input/source/seed清单尚未生成，种子排除算法仅已实现，需G1通过后实际分配。
 
 ## 暂停证明、Git与接续
 
