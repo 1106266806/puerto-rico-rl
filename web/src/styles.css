@@ -42,3 +42,21 @@ h2 { font-family: Georgia, serif; font-size: 20px; }
 .player-card__body { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
 .player-card__body span { padding: 8px 10px; border-radius: 8px; background: #1b3e38; }
 @media (max-width: 720px) { .table-shell { width: min(100% - 24px, 1240px); padding-top: 20px; } .masthead, .center-panel { align-items: flex-start; flex-direction: column; } .players-grid { grid-template-columns: 1fr; } .role-row { grid-template-columns: repeat(7, 120px); } }
+
+.human-play section, .human-play details { margin: 20px 0; }
+.session-controls input { width: min(100%, 400px); padding: 8px; }
+.session-controls, .annotation-panel, .public-board { padding: 18px; background: #fffdf7; color: #17382f; border: 1px solid #d9d0bc; border-radius: 12px; }
+.model-banner, .pending-banner { padding: 12px; background: #e5efe8; color: #17382f; border-radius: 8px; }
+.public-board { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.tile-chip { display: inline-block; padding: 6px 10px; margin: 4px; background: #ece4d3; border-radius: 6px; }
+.used-role { opacity: .5; }
+.human-play .player-card { padding: 20px; }
+.human-play .player-card p { overflow-wrap: anywhere; }
+.annotation-panel textarea { display: block; width: 100%; min-height: 90px; margin: 12px 0; padding: 10px; }
+.annotation-panel select { max-width: 100%; padding: 8px; }
+.building-market { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.event-list { max-height: 350px; overflow: auto; }
+.human-play button { cursor: pointer; }
+.human-play a { color: #ffd9a7; }
+.human-play button:disabled { cursor: default; opacity: .5; }
+@media (max-width: 720px) { .public-board { grid-template-columns: 1fr; } }

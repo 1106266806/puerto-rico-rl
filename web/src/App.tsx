@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import HumanPlay from "./HumanPlay";
+
 type ActionPayload = Record<string, unknown> & { action_type: string };
 type GameResponse = { game_id: string; view: GameView; decision: Decision | null };
 type Decision = { actor: number; kind: string; context: Record<string, unknown> };
@@ -66,7 +68,7 @@ function actionLabel(action: ActionPayload): string {
   return "Pass";
 }
 
-function App() {
+function LegacyApp() {
   const [game, setGame] = useState<GameResponse | null>(null);
   const [actions, setActions] = useState<ActionPayload[]>([]);
   const [seed, setSeed] = useState("42");
@@ -128,6 +130,7 @@ function App() {
       <header className="masthead">
         <div><p className="eyebrow">BASIC GAME · FOUR PLAYERS</p><h1>Puerto Rico</h1></div>
         <div className="header-actions">
+          <a href="/human">真人对战冻结r0A</a>
           <label className="seed-control">Seed <input value={seed} onChange={(event) => setSeed(event.target.value)} /></label>
           <button className="secondary-button" onClick={() => void createGame()} disabled={busy}>Restart</button>
           <button className="debug-button" onClick={() => { setDebug((value) => !value); if (game) void refresh(game.game_id, !debug); }}>
@@ -199,4 +202,6 @@ function App() {
   );
 }
 
-export default App;
+export default function App() {
+  return window.location.pathname === "/human" ? <HumanPlay /> : <LegacyApp />;
+}

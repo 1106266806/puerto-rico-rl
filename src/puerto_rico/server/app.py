@@ -1,6 +1,11 @@
 """FastAPI authoritative API for the headless core."""
 
-from typing import Any
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from puerto_rico.server.human_session import HumanSessionStore
 
 from puerto_rico.core.actions import (
     Action,
@@ -104,7 +109,7 @@ def _action_from_payload(payload: dict[str, Any]) -> Action:
     raise ValueError(f"unsupported action type {action_type.value}")
 
 
-def create_app(store: GameStore | None = None) -> Any:
+def create_app(store: GameStore | None = None, human_store: HumanSessionStore | None = None) -> Any:
     """Create the API application when the optional server dependency exists."""
 
     try:
@@ -116,6 +121,10 @@ def create_app(store: GameStore | None = None) -> Any:
 
     app = FastAPI(title="Puerto Rico 4P Simulator", version="0.1.0")
     store = store if store is not None else GameStore()
+
+    from puerto_rico.server.human_api import human_router
+
+    app.include_router(human_router(human_store))
 
     def record_or_404(game_id: str) -> GameRecord:
         try:
