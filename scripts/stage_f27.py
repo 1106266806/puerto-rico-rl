@@ -110,6 +110,23 @@ def execution_window(started_at: float, stop_at: float) -> dict[str, float]:
     }
 
 
+def phase_schedule(window: Mapping[str, Any], g1_seconds: Sequence[float]) -> dict[str, Any]:
+    """Reserve a complete G5 without changing the permanent experiment identity."""
+    if not g1_seconds or any(
+        isinstance(x, bool) or not math.isfinite(x) or x <= 0 for x in g1_seconds
+    ):
+        raise ProtocolViolation("missing completed G1 timing")
+    reserve = max(3600.0, 1.25 * sum(g1_seconds))
+    finish = float(window["compute_finish_at"]) - reserve
+    return {
+        "window_id": window["window_id"],
+        "g5_reserve_seconds": reserve,
+        "evaluation_finish_at": finish,
+        "evaluation_dispatch_stop_at": min(float(window["dispatch_stop_at"]), finish - 900),
+        "validation_finish_at": window["compute_finish_at"],
+    }
+
+
 def validate_distribution(
     samples: Mapping[str, Any], arm: str, target: int = TARGET_SAMPLES
 ) -> dict[str, Any]:

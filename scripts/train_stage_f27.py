@@ -85,6 +85,7 @@ from scripts.stage_f27 import (  # noqa: E402
     execution_window,
     experiment_spec,
     next_barrier,
+    phase_schedule,
     validate_core_config,
     validate_distribution,
 )
@@ -171,6 +172,7 @@ SOURCE_FILES = (
     "docs/stage-f27-pool-ratio-retention.md",
     "configs/ppo_stage_f27.json",
     "prompts/64_STAGE_F27_RESUMABLE_POOL_RATIO_RETENTION_PROMPT.md",
+    "prompts/65_STAGE_F27_WINDOW2_OVERNIGHT_RESUME_PROMPT.md",
 )
 
 
@@ -503,6 +505,7 @@ def run_training_wave(
         verify_local_commit(root)
     if kind == "FORMAL":
         validate_ready(root)
+    phase_finish = min(phase_finish, float(active_window(root)["compute_finish_at"]))
     identities = {run_id: recovery_identity(root, run_id, kind) for run_id in run_ids}
     stores = {
         run_id: GenerationStore(root / kind.lower() / run_id, identity)
@@ -515,7 +518,9 @@ def run_training_wave(
         if cursors[run_id] > until_samples:
             raise ProtocolViolation("F27 run crossed an unfinished sample barrier")
     active: set[str] = set()
-    closed = False
+    closed = pause_requested(root) or time.time() >= min(
+        phase_finish - 900, active_window(root)["dispatch_stop_at"]
+    )
     wave_path = root / kind.lower() / (f"wave_{until_samples:09d}_{'_'.join(run_ids)}.json")
     prior = read_json(wave_path) if wave_path.exists() else None
     began = float(prior["started_at"]) if prior else time.time()
@@ -576,7 +581,9 @@ def run_training_wave(
         if cursors[run_id] == until_samples:
             return None
         now = time.time()
-        if pause_requested(root) or now >= phase_finish - 900:
+        if pause_requested(root) or now >= min(
+            phase_finish - 900, active_window(root)["dispatch_stop_at"]
+        ):
             closed = True
             return None
         following = cursors[run_id] + SAMPLES_PER_UPDATE
@@ -747,6 +754,7 @@ def validation_commands(stage: str) -> list[list[str]]:
             "tests/training/test_stage_f27_training.py",
             "tests/training/test_stage_f27_evaluation.py",
             "tests/training/f25_legacy_compat.py",
+            "tests/training/f27_legacy_web_compat.py",
         ],
         [py, "-m", "mypy", "src", "--cache-dir", f"runs/{suffix}_mypy_cache"],
         [
@@ -1256,10 +1264,31 @@ def run_validation(root: Path, stage: str) -> dict[str, Any]:
             if file_sha256(Path(row["log_path"])) != row["log_sha256"]:
                 raise ProtocolViolation("validation log evidence changed")
         return saved
-    progress = root / f"validation_{stage.lower()}_progress.json"
+    attempt_id = sha256_json({"source": source, "commands": commands})
+    attempt_dir = root / "validation_attempts" / stage.lower() / attempt_id
+    write_once(
+        attempt_dir / "identity.json",
+        {"attempt_id": attempt_id, "source": source, "commands": commands},
+    )
+    saved_attempt = attempt_dir / "result.json"
+    if saved_attempt.exists():
+        saved = read_json(saved_attempt)
+        if (
+            saved.get("status") != "PASS"
+            or saved.get("source") != source
+            or [row["command"] for row in saved["results"]] != commands
+            or any(
+                row["exit_code"] != 0 or file_sha256(Path(row["log_path"])) != row["log_sha256"]
+                for row in saved["results"]
+            )
+        ):
+            raise ProtocolViolation("committed validation attempt evidence differs")
+        write_once(path, saved)
+        return saved
+    progress = attempt_dir / "progress.json"
     prior = read_json(progress) if progress.exists() else None
     if prior and (prior["source"] != source or prior["commands"] != commands):
-        raise ProtocolViolation("validation partial source changed")
+        raise ProtocolViolation("validation attempt identity changed")
     results = list(prior["results"]) if prior else []
     for index, row in enumerate(results):
         if (
@@ -1296,6 +1325,7 @@ def run_validation(root: Path, stage: str) -> dict[str, Any]:
                     reap_registered(root, window["stop_at"])
                     process.wait(timeout=5)
                     attempt = {
+                        "attempt_id": attempt_id,
                         "command": command,
                         "started_at": began,
                         "ended_at": time.time(),
@@ -1311,6 +1341,7 @@ def run_validation(root: Path, stage: str) -> dict[str, Any]:
                     raise WindowPause("validation command incomplete at window end")
                 time.sleep(0.2)
         row = {
+            "attempt_id": attempt_id,
             "command": command,
             "exit_code": process.returncode,
             "started_at": began,
@@ -1328,13 +1359,19 @@ def run_validation(root: Path, stage: str) -> dict[str, Any]:
             raise ProtocolViolation(f"{stage} validation failed: {row['output_tail'][-1500:]}")
         results.append(row)
         atomic_json(progress, {"source": source, "commands": commands, "results": results})
+        atomic_json(
+            root / f"validation_{stage.lower()}_progress.json",
+            {"attempt_id": attempt_id, "source": source, "commands": commands, "results": results},
+        )
     result = {
         "status": "PASS",
         "stage": stage,
         "source": source,
         "results": results,
         "completed_at": utc_now(),
+        "attempt_id": attempt_id,
     }
+    write_once(attempt_dir / "result.json", result)
     write_once(path, result)
     return result
 
@@ -1374,6 +1411,28 @@ def verify_preflight(root: Path) -> dict[str, Any]:
     if read_json(root / "input_manifest.json") != verify_inputs()[0]:
         raise ProtocolViolation("protected inputs changed")
     return value
+
+
+def frozen_phase_schedule(root: Path) -> dict[str, Any]:
+    """Verify real complete G1 timings and freeze this window's evaluation cutoff."""
+    g1 = run_validation(root, "G1")
+    window = active_window(root)
+    value = {
+        **phase_schedule(window, [float(row["seconds"]) for row in g1["results"]]),
+        "window_hash": window_hash(root),
+        "manifest_hash": file_sha256(root / "manifest.json"),
+        "validation_g1_sha256": file_sha256(root / "validation_g1.json"),
+    }
+    path = root / "windows" / window["window_id"] / "phase_schedule.json"
+    write_once(path, value)
+    return read_json(path)
+
+
+def evaluation_finish_at(root: Path, split: str) -> float:
+    window = active_window(root)
+    if split != "EVALUATION":
+        return float(window["compute_finish_at"])
+    return float(frozen_phase_schedule(root)["evaluation_finish_at"])
 
 
 def register_process(
@@ -1457,6 +1516,99 @@ def reap_registered(
     ]
 
 
+def controller_exit_path(root: Path, pid: int, created: float, window_id: str) -> Path:
+    return root / "windows" / window_id / "exits" / f"{pid}_{int(created * 1_000_000)}.json"
+
+
+def record_controller_exit(
+    root: Path, mode: str, outcome: str, result: Mapping[str, Any], artifacts: list[Path]
+) -> dict[str, Any]:
+    """A completed phase needs durable evidence before the controller releases its lock."""
+    window = active_window(root)
+    created = process_start(os.getpid())
+    if created is None:
+        raise NeedsHandoff("controller exit identity unavailable")
+    verified = {}
+    for path in artifacts:
+        resolved = path.resolve()
+        if not resolved.is_relative_to(root.resolve()) or not resolved.is_file():
+            raise ProtocolViolation("controller exit evidence outside run root or missing")
+        verified[resolved.relative_to(root.resolve()).as_posix()] = file_sha256(resolved)
+    value = {
+        "pid": os.getpid(),
+        "created_at": created,
+        "mode": mode,
+        "outcome": outcome,
+        "result": dict(result),
+        "artifacts": verified,
+        "window_id": window["window_id"],
+        "window_hash": window_hash(root),
+        "recorded_at": time.time(),
+    }
+    write_once(controller_exit_path(root, os.getpid(), created, window["window_id"]), value)
+    return value
+
+
+def verified_controller_exit(root: Path, pid: int, created: float, window_id: str) -> bool:
+    """Authenticate phase-specific disk facts; a zero exit code alone is insufficient."""
+    path = controller_exit_path(root, pid, created, window_id)
+    if not path.exists():
+        return False
+    value = read_json(path)
+    window_path = root / "windows" / window_id / "window.json"
+    if (
+        value.get("pid") != pid
+        or value.get("created_at") != created
+        or value.get("window_id") != window_id
+        or value.get("window_hash") != file_sha256(window_path)
+        or not isinstance(value.get("artifacts"), dict)
+        or not value["artifacts"]
+    ):
+        return False
+    for name, digest in value["artifacts"].items():
+        artifact = (root / name).resolve()
+        if (
+            not artifact.is_relative_to(root.resolve())
+            or not artifact.is_file()
+            or file_sha256(artifact) != digest
+        ):
+            return False
+    outcome, mode, result = value.get("outcome"), value.get("mode"), value.get("result", {})
+    required = {
+        "preflight": "PREPARATION_READY.json",
+        "pilot": "READY_FOR_FORMAL.json",
+        "train": "training_summary.json",
+        "evaluate": "evaluation_status.json",
+        "summarize": "summary.json",
+    }
+    if outcome == "PASS_STAGE" and mode in required:
+        name = required[mode]
+        saved = read_json(root / name) if name in value["artifacts"] else {}
+        return bool(saved) and (mode == "summarize" or saved.get("status") == "PASS")
+    if outcome == "COMPLETE" and mode == "all":
+        return (
+            "final.json" in value["artifacts"]
+            and read_json(root / "final.json").get("status") == "COMPLETE"
+        )
+    if outcome == "PAUSED":
+        name = f"windows/{window_id}/pause_result.json"
+        return name in value["artifacts"] and result.get("status") in {
+            "PAUSED",
+            "ENGINEERING_CHECKPOINT",
+        }
+    if outcome == "ERROR":
+        return any(name.startswith("failures/") for name in value["artifacts"]) and result.get(
+            "status"
+        ) in {"ENGINEERING", "INVALID", "NEEDS_HANDOFF"}
+    if mode == "engineering_command" and outcome in {"PASS_STAGE", "ENGINEERING_FAILURE"}:
+        return (
+            result.get("survivors") == []
+            and type(result.get("exit_code")) is int
+            and (outcome != "PASS_STAGE" or result["exit_code"] == 0)
+        )
+    return False
+
+
 def watchdog(root: Path, controller_pid: int, controller_created: float, window_id: str) -> None:
     window = active_window(root)
     if window["window_id"] != window_id:
@@ -1481,6 +1633,18 @@ def watchdog(root: Path, controller_pid: int, controller_created: float, window_
             controller_alive = process_running(controller_pid, controller_created)
             if controller_alive:
                 survivors.append({"pid": controller_pid, "created_at": controller_created})
+            lock_path = root / "controller.lock"
+            if not controller_alive and not survivors and lock_path.exists():
+                locked = read_json(lock_path)
+                if (
+                    locked.get("pid") == controller_pid
+                    and locked.get("created_at") == controller_created
+                    and not any(
+                        process_running(e["pid"], e["created_at"])
+                        for e in registered(root, window_id)
+                    )
+                ):
+                    lock_path.unlink()
             record = {
                 "status": "HARD_STOP" if hard else "CONTROLLER_EXIT_CLEANUP",
                 "ended_at": time.time(),
@@ -1490,6 +1654,15 @@ def watchdog(root: Path, controller_pid: int, controller_created: float, window_
                 "survivors": survivors,
                 "window_id": window_id,
             }
+            normal = False
+            if not hard:
+                try:
+                    normal = verified_controller_exit(
+                        root, controller_pid, controller_created, window_id
+                    )
+                except (OSError, ValueError, KeyError, ProtocolViolation):
+                    normal = False
+            record["verified_normal_exit"] = normal
             write_once(
                 root
                 / "windows"
@@ -1503,6 +1676,18 @@ def watchdog(root: Path, controller_pid: int, controller_created: float, window_
                 atomic_json(
                     root / "execution_status.json",
                     {"status": "NEEDS_HANDOFF", "reason": "HARD_STOP", "window_id": window_id},
+                )
+            elif not normal:
+                atomic_json(
+                    root / "execution_status.json",
+                    {
+                        "status": "NEEDS_HANDOFF",
+                        "reason": "UNEXPECTED_CONTROLLER_EXIT",
+                        "window_id": window_id,
+                        "controller_pid": controller_pid,
+                        "controller_created": controller_created,
+                        "learning_evidence_status": "NOT_ASSESSED",
+                    },
                 )
             state_path = root / "execution_status.json"
             state = read_json(state_path) if state_path.exists() else {}
@@ -1953,6 +2138,7 @@ def save_window_budget(root: Path) -> dict[str, Any]:
     remaining_train = len(RUN_IDS) * TARGET_SAMPLES - sum(snapshot["cursors"]["FORMAL"].values())
     remaining_eval = 4704 - int(snapshot["evaluation"]["complete"])
     decision = read_json(budget)["decision"] if budget.exists() else None
+    schedule = frozen_phase_schedule(root)
     remaining_seconds = (
         None
         if decision is None
@@ -1972,9 +2158,12 @@ def save_window_budget(root: Path) -> dict[str, Any]:
         "remaining_seconds_estimate": remaining_seconds,
         "complete_experiment_fits_window": None
         if remaining_seconds is None
-        else now + 1.25 * remaining_seconds + 1800 <= window["compute_finish_at"],
+        else now + 1.25 * remaining_seconds + 1800 <= schedule["evaluation_finish_at"],
         "budget_sha256": file_sha256(budget) if budget.exists() else None,
         "dispatch_policy": "BOUNDED_UNITS_THEN_SAFE_PAUSE; fixed science is not reduced",
+        "phase_schedule_sha256": file_sha256(
+            root / "windows" / window["window_id"] / "phase_schedule.json"
+        ),
     }
     write_once(path, value)
     return value
@@ -2069,7 +2258,7 @@ def run_all(root: Path, workers: int) -> dict[str, Any]:
     mark_phase(root, "EVALUATION")
     evaluation.freeze_tasks(root, "EVALUATION")
     result = evaluation.run_evaluation(
-        root, "EVALUATION", workers, active_window(root)["compute_finish_at"]
+        root, "EVALUATION", workers, evaluation_finish_at(root, "EVALUATION")
     )
     if result["status"] != "PASS":
         raise WindowPause("evaluation paused after safe drain")
@@ -2090,6 +2279,68 @@ def run_all(root: Path, workers: int) -> dict[str, Any]:
     write_once(root / "final.json", final)
     atomic_json(root / "execution_status.json", final)
     return final
+
+
+def verify_complete_delivery(root: Path) -> dict[str, Any]:
+    """Re-entry after completion is read-only, including the closed window."""
+    from scripts import evaluate_stage_f27 as evaluation
+
+    final = read_json(root / "final.json")
+    if final.get("status") != "COMPLETE" or final.get("protocol") != PROTOCOL:
+        raise NeedsHandoff("terminal record is not a complete F27 experiment")
+    validate_manifest(root)
+    verify_preflight(root)
+    verify_local_commit(root)
+    validate_ready(root)
+    if not (root / "validation_g5.json").exists():
+        raise ProtocolViolation("COMPLETE missing G5")
+    run_validation(root, "G5")
+    evaluation.verify_finished_evaluation(root, "EVALUATION")
+    verify_history_inventory(root)
+    if final.get("summary_sha256") != file_sha256(root / "summary.json"):
+        raise ProtocolViolation("COMPLETE summary changed")
+    closure = root / "windows" / active_window(root)["window_id"] / "closure.json"
+    if closure.exists():
+        saved = read_json(closure)
+        if (
+            not saved.get("safe_to_sleep")
+            or saved.get("survivors")
+            or saved.get("window_hash") != window_hash(root)
+            or (root / "controller.lock").exists()
+            or any(
+                process_running(e["pid"], e["created_at"])
+                for e in registered(root, active_window(root)["window_id"])
+            )
+        ):
+            raise NeedsHandoff("COMPLETE cleanup not safely verified")
+    return final
+
+
+def wait_previous_controller_cleanup(root: Path) -> None:
+    """A normal phase handoff waits for the previous independent supervisor."""
+    launch_path = root / "controller_launch.json"
+    if not launch_path.exists():
+        return
+    launch = read_json(launch_path)
+    if launch.get("window_id") != active_window(root)["window_id"]:
+        return
+    pid, created = int(launch["pid"]), float(launch["created_at"])
+    if process_running(pid, created):
+        raise NeedsHandoff("another controller remains alive")
+    cleanup = (
+        root
+        / "windows"
+        / launch["window_id"]
+        / "cleanups"
+        / f"{pid}_{int(created * 1_000_000)}.json"
+    )
+    finish = min(time.time() + 10, float(active_window(root)["compute_finish_at"]))
+    while not cleanup.exists() and time.time() < finish:
+        time.sleep(0.1)
+    if not cleanup.exists() or not read_json(cleanup).get("verified_normal_exit"):
+        raise NeedsHandoff("previous controller lacks a verified normal exit")
+    if read_json(cleanup).get("survivors"):
+        raise NeedsHandoff("previous controller cleanup has survivors")
 
 
 def main() -> int:
@@ -2129,6 +2380,11 @@ def main() -> int:
         return 0
     if args.workers != 4:
         parser.error("F27 requires exactly four workers")
+    if (root / "final.json").exists():
+        if args.mode != "all":
+            raise NeedsHandoff("completed experiment only allows read-only all verification")
+        print(json.dumps(verify_complete_delivery(root), ensure_ascii=False))
+        return 0
     from datetime import datetime
 
     parsed = datetime.fromisoformat(args.stop_at) if args.stop_at else None
@@ -2137,6 +2393,7 @@ def main() -> int:
     stop = parsed.timestamp() if parsed else None
     root.mkdir(parents=True, exist_ok=True)
     ensure_window(root, stop, args.resume_paused)
+    wait_previous_controller_cleanup(root)
     with exclusive_controller_lock(root):
         start_watchdog(root)
         try:
@@ -2168,17 +2425,40 @@ def main() -> int:
                     require_dispatch(root)
                     evaluation.freeze_tasks(root, "EVALUATION")
                     result = evaluation.run_evaluation(
-                        root, "EVALUATION", args.workers, active_window(root)["compute_finish_at"]
+                        root, "EVALUATION", args.workers, evaluation_finish_at(root, "EVALUATION")
                     )
                     if result["status"] != "PASS":
                         raise WindowPause("evaluation safely drained")
                 else:
                     run_validation(root, "G5")
                     result = evaluation.summarize_complete(root)
+                    write_once(root / "summary.json", result)
+            artifact = {
+                "preflight": "PREPARATION_READY.json",
+                "pilot": "READY_FOR_FORMAL.json",
+                "train": "training_summary.json",
+                "evaluate": "evaluation_status.json",
+                "summarize": "summary.json",
+                "all": "final.json",
+            }[args.mode]
+            record_controller_exit(
+                root,
+                args.mode,
+                "COMPLETE" if args.mode == "all" else "PASS_STAGE",
+                result,
+                [root / artifact],
+            )
             print(json.dumps(result, ensure_ascii=False))
             return 0
         except WindowPause:
             result = finish_pause(root, "USER_REQUEST" if pause_requested(root) else "WINDOW_END")
+            record_controller_exit(
+                root,
+                args.mode,
+                "PAUSED",
+                result,
+                [root / "windows" / active_window(root)["window_id"] / "pause_result.json"],
+            )
             print(json.dumps(result, ensure_ascii=False))
             return 0
         except BaseException as error:
@@ -2196,8 +2476,10 @@ def main() -> int:
                 "traceback": traceback.format_exc()[-8000:],
                 "learning_evidence_status": "NOT_ASSESSED",
             }
-            write_once(root / "failures" / f"{uuid.uuid4().hex}.json", record)
+            failure_path = root / "failures" / f"{uuid.uuid4().hex}.json"
+            write_once(failure_path, record)
             atomic_json(root / "execution_status.json", record)
+            record_controller_exit(root, args.mode, "ERROR", record, [failure_path])
             raise
 
 

@@ -589,6 +589,7 @@ def _eval_worker(channel: Any, root_text: str, split: str) -> None:
 def run_evaluation(root: Path, split: str, workers: int, phase_finish: float) -> dict[str, Any]:
     from scripts.train_stage_f27 import (
         active_window,
+        evaluation_finish_at,
         pause_requested,
         validate_manifest,
         validate_ready,
@@ -602,6 +603,8 @@ def run_evaluation(root: Path, split: str, workers: int, phase_finish: float) ->
     verify_source(root)
     if split == "EVALUATION":
         validate_ready(root)
+        phase_finish = min(phase_finish, evaluation_finish_at(root, split))
+    phase_finish = min(phase_finish, float(active_window(root)["compute_finish_at"]))
     specs = verify_tasks(root, split)
     completed = {}
     pending = []
@@ -620,7 +623,9 @@ def run_evaluation(root: Path, split: str, workers: int, phase_finish: float) ->
             return verify_finished_evaluation(root, split)
     queue = iter(pending)
     inflight: set[str] = set()
-    closed = False
+    closed = pause_requested(root) or time.time() >= min(
+        phase_finish - 900, active_window(root)["dispatch_stop_at"]
+    )
     interval_path = root / f"{split.lower()}_activity.json"
     intervals = read_json(interval_path)["intervals"] if interval_path.exists() else []
     if intervals and intervals[-1].get("ended_at") is None:
@@ -636,7 +641,9 @@ def run_evaluation(root: Path, split: str, workers: int, phase_finish: float) ->
     def next_job(_index: int) -> WorkerJob | None:
         nonlocal closed
         now = time.time()
-        if pause_requested(root) or now >= phase_finish - 900:
+        if pause_requested(root) or now >= min(
+            phase_finish - 900, active_window(root)["dispatch_stop_at"]
+        ):
             closed = True
             return None
         spec = next(queue, None)
@@ -677,7 +684,7 @@ def run_evaluation(root: Path, split: str, workers: int, phase_finish: float) ->
         )
 
     try:
-        if pending:
+        if pending and not closed:
             supervise_workers(
                 root=root,
                 targets=[

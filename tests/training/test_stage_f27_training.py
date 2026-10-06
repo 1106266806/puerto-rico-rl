@@ -473,3 +473,192 @@ def test_local_commit_gate_rejects_untracked_code_and_ignores_remote_failure(
         {"backup_status": "PUSH_PENDING", "reason": "test-only timeout"},
     )
     assert runner.verify_local_commit(root)["status"] == "VERIFIED"
+
+
+def test_phase_schedule_reserves_g5_and_rejects_bad_timing(tmp_path: Path) -> None:
+    root = instrument_root(tmp_path / "schedule")
+    window = runner.active_window(root)
+    short = protocol.phase_schedule(window, [100.0, 20.0])
+    assert short["g5_reserve_seconds"] == 3600
+    assert short["evaluation_finish_at"] == window["compute_finish_at"] - 3600
+    long = protocol.phase_schedule(window, [4000.0, 20.0])
+    assert long["g5_reserve_seconds"] == 5025
+    for values in ([], [0.0], [float("nan")], [True]):
+        with pytest.raises(ProtocolViolation):
+            protocol.phase_schedule(window, values)
+    for stage in ("G1", "G5"):
+        commands = runner.validation_commands(stage)
+        assert "tests/training/f27_legacy_web_compat.py" in next(
+            c for c in commands if "format" in c
+        )
+
+
+def test_validation_attempts_keep_failed_source_and_reexecute_full_command(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = instrument_root(tmp_path / "attempts")
+    source_file = tmp_path / "fixture_source.txt"
+    trace = tmp_path / "trace.txt"
+    allow = tmp_path / "allow"
+    source_file.write_text("old", encoding="utf-8")
+    commands = [
+        [
+            sys.executable,
+            "-c",
+            "from pathlib import Path; import sys; "
+            "p=Path(sys.argv[1]); p.write_text((p.read_text() if p.exists() else '')+'run\\n')",
+            str(trace),
+        ],
+        [
+            sys.executable,
+            "-c",
+            "from pathlib import Path; import sys; "
+            "sys.exit(0 if Path(sys.argv[1]).exists() else 7)",
+            str(allow),
+        ],
+    ]
+    monkeypatch.setattr(runner, "validation_commands", lambda _stage: commands)
+    monkeypatch.setattr(
+        runner, "source_identity", lambda: {"fixture_sha": file_sha256(source_file)}
+    )
+    with pytest.raises(ProtocolViolation, match="validation failed"):
+        runner.run_validation(root, "G1")
+    old_progress = next((root / "validation_attempts/g1").glob("*/progress.json"))
+    original = old_progress.read_bytes()
+    source_file.write_text("new", encoding="utf-8")
+    allow.touch()
+    result = runner.run_validation(root, "G1")
+    assert result["status"] == "PASS" and len(result["results"]) == 2
+    assert trace.read_text().splitlines() == ["run", "run"]
+    assert old_progress.read_bytes() == original
+    assert len(list((root / "validation_attempts/g1").glob("*/progress.json"))) == 2
+    before = (root / "validation_g1.json").stat().st_mtime_ns
+    assert runner.run_validation(root, "G1") == result
+    assert (root / "validation_g1.json").stat().st_mtime_ns == before
+    # Simulate interruption after immutable attempt result but before accepted publication.
+    (root / "validation_g1.json").unlink()
+    assert runner.run_validation(root, "G1") == result
+    assert trace.read_text().splitlines() == ["run", "run"]
+
+
+def test_g5_pause_at_command_boundary_reuses_verified_command_in_new_window(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = instrument_root(tmp_path / "g5_pause")
+    commands = [
+        [
+            sys.executable,
+            "-c",
+            "from pathlib import Path; import sys; "
+            "from scripts import train_stage_f27 as r; r.request_pause(Path(sys.argv[1]))",
+            str(root),
+        ],
+        [sys.executable, "-c", "print('second complete command')"],
+    ]
+    monkeypatch.setattr(runner, "validation_commands", lambda _stage: commands)
+    with pytest.raises(runner.WindowPause):
+        runner.run_validation(root, "G5")
+    assert not (root / "validation_g5.json").exists()
+    progress = runner.read_json(root / "validation_g5_progress.json")
+    log = Path(progress["results"][0]["log_path"])
+    before = log.stat().st_mtime_ns
+    close_window(root)
+    runner.ensure_window(root, time.time() + 3600, True)
+    result = runner.run_validation(root, "G5")
+    assert result["status"] == "PASS" and log.stat().st_mtime_ns == before
+    assert result["results"][0]["window_id"] == "0001"
+    assert result["results"][1]["window_id"] == "0002"
+
+
+def test_verified_exit_requires_real_artifacts_and_matching_process(tmp_path: Path) -> None:
+    root = instrument_root(tmp_path / "exit_receipt")
+    artifact = root / "PREPARATION_READY.json"
+    runner.write_once(artifact, {"status": "PASS", "protocol": protocol.PROTOCOL})
+    receipt = runner.record_controller_exit(
+        root, "preflight", "PASS_STAGE", {"status": "PASS"}, [artifact]
+    )
+    assert runner.verified_controller_exit(root, receipt["pid"], receipt["created_at"], "0001")
+    assert not runner.verified_controller_exit(
+        root, receipt["pid"], receipt["created_at"] + 1, "0001"
+    )
+    artifact.write_bytes(artifact.read_bytes() + b" ")
+    assert not runner.verified_controller_exit(root, receipt["pid"], receipt["created_at"], "0001")
+
+
+def test_watchdog_unknown_exit_sets_handoff_and_forbids_resume(tmp_path: Path) -> None:
+    root = instrument_root(tmp_path / "unexpected")
+    runner.atomic_json(root / "execution_status.json", {"status": "RUNNING", "window_id": "0001"})
+    process = subprocess.Popen(
+        [sys.executable, "-c", "import sys; sys.stdin.read(1)"], stdin=subprocess.PIPE
+    )
+    created = runner.process_start(process.pid)
+    runner.register_process(root, process.pid, "controller", owner_pid=process.pid)
+    runner.atomic_json(root / "controller.lock", {"pid": process.pid, "created_at": created})
+    try:
+        process.stdin.write(b"x")
+        process.stdin.flush()
+        process.wait(timeout=5)
+        runner.watchdog(root, process.pid, created, "0001")
+        result = runner.read_json(root / "execution_status.json")
+        assert (
+            result["status"] == "NEEDS_HANDOFF" and result["reason"] == "UNEXPECTED_CONTROLLER_EXIT"
+        )
+        assert not (root / "controller.lock").exists()
+        with pytest.raises(runner.NeedsHandoff):
+            runner.ensure_window(root, time.time() + 3600, True)
+    finally:
+        if process.poll() is None:
+            process.terminate()
+        process.wait(timeout=5)
+
+
+def test_real_normal_controller_handoff_preserves_open_window(tmp_path: Path) -> None:
+    root = instrument_root(tmp_path / "handoff")
+    runner.atomic_json(
+        root / "execution_status.json", {"status": "ENGINEERING", "window_id": "0001"}
+    )
+    code = (
+        "from pathlib import Path; import sys; from scripts import train_stage_f27 as r; "
+        "root=Path(sys.argv[1]); r.start_watchdog(root); "
+        "p=root/'command_result.json'; value={'exit_code':0,'survivors':[]}; "
+        "r.write_once(p,value); "
+        "r.record_controller_exit(root,'engineering_command','PASS_STAGE',value,[p])"
+    )
+    completed = subprocess.run(
+        [sys.executable, "-c", code, str(root)],
+        cwd=runner.ROOT,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert completed.returncode == 0, completed.stderr
+    runner.wait_previous_controller_cleanup(root)
+    assert runner.read_json(root / "execution_status.json")["status"] == "ENGINEERING"
+    assert not (root / "windows/0001/closure.json").exists()
+
+
+def test_complete_main_reentry_never_creates_window_or_starts_watchdog(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "complete"
+    runner.write_once(root / "final.json", {"status": "COMPLETE"})
+    monkeypatch.setattr(sys, "argv", ["f27", "--mode", "all", "--root", str(root)])
+    monkeypatch.setattr(runner, "verify_complete_delivery", lambda _root: {"status": "COMPLETE"})
+    monkeypatch.setattr(runner, "ensure_window", lambda *_args: pytest.fail("new window created"))
+    monkeypatch.setattr(runner, "start_watchdog", lambda *_args: pytest.fail("watchdog started"))
+    assert runner.main() == 0
+    assert not (root / "windows").exists()
+
+
+def test_old_publication_fixture_still_reproduces_actual_shared_temporary_failure(
+    tmp_path: Path,
+) -> None:
+    from tests.training.f27_legacy_web_compat import legacy_publication_race
+
+    for index in range(3):
+        rows = legacy_publication_race(tmp_path / f"legacy_{index}.json", [{"model": 1}] * 2)
+        assert sorted(row[0] for row in rows) in (
+            ["FileNotFoundError", "PASS"],
+            ["PASS", "PermissionError"],
+        )
+        assert runner.read_json(tmp_path / f"legacy_{index}.json") == {"model": 1}

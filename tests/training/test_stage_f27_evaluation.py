@@ -226,6 +226,19 @@ def test_unknown_worker_exit_requires_handoff(
         )
 
 
+def test_evaluation_dispatch_cutoff_starts_no_worker_and_preserves_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, specs = fault_root(tmp_path / "closed_dispatch", monkeypatch)
+    monkeypatch.setattr(
+        evaluation, "supervise_workers", lambda **_args: pytest.fail("worker started after cutoff")
+    )
+    result = evaluation.run_evaluation(root, "INSTRUMENT", 4, time.time() + 600)
+    assert result["status"] == "INCOMPLETE" and result["complete"] == 0
+    assert result["total"] == len(specs)
+    assert not any(evaluation.validated_shard(root, spec) for spec in specs)
+
+
 def test_real_low_lr_instrument_checkpoint_64_games_exact_replay(tmp_path: Path) -> None:
     root = instrument_root(tmp_path / "real_games")
     runtime = runner.build_runtime(root, "s0P10", "INSTRUMENT")

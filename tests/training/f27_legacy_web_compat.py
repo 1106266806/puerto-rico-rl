@@ -183,6 +183,78 @@ def archived_f24_synchronized_writer(
         test._synchronized_writer(path, value, barrier, output, operation)
 
 
+def archived_legacy_publication_writer(
+    path: Any, value: Any, barrier: Any, output: Any, preparation_lock: Any
+) -> None:
+    """Keep the old real publication collision, excluding a different prepare/read race."""
+    from tests.training import test_stage_f24_training as test
+
+    held = False
+    original_wait = barrier.wait
+
+    def wait(*args: Any, **kwargs: Any) -> Any:
+        nonlocal held
+        if held:
+            held = False
+            preparation_lock.release()
+        return original_wait(*args, **kwargs)
+
+    try:
+        if not preparation_lock.acquire(timeout=30):
+            raise TimeoutError("legacy preparation lock timed out")
+        held = True
+        barrier.wait = wait
+        with pytest.MonkeyPatch.context() as patch:
+            authenticated_archived_web_view(patch)
+            test._synchronized_writer(path, value, barrier, output, "legacy")
+    finally:
+        if held:
+            preparation_lock.release()
+
+
+def legacy_publication_race(path: Any, values: Any, operation: str = "legacy") -> list[Any]:
+    """Scoped fixture: both actual old writers still race on the same temporary publication."""
+    import multiprocessing
+    import os
+
+    from scripts import train_stage_f27 as current
+
+    relative = Path(path).resolve().relative_to(current.ROOT / "runs")
+    if (
+        operation != "legacy"
+        or len(values) != 2
+        or not relative.parts[0].startswith("f27")
+        or not os.environ.get("PYTEST_CURRENT_TEST")
+    ):
+        raise ValueError("legacy publication fixture is F27 pytest-only")
+    context = multiprocessing.get_context("spawn")
+    barrier, output, preparation_lock = context.Barrier(2), context.Queue(), context.Lock()
+    children = [
+        context.Process(
+            target=archived_legacy_publication_writer,
+            args=(str(path), value, barrier, output, preparation_lock),
+        )
+        for value in values
+    ]
+    try:
+        for child in children:
+            child.start()
+        results = [output.get(timeout=60) for _ in children]
+        for child in children:
+            child.join(timeout=10)
+            if child.exitcode != 0:
+                raise ValueError("legacy publication worker did not exit cleanly")
+        return results
+    finally:
+        for child in children:
+            if child.is_alive():
+                child.terminate()
+            if child.pid is not None:
+                child.join(timeout=5)
+        output.close()
+        output.join_thread()
+
+
 def install_archived_execution_context(monkeypatch: Any) -> None:
     import subprocess
 
@@ -264,6 +336,10 @@ def archived_server_fixture(request: Any, monkeypatch: Any) -> None:
             monkeypatch.setattr(
                 request.module, "_synchronized_writer", archived_f24_synchronized_writer
             )
+            if request.node.originalname == "test_old_shared_temporary_race_is_reproduced":
+                monkeypatch.setattr(
+                    request.module, "_run_synchronized_writers", legacy_publication_race
+                )
         elif request.node.path.name == "test_stage_f25_training.py":
             monkeypatch.setattr(
                 request.module, "_synchronized_writer", archived_synchronized_writer
