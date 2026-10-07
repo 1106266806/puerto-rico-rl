@@ -91,3 +91,21 @@ python scripts/train_stage_f28.py --mode all --workers 4
 ```
 
 不自动沿用旧10月8日13:00授权唤醒，不将本次仪器checkpoint当作pilot或正式模型。
+
+## 2026-10-08第二窗口
+
+本窗口获明确实施授权，截止北京时间2026-10-08 12:00。沿用原manifest，
+由第一窗口实际安全关闭凭证追加0002；旧名义截止保留。先完成完整G1，
+再核验正式本地源码提交并执行all。11:30停止派发训练/校准，11:45结束计算，
+11:55结束本地交付及网络启动，11:59最终回收。正式评测按实测G1预留G5，
+最晚10:45结束、10:30停派发，实测预留更大时进一步提前。
+
+```powershell
+python scripts/train_stage_f28.py --mode preflight --workers 4 --resume-paused --stop-at 2026-10-08T12:00:00+08:00
+# 已由工程准备追加0002时，preflight不再次传resume/stop参数。
+python scripts/train_stage_f28.py --mode all --workers 4
+```
+
+每次实际pytest执行使用独立basetemp并记录execution_command，保留前次仪器证据。
+验收缓存仍绑定规范命令、源码/运行时、日志哈希和完整退出码，不拼接部分pytest。
+本窗口Prompt67、Report71独立归档；窗口不足安全暂停，恢复需新的明确截止。

@@ -175,6 +175,7 @@ SOURCE_FILES = (
     "configs/ppo_stage_f28.json",
     "configs/stage_f28_objective.json",
     "prompts/66_STAGE_F28_PARENT_POLICY_ANCHOR_PROMPT.md",
+    "prompts/67_STAGE_F28_WINDOW2_NOON_RESUME_PROMPT.md",
 )
 
 
@@ -1336,6 +1337,14 @@ def run_validation(root: Path, stage: str) -> dict[str, Any]:
         if pause_requested(root) or time.time() >= active_window(root)["compute_finish_at"]:
             raise WindowPause("validation window closed")
         command = commands[index]
+        # pytest deletes an existing basetemp on startup. Retain every attempt's
+        # instrument checkpoints while keeping the canonical command cache key.
+        execution_command = list(command)
+        if len(command) >= 3 and command[1:3] == ["-m", "pytest"] and "--basetemp" in command:
+            temp_index = command.index("--basetemp") + 1
+            execution_command[temp_index] = (
+                f"{command[temp_index]}_w{active_window(root)['window_id']}_{uuid.uuid4().hex}"
+            )
         window = active_window(root)
         logfile = (
             root
@@ -1346,7 +1355,7 @@ def run_validation(root: Path, stage: str) -> dict[str, Any]:
         began = time.time()
         with logfile.open("wb") as stream:
             process = subprocess.Popen(
-                command,
+                execution_command,
                 cwd=ROOT,
                 stdout=stream,
                 stderr=subprocess.STDOUT,
@@ -1362,6 +1371,7 @@ def run_validation(root: Path, stage: str) -> dict[str, Any]:
                     attempt = {
                         "attempt_id": attempt_id,
                         "command": command,
+                        "execution_command": execution_command,
                         "started_at": began,
                         "ended_at": time.time(),
                         "exit_code": process.returncode,
@@ -1378,6 +1388,7 @@ def run_validation(root: Path, stage: str) -> dict[str, Any]:
         row = {
             "attempt_id": attempt_id,
             "command": command,
+            "execution_command": execution_command,
             "exit_code": process.returncode,
             "started_at": began,
             "ended_at": time.time(),

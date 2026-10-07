@@ -697,6 +697,48 @@ def test_validation_attempts_keep_failed_source_and_reexecute_full_command(
     assert trace.read_text().splitlines() == ["run", "run"]
 
 
+def test_failed_pytest_retry_preserves_first_attempt_instrument_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = instrument_root(tmp_path / "pytest_retry")
+    allow = tmp_path / "allow_retry"
+    probe = tmp_path / "test_probe.py"
+    probe.write_text(
+        "from pathlib import Path\n"
+        "def test_probe(tmp_path):\n"
+        "    (tmp_path / 'instrument.txt').write_text('committed evidence')\n"
+        f"    assert Path({str(allow)!r}).exists()\n",
+        encoding="utf-8",
+    )
+    command = [
+        sys.executable,
+        "-m",
+        "pytest",
+        str(probe),
+        "--basetemp",
+        str(tmp_path / "probe_tmp"),
+        "-q",
+        "-o",
+        f"cache_dir={tmp_path / 'probe_cache'}",
+    ]
+    monkeypatch.setattr(runner, "validation_commands", lambda _stage: [command])
+    monkeypatch.setattr(runner, "source_identity", lambda: {"fixture": "unchanged"})
+    with pytest.raises(ProtocolViolation, match="validation failed"):
+        runner.run_validation(root, "G1")
+    failure = runner.read_json(next((root / "validation_attempts").glob("G1_*.json")))
+    previous = failure["execution_command"]
+    first_temp = Path(previous[previous.index("--basetemp") + 1])
+    evidence = next(first_temp.rglob("instrument.txt"))
+    before = evidence.read_bytes(), evidence.stat().st_mtime_ns
+    allow.touch()
+    passed = runner.run_validation(root, "G1")
+    actual = passed["results"][0]["execution_command"]
+    assert actual[actual.index("--basetemp") + 1] != str(first_temp)
+    assert (evidence.read_bytes(), evidence.stat().st_mtime_ns) == before
+    assert passed["results"][0]["command"] == command
+    assert runner.run_validation(root, "G1") == passed
+
+
 def test_g5_pause_at_command_boundary_reuses_verified_command_in_new_window(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
