@@ -1,0 +1,26 @@
+{
+  "U": {
+    "anchor_beta": 0.1,
+    "anchor_direction": "PARENT_TO_LEARNER",
+    "anchor_temperature": 1.0,
+    "anchor_scope": "ALL_LEARNER_ROLLOUT_SAMPLES",
+    "reference_checkpoint_sha256": "580CBF55FA05022F126656E28758B0445D2E8E1DBF94BEFAC44F0B5AB2A6D349",
+    "reference_config": "configs/ppo_stage_c.json",
+    "role_weight": 1.0,
+    "other_weight": 1.0,
+    "normalization": "FULL_ROLLOUT_MEAN_ONE",
+    "role_definition": "CHOOSE_ROLE_ONLY"
+  },
+  "W": {
+    "anchor_beta": 0.1,
+    "anchor_direction": "PARENT_TO_LEARNER",
+    "anchor_temperature": 1.0,
+    "anchor_scope": "ALL_LEARNER_ROLLOUT_SAMPLES",
+    "reference_checkpoint_sha256": "580CBF55FA05022F126656E28758B0445D2E8E1DBF94BEFAC44F0B5AB2A6D349",
+    "reference_config": "configs/ppo_stage_c.json",
+    "role_weight": 4.0,
+    "other_weight": 1.0,
+    "normalization": "FULL_ROLLOUT_MEAN_ONE",
+    "role_definition": "CHOOSE_ROLE_ONLY"
+  }
+}
