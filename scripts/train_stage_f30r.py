@@ -223,6 +223,8 @@ SOURCE_FILES = (
     "scripts/stage_f30.py",
     "scripts/training_runtime_safety.py",
     "scripts/training_process_safety.py",
+    "scripts/training_window_safety.py",
+    "tests/training/test_training_window_safety.py",
     "tests/training/test_stage_f30r_runtime.py",
     "tests/training/test_training_runtime_safety.py",
     "scripts/train_stage_f30r.py",
@@ -236,6 +238,7 @@ SOURCE_FILES = (
     "configs/ppo_stage_f30.json",
     "configs/stage_f30_objective.json",
     "prompts/71_STAGE_F30R_RUNTIME_SAFE_NIGHT_RESTART_PROMPT.md",
+    "prompts/73_STAGE_F30R_WINDOW2_LONG_PATH_FIXED_RESUME_PROMPT.md",
 )
 
 
@@ -868,6 +871,9 @@ def validation_commands(stage: str) -> list[list[str]]:
             "tests/training/test_stage_f30r_runtime.py",
             "scripts/training_process_safety.py",
             "scripts/training_runtime_safety.py",
+            "scripts/training_window_safety.py",
+            "tests/training/test_training_runtime_safety.py",
+            "tests/training/test_training_window_safety.py",
         ],
         [py, "-m", "mypy", "src", "--cache-dir", f"runs/{suffix}_mypy_cache"],
         [
@@ -877,6 +883,9 @@ def validation_commands(stage: str) -> list[list[str]]:
             "scripts/stage_f30r.py",
             "scripts/train_stage_f30r.py",
             "scripts/evaluate_stage_f30r.py",
+            "scripts/training_runtime_safety.py",
+            "scripts/training_process_safety.py",
+            "scripts/training_window_safety.py",
             "--follow-imports=silent",
             "--cache-dir",
             f"runs/{suffix}_mypy_cache",
