@@ -128,7 +128,14 @@ def terminate(owned: ProcessIdentity, deadline_at: float) -> bool:
         if kernel.WaitForSingleObject(handle, 0) != 0x102:
             return False
         if not kernel.TerminateProcess(handle, 1):
-            raise OSError("authenticated termination failed")
+            error = ctypes.get_last_error()
+            # An exiting process may refuse termination before its handle signals.
+            # Recheck the same authenticated handle; never reinterpret a live denial
+            # as successful cleanup or extend the caller's shared deadline.
+            remaining = max(0, min(50, int((deadline_at - time.time()) * 1000)))
+            if kernel.WaitForSingleObject(handle, remaining) == 0:
+                return False
+            raise ctypes.WinError(error)
         remaining = max(0, min(5000, int((deadline_at - time.time()) * 1000)))
         kernel.WaitForSingleObject(handle, remaining)
         return True

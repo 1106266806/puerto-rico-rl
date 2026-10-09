@@ -771,6 +771,10 @@ def test_g5_pause_at_command_boundary_reuses_verified_command_in_new_window(
     progress = runner.read_json(root / "validation_g5_progress.json")
     log = Path(progress["results"][0]["log_path"])
     before = log.stat().st_mtime_ns
+    # This local fixture may publish closure only after actual registered children exit.
+    assert all(
+        runner.native.identity(row["pid"]) is None for row in runner.registered(root, "0001")
+    )
     close_window(root)
     runner.ensure_window(root, time.time() + 3600, True)
     result = runner.run_validation(root, "G5")

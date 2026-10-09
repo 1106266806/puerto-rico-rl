@@ -34,6 +34,40 @@ def test_native_identity_termination_and_reused_pid() -> None:
             child.wait(timeout=5)
 
 
+@pytest.mark.parametrize("exited", [False, True])
+def test_native_termination_denial_rechecks_same_handle(monkeypatch, exited: bool) -> None:
+    waits = []
+    closed = []
+
+    class Kernel:
+        def OpenProcess(self, *_args):
+            return 987
+
+        def WaitForSingleObject(self, handle, timeout):
+            assert handle == 987
+            waits.append(timeout)
+            return 0 if exited and len(waits) == 2 else 0x102
+
+        def TerminateProcess(self, handle, _code):
+            assert handle == 987
+            return False
+
+        def CloseHandle(self, handle):
+            closed.append(handle)
+
+    monkeypatch.setattr(native, "_kernel", Kernel)
+    monkeypatch.setattr(native, "_ticks", lambda _kernel, handle: 123 if handle == 987 else None)
+    monkeypatch.setattr(native.ctypes, "get_last_error", lambda: 5)
+    target = ProcessIdentity(987654, 123)
+    if exited:
+        assert not native.terminate(target, time.time() - 1)
+    else:
+        with pytest.raises(OSError) as error:
+            native.terminate(target, time.time() - 1)
+        assert error.value.winerror == 5
+    assert waits == [0, 0] and closed == [987]
+
+
 @pytest.mark.parametrize("fail_snapshot", [False, True])
 def test_real_controller_pause_without_git_and_supervisor_closure(
     tmp_path: Path, fail_snapshot: bool
@@ -168,3 +202,173 @@ def test_direct_handle_registration_after_fast_exit(tmp_path: Path) -> None:
     record = r.register_direct_process(root, child, "fast_static_check")
     assert record["pid"] == child.pid and record["created_ticks"] > 0
     assert not r.reap_registered(root, time.time() + 1)
+
+
+def test_validation_subtree_excludes_live_host_sibling(tmp_path: Path) -> None:
+    """A command registry must not acquire a sibling owned by its pytest host."""
+    root = instrument_root(tmp_path / "command_scope")
+    marker = tmp_path / "grandchild.json"
+    sibling = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    command = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "import subprocess,sys,time,json; from pathlib import Path; "
+            "p=subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)']); "
+            "Path(sys.argv[1]).write_text(json.dumps(p.pid)); time.sleep(60)",
+            str(marker),
+        ],
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    grandchild = None
+    try:
+        deadline = time.time() + 15
+        while not marker.exists() and time.time() < deadline:
+            time.sleep(0.05)
+        grandchild = native.identity(json.loads(marker.read_text()))
+        assert grandchild is not None
+        r.register_direct_process(root, command, "validation/instrument")
+        found = r.register_descendants(root, command.pid)
+        assert sibling.pid not in found
+        assert grandchild.pid in found
+        # A registered grandchild remains recoverable after its immediate parent dies.
+        command.kill()
+        command.wait(timeout=5)
+        assert not r.reap_registered(root, time.time() + 5)
+        assert native.identity(grandchild.pid) is None
+        assert sibling.poll() is None
+        # The independent watchdog still deliberately supervises the entire owner tree.
+        global_found = r.register_descendants(root, os.getpid(), owner_pid=os.getpid())
+        assert sibling.pid in global_found
+    finally:
+        if grandchild is not None and native.identity(grandchild.pid) == grandchild:
+            native.terminate(grandchild, time.time() + 5)
+        for process in (command, sibling):
+            if process.poll() is None:
+                process.kill()
+            process.wait(timeout=5)
+
+
+def test_command_scope_rejects_reused_parent_ticks(tmp_path: Path, monkeypatch) -> None:
+    root = instrument_root(tmp_path / "reused_scope")
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        record = r.register_direct_process(root, child, "validation/instrument")
+        original = native.identity
+
+        def reused(pid):
+            if pid == child.pid:
+                return ProcessIdentity(pid, record["created_ticks"] + 1)
+            return original(pid)
+
+        monkeypatch.setattr(native, "identity", reused)
+        with pytest.raises(r.NeedsHandoff, match="matching native ownership"):
+            r.register_descendants(root, child.pid)
+        assert len(r.registered(root, "0001")) == 1
+    finally:
+        child.kill()
+        child.wait(timeout=5)
+
+
+def test_resume_refusal_identifies_live_process(tmp_path: Path) -> None:
+    from tests.training.test_stage_f30r_training import close_window
+
+    root = instrument_root(tmp_path / "live_refusal")
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        record = r.register_direct_process(root, child, "validation/live_probe")
+        close_window(root)  # Deliberately dishonest fixture: the guard must reject it.
+        with pytest.raises(
+            r.NeedsHandoff, match=f"previous process still alive: pid={child.pid}"
+        ) as e:
+            r.ensure_window(root, time.time() + 3600, True)
+        assert f"created_ticks={record['created_ticks']}" in str(e.value)
+        assert "purpose=validation/live_probe" in str(e.value)
+        assert not (root / "windows/0002").exists()
+        assert child.poll() is None
+    finally:
+        child.kill()
+        child.wait(timeout=5)
+
+
+def test_real_g5_pause_resume_across_exited_controllers(tmp_path: Path) -> None:
+    """Use actual main/lock/watchdog closure, not a synthetic safe-to-sleep receipt."""
+    from datetime import UTC, datetime
+
+    root = instrument_root(tmp_path / "real_g5_resume")
+    code = """
+import sys
+from pathlib import Path
+from scripts import train_stage_f30r as r
+root = Path(sys.argv[1])
+r.guard_execution_mode = lambda *args: None
+r.save_window_budget = lambda *args: {}
+commands = [
+    [sys.executable, '-c',
+     'from pathlib import Path; import sys; from scripts import train_stage_f30r as r; '
+     'r.request_pause(Path(sys.argv[1]))', str(root)],
+    [sys.executable, '-c', "print('second complete command')"],
+]
+r.validation_commands = lambda stage: commands
+def execute(root, workers):
+    r.run_validation(root, 'G5')
+    raise r.WindowPause('instrument complete')
+r.run_all = execute
+extra = sys.argv[2:]
+sys.argv = ['train_stage_f30r.py', '--mode', 'all', '--root', str(root), *extra]
+raise SystemExit(r.main())
+"""
+    first_log = None
+    first_log_before = None
+    old_window = root / "windows/0001/window.json"
+    old_window_before = old_window.read_bytes(), old_window.stat().st_mtime_ns
+    for window_id in ("0001", "0002"):
+        extra = (
+            []
+            if window_id == "0001"
+            else [
+                "--resume-paused",
+                "--stop-at",
+                datetime.fromtimestamp(time.time() + 3600, UTC).isoformat(),
+            ]
+        )
+        logfile = tmp_path / f"g5_controller_{window_id}.log"
+        with logfile.open("wb") as stream:
+            process = subprocess.Popen(
+                [sys.executable, "-c", code, str(root), *extra],
+                cwd=r.ROOT,
+                stdout=stream,
+                stderr=subprocess.STDOUT,
+                env={**os.environ, "PYTHONPATH": str(r.ROOT / "src"), "PYTHONUTF8": "1"},
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            try:
+                assert process.wait(timeout=45) == 0, logfile.read_text(errors="replace")
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait(timeout=5)
+        deadline = time.time() + 15
+        closure = root / "windows" / window_id / "closure.json"
+        while not closure.exists() and time.time() < deadline:
+            time.sleep(0.1)
+        assert r.read_json(closure)["safe_to_sleep"]
+        watchdogs = list((closure.parent / "watchdogs").glob("*.json"))
+        while time.time() < deadline and any(
+            native.identity(r.read_json(p)["pid"]) is not None for p in watchdogs
+        ):
+            time.sleep(0.1)
+        assert all(native.identity(r.read_json(p)["pid"]) is None for p in watchdogs)
+        assert all(native.identity(row["pid"]) is None for row in r.registered(root, window_id))
+        assert not (root / "controller.lock").exists()
+        if window_id == "0001":
+            assert not (root / "validation_g5.json").exists()
+            progress = r.read_json(root / "validation_g5_progress.json")
+            first_log = Path(progress["results"][0]["log_path"])
+            first_log_before = first_log.read_bytes(), first_log.stat().st_mtime_ns
+    result = r.read_json(root / "validation_g5.json")
+    assert result["status"] == "PASS"
+    assert [row["window_id"] for row in result["results"]] == ["0001", "0002"]
+    assert first_log is not None
+    assert (first_log.read_bytes(), first_log.stat().st_mtime_ns) == first_log_before
+    assert (old_window.read_bytes(), old_window.stat().st_mtime_ns) == old_window_before

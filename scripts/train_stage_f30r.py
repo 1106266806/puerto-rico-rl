@@ -239,6 +239,7 @@ SOURCE_FILES = (
     "configs/stage_f30_objective.json",
     "prompts/71_STAGE_F30R_RUNTIME_SAFE_NIGHT_RESTART_PROMPT.md",
     "prompts/73_STAGE_F30R_WINDOW2_LONG_PATH_FIXED_RESUME_PROMPT.md",
+    "prompts/74_F30R_VALIDATION_PROCESS_SCOPE_REPAIR_PROMPT.md",
 )
 
 
@@ -1785,12 +1786,40 @@ def registered(root: Path, window_id: str) -> list[dict[str, Any]]:
 def register_descendants(
     root: Path, parent: int, *, owner_pid: int | None = None
 ) -> dict[int, dict[str, Any]]:
-    # Inspect the logical owner's complete physical tree once. The validated
-    # snapshot remains evidence if a short-lived intermediate exits immediately.
+    # The watchdog passes parent == owner and observes the whole controller.
+    # A validation command must not acquire unrelated descendants of its host.
     owner = native.identity(os.getpid() if owner_pid is None else owner_pid)
     if owner is None:
         return {}
     window = active_window(root)
+    if parent == owner.pid:
+        selected = native.descendants(owner)
+    else:
+        command = native.identity(parent)
+        if command is None:
+            return {}  # Existing receipts still cover previously observed orphans.
+        saved = next(
+            (
+                entry
+                for entry in registered(root, window["window_id"])
+                if entry["pid"] == parent and entry["created_ticks"] == command.created_ticks
+            ),
+            None,
+        )
+        if saved is None or (saved["owner_pid"], saved["owner_created_ticks"]) != (
+            owner.pid,
+            owner.created_ticks,
+        ):
+            raise NeedsHandoff("command subtree lacks matching native ownership receipt")
+        try:
+            snapshot = native.snapshot()
+            owned = safety.authenticated_descendants(owner, snapshot, native.identity)
+            if owned.get(parent) != command:
+                return {}
+            subtree = safety.authenticated_descendants(command, snapshot, native.identity)
+            selected = {pid: item for pid, item in subtree.items() if owned.get(pid) == item}
+        except safety.RuntimeEvidenceError:
+            return {}  # A racing exit grants no new ownership; retry on the next poll.
     excluded = {
         read_json(p)["pid"]
         for p in (root / "windows" / window["window_id"] / "watchdogs").glob("*.json")
@@ -1798,7 +1827,7 @@ def register_descendants(
     excluded.add(os.getpid())
     return {
         pid: _publish_owned_process(root, item, owner, "descendant")
-        for pid, item in native.descendants(owner).items()
+        for pid, item in selected.items()
         if pid not in excluded
     }
 
@@ -2134,8 +2163,14 @@ def ensure_window(root: Path, stop_at: float | None, resume: bool) -> None:
         ):
             raise NeedsHandoff("previous window was not safely closed")
         for entry in registered(root, latest["window_id"]):
-            if process_running(entry["pid"], entry["created_at"]):
-                raise NeedsHandoff("previous process still alive")
+            expected = safety.ProcessIdentity(entry["pid"], entry["created_ticks"])
+            if native.identity(expected.pid) == expected:
+                raise NeedsHandoff(
+                    f"previous process still alive: pid={expected.pid} "
+                    f"created_ticks={expected.created_ticks} owner_pid={entry['owner_pid']} "
+                    f"owner_created_ticks={entry['owner_created_ticks']} "
+                    f"purpose={entry['purpose']} window={latest['window_id']}"
+                )
         if (root / "source_manifest.json").exists():
             verify_source(root)
         identifier = f"{len(paths) + 1:04d}"
