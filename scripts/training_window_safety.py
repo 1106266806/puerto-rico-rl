@@ -7,8 +7,9 @@ import json
 import math
 import os
 import re
+import time
 import uuid
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -127,6 +128,84 @@ def claim_launch(bound: WindowBinding, mode: str) -> Path:
             "window_sha256": bound.window_sha256,
             "owner_pid": os.getpid(),
             "nonce": uuid.uuid4().hex,
+        },
+    )
+    return path
+
+
+def claim_preflight_attempt(
+    bound: WindowBinding, attempt: int, retry_evidence: Mapping[str, Any] | None = None
+) -> Path:
+    """Claim at most two engineering launches without deleting the first claim."""
+    if type(attempt) is not int or attempt not in (1, 2):
+        raise ValueError("preflight attempt must be 1 or 2")
+    bound.verify()
+    if (
+        any(
+            (bound.root / name).exists()
+            for name in (
+                "source_manifest.json",
+                "PREPARATION_READY.json",
+                "local_backup.json",
+                "final.json",
+                "controller.lock",
+            )
+        )
+        or (bound.directory / "closing.json").exists()
+    ):
+        raise RuntimeEvidenceError("preflight claim requires unfrozen idle engineering")
+    if (bound.directory / "all_launch_intent.json").exists():
+        raise RuntimeEvidenceError("production launch already claimed")
+    attempts = bound.directory / "preflight_attempts"
+    if attempt == 2:
+        if not (attempts / "01/launch_intent.json").exists():
+            raise RuntimeEvidenceError("first attempt evidence required")
+        evidence = dict(retry_evidence or {})
+        required = (
+            "verified_normal_error_exit",
+            "children_and_watchdog_exited",
+            "lock_released",
+            "root_cause_confirmed",
+            "repair_preserves_science",
+            "targeted_checks_passed",
+        )
+        start, finish = evidence.get("repair_started_at"), evidence.get("repair_finished_at")
+        if (
+            isinstance(start, bool)
+            or not isinstance(start, (int, float))
+            or isinstance(finish, bool)
+            or not isinstance(finish, (int, float))
+            or not math.isfinite(start)
+            or not math.isfinite(finish)
+        ):
+            raise RuntimeEvidenceError("finite retry timing required")
+        if (
+            evidence.get("window_id") != bound.window_id
+            or evidence.get("window_sha256") != bound.window_sha256
+            or any(evidence.get(key) is not True for key in required)
+            or type(evidence.get("production_updates")) is not int
+            or evidence["production_updates"] != 0
+            or evidence.get("production_identity_frozen") is not False
+            or not 0 <= finish - start <= 5400
+            or finish > time.time()
+            or not evidence.get("first_source_hash")
+            or not evidence.get("repaired_source_hash")
+            or evidence["first_source_hash"] == evidence["repaired_source_hash"]
+        ):
+            raise RuntimeEvidenceError("bounded engineering retry not admitted")
+    elif (attempts / "02/launch_intent.json").exists():
+        raise RuntimeEvidenceError("retry already claimed")
+    path = attempts / f"{attempt:02d}" / "launch_intent.json"
+    publish_once(
+        path,
+        {
+            "mode": "preflight",
+            "attempt": attempt,
+            "window_id": bound.window_id,
+            "window_sha256": bound.window_sha256,
+            "owner_pid": os.getpid(),
+            "nonce": uuid.uuid4().hex,
+            "retry_evidence": dict(retry_evidence) if retry_evidence is not None else None,
         },
     )
     return path

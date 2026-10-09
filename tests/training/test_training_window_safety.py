@@ -5,11 +5,17 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
 from scripts.training_runtime_safety import RuntimeEvidenceError
-from scripts.training_window_safety import bind_window, claim_launch, commit_reviewed_changes
+from scripts.training_window_safety import (
+    bind_window,
+    claim_launch,
+    claim_preflight_attempt,
+    commit_reviewed_changes,
+)
 
 
 def git_executor(root: Path):
@@ -95,3 +101,85 @@ def test_bound_window_rejects_wrong_manifest(tmp_path: Path) -> None:
     path.write_text('{"window_id":"0002","manifest_hash":"wrong"}', encoding="utf-8")
     with pytest.raises(RuntimeEvidenceError, match="identity"):
         bind_window(tmp_path, "0002")
+
+
+def third_window(tmp_path: Path):
+    (tmp_path / "manifest.json").write_text("{}", encoding="utf-8")
+    digest = hashlib.sha256((tmp_path / "manifest.json").read_bytes()).hexdigest().upper()
+    path = tmp_path / "windows/0003/window.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(
+        json.dumps(
+            dict(
+                window_id="0003",
+                manifest_hash=digest,
+                started_at=1,
+                dispatch_stop_at=2,
+                compute_finish_at=3,
+                watchdog_reap_at=4,
+                stop_at=5,
+            )
+        ),
+        encoding="utf-8",
+    )
+    return bind_window(tmp_path, "0003")
+
+
+def retry_evidence(bound):
+    now = time.time()
+    return dict(
+        window_id="0003",
+        window_sha256=bound.window_sha256,
+        production_updates=0,
+        production_identity_frozen=False,
+        verified_normal_error_exit=True,
+        children_and_watchdog_exited=True,
+        lock_released=True,
+        root_cause_confirmed=True,
+        repair_preserves_science=True,
+        targeted_checks_passed=True,
+        repair_started_at=now - 60,
+        repair_finished_at=now - 1,
+        first_source_hash="before",
+        repaired_source_hash="after",
+    )
+
+
+def test_third_window_two_attempts_keep_first_claim(tmp_path: Path) -> None:
+    bound = third_window(tmp_path)
+    first = claim_preflight_attempt(bound, 1)
+    before = first.read_bytes(), first.stat().st_mtime_ns
+    with pytest.raises(RuntimeEvidenceError, match="conflict"):
+        claim_preflight_attempt(bound, 1)
+    second = claim_preflight_attempt(bound, 2, retry_evidence(bound))
+    assert second.exists() and (first.read_bytes(), first.stat().st_mtime_ns) == before
+    with pytest.raises(RuntimeEvidenceError, match="conflict"):
+        claim_preflight_attempt(bound, 2, retry_evidence(bound))
+    with pytest.raises(ValueError):
+        claim_preflight_attempt(bound, 3)
+
+
+@pytest.mark.parametrize(
+    "bad", ("live", "frozen", "same_source", "expired", "unknown", "wrong_window", "updates")
+)
+def test_third_window_retry_rejects_unsafe_admission(tmp_path: Path, bad: str) -> None:
+    bound = third_window(tmp_path)
+    claim_preflight_attempt(bound, 1)
+    evidence = retry_evidence(bound)
+    if bad == "live":
+        evidence["children_and_watchdog_exited"] = False
+    elif bad == "frozen":
+        (tmp_path / "source_manifest.json").write_text("{}", encoding="utf-8")
+    elif bad == "same_source":
+        evidence["repaired_source_hash"] = evidence["first_source_hash"]
+    elif bad == "expired":
+        evidence["repair_started_at"] = evidence["repair_finished_at"] - 5401
+    elif bad == "unknown":
+        evidence["root_cause_confirmed"] = False
+    elif bad == "wrong_window":
+        evidence["window_id"] = "0002"
+    else:
+        evidence["production_updates"] = 1
+    with pytest.raises(RuntimeEvidenceError):
+        claim_preflight_attempt(bound, 2, evidence)
+    assert not (bound.directory / "preflight_attempts/02/launch_intent.json").exists()
