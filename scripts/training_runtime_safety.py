@@ -20,11 +20,28 @@ class RuntimeEvidenceError(RuntimeError):
     """An operation cannot be accepted with the available identity/evidence."""
 
 
+def _publication_path(path: Path) -> Path:
+    """Use extended Windows paths only for I/O, without changing stored identities."""
+    if os.name != "nt":
+        return path
+    # Normalize before adding the prefix: extended paths do not interpret '..'.
+    # abspath is lexical and does not resolve symlinks or require an existing file.
+    absolute = os.path.abspath(path)
+    if absolute.startswith("\\\\?\\"):
+        return Path(absolute)
+    if absolute.startswith("\\\\"):
+        return Path("\\\\?\\UNC\\" + absolute[2:])
+    return Path("\\\\?\\" + absolute)
+
+
 def publish_once(path: Path, value: Mapping[str, Any]) -> None:
     """Read back fsynced bytes before atomically publishing without replacement."""
     raw = json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()
+    path = _publication_path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    # A fixed-size sibling retains the full UUID without duplicating a possibly
+    # long destination filename. Keep it on the same volume for atomic linking.
+    temporary = path.with_name(f".{uuid.uuid4().hex}.tmp")
     with temporary.open("xb") as stream:
         stream.write(raw)
         stream.flush()

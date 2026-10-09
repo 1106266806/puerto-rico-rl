@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import time
@@ -313,6 +314,77 @@ def test_evidence_conflict_is_not_overwritten(tmp_path: Path) -> None:
     with pytest.raises(safety.RuntimeEvidenceError):
         safety.publish_once(path, {"status": "passed"})
     assert json.loads(path.read_bytes()) == {"status": "failed"}
+
+
+@pytest.mark.parametrize("parent_length", [214, 300])
+def test_long_path_publication_idempotence_and_conflict(tmp_path: Path, parent_length: int) -> None:
+    """Reproduce the 266-character temporary path and a parent beyond MAX_PATH."""
+    parent = tmp_path.resolve()
+    while len(str(parent)) < parent_length:
+        count = min(48, parent_length - len(str(parent)) - 1)
+        if count <= 0:
+            break
+        parent /= "x" * count
+    path = parent / "identity.json"
+    safety.publish_once(path, {"status": "failed", "text": "保留证据"})
+    # Independent read path, not the implementation's conversion helper.
+    readable = Path("\\\\?\\" + str(path)) if os.name == "nt" else path
+    before = readable.read_bytes(), readable.stat().st_mtime_ns
+    safety.publish_once(path, {"status": "failed", "text": "保留证据"})
+    assert (readable.read_bytes(), readable.stat().st_mtime_ns) == before
+    assert not list(readable.parent.glob("*.tmp"))
+    with pytest.raises(safety.RuntimeEvidenceError, match="immutable evidence conflict"):
+        safety.publish_once(path, {"status": "passed"})
+    assert (readable.read_bytes(), readable.stat().st_mtime_ns) == before
+    attempts = list(readable.parent.glob("*.tmp"))
+    assert len(attempts) == 1
+    assert json.loads(attempts[0].read_bytes()) == {"status": "passed"}
+
+
+def test_publication_relative_path_preserves_destination(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "child").mkdir()
+    monkeypatch.chdir(tmp_path)
+    safety.publish_once(Path("child/../identity.json"), {"value": 1})
+    assert json.loads((tmp_path / "identity.json").read_bytes()) == {"value": 1}
+
+
+def test_long_path_real_process_publication_race(tmp_path: Path) -> None:
+    parent = tmp_path.resolve()
+    while len(str(parent)) < 280:
+        parent /= "race" * 10
+    path = parent / "identity.json"
+    readable = Path("\\\\?\\" + str(path)) if os.name == "nt" else path
+    code = (
+        "from pathlib import Path; import sys,time; "
+        "from scripts.training_runtime_safety import publish_once; "
+        "time.sleep(max(0,float(sys.argv[2])-time.time())); "
+        "publish_once(Path(sys.argv[1]), {'same':True})"
+    )
+    children: list[subprocess.Popen[bytes]] = []
+    deadline = time.monotonic() + 20
+    try:
+        start = str(time.time() + 1)
+        for _ in range(4):
+            children.append(
+                subprocess.Popen(
+                    [sys.executable, "-c", code, str(path), start],
+                    cwd=Path(__file__).resolve().parents[2],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                )
+            )
+        for child in children:
+            output = child.communicate(timeout=max(0.01, deadline - time.monotonic()))
+            assert child.returncode == 0, output
+        assert json.loads(readable.read_bytes()) == {"same": True}
+        assert not list(readable.parent.glob("*.tmp"))
+    finally:
+        for child in children:
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=5)
 
 
 def test_expired_deadline_still_attempts_cleanup_without_snapshot(tmp_path: Path) -> None:
