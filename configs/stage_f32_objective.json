@@ -1,0 +1,50 @@
+{
+  "U": {
+    "anchor_beta": 0.1,
+    "anchor_direction": "PARENT_TO_LEARNER",
+    "anchor_temperature": 1.0,
+    "anchor_scope": "ALL_LEARNER_ROLLOUT_SAMPLES",
+    "reference_checkpoint_sha256": "580CBF55FA05022F126656E28758B0445D2E8E1DBF94BEFAC44F0B5AB2A6D349",
+    "reference_config": "configs/ppo_stage_c.json",
+    "role_coefficient": 0.1,
+    "other_coefficient": 0.1,
+    "bank_coefficient": 0.0,
+    "normalization": "NONE",
+    "role_definition": "ALL_DECISION_KINDS_EQUAL",
+    "bank_sampling": "TABLE_GAME_ROW_EQUAL",
+    "bank_samples_per_update": 0,
+    "optimizer_transition": "inherit_f31_u_model_adam_reset_rng_collector"
+  },
+  "K": {
+    "anchor_beta": 0.2,
+    "anchor_direction": "PARENT_TO_LEARNER",
+    "anchor_temperature": 1.0,
+    "anchor_scope": "ALL_LEARNER_ROLLOUT_SAMPLES",
+    "reference_checkpoint_sha256": "580CBF55FA05022F126656E28758B0445D2E8E1DBF94BEFAC44F0B5AB2A6D349",
+    "reference_config": "configs/ppo_stage_c.json",
+    "role_coefficient": 0.2,
+    "other_coefficient": 0.2,
+    "bank_coefficient": 0.0,
+    "normalization": "NONE",
+    "role_definition": "ALL_DECISION_KINDS_EQUAL",
+    "bank_sampling": "TABLE_GAME_ROW_EQUAL",
+    "bank_samples_per_update": 0,
+    "optimizer_transition": "inherit_f31_u_model_adam_reset_rng_collector"
+  },
+  "T": {
+    "anchor_beta": 0.1,
+    "anchor_direction": "PARENT_TO_LEARNER",
+    "anchor_temperature": 1.0,
+    "anchor_scope": "LEARNER_PLUS_FROZEN_PARENT_STATES",
+    "reference_checkpoint_sha256": "580CBF55FA05022F126656E28758B0445D2E8E1DBF94BEFAC44F0B5AB2A6D349",
+    "reference_config": "configs/ppo_stage_c.json",
+    "role_coefficient": 0.1,
+    "other_coefficient": 0.1,
+    "bank_coefficient": 0.1,
+    "normalization": "NONE",
+    "role_definition": "ALL_DECISION_KINDS_EQUAL",
+    "bank_sampling": "TABLE_GAME_ROW_EQUAL",
+    "bank_samples_per_update": 2048,
+    "optimizer_transition": "inherit_f31_u_model_adam_reset_rng_collector"
+  }
+}
