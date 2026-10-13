@@ -108,7 +108,7 @@ from scripts.stage_f34 import (  # noqa: E402
 from scripts.train_stage_f11 import _load_frozen_policies  # noqa: E402
 from scripts.train_stage_f20 import _digest  # noqa: E402
 
-RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f34_frozen_state_rehearsal"
+RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f33_f35_curriculum_confirmation"
 PARENT = origin.PARENT
 F24PPORollout = legacy_component.F24PPORollout
 from scripts import train_stage_f31 as historical_f31  # noqa: E402

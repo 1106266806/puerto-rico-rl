@@ -287,7 +287,7 @@ def driver() -> int:
     runner.verify_agent_configuration()
     runner.ensure_window(root, runner.DEADLINE_AT, False)
     guardian = subprocess.Popen(
-        [sys.executable, str(Path(__file__)), "--mode", "guardian"],
+        [sys.executable, str(Path(__file__)), "--mode", "guardian", "--base", str(BASE)],
         cwd=ROOT,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
@@ -327,7 +327,7 @@ def driver() -> int:
         if remaining <= 0:
             raise TimeoutError("source admission deadline expired")
         if log_command(
-            [sys.executable, str(Path(__file__)), "--mode", "source-gate"],
+            [sys.executable, str(Path(__file__)), "--mode", "source-gate", "--base", str(BASE)],
             "source_gate",
             min(900, remaining),
         ):
@@ -335,7 +335,7 @@ def driver() -> int:
         if time.time() >= engineering_finish:
             raise TimeoutError("engineering admission deadline expired before all launch")
         whole_window_guardian = subprocess.Popen(
-            [sys.executable, str(Path(__file__)), "--mode", "window-guardian"],
+            [sys.executable, str(Path(__file__)), "--mode", "window-guardian", "--base", str(BASE)],
             cwd=ROOT,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
@@ -402,6 +402,7 @@ def driver() -> int:
             "PYTHONPATH": str(ROOT / "src"),
             "F35_TERMINAL_DRIVER_PID": str(own.pid),
             "F35_TERMINAL_DRIVER_TICKS": str(own.created_ticks),
+            "F35_TERMINAL_BASE": str(BASE),
         }
         with (BASE / "terminal_postcheck.log").open("xb") as stream:
             postcheck = subprocess.Popen(
@@ -457,11 +458,16 @@ def driver() -> int:
 
 
 def main() -> int:
+    global BASE
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--mode", choices=("driver", "guardian", "window-guardian", "source-gate"), required=True
     )
+    parser.add_argument("--base", type=Path, default=BASE)
     args = parser.parse_args()
+    BASE = args.base.resolve()
+    if not BASE.is_relative_to(ROOT / "runs/engineering_validation/stage_f33_f35"):
+        raise RuntimeError("maintenance directory escapes authorized F35 workspace")
     if args.mode == "guardian":
         return engineering_guardian()
     if args.mode == "window-guardian":

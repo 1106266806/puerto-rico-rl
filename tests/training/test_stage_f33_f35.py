@@ -48,6 +48,17 @@ def test_candidate_order_and_all_protection_lines() -> None:
         choose_candidate([valid, valid])
 
 
+def test_default_entrypoints_share_the_authorized_bootstrap_directory() -> None:
+    from scripts import evaluate_stage_f35, f35_night, train_stage_f34
+
+    expected = (
+        Path(__file__).resolve().parents[2]
+        / "runs/ppo_baseline/stage_f33_f35_curriculum_confirmation"
+    )
+    assert train_stage_f34.RUN_ROOT == evaluate_stage_f35.RUN_ROOT == expected
+    assert f35_night.runner.RUN_ROOT == expected
+
+
 def test_candidate_input_rejects_missing_nonfinite_and_bad_family() -> None:
     parent = {t: {"mean_rank": 2.5, "first_place_rate": 0.2} for t in OLD_TABLES}
     candidate = {t: {"mean_rank": 2.4, "first_place_rate": 0.3} for t in OLD_TABLES}

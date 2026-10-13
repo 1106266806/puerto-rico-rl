@@ -269,6 +269,14 @@ def main() -> int:
     )
     parser.add_argument("--root", type=Path, required=True)
     args = parser.parse_args()
+    terminal_base = Path(
+        os.getenv(
+            "F35_TERMINAL_BASE",
+            str(ROOT / "runs/engineering_validation/stage_f33_f35/execution_01"),
+        )
+    ).resolve()
+    if not terminal_base.is_relative_to(ROOT / "runs/engineering_validation/stage_f33_f35"):
+        raise ProtocolViolation("terminal maintenance directory escapes authorized workspace")
     if args.mode == "postcheck":
         import threading
 
@@ -300,7 +308,7 @@ def main() -> int:
                 if time.time() >= wait_finish:
                     raise ProtocolViolation("terminal driver has not actually exited")
                 time.sleep(0.1)
-        base = ROOT / "runs/engineering_validation/stage_f33_f35/execution_01"
+        base = terminal_base
         for name in ("engineering_guardian_native.json", "window_guardian_native.json"):
             if (base / name).exists():
                 row = read_json(base / name)
@@ -316,9 +324,7 @@ def main() -> int:
     if args.mode == "postcheck":
         assert own is not None
         runner.write_once(
-            ROOT
-            / "runs/engineering_validation/stage_f33_f35/execution_01"
-            / "terminal_postcheck_result.json",
+            terminal_base / "terminal_postcheck_result.json",
             {
                 "status": "PASS",
                 "receipt_sha256": file_sha256(args.root / "delivery_postcheck.json"),
