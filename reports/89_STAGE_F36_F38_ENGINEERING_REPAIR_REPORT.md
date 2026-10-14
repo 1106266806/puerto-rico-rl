@@ -1,0 +1,23 @@
+# F36–F38 唯一工程修复与重验接入
+
+状态：工程修复已定向通过，完整第二次G1尚待执行。生产样本与生产评测均为0；不声称G1/G5或科学实验通过。
+
+实际Prompt：prompts/82_STAGE_F36_F38_H_CONTINUATION_PROMPT.md。协议stage_f36_f38_h_continuation_v1。T0=1792003376，工程截止1792024976；D=1792195200（北京时间2026-10-17 08:00）。全部时钟、母清单、标准与历史产物保持不变。
+
+## 首次完整G1
+
+首次独立驱动execution_01在203571个保护历史文件逐文件SHA/元数据核验后进入pytest。181项通过，test_pool_from_config_binds_all_initial_checkpoint_hashes因从worktree当前目录解析旧配置中的相对历史checkpoint路径正常失败（pytest 83.77秒）。实际资产存在于只读asset_root，属于工程目录接入错误；没有进入生产、没有冻结source_manifest、没有all启动许可。
+
+首次controller22588/ticks134364807124214299、driver3848/ticks134364807098866096、工程guardian21960/ticks134364807112116395、WD6648/ticks134364807138260929及注册子进程均已从native核验退出，无controller.lock。cleanup verified_normal_exit=true、survivors=[]。
+
+保留execution_01全部启动意图、原生身份、stderr、preflight_result与night_driver_failure，以及科学根failures和validation_attempts。首次失败SHA：12FDB50ABE2386042E315C72D53520D904104DFAA46F907423F539B0D5A2A073；正常清理SHA：7F67BD2DECF785D6A24D754D78921B230A9DE22D42EEC9D0A720582442FBDA77。
+
+## 唯一修复
+
+实际repair_started_at=1792008153.2165918。仅为历史测试项作用域切换到asset_root工作目录，以便原相对配置路径解析；所有原断言、SHA检查、历史代码保持不变。新server与新协议测试继续本worktree。测试输出仍使用全新绝对basetemp，不映射历史runs为可写输出。
+
+独立驱动新增显式--preflight-attempt参数；第二次使用独立execution_02及attempt=2，并由training_window_safety.claim_preflight_attempt读取真实retry_admission准入。没有第三次。
+
+定向复核实际通过31项（原失败用例、25项新协议、5项H接入），34.96秒；Ruff全仓库、修复文件格式/mypy/compile通过。原生自截止与私有Job真实回收包含在定向用例内。未修改训练更新、课程、规模、教师、统计或选择标准。
+
+完整重验结果以validation_g1.json及PREPARATION_READY.json为准，后续必须全部12命令重跑。代码只在开发分支本地提交，普通push由源码准入有界执行；模型与原始数据仅本地ignored。main、Tag、H1和旧16个PAUSED心跳不变；是否merge由用户决定。

@@ -63,3 +63,16 @@ def pytest_configure(config: Any) -> None:
     if not output.exists():
         with output.open("x", encoding="utf-8") as stream:
             json.dump(value, stream, sort_keys=True)
+
+
+@pytest.fixture(autouse=True)
+def archived_working_directory(request: Any, monkeypatch: Any) -> None:
+    """Resolve immutable legacy config paths from the actual asset checkout.
+
+    Only archived test items use this directory. Their temporary writes still use
+    the dedicated absolute basetemp. New server/protocol tests keep this worktree.
+    """
+    from scripts.f36_assets import ASSET_ROOT
+
+    if Path(request.node.path).resolve().is_relative_to(ASSET_ROOT / "tests"):
+        monkeypatch.chdir(ASSET_ROOT)

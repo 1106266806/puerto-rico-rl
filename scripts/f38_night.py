@@ -276,7 +276,7 @@ def verify_guardian_launch(process: subprocess.Popen[Any], name: str) -> None:
         raise RuntimeError("independent native guardian launch identity differs")
 
 
-def driver() -> int:
+def driver(preflight_attempt: int = 1) -> int:
     root = runner.RUN_ROOT
     own = native.identity(os.getpid())
     if own is None:
@@ -309,7 +309,14 @@ def driver() -> int:
         if remaining <= 0:
             raise TimeoutError("engineering window already expired")
         if log_command(
-            [sys.executable, "scripts/run_stage_f36_f38.py", "--mode", "preflight"],
+            [
+                sys.executable,
+                "scripts/run_stage_f36_f38.py",
+                "--mode",
+                "preflight",
+                "--preflight-attempt",
+                str(preflight_attempt),
+            ],
             "preflight",
             remaining,
         ):
@@ -469,6 +476,7 @@ def main() -> int:
         "--mode", choices=("driver", "guardian", "window-guardian", "source-gate"), required=True
     )
     parser.add_argument("--base", type=Path, default=BASE)
+    parser.add_argument("--preflight-attempt", type=int, choices=(1, 2), default=1)
     args = parser.parse_args()
     BASE = args.base.resolve()
     if not BASE.is_relative_to(ROOT / "runs/engineering_validation/stage_f36_f38"):
@@ -480,7 +488,7 @@ def main() -> int:
     if args.mode == "source-gate":
         print(json.dumps(source_gate()))
         return 0
-    return driver()
+    return driver(args.preflight_attempt)
 
 
 if __name__ == "__main__":
