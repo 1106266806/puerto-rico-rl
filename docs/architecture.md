@@ -52,3 +52,14 @@ only frozen PPO snapshots, `RandomBot`, and `StrategicHeuristicBot` for Track A.
 SLD/QB/HHE are restricted to the separate calibration and battle-report track;
 they cannot change a training distribution, promotion gate, or checkpoint
 selection.
+
+
+## F36 frozen-opponent selection
+
+The existing human-session adapter now uses a closed, lazy provider registry for
+F21_r0A and independently confirmed F32_s0U. The default remains F21. New games
+choose one model for all three bot seats; persisted model identity controls
+recovery, independent of current UI selection. No engine/RL schema or H1 change.
+`GET /api/human-games/models` returns display/availability metadata only;
+`POST /api/human-games` accepts an optional registered `model_id`, never a path.
+See the F36–F38 protocol for checkpoint identity and night-execution controls.

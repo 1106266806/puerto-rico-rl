@@ -62,17 +62,35 @@ def human_router(store: HumanSessionStore | None = None) -> APIRouter:
         except (ValueError, OSError) as exc:
             raise HTTPException(409, "对局文件核验失败，已停止推进；请保留文件") from exc
 
+    @router.get("/models")
+    def models(request: Request) -> dict[str, Any]:
+        forbid_query(request)
+        return {"models": get_store().available_models()}
+
     @router.post("")
     def create(request: Request, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         forbid_query(request)
-        if payload:
-            raise HTTPException(400, "人机对局使用固定模型和座位")
+        if payload is not None and (
+            set(payload) - {"model_id"}
+            or (
+                "model_id" in payload
+                and (
+                    not isinstance(payload["model_id"], str)
+                    or payload["model_id"] not in {"F21_r0A", "F32_s0U"}
+                )
+            )
+        ):
+            raise HTTPException(400, "请选择已登记的冻结模型")
         try:
-            game = get_store().create()
+            game = (
+                get_store().create(model_id=payload["model_id"])
+                if payload and "model_id" in payload
+                else get_store().create()
+            )
             with game.lock:
                 return dict(game.view())
         except (ValueError, OSError, RuntimeError) as exc:
-            raise HTTPException(503, "冻结r0A模型加载或对局保存失败；未切换其他Bot") from exc
+            raise HTTPException(503, "所选冻结模型加载或对局保存失败；请保留会话文件") from exc
 
     @router.get("/{identifier}")
     def get(identifier: str, request: Request) -> dict[str, Any]:

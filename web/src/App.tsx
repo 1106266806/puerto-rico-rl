@@ -130,7 +130,7 @@ function LegacyApp() {
       <header className="masthead">
         <div><p className="eyebrow">BASIC GAME · FOUR PLAYERS</p><h1>Puerto Rico</h1></div>
         <div className="header-actions">
-          <a href="/human">真人对战冻结r0A</a>
+          <a href="/human">真人对战冻结模型</a>
           <label className="seed-control">Seed <input value={seed} onChange={(event) => setSeed(event.target.value)} /></label>
           <button className="secondary-button" onClick={() => void createGame()} disabled={busy}>Restart</button>
           <button className="debug-button" onClick={() => { setDebug((value) => !value); if (game) void refresh(game.game_id, !debug); }}>

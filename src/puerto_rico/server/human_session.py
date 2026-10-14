@@ -21,7 +21,14 @@ from puerto_rico.rl.action_codec import (
     StorageMicroState,
 )
 from puerto_rico.rl.env import PuertoRicoEnv
-from puerto_rico.server.frozen_policy import ROOT, FrozenPolicyProvider
+from puerto_rico.server.frozen_policy import (
+    DEFAULT_MODEL_ID,
+    MODEL_SPECS,
+    ROOT,
+    FrozenPolicyProvider,
+    model_registry,
+    resolve_session_provider,
+)
 from puerto_rico.server.session_journal import (
     SessionConflict as SessionConflict,
 )
@@ -467,13 +474,23 @@ class HumanSessionStore:
     def __init__(self, root: Path | None = None, provider: Any = None) -> None:
         self.root = root or ROOT / "runs/human_play"
         self.provider = provider if provider is not None else FrozenPolicyProvider()
+        self.registry: dict[str, Any] = (
+            {provider.identity()["model_id"]: provider}
+            if provider is not None
+            else model_registry()
+        )
         self.sessions: dict[str, HumanSession] = {}
         self.lock = RLock()
 
-    def create(self, seed: int | None = None) -> HumanSession:
+    def create(self, seed: int | None = None, *, model_id: str | None = None) -> HumanSession:
         with self.lock:
-            identity = self.provider.identity()
-            self.provider.get()
+            if model_id is None:
+                model_id = self.provider.identity()["model_id"]
+            if model_id not in self.registry:
+                raise ValueError("unknown requested model")
+            provider = self.registry[model_id]
+            identity = provider.identity()
+            provider.get()
             identifier = f"human-{uuid4().hex}"
             chosen_seed = secrets.randbits(63) if seed is None else seed
             if type(chosen_seed) is not int or not 0 <= chosen_seed < 2**63:
@@ -493,7 +510,7 @@ class HumanSessionStore:
             }
             directory = self.root / identifier
             write_once(directory / "manifest.json", manifest)
-            session = HumanSession(directory, manifest, self.provider)
+            session = HumanSession(directory, manifest, provider)
             self.sessions[identifier] = session
             session.pump()
             return session
@@ -512,13 +529,14 @@ class HumanSessionStore:
             manifest = read_verified(directory / "manifest.json")
             if type(manifest.get("seed")) is not int or not 0 <= manifest["seed"] < 2**63:
                 raise ValueError("invalid saved session seed")
+            provider = resolve_session_provider(manifest, self.registry)
             expected = {
                 "protocol": PROTOCOL,
                 "session_id": identifier,
                 "purpose": "HUMAN_PLAY_REFERENCE",
                 "training_consumed": False,
                 "evaluation_holdout": False,
-                "model_identity": self.provider.identity(),
+                "model_identity": provider.identity(),
                 "seat_sources": ["HUMAN", "MODEL", "MODEL", "MODEL"],
                 "seed": manifest["seed"],
                 "ruleset_version": "basic-4p-v1",
@@ -527,7 +545,26 @@ class HumanSessionStore:
             }
             if canonical(manifest) != canonical(expected):
                 raise ValueError("session manifest identity differs")
-            session = HumanSession(directory, manifest, self.provider)
+            session = HumanSession(directory, manifest, provider)
             session.recover()
             self.sessions[identifier] = session
             return session
+
+    def available_models(self) -> list[dict[str, Any]]:
+        result = []
+        for model_id, provider in self.registry.items():
+            try:
+                provider.identity()
+                available = True
+            except (OSError, ValueError, RuntimeError):
+                available = False
+            label = MODEL_SPECS[model_id][4] if model_id in MODEL_SPECS else model_id
+            result.append(
+                {
+                    "model_id": model_id,
+                    "label": label,
+                    "default": model_id == DEFAULT_MODEL_ID,
+                    "available": available,
+                }
+            )
+        return result

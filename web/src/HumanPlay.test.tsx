@@ -28,11 +28,12 @@ describe("Frozen model human play", () => {
   afterEach(cleanup);
 
   it("does not create a game on mount and displays the actual model", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(response(game));
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async url => String(url).endsWith("/models") ? response({ models: [{ model_id: "F21_r0A", label: "F21 r0A", default: true, available: true }, { model_id: "F32_s0U", label: "F32 s0U（已独立确认）", default: false, available: true }] }) : response(game));
     render(<HumanPlay />);
-    expect(fetchMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "新建冻结模型对局" })).not.toBeDisabled());
+    expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "新建冻结模型对局" }));
-    await screen.findByText(/F21_r0A/);
+    await screen.findByText(/对手：F21_r0A/);
     expect(screen.getByText(/1号船：2\/5/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "选择市长" })).toBeTruthy();
     expect(localStorage.getItem("puerto-rico-human-session-v1")).toBe(game.game_id);
@@ -84,4 +85,18 @@ describe("Frozen model human play", () => {
     await waitFor(() => expect(screen.getByLabelText("决策批注")).toHaveValue(""));
     expect(screen.queryByRole("button", { name: /下载完整回放/ })).toBeNull();
   });
+  it("creates an explicitly selected H and preserves a restored game's identity", async () => {
+    const h = { ...game, model: { ...game.model, model_id: "F32_s0U" } };
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async url => String(url).endsWith("/models") ? response({ models: [{ model_id: "F21_r0A", label: "F21 r0A", default: true, available: true }, { model_id: "F32_s0U", label: "F32 s0U（已独立确认）", default: false, available: true }] }) : response(h));
+    render(<HumanPlay />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "新建冻结模型对局" })).not.toBeDisabled());
+    fireEvent.change(screen.getByLabelText("对手模型"), { target: { value: "F32_s0U" } });
+    fireEvent.click(screen.getByRole("button", { name: "新建冻结模型对局" }));
+    await screen.findByText(/对手：F32_s0U/);
+    const created = fetchMock.mock.calls.find(([url, options]) => String(url) === "/api/human-games" && options?.method === "POST");
+    expect(JSON.parse(String(created?.[1]?.body))).toEqual({ model_id: "F32_s0U" });
+    fireEvent.change(screen.getByLabelText("对手模型"), { target: { value: "F21_r0A" } });
+    expect(screen.getByText(/对手：F32_s0U/)).toBeTruthy();
+  });
+
 });

@@ -175,3 +175,13 @@ PPO update, exact role-mask sidecar, cross-process recovery and one complete
 M4 game smoke. Formal pilot, training and holdout commands still reject launch.
 See [the G1 preparation report](reports/47_STAGE_F20_G1_PREPARATION_IMPLEMENTATION_REPORT.md)
 and [the night execution contract](docs/stage-f20-night-execution-contract.md).
+
+
+## 可选冻结模型（F36开发分支）
+
+启动现有后端与Vite前端后，在 `/human` 页选择对手模型。默认仍为F21 r0A，
+可手动选择已独立确认的F32 s0U。选择只影响新建对局；继续旧局使用该局原模型。
+模型缺失或身份错误会明确报错。模型权重保存在本地忽略目录，不由Git下载。
+受管worktree默认只读使用原仓库的历史模型资产；也可由服务端设置绝对
+`PUERTO_RICO_ASSET_ROOT`。客户端只能选择已登记ID，不能提交模型文件路径。
+本轮实验方案与硬截止见 `docs/stage-f36-f38-h-continuation.md`。

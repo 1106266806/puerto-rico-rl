@@ -133,3 +133,17 @@ verification is distinct from statistical evidence sufficiency. The frozen run
 completed all 540 units / 23,392 unique trajectories in 6,183.02 seconds. Final
 artifact audit verified 6,448 repeated F18 rows exactly and all protected hashes.
 Report 44 records COMPLETE execution with INSUFFICIENT evidence; no training.
+
+
+## F36–F38 acceptance additions
+
+| Contract | Evidence | Acceptance source |
+|---|---|---|
+| Default F21, selectable H, unknown model/path rejection, persisted identity | test_h_frozen_selection.py and existing human-session tests | Full G1/G5 receipts |
+| Real H full game, semantic replay, fresh-process recovery, loopback HTTP | test_h_frozen_selection.py | Full G1/G5 receipts |
+| Dual H/P nomination, absent N, C/B eligibility, shared-seed confirmation | test_stage_f36_f38.py | Full G1/G5 receipts |
+| Actual B sample counting, complete Adam/RNG/collector resume, U equivalence | validate_stage_f38.py real instrument | Full G1/G5 receipts |
+| Native self deadline, owner-crash Job reclamation, actual writer exit | native tests and instrument postcheck | Full G1/G5 receipts |
+| Human UI H selection, default/recovered identity, unchanged pending-action semantics | HumanPlay.test.tsx, npm test/build | Full G1/G5 receipts |
+
+Engineering/synthetic results are separate from production learning evidence.
