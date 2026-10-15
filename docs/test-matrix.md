@@ -147,3 +147,7 @@ Report 44 records COMPLETE execution with INSUFFICIENT evidence; no training.
 | Human UI H selection, default/recovered identity, unchanged pending-action semantics | HumanPlay.test.tsx, npm test/build | Full G1/G5 receipts |
 
 Engineering/synthetic results are separate from production learning evidence.
+
+
+## F39–F41
+Coverage includes old-U numeric equivalence, doubled nonzero anchor loss/gradient, six-route and cross-process recovery, micro/semantic replay, fixed visible sampling, independent crossed statistics, immutable inputs and native terminal shutdown.

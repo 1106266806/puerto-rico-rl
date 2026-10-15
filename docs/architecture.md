@@ -63,3 +63,7 @@ recovery, independent of current UI selection. No engine/RL schema or H1 change.
 `GET /api/human-games/models` returns display/availability metadata only;
 `POST /api/human-games` accepts an optional registered `model_id`, never a path.
 See the F36–F38 protocol for checkpoint identity and night-execution controls.
+
+
+## F39–F41 retention diagnostic
+The isolated experiment adapters add internal action recording and explicit uniform H-anchor coefficients without changing core rules, schemas or server interfaces. See stage-f39-f41-retention-diagnostic.md.
