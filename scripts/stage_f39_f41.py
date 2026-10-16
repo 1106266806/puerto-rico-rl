@@ -230,7 +230,15 @@ def experiment_spec() -> dict[str, Any]:
 
 
 def execution_window(started_at: float, stop_at: float) -> dict[str, float]:
-    if not math.isfinite(started_at) or stop_at != DEADLINE_AT or stop_at <= started_at + 7200:
+    from scripts.f42_context import active
+
+    context = active() if stop_at != DEADLINE_AT else None
+    expected_deadline = context.deadline if context is not None else DEADLINE_AT
+    if (
+        not math.isfinite(started_at)
+        or stop_at != expected_deadline
+        or stop_at <= started_at + 7200
+    ):
         raise ProtocolViolation("invalid immutable absolute execution window")
     return {
         "started_at": started_at,

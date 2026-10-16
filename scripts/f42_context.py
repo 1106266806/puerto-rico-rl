@@ -1,0 +1,99 @@
+"""Explicit F42 context; no mutation of inherited runner globals."""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+PROTOCOL = "stage_f42_offline_retention_audit_v1"
+SCOPE = "ENGINEERING_AND_OFFLINE_RETENTION_AUDIT"
+DEADLINE = 1792204800.0
+WORKSPACE = Path(__file__).resolve().parents[1]
+OLD_WORKSPACE = Path("C:/Users/Lenovo/.codex/worktrees/f39-f41-diagnostic-restart") / WORKSPACE.name
+INPUT_ROOT = OLD_WORKSPACE / "runs/ppo_baseline/stage_f39_f41_diagnostic_restart"
+RUN_ROOT = WORKSPACE / "runs/offline_analysis/stage_f42_offline_retention_audit"
+ENGINEERING = WORKSPACE / "runs/engineering_validation/stage_f42_offline_retention_audit"
+ALLOWED = frozenset(
+    {
+        "preflight",
+        "source_gate",
+        "analyze",
+        "g5",
+        "audit",
+        "deliver",
+        "postcheck",
+        "status",
+        "INSTRUMENT",
+    }
+)
+FORBIDDEN = frozenset(
+    {"PILOT", "CALIBRATION", "FORMAL", "FORMAL_TRAINING", "DEV", "CONFIRM", "DIAGNOSTIC"}
+)
+MODELS = ("H", "OLD_s0C", "OLD_s1C", "OLD_s2C")
+TABLES = ("X01", "X02", "M13_EXPERT_TRIPLE", "D01")
+
+
+def read(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+@dataclass(frozen=True)
+class ExecutionContext:
+    workspace: Path = WORKSPACE
+    input_root: Path = INPUT_ROOT
+    run_root: Path = RUN_ROOT
+    maintenance_root: Path = ENGINEERING
+    scope: str = SCOPE
+    protocol: str = PROTOCOL
+    window_id: str = "0001"
+    deadline: float = DEADLINE
+
+    def validate(self) -> None:
+        if self != ExecutionContext():
+            raise ValueError("F42 execution context differs")
+        w = read(self.run_root / "implementation_window.json")
+        if w["protocol"] != PROTOCOL or w["run_scope"] != SCOPE or w["deadline_at"] != DEADLINE:
+            raise ValueError("F42 immutable window differs")
+
+
+def active() -> ExecutionContext | None:
+    value = os.getenv("F42_CONTEXT")
+    if value is None:
+        return None
+    if Path(value).resolve() != (RUN_ROOT / "implementation_window.json").resolve():
+        raise ValueError("unexpected F42 context locator")
+    ctx = ExecutionContext()
+    ctx.validate()
+    return ctx
+
+
+def require_stage(scope: str, stage: str) -> None:
+    if scope != SCOPE or stage not in ALLOWED:
+        raise ValueError("stage outside authorized F42 scope")
+
+
+def engineering_root(default: Path) -> Path:
+    ctx = active()
+    return ctx.maintenance_root if ctx is not None else default
+
+
+def guard_file(default: Path) -> Path:
+    ctx = active()
+    return ctx.run_root / "original_checkout_guard.json" if ctx is not None else default
+
+
+def guard_instrument(root: Path, stage: str) -> None:
+    ctx = active()
+    if ctx is None:
+        return
+    require_stage(ctx.scope, stage)
+    if stage != "INSTRUMENT" or not root.resolve().is_relative_to(ctx.maintenance_root.resolve()):
+        raise ValueError("F42 only permits inherited engineering instruments")
+
+
+def instrument_stop(default: float) -> float:
+    ctx = active()
+    return ctx.deadline if ctx is not None else default

@@ -50,6 +50,9 @@ def require_stage(scope: str, stage: str) -> None:
 
 
 def guard_root_stage(root: Path, stage: str) -> None:
+    from scripts.f42_context import guard_instrument
+
+    guard_instrument(root, stage)
     manifest = read_json(root / "manifest.json")
     if manifest.get("run_kind") == "INSTRUMENT":
         if stage != "INSTRUMENT":

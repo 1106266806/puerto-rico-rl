@@ -26,6 +26,7 @@ from scripts.stage_f21 import ProtocolViolation, read_json  # noqa: E402
 
 def create_instrument(root: Path, seconds: float = 14400) -> None:
     from scripts.f39_inputs import select_history
+    from scripts.f42_context import instrument_stop
 
     if root.exists():
         raise ProtocolViolation("new instrument directory already exists")
@@ -38,7 +39,10 @@ def create_instrument(root: Path, seconds: float = 14400) -> None:
     runner.write_once(
         root / "windows/0001/window.json",
         {
-            **protocol.execution_window(now, protocol.DEADLINE_AT),
+            **protocol.execution_window(
+                now,
+                instrument_stop(protocol.DEADLINE_AT),
+            ),
             "window_id": "0001",
             "manifest_hash": file_sha256(root / "manifest.json"),
             "previous_closure_sha256": None,
@@ -64,7 +68,11 @@ def lease(root: Path, run: str, before: int) -> dict[str, Any]:
         "from_samples": before,
         "to_samples": before + 2048,
         "dispatched_at": now,
-        "deadline_at": min(now + 900, runner.active_window(root)["compute_finish_at"]),
+        "deadline_at": min(
+            now + 900,
+            runner.active_window(root)["compute_finish_at"],
+            float(os.getenv("F42_PHASE_FINISH", "inf")),
+        ),
         "window_id": "0001",
         "window_hash": runner.window_hash(root),
         **runner.training_lease_bindings(root, identity, before),
@@ -128,7 +136,11 @@ def pipeline(root: Path) -> dict[str, Any]:
     from scripts.stage_f31 import F31PPOUpdater
     from scripts.train_stage_f20 import _digest
 
-    deadline = min(time.time() + 3600, runner.active_window(root)["compute_finish_at"])
+    deadline = min(
+        time.time() + 3600,
+        runner.active_window(root)["compute_finish_at"],
+        float(os.getenv("F42_PHASE_FINISH", "inf")),
+    )
     for wave in protocol.WAVES:
         result = runner.run_training_wave(root, wave, 4096, "INSTRUMENT", deadline)
         if result["status"] != "PASS":
@@ -288,8 +300,9 @@ def pipeline(root: Path) -> dict[str, Any]:
 
 def postcheck_last(stage: str) -> dict[str, Any]:
     from scripts.f41_delivery import stopped
+    from scripts.f42_context import engineering_root
 
-    parent = ROOT / "runs/engineering_validation/stage_f39_f41_diagnostic_restart"
+    parent = engineering_root(ROOT / "runs/engineering_validation/stage_f39_f41_diagnostic_restart")
     candidates = sorted(
         parent.glob(f"instrument_{stage.lower()}_*/instrument_result.json"),
         key=lambda p: p.stat().st_mtime_ns,
@@ -383,10 +396,11 @@ def main() -> int:
         runtime = runner.build_runtime(args.root, args.resume_one, "INSTRUMENT")
         runner.execute_one_update(runtime, lease(args.root, args.resume_one, 2048))
         return 0
+    from scripts.f42_context import engineering_root
+
     root = (
         args.root
-        or ROOT
-        / "runs/engineering_validation/stage_f39_f41_diagnostic_restart"
+        or engineering_root(ROOT / "runs/engineering_validation/stage_f39_f41_diagnostic_restart")
         / f"instrument_{args.stage.lower()}_{uuid.uuid4().hex[:8]}"
     )
     create_instrument(root)

@@ -67,3 +67,11 @@ See the F36–F38 protocol for checkpoint identity and night-execution controls.
 
 ## F39–F41 retention diagnostic
 The isolated experiment adapters add internal action recording and explicit uniform H-anchor coefficients without changing core rules, schemas or server interfaces. See stage-f39-f41-retention-diagnostic.md.
+
+
+## F42 isolated offline audit
+
+See docs/stage-f42-offline-retention-audit.md. F42 binds an explicit execution context,
+keeps historical inputs read-only, and validates legal-only diagnostic argmax plus
+independent seed-cluster/probability reductions and native process identity/Job exits.
+No game rule, reward or policy schema changes.

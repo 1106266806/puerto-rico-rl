@@ -1233,8 +1233,9 @@ def verify_inputs() -> tuple[dict[str, Any], PPOConfig, int]:
 
     history = verify_history()
     from scripts.f39_inputs import verify_original_checkout
+    from scripts.f42_context import guard_file
 
-    original_guard = RUN_ROOT / "original_checkout_guard.json"
+    original_guard = guard_file(RUN_ROOT / "original_checkout_guard.json")
     verify_original_checkout(original_guard)
     historical_manifest = read_json(F35_ROOT / "manifest.json")
     historical_runtime = read_json(F35_ROOT / "source_manifest.json")["runtime"]
@@ -1258,9 +1259,11 @@ def verify_inputs() -> tuple[dict[str, Any], PPOConfig, int]:
     assets[str(PARENT)] = H_SHA
     config_path = ASSET_ROOT / "configs/ppo_stage_f32.json"
     assets[str(config_path)] = file_sha256(config_path)
+    from scripts.f42_context import engineering_root
+
     legacy_bindings = (
-        ROOT
-        / "runs/engineering_validation/stage_f39_f41_diagnostic_restart/legacy_test_sources.json"
+        engineering_root(ROOT / "runs/engineering_validation/stage_f39_f41_diagnostic_restart")
+        / "legacy_test_sources.json"
     )
     if legacy_bindings.exists():
         assets[str(legacy_bindings)] = file_sha256(legacy_bindings)
@@ -1443,8 +1446,9 @@ def protected_history_roots() -> tuple[Path, ...]:
 
 def verify_history_inventory(root: Path) -> dict[str, Any]:
     from scripts.f39_inputs import verify_original_checkout
+    from scripts.f42_context import guard_file
 
-    verify_original_checkout(RUN_ROOT / "original_checkout_guard.json")
+    verify_original_checkout(guard_file(RUN_ROOT / "original_checkout_guard.json"))
     finish = active_window(root)["compute_finish_at"]
     if not (root / "PREPARATION_READY.json").exists():
         finish = min(
@@ -1512,12 +1516,26 @@ def allocate_seeds(root: Path, engineering_only: bool = False) -> dict[str, Any]
         reservation = previous.get("instrument_reservation")
         if reservation:
             progressions.append(tuple(map(int, reservation)))
+    from scripts.f42_context import OLD_WORKSPACE, active
+
+    if active() is not None:
+        for previous_path in (OLD_WORKSPACE / "runs").rglob("seed_manifest.json"):
+            previous = read_json(previous_path)
+            hashes[str(previous_path)] = file_sha256(previous_path)
+            progressions.extend(
+                (int(item["base"]), int(item["stride"]), int(item["count"]))
+                for item in previous.get("namespaces", {}).values()
+            )
     specs = (
         [(f"TRAIN_s{i}", TARGET_SAMPLES + 4, SEED_STRIDE) for i in range(3)]
         + [(f"PILOT_s{i}", PILOT_SAMPLES + 4, SEED_STRIDE) for i in range(3)]
         + [(f"INSTRUMENT_s{i}", INSTRUMENT_COUNT, SEED_STRIDE) for i in range(3)]
         + [("CALIBRATION", 6, 1), ("DEV", 32, 1), ("DIAGNOSTIC", 16, 1), ("INSTRUMENT", 2, 1)]
     )
+    if active() is not None and not engineering_only:
+        specs = [(f"INSTRUMENT_s{i}", INSTRUMENT_COUNT, SEED_STRIDE) for i in range(3)] + [
+            ("INSTRUMENT", 2, 1)
+        ]
     if engineering_only:
         specs = [
             (f"{stage}_{kind}", count, 1)
@@ -2905,6 +2923,18 @@ def main() -> int:
     parser.add_argument("--window-id")
     args = parser.parse_args()
     root = args.root.resolve()
+    from scripts.f42_context import active, guard_instrument
+
+    if (
+        active() is not None
+        or (
+            ROOT
+            / "runs/offline_analysis/stage_f42_offline_retention_audit/implementation_window.json"
+        ).exists()
+    ):
+        if args.mode != "watchdog":
+            raise ProtocolViolation("F42 refuses inherited production/controller entrypoints")
+        guard_instrument(root, "INSTRUMENT")
     if args.mode == "deliver":
         from scripts.f41_delivery import deliver
 

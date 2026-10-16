@@ -151,3 +151,11 @@ Engineering/synthetic results are separate from production learning evidence.
 
 ## F39–F41
 Coverage includes old-U numeric equivalence, doubled nonzero anchor loss/gradient, six-route and cross-process recovery, micro/semantic replay, fixed visible sampling, independent crossed statistics, immutable inputs and native terminal shutdown.
+
+
+## F42 regression coverage
+
+See docs/stage-f42-offline-retention-audit.md. F42 binds an explicit execution context,
+keeps historical inputs read-only, and validates legal-only diagnostic argmax plus
+independent seed-cluster/probability reductions and native process identity/Job exits.
+No game rule, reward or policy schema changes.

@@ -244,14 +244,12 @@ def test_real_observer_preserves_unknown_driver_exit_and_lock(tmp_path):
 
 def test_trace_json_roundtrip_preserves_real_replay_and_rejects_event_change():
     from scripts.f39_trace import play_recorded_game, verify_replay
+    from scripts.f42_context import ENGINEERING
     from scripts.stage_f21 import read_json
 
-    project = Path(__file__).resolve().parents[2]
-    seed = read_json(
-        project
-        / "runs/engineering_validation/stage_f39_f41_diagnostic_restart"
-        / "engineering_seed_scope/seed_manifest.json"
-    )["namespaces"]["G1_REPLAY"]["base"]
+    seed = read_json(ENGINEERING / "engineering_seed_scope/seed_manifest.json")["namespaces"][
+        f"{os.getenv('F42_VALIDATION_STAGE', 'G1')}_REPLAY"
+    ]["base"]
     recorded = play_recorded_game(
         seed=seed, focal=0, labels=("R",) * 4, policies={}, deadline_at=time.time() + 60
     )

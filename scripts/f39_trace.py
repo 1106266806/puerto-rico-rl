@@ -334,6 +334,7 @@ def shadow_samples(
     trace: dict[str, Any], policies: dict[str, Any], deadline: float
 ) -> list[dict[str, Any]]:
     from puerto_rico.rl.ppo import require_torch
+    from scripts.f42_statistics import legal_greedy
     from scripts.stage_f30 import legal_log_probs, parent_kl_rows
 
     torch = require_torch()
@@ -376,8 +377,8 @@ def shadow_samples(
                     "H_probabilities": probs["H"][i, legal].tolist(),
                     "candidate_probabilities": probs[name][i, legal].tolist(),
                     "H_to_candidate_kl": float(rows[i]),
-                    "greedy_disagreement": int(probs["H"][i].argmax())
-                    != int(probs[name][i].argmax()),
+                    "greedy_disagreement": int(legal_greedy(logps["H"][i], masks[i]))
+                    != int(legal_greedy(logps[name][i], masks[i])),
                     "actual_action": s["action_id"],
                     "H_actual_probability": float(probs["H"][i, s["action_id"]]),
                     "candidate_actual_probability": float(probs[name][i, s["action_id"]]),
