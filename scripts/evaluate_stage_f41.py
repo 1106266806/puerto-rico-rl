@@ -40,7 +40,7 @@ from scripts.stage_f21 import (  # noqa: E402
 from scripts.stage_f40 import PROTOCOL  # noqa: E402
 from scripts.train_stage_f11 import _load_frozen_policies  # noqa: E402
 
-RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f39_f41_retention_diagnostic"
+RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f39_f41_diagnostic_restart"
 import dataclasses  # noqa: E402
 
 from scripts.stage_f39_f41 import OLD_TABLES, RUN_IDS, TABLE_TEMPLATES  # noqa: E402
@@ -62,6 +62,9 @@ def config_path_for_model(model_id: str) -> Path:
 
 
 def model_paths(root: Path, split: str) -> dict[str, tuple[Path, str]]:
+    from scripts.f41_restart import guard_root_stage
+
+    guard_root_stage(root, split)
     from scripts.stage_f39_f41 import model_identity
     from scripts.train_stage_f40 import validate_manifest
 
@@ -682,6 +685,9 @@ def _eval_worker(channel: Any, root_text: str, split: str) -> None:
 
 
 def run_evaluation(root: Path, split: str, workers: int, phase_finish: float) -> dict[str, Any]:
+    from scripts.f41_restart import guard_root_stage
+
+    guard_root_stage(root, split)
     from scripts.train_stage_f40 import (
         active_window,
         evaluation_finish_at,

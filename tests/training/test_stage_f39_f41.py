@@ -165,7 +165,9 @@ def test_core_recording_on_off_and_two_replay_paths():
 
     root = Path(__file__).resolve().parents[2]
     seed = read_json(
-        root / "runs/engineering_validation/stage_f39_f41/engineering_seed_scope/seed_manifest.json"
+        root
+        / "runs/engineering_validation/stage_f39_f41_diagnostic_restart"
+        / "engineering_seed_scope/seed_manifest.json"
     )["namespaces"]["G1_REPLAY"]["base"]
     args = dict(
         seed=seed,
@@ -379,7 +381,8 @@ def test_real_H_recording_matches_existing_evaluator():
     seed = (
         read_json(
             root
-            / "runs/engineering_validation/stage_f39_f41/engineering_seed_scope/seed_manifest.json"
+            / "runs/engineering_validation/stage_f39_f41_diagnostic_restart"
+            / "engineering_seed_scope/seed_manifest.json"
         )["namespaces"]["G1_REPLAY"]["base"]
         + 1
     )

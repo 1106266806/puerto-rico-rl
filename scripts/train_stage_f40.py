@@ -87,7 +87,6 @@ from scripts.stage_f40 import (  # noqa: E402
     experiment_spec,
     next_barrier,
     objective,
-    phase_schedule,
     validate_core_config,
     validate_distribution,
     validate_update_metrics,
@@ -104,7 +103,7 @@ from scripts.stage_f40 import (  # noqa: E402
 from scripts.train_stage_f11 import _load_frozen_policies  # noqa: E402
 from scripts.train_stage_f20 import _digest  # noqa: E402
 
-RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f39_f41_retention_diagnostic"
+RUN_ROOT = ROOT / "runs/ppo_baseline/stage_f39_f41_diagnostic_restart"
 from scripts.f39_assets import ASSET_ROOT as ASSET_ROOT  # noqa: E402
 from scripts.f39_assets import F21_ROOT, F35_ROOT, F38_ROOT, H_PATH, pool_source  # noqa: E402
 
@@ -244,6 +243,13 @@ SOURCE_FILES = (
     "docs/test-matrix.md",
     "scripts/f39_assets.py",
     "scripts/f38_native_deadline.py",
+    "scripts/f41_restart.py",
+    "scripts/f41_restart_delivery.py",
+    "scripts/f41_restart_watch.py",
+    "scripts/f41_restart_status.py",
+    "tests/training/f41_restart_evidence.py",
+    "tests/training/test_f41_restart.py",
+    "prompts/84_STAGE_F39_F41_DIAGNOSTIC_RESTART_PROMPT.md",
     "scripts/f41_backup_budget.py",
     "scripts/f41_resume.py",
     "scripts/f39_inputs.py",
@@ -306,6 +312,9 @@ def exclusive_controller_lock(root: Path) -> Iterator[None]:
 
 
 def build_runtime(root: Path, run_id: str, kind: str) -> dict[str, Any]:
+    from scripts.f41_restart import guard_root_stage
+
+    guard_root_stage(root, kind)
     # All source, READY, and identity checks precede checkpoint weight loading.
     verify_source(root)
     if kind != "INSTRUMENT":
@@ -671,6 +680,9 @@ def run_training_wave(
     kind: str,
     phase_finish: float,
 ) -> dict[str, Any]:
+    from scripts.f41_restart import guard_root_stage
+
+    guard_root_stage(root, kind)
     if not run_ids or len(run_ids) > 4 or any(run_id not in RUN_IDS for run_id in run_ids):
         raise ValueError("invalid F34 training wave")
     if kind != "INSTRUMENT":
@@ -878,7 +890,9 @@ def pilot_cycle_seconds(waves: list[dict[str, Any]]) -> float:
 
 def validation_commands(stage: str) -> list[list[str]]:
     engineering = (
-        ROOT / "runs/engineering_validation/stage_f39_f41/engineering_seed_scope/seed_manifest.json"
+        ROOT
+        / "runs/engineering_validation/stage_f39_f41_diagnostic_restart"
+        / "engineering_seed_scope/seed_manifest.json"
     )
     seeds = read_json(engineering)["namespaces"]
     random_seed = str(seeds[f"{stage}_RANDOM"]["base"])
@@ -893,6 +907,7 @@ def validation_commands(stage: str) -> list[list[str]]:
             str(ASSET_ROOT / "tests"),
             str(ROOT / "tests/training/test_stage_f36_f38.py"),
             str(ROOT / "tests/training/test_stage_f39_f41.py"),
+            str(ROOT / "tests/training/test_f41_restart.py"),
             str(ROOT / "tests/integration/test_h_frozen_selection.py"),
             "--import-mode=importlib",
             "--maxfail=1",
@@ -902,7 +917,11 @@ def validation_commands(stage: str) -> list[list[str]]:
             "tests.training.f27_legacy_web_compat",
             "-p",
             "tests.training.f39_legacy_asset_compat",
-            "-q",
+            "-p",
+            "tests.training.f41_restart_evidence",
+            "-vv",
+            "--tb=long",
+            "--showlocals",
             "--basetemp",
             str(ASSET_ROOT / f"runs/f27_f39_f41_{stage.lower()}_pytest_tmp"),
             "-o",
@@ -917,6 +936,8 @@ def validation_commands(stage: str) -> list[list[str]]:
             "--check",
             *entries,
             "tests/training/test_stage_f39_f41.py",
+            "tests/training/test_f41_restart.py",
+            "tests/training/f41_restart_evidence.py",
             "tests/training/f39_legacy_asset_compat.py",
             "tests/integration/test_h_frozen_selection.py",
             "src/puerto_rico/server/frozen_policy.py",
@@ -929,7 +950,7 @@ def validation_commands(stage: str) -> list[list[str]]:
             "mypy",
             "src",
             "--cache-dir",
-            "runs/engineering_validation/stage_f39_f41/mypy_cache",
+            "runs/engineering_validation/stage_f39_f41_diagnostic_restart/mypy_cache",
         ],
         [
             py,
@@ -938,7 +959,7 @@ def validation_commands(stage: str) -> list[list[str]]:
             *entries,
             "--follow-imports=silent",
             "--cache-dir",
-            "runs/engineering_validation/stage_f39_f41/mypy_cache",
+            "runs/engineering_validation/stage_f39_f41_diagnostic_restart/mypy_cache",
         ],
         [py, "-m", "compileall", "-q", "src", "scripts", "tests", "validation"],
         [py, "scripts/play_random_games.py", "--games", "10", "--seed", random_seed],
@@ -1237,7 +1258,10 @@ def verify_inputs() -> tuple[dict[str, Any], PPOConfig, int]:
     assets[str(PARENT)] = H_SHA
     config_path = ASSET_ROOT / "configs/ppo_stage_f32.json"
     assets[str(config_path)] = file_sha256(config_path)
-    legacy_bindings = ROOT / "runs/engineering_validation/stage_f39_f41/legacy_test_sources.json"
+    legacy_bindings = (
+        ROOT
+        / "runs/engineering_validation/stage_f39_f41_diagnostic_restart/legacy_test_sources.json"
+    )
     if legacy_bindings.exists():
         assets[str(legacy_bindings)] = file_sha256(legacy_bindings)
     for path, digest in assets.items():
@@ -1394,8 +1418,30 @@ def freeze_input_and_source(root: Path) -> tuple[str, str]:
     return file_sha256(root / "input_manifest.json"), verify_source(root)
 
 
+def protected_history_roots() -> tuple[Path, ...]:
+    from scripts.f39_assets import ASSET_ROOT, F38_ROOT, PREVIOUS_ROOT
+
+    old_failed = (
+        Path("C:/Users/Lenovo/.codex/worktrees/f39-f41-retention-diagnostic") / ASSET_ROOT.name
+    )
+    return (
+        *(
+            ASSET_ROOT / "runs/ppo_baseline" / name
+            for name in (
+                "stage_f31_role_only_parent_anchor",
+                "stage_f30r_role_weighted_parent_anchor",
+                "stage_f32_frozen_state_rehearsal",
+                "stage_f33_f35_curriculum_confirmation",
+            )
+        ),
+        F38_ROOT,
+        PREVIOUS_ROOT / "runs/engineering_validation/stage_f36_f38",
+        old_failed / "runs",
+        ASSET_ROOT / "runs/analysis/stage_f31_postprocess_repair_01",
+    )
+
+
 def verify_history_inventory(root: Path) -> dict[str, Any]:
-    from scripts.f39_assets import ASSET_ROOT
     from scripts.f39_inputs import verify_original_checkout
 
     verify_original_checkout(RUN_ROOT / "original_checkout_guard.json")
@@ -1404,15 +1450,8 @@ def verify_history_inventory(root: Path) -> dict[str, Any]:
         finish = min(
             finish, read_json(root / "implementation_window.json")["engineering_deadline_at"]
         )
-    check_deadline(finish)
     files = {}
-    for name in (
-        "stage_f31_role_only_parent_anchor",
-        "stage_f30r_role_weighted_parent_anchor",
-        "stage_f32_frozen_state_rehearsal",
-        "stage_f33_f35_curriculum_confirmation",
-    ):
-        previous = ASSET_ROOT / "runs/ppo_baseline" / name
+    for previous in protected_history_roots():
         if not previous.is_dir():
             raise ProtocolViolation("protected history directory missing")
         for path in sorted(previous.rglob("*")):
@@ -1420,7 +1459,6 @@ def verify_history_inventory(root: Path) -> dict[str, Any]:
                 check_deadline(finish)
                 before = path.stat()
                 digest = file_sha256(path)
-                check_deadline(finish)
                 after = path.stat()
                 if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
                     raise ProtocolViolation("history changed while hashing")
@@ -1429,32 +1467,6 @@ def verify_history_inventory(root: Path) -> dict[str, Any]:
                     "size": after.st_size,
                     "mtime_ns": after.st_mtime_ns,
                 }
-    from scripts.f39_assets import F38_ROOT, PREVIOUS_ROOT
-
-    for previous in (F38_ROOT, PREVIOUS_ROOT / "runs/engineering_validation/stage_f36_f38"):
-        for path in sorted(previous.rglob("*")):
-            if path.is_file():
-                check_deadline(finish)
-                stat = path.stat()
-                digest = file_sha256(path)
-                after = path.stat()
-                if (stat.st_size, stat.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
-                    raise ProtocolViolation("previous study changed while hashing")
-                files[str(path)] = {
-                    "sha256": digest,
-                    "size": stat.st_size,
-                    "mtime_ns": stat.st_mtime_ns,
-                }
-    previous = ASSET_ROOT / "runs/analysis/stage_f31_postprocess_repair_01"
-    for path in sorted(previous.rglob("*")):
-        if path.is_file():
-            check_deadline(finish)
-            stat = path.stat()
-            files[str(path)] = {
-                "sha256": file_sha256(path),
-                "size": stat.st_size,
-                "mtime_ns": stat.st_mtime_ns,
-            }
     check_deadline(finish)
     value = {"status": "PASS", "protocol": PROTOCOL, "files": files}
     write_once(root / "protected_inventory.json", value)
@@ -1471,6 +1483,13 @@ def allocate_seeds(root: Path, engineering_only: bool = False) -> dict[str, Any]
     paths = (
         set((ASSET_ROOT / "runs").rglob("seed_manifest.json"))
         | set((ROOT / "runs").rglob("seed_manifest.json"))
+        | set(
+            (
+                Path("C:/Users/Lenovo/.codex/worktrees/f39-f41-retention-diagnostic")
+                / ASSET_ROOT.name
+                / "runs"
+            ).rglob("seed_manifest.json")
+        )
         | set(
             (
                 Path("C:/Users/Lenovo/.codex/worktrees/f36-f38-h-continuation")
@@ -1507,7 +1526,7 @@ def allocate_seeds(root: Path, engineering_only: bool = False) -> dict[str, Any]
         ]
     allocated = {}
     for name, count, stride in specs:
-        for base in range(470_000_000, 470_200_000):
+        for base in range(480_000_000, 480_200_000):
             triple = (base, stride, count)
             if any(progression_intersects(*triple, *old) for old in progressions):
                 continue
@@ -1697,6 +1716,8 @@ def run_validation(root: Path, stage: str) -> dict[str, Any]:
                 env={
                     **os.environ,
                     "PYTHONUTF8": "1",
+                    "PYTHONUNBUFFERED": "1",
+                    "F41_PYTEST_EVIDENCE": str(logfile.with_suffix(".tests.jsonl")),
                     "PYTHONDONTWRITEBYTECODE": "1",
                     "PYTHONPATH": str(ROOT / "src"),
                 },
@@ -1774,7 +1795,9 @@ def preflight(root: Path = RUN_ROOT) -> dict[str, Any]:
 
     diagnose(root)
     verify_inputs()
-    engineering = ROOT / "runs/engineering_validation/stage_f39_f41/engineering_seed_scope"
+    engineering = (
+        ROOT / "runs/engineering_validation/stage_f39_f41_diagnostic_restart/engineering_seed_scope"
+    )
     if not (engineering / "seed_manifest.json").exists():
         allocate_seeds(engineering, engineering_only=True)
     verify_history_inventory(root)
@@ -1823,29 +1846,13 @@ def verify_preflight(root: Path) -> dict[str, Any]:
 
 def frozen_phase_schedule(root: Path) -> dict[str, Any]:
     """Verify real complete G1 timings and freeze this window's evaluation cutoff."""
+    from scripts.f41_restart import schedule
+
     g1 = run_validation(root, "G1")
-    window = active_window(root)
-    value = {
-        **phase_schedule(window, [float(row["seconds"]) for row in g1["results"]]),
-        "window_hash": window_hash(root),
-        "manifest_hash": file_sha256(root / "manifest.json"),
-        "validation_g1_sha256": file_sha256(root / "validation_g1.json"),
-    }
-    path = root / "windows" / window["window_id"] / "phase_schedule.json"
-    write_once(path, value)
-    result = read_json(path)
-    schedule_path = root / "windows/0001/training_schedule.json"
-    if schedule_path.exists():
-        schedule = read_json(schedule_path)
-        result = {
-            **result,
-            "evaluation_finish_at": schedule["dev_finish_at"],
-            "evaluation_dispatch_stop_at": schedule["dev_dispatch_stop_at"],
-            "validation_finish_at": schedule["validation_finish_at"],
-            "statistics_finish_at": schedule["statistics_finish_at"],
-            "independent_audit_finish_at": schedule["independent_audit_finish_at"],
-        }
-    return result
+    value = schedule(root, g1)
+    if (root / "budget.json").exists():
+        write_once(root / "windows/0001/phase_schedule.json", value)
+    return value
 
 
 def evaluation_finish_at(root: Path, split: str) -> float:
@@ -2073,6 +2080,11 @@ def verified_controller_exit(root: Path, pid: int, created: float, window_id: st
         name = required[mode]
         saved = read_json(root / name) if name in value["artifacts"] else {}
         return bool(saved) and (mode == "summarize" or saved.get("status") == "PASS")
+    if outcome == "CHECKPOINT" and mode == "all":
+        return (
+            "final.json" in value["artifacts"]
+            and read_json(root / "final.json").get("status") == "ENGINEERING_CHECKPOINT"
+        )
     if outcome == "COMPLETE" and mode == "all":
         return (
             "final.json" in value["artifacts"]
@@ -2316,7 +2328,7 @@ def ensure_window(root: Path, stop_at: float | None, resume: bool) -> None:
                 "window_id": "0001",
                 "manifest_hash": file_sha256(root / "manifest.json"),
                 "previous_closure_sha256": None,
-                "authorization": "explicit F39-F41 Prompt83 execution",
+                "authorization": "explicit independent diagnostic restart Prompt84",
             },
         )
         write_once(root / "active_window.json", {"window_id": "0001"})
@@ -2416,6 +2428,9 @@ def freeze_plan_and_ready(root: Path, pilot: Mapping[str, Any]) -> dict[str, Any
 
 
 def run_pilot_and_calibration(root: Path, workers: int) -> dict[str, Any]:
+    from scripts.f41_restart import guard_root_stage
+
+    guard_root_stage(root, "PILOT")
     from scripts import evaluate_stage_f41 as evaluation
 
     summary = root / "pilot_summary.json"
@@ -2552,6 +2567,9 @@ def freeze_training_schedule(root: Path) -> dict[str, Any]:
 
 
 def run_formal_training(root: Path) -> dict[str, Any]:
+    from scripts.f41_restart import guard_root_stage
+
+    guard_root_stage(root, "FORMAL_TRAINING")
     validate_ready(root)
     if not freeze_training_schedule(root)["fits"]:
         raise WindowPause("fixed complete experiment does not fit frozen window")
@@ -2780,6 +2798,9 @@ def status(root: Path = RUN_ROOT) -> dict[str, Any]:
 
 
 def mark_phase(root: Path, phase: str) -> None:
+    from scripts.f41_restart import guard_root_stage
+
+    guard_root_stage(root, phase)
     began = time.time()
     write_once(
         root / "phase_history" / f"{uuid.uuid4().hex}.json", {"phase": phase, "started_at": began}
@@ -2822,101 +2843,15 @@ def guard_execution_mode(root: Path, mode: str) -> None:
 
 
 def run_all(root: Path, workers: int) -> dict[str, Any]:
-    from scripts import evaluate_stage_f41 as evaluation
-    from scripts.f41_audit import audit
+    from scripts.f41_restart import execute
 
-    verify_agent_configuration()
-    guard_execution_mode(root, "all")
-    require_dispatch(root)
-    run_diagnostic(root, workers)
-    pilot = run_pilot_and_calibration(root, workers)
-    budget = freeze_plan_and_ready(root, pilot)
-    freeze_training_schedule(root)
-    if budget["fits"]:
-        run_formal_training(root)
-        mark_phase(root, "DEV")
-        evaluation.freeze_tasks(root, "DEV")
-        result = evaluation.run_evaluation(root, "DEV", workers, evaluation_finish_at(root, "DEV"))
-        if result["status"] != "PASS":
-            raise WindowPause("DEV incomplete after bounded drain")
-    write_once(
-        root / "new_candidate_selection.json",
-        {
-            "status": "NOT_SELECTED_BY_DESIGN",
-            "N": None,
-            "budget_sha256": file_sha256(root / "budget.json"),
-            "promotion_status": "NOT_AUTHORIZED",
-        },
-    )
-    write_once(
-        root / "confirmation_candidates.json",
-        {
-            "status": "NOT_PLANNED",
-            "roles": {"P": "P", "H": "H"},
-            "models": {},
-            "new_selection_sha256": file_sha256(root / "new_candidate_selection.json"),
-            "promotion_status": "NOT_AUTHORIZED",
-        },
-    )
-    mark_phase(root, "G5")
-    run_validation(root, "G5")
-    mark_phase(root, "STATISTICS")
-    finish = frozen_phase_schedule(root)["statistics_finish_at"]
-    check_deadline(finish)
-    if budget["fits"]:
-        evaluation.analyze_traces(root, "DEV", finish)
-    summary = evaluation.summarize_complete(root)
-    write_once(root / "summary.json", summary)
-    check_deadline(finish)
-    mark_phase(root, "INDEPENDENT_AUDIT")
-    audited = audit(root)
-    verify_history_inventory(root)
-    if audited["status"] != "PASS":
-        raise ProtocolViolation("independent audit failed")
-    final = {
-        "status": "COMPLETE",
-        "protocol": PROTOCOL,
-        "started_at": validate_manifest(root)["started_at"],
-        "ended_at": time.time(),
-        "learning_evidence_status": summary["learning_evidence_status"],
-        "integration_status": "PASS",
-        "recommendation_role": "H",
-        "candidate_status": "NOT_SELECTED_BY_DESIGN",
-        "confirmation_status": "NOT_PLANNED",
-        "promotion_status": "NOT_AUTHORIZED",
-        **{
-            key: file_sha256(root / name)
-            for key, name in [
-                ("summary_sha256", "summary.json"),
-                ("audit_sha256", "independent_statistics_audit.json"),
-                ("historical_selection_sha256", "historical_selection.json"),
-                ("new_selection_sha256", "new_candidate_selection.json"),
-                ("confirmation_candidates_sha256", "confirmation_candidates.json"),
-            ]
-        },
-    }
-    write_once(root / "final.json", final)
-    atomic_json(root / "execution_status.json", final)
-    return final
+    return execute(root, workers)
 
 
 def verify_complete_delivery(root: Path) -> dict[str, Any]:
-    final = read_json(root / "final.json")
-    if final.get("status") != "COMPLETE" or final.get("protocol") != PROTOCOL:
-        raise ProtocolViolation("complete terminal evidence missing")
-    verify_source(root)
-    verify_local_commit(root)
-    run_validation(root, "G5")
-    for field, name in (
-        ("summary_sha256", "summary.json"),
-        ("audit_sha256", "independent_statistics_audit.json"),
-        ("historical_selection_sha256", "historical_selection.json"),
-        ("new_selection_sha256", "new_candidate_selection.json"),
-        ("confirmation_candidates_sha256", "confirmation_candidates.json"),
-    ):
-        if final[field] != file_sha256(root / name):
-            raise ProtocolViolation("terminal binding changed")
-    return final
+    from scripts.f41_restart_delivery import verify_scientific_delivery
+
+    return verify_scientific_delivery(root)
 
 
 def wait_previous_controller_cleanup(root: Path) -> None:
@@ -3029,6 +2964,9 @@ def main() -> int:
                 },
             )
             if args.mode != "preflight":
+                from scripts.f41_restart import freeze_budget
+
+                freeze_budget(root)
                 save_window_budget(root)
             if args.mode == "preflight":
                 result = preflight(root)
@@ -3065,7 +3003,9 @@ def main() -> int:
             record_controller_exit(
                 root,
                 args.mode,
-                "COMPLETE" if args.mode == "all" else "PASS_STAGE",
+                ("COMPLETE" if result.get("status") == "COMPLETE" else "CHECKPOINT")
+                if args.mode == "all"
+                else "PASS_STAGE",
                 result,
                 [root / artifact],
             )

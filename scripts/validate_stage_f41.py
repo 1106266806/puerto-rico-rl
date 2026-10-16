@@ -289,7 +289,7 @@ def pipeline(root: Path) -> dict[str, Any]:
 def postcheck_last(stage: str) -> dict[str, Any]:
     from scripts.f41_delivery import stopped
 
-    parent = ROOT / "runs/engineering_validation/stage_f39_f41"
+    parent = ROOT / "runs/engineering_validation/stage_f39_f41_diagnostic_restart"
     candidates = sorted(
         parent.glob(f"instrument_{stage.lower()}_*/instrument_result.json"),
         key=lambda p: p.stat().st_mtime_ns,
@@ -386,7 +386,7 @@ def main() -> int:
     root = (
         args.root
         or ROOT
-        / "runs/engineering_validation/stage_f39_f41"
+        / "runs/engineering_validation/stage_f39_f41_diagnostic_restart"
         / f"instrument_{args.stage.lower()}_{uuid.uuid4().hex[:8]}"
     )
     create_instrument(root)

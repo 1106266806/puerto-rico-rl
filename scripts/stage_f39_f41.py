@@ -19,7 +19,7 @@ from scripts.stage_f21 import ProtocolViolation, sha256_json
 OLD_TABLES = tuple(_OLD_TABLES)
 OLD_TEMPLATES = dict(_OLD_TEMPLATES)
 
-PROTOCOL = "stage_f39_f41_retention_diagnostic_v1"
+PROTOCOL = "stage_f39_f41_diagnostic_restart_v1"
 RUN_IDS = tuple(f"s{i}{arm}" for i in range(3) for arm in ("C", "K"))
 RUN_SPEC: dict[str, dict[str, Any]] = {
     r: {
@@ -223,6 +223,8 @@ def experiment_spec() -> dict[str, Any]:
         "selection": "NOT_SELECTED_BY_DESIGN",
         "final_choice": "H_NO_CONFIRMATION_PLANNED",
         "deadline_at": DEADLINE_AT,
+        "run_scope": "ENGINEERING_AND_F39_DIAGNOSTIC",
+        "formal_training_status": "NOT_RUN",
         "promotion_status": "NOT_AUTHORIZED",
     }
 

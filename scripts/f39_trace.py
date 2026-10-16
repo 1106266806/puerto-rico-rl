@@ -304,7 +304,10 @@ def verify_replay(trace: dict[str, Any], deadline: float) -> dict[str, Any]:
         or semantics != trace["semantic_actions"]
         or micros != trace["micro_steps"]
         or timeline != trace["timeline"]
-        or serialize_view(env.state, trace["focal"])["events"] != trace["public_events"]
+        or json.dumps(
+            serialize_view(env.state, trace["focal"])["events"], sort_keys=True, allow_nan=False
+        )
+        != json.dumps(trace["public_events"], sort_keys=True, allow_nan=False)
         or sorted(env.state.triggered_end_conditions) != trace["end_conditions"]
     ):
         raise ProtocolViolation("RL/semantic replay differs")

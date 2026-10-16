@@ -21,7 +21,7 @@ from scripts.f41_maintenance import JobScope, _process_handle  # noqa: E402
 from scripts.stage_f21 import ProtocolViolation  # noqa: E402
 from scripts.training_runtime_safety import ProcessIdentity  # noqa: E402
 
-BASE = ROOT / "runs/engineering_validation/stage_f39_f41/execution_01"
+BASE = ROOT / "runs/engineering_validation/stage_f39_f41_diagnostic_restart/execution_01"
 
 
 def log_command(command: list[str], name: str, maximum: float) -> int:
@@ -62,8 +62,29 @@ def log_command(command: list[str], name: str, maximum: float) -> int:
         )
         job.assign_and_resume(child)
         finish = time.time() + maximum
+        last_pulse = 0.0
         try:
             while child.poll() is None:
+                observer_path = BASE / "observer_native.json"
+                if observer_path.exists():
+                    observer = runner.read_json(observer_path)
+                    if native.identity(observer["pid"]) != ProcessIdentity(
+                        observer["pid"], observer["created_ticks"]
+                    ):
+                        raise RuntimeError("independent observer disappeared during command")
+                if time.time() - last_pulse >= 5:
+                    runner.atomic_json(
+                        BASE / "driver_heartbeat.json",
+                        {
+                            "pid": own.pid,
+                            "created_ticks": own.created_ticks,
+                            "at": time.time(),
+                            "phase": name,
+                            "child_pid": child.pid,
+                            "deadline_at": finish,
+                        },
+                    )
+                    last_pulse = time.time()
                 if time.time() >= finish:
                     raise TimeoutError(f"bounded command exceeded deadline: {name}")
                 time.sleep(0.2)
@@ -115,6 +136,15 @@ def engineering_guardian() -> int:
         "engineering_deadline_at"
     ]
     while True:
+        runner.atomic_json(
+            BASE / "engineering_guardian_heartbeat.json",
+            {
+                "pid": own.pid,
+                "created_ticks": own.created_ticks,
+                "at": time.time(),
+                "deadline_at": deadline,
+            },
+        )
         if (BASE / "engineering_guardian_stop.json").exists():
             runner.write_once(
                 BASE / "engineering_guardian_result.json",
@@ -150,6 +180,15 @@ def window_guardian() -> int:
     driver = ProcessIdentity(row["pid"], row["created_ticks"])
     cutoff = runner.active_window(runner.RUN_ROOT)["watchdog_reap_at"]
     while True:
+        runner.atomic_json(
+            BASE / "window_guardian_heartbeat.json",
+            {
+                "pid": own.pid,
+                "created_ticks": own.created_ticks,
+                "at": time.time(),
+                "deadline_at": cutoff,
+            },
+        )
         if (BASE / "window_guardian_stop.json").exists() or native.identity(driver.pid) != driver:
             runner.write_once(
                 BASE / "window_guardian_result.json", {"status": "NORMAL_EXIT", "at": time.time()}
@@ -179,7 +218,7 @@ def source_gate() -> dict[str, Any]:
         ["git", "remote", "get-url", "origin"], cwd=ROOT, text=True, timeout=10
     ).strip()
     if (
-        branch != "codex/stage-f39-f41-retention-diagnostic"
+        branch != "codex/stage-f39-f41-diagnostic-restart"
         or remote != "https://github.com/1106266806/puerto-rico-rl.git"
     ):
         raise RuntimeError("source gate branch/remote differs")
@@ -295,6 +334,21 @@ def driver(preflight_attempt: int = 1) -> int:
         BASE / "night_driver_native.json", {"pid": own.pid, "created_ticks": own.created_ticks}
     )
     runner.verify_agent_configuration()
+    from scripts.f41_restart import ExecutionContext
+
+    context = ExecutionContext.load(root)
+    if not BASE.is_relative_to(context.maintenance_root):
+        raise RuntimeError("driver maintenance context differs")
+    wait_observer = time.time() + 15
+    while not (BASE / "observer_native.json").exists():
+        if time.time() >= wait_observer:
+            raise RuntimeError("independent native observer did not bind")
+        time.sleep(0.1)
+    observer = runner.read_json(BASE / "observer_native.json")
+    if native.identity(observer["pid"]) != ProcessIdentity(
+        observer["pid"], observer["created_ticks"]
+    ):
+        raise RuntimeError("independent observer has exited")
     runner.ensure_window(root, runner.DEADLINE_AT, False)
     guardian = subprocess.Popen(
         [sys.executable, str(Path(__file__)), "--mode", "guardian", "--base", str(BASE)],
@@ -374,7 +428,7 @@ def driver(preflight_attempt: int = 1) -> int:
         ):
             raise RuntimeError("scientific controller failed; do not restart")
         final = runner.read_json(root / "final.json") if (root / "final.json").exists() else None
-        if final is None or final.get("status") != "COMPLETE":
+        if final is None or final.get("status") not in {"COMPLETE", "ENGINEERING_CHECKPOINT"}:
             raise RuntimeError(
                 "scientific closure is not COMPLETE; deliver preserved checkpoint separately"
             )
@@ -396,7 +450,7 @@ def driver(preflight_attempt: int = 1) -> int:
                 str(seconds),
                 "--",
                 sys.executable,
-                "scripts/f41_delivery.py",
+                "scripts/f41_restart_delivery.py",
                 mode,
                 "--root",
                 str(root),
@@ -424,7 +478,13 @@ def driver(preflight_attempt: int = 1) -> int:
         }
         with (BASE / "terminal_postcheck.log").open("xb") as stream:
             postcheck = subprocess.Popen(
-                [sys.executable, "scripts/f41_delivery.py", "postcheck", "--root", str(root)],
+                [
+                    sys.executable,
+                    "scripts/f41_restart_delivery.py",
+                    "postcheck",
+                    "--root",
+                    str(root),
+                ],
                 cwd=ROOT,
                 stdin=subprocess.DEVNULL,
                 stdout=stream,
@@ -460,6 +520,9 @@ def driver(preflight_attempt: int = 1) -> int:
                 "traceback": traceback.format_exc(),
             },
         )
+        from scripts.f41_restart_delivery import failure_checkpoint
+
+        failure_checkpoint(root, str(error))
         raise
     finally:
         if whole_window_guardian is not None and whole_window_guardian.poll() is None:
@@ -485,7 +548,9 @@ def main() -> int:
     parser.add_argument("--preflight-attempt", type=int, choices=(1, 2), default=1)
     args = parser.parse_args()
     BASE = args.base.resolve()
-    if not BASE.is_relative_to(ROOT / "runs/engineering_validation/stage_f39_f41"):
+    if not BASE.is_relative_to(
+        ROOT / "runs/engineering_validation/stage_f39_f41_diagnostic_restart"
+    ):
         raise RuntimeError("maintenance directory escapes authorized F35 workspace")
     if args.mode == "guardian":
         return engineering_guardian()

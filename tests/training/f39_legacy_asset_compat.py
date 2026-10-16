@@ -50,7 +50,10 @@ def pytest_configure(config: Any) -> None:
     import puerto_rico.server
 
     puerto_rico.server.__path__[:] = [str(root / "src/puerto_rico/server")]
-    output = root / "runs/engineering_validation/stage_f39_f41/legacy_test_sources.json"
+    output = (
+        root
+        / "runs/engineering_validation/stage_f39_f41_diagnostic_restart/legacy_test_sources.json"
+    )
     output.parent.mkdir(parents=True, exist_ok=True)
     value = {
         "status": "VERIFIED_EQUIVALENT_ARCHIVED_SOURCES",

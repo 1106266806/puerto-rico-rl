@@ -416,10 +416,12 @@ def main() -> int:
     terminal_base = Path(
         os.getenv(
             "F41_TERMINAL_BASE",
-            str(ROOT / "runs/engineering_validation/stage_f39_f41/execution_01"),
+            str(ROOT / "runs/engineering_validation/stage_f39_f41_diagnostic_restart/execution_01"),
         )
     ).resolve()
-    if not terminal_base.is_relative_to(ROOT / "runs/engineering_validation/stage_f39_f41"):
+    if not terminal_base.is_relative_to(
+        ROOT / "runs/engineering_validation/stage_f39_f41_diagnostic_restart"
+    ):
         raise ProtocolViolation("terminal maintenance directory escapes authorized workspace")
     if args.mode == "postcheck":
         from scripts import train_stage_f40 as runner
