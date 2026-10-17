@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import copy
-import os
 import time
 from typing import Any
 
@@ -162,11 +161,9 @@ def test_invalid_budget_inputs_rejected(bad):
 
 def test_core_recording_on_off_and_two_replay_paths():
     from scripts.evaluate_stage_f21 import play_f21_game
-    from scripts.f42_context import ENGINEERING
+    from tests.training.validation_seeds import replay_seed
 
-    seed = read_json(ENGINEERING / "engineering_seed_scope/seed_manifest.json")["namespaces"][
-        f"{os.getenv('F42_VALIDATION_STAGE', 'G1')}_REPLAY"
-    ]["base"]
+    seed = replay_seed()
     args = dict(
         seed=seed,
         focal=0,
@@ -361,8 +358,8 @@ def test_shadow_is_detached_and_does_not_advance_rng():
 def test_real_H_recording_matches_existing_evaluator():
     from scripts.evaluate_stage_f21 import play_f21_game
     from scripts.f39_assets import ASSET_ROOT, H_PATH, H_SHA
-    from scripts.f42_context import ENGINEERING
     from scripts.stage_f20 import file_sha256
+    from tests.training.validation_seeds import replay_seed
 
     from puerto_rico.rl.crossplay import load_model_policies
 
@@ -376,12 +373,7 @@ def test_real_H_recording_matches_existing_evaluator():
             }
         ]
     )
-    seed = (
-        read_json(ENGINEERING / "engineering_seed_scope/seed_manifest.json")["namespaces"][
-            f"{os.getenv('F42_VALIDATION_STAGE', 'G1')}_REPLAY"
-        ]["base"]
-        + 1
-    )
+    seed = replay_seed() + 1
     args = dict(
         seed=seed,
         focal=0,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import math
 import os
 import sys
 import time
@@ -100,9 +101,12 @@ def forensic_snapshot(old: Path) -> dict[str, Any]:
     }
 
 
-def emergency_checkpoint(root: Path, base: Path, reason: str) -> None:
+def emergency_checkpoint(
+    root: Path, base: Path, reason: str, *, deadline_at: float | None = None
+) -> None:
     from scripts.f41_restart_delivery import failure_checkpoint
 
+    finish = r.DEADLINE_AT if deadline_at is None else deadline_at
     failure_checkpoint(root, reason)
     identities = recorded_identities(root, base)
     if any(inspect_native(dat)[0] == "UNKNOWN" for dat in identities):
@@ -111,7 +115,7 @@ def emergency_checkpoint(root: Path, base: Path, reason: str) -> None:
         dat for dat in identities if native.identity(dat.pid) == dat and dat.pid != os.getpid()
     ]
     for identity in sorted(survivors, key=lambda x: x.created_ticks, reverse=True):
-        native.terminate(identity, min(time.time() + 5, r.DEADLINE_AT))
+        native.terminate(identity, min(time.time() + 5, finish))
     if any(native.identity(p.pid) == p for p in survivors):
         raise ProtocolViolation("emergency checkpoint has survivors")
     lock = root / "controller.lock"
@@ -153,10 +157,27 @@ def emergency_checkpoint(root: Path, base: Path, reason: str) -> None:
     checkpoint_report(root)
 
 
+def observer_deadline(bootstrap: dict[str, Any]) -> float:
+    """Only explicit short-lived engineering fixtures may supply a fresh deadline."""
+    if bootstrap.get("run_kind") != "INSTRUMENT":
+        return float(r.DEADLINE_AT)
+    value: Any = bootstrap.get("deadline_at")
+    now = time.time()
+    if (
+        type(value) not in (int, float)
+        or not math.isfinite(value)
+        or not now < value <= now + 900
+        or not now < bootstrap["engineering_deadline_at"] <= value
+    ):
+        raise ProtocolViolation("invalid explicit observer instrument deadline")
+    return float(value)
+
+
 def observe(root: Path, base: Path) -> int:
     from scripts.f38_native_deadline import arm_native_deadline
 
     bootstrap = read_json(root / "implementation_window.json")
+    deadline = observer_deadline(bootstrap)
     launch = read_json(base / "external_launch.json")
     owner = ProcessIdentity(launch["pid"], launch["created_ticks"])
     own = native.identity(os.getpid())
@@ -167,9 +188,11 @@ def observe(root: Path, base: Path) -> int:
     if not handle or native._ticks(kernel, handle) != owner.created_ticks:
         if handle:
             kernel.CloseHandle(handle)
-        emergency_checkpoint(root, base, "DRIVER_ABSENT_BEFORE_NATIVE_OBSERVER_BOUND")
+        emergency_checkpoint(
+            root, base, "DRIVER_ABSENT_BEFORE_NATIVE_OBSERVER_BOUND", deadline_at=deadline
+        )
         return 125
-    arm_native_deadline(min(time.time() + 86400, r.DEADLINE_AT - 300))
+    arm_native_deadline(min(time.time() + 86400, deadline - 300))
     r.write_once(
         base / "observer_native.json",
         {
@@ -189,7 +212,7 @@ def observe(root: Path, base: Path) -> int:
                 else {"phase": "INITIALIZING"}
             )
             cutoff = (
-                r.DEADLINE_AT - 60
+                deadline - 60
                 if (base / "all_background_launch_intent.json").exists()
                 else bootstrap["engineering_deadline_at"]
             )
@@ -219,10 +242,10 @@ def observe(root: Path, base: Path) -> int:
                             base / f"{kind}_unknown_exit.json",
                             {"status": "UNKNOWN_EXIT", "at": time.time()},
                         )
-                        native.terminate(owner, min(time.time() + 5, r.DEADLINE_AT))
+                        native.terminate(owner, min(time.time() + 5, deadline))
                         break
             if time.time() >= cutoff:
-                native.terminate(owner, min(time.time() + 5, r.DEADLINE_AT))
+                native.terminate(owner, min(time.time() + 5, deadline))
                 break
             time.sleep(2)
     finally:
@@ -249,15 +272,17 @@ def observe(root: Path, base: Path) -> int:
                 "driver_created_ticks": owner.created_ticks,
             },
         )
-        emergency_checkpoint(root, base, "DRIVER_EXITED_WITHOUT_COMPLETE_DELIVERY_CHAIN")
+        emergency_checkpoint(
+            root, base, "DRIVER_EXITED_WITHOUT_COMPLETE_DELIVERY_CHAIN", deadline_at=deadline
+        )
         return 125
     post = read_json(base / "terminal_postcheck_launch.json")
     writer = ProcessIdentity(post["pid"], post["created_ticks"])
-    finish = min(post["deadline_at"], r.DEADLINE_AT - 300)
+    finish = min(post["deadline_at"], deadline - 300)
     while native.identity(writer.pid) == writer:
         if time.time() >= finish:
-            native.terminate(writer, min(time.time() + 5, r.DEADLINE_AT))
-            emergency_checkpoint(root, base, "POSTCHECK_DEADLINE")
+            native.terminate(writer, min(time.time() + 5, deadline))
+            emergency_checkpoint(root, base, "POSTCHECK_DEADLINE", deadline_at=deadline)
             return 124
         time.sleep(0.2)
     check = read_json(base / "terminal_postcheck_result.json")

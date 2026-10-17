@@ -79,3 +79,7 @@ No game rule, reward or policy schema changes.
 
 ## F43 fixed-endpoint fresh-seed replication
 Explicit F43 context reuses frozen deterministic policies and rule/RL replay adapters. 512 four-seat tasks/2048 games, full task identity and first4/last4 visible samples, no training. Two-stage content verification then native writer/Job exit proof prevents self-certification. Regression adds missing/duplicate/identity refusal, shared64-seed statistics and actual terminal-child/stray-worker/timeout tests.
+
+## F44 restart
+
+Isolated F44 context and 64-seed replication preserve the frozen policy evaluation design. Regression seed fixtures use an explicit SHA-bound manifest and actual G1/G5 namespace; tests cover missing/tampered bindings and the original recording/replay assertions. See the F44 protocol document.

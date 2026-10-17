@@ -2926,9 +2926,17 @@ def main() -> int:
     from scripts.f42_context import active, guard_instrument
 
     if (
-        os.getenv("F43_CONTEXT") is not None
+        os.getenv("F44_CONTEXT") is not None
+        or os.getenv("F43_CONTEXT") is not None
         or os.getenv("F42_CONTEXT") is not None
         or active() is not None
+        or (
+            ROOT
+            / (
+                "runs/evaluation/stage_f44_fresh_seed_retention_replication/"
+                "implementation_window.json"
+            )
+        ).exists()
         or (
             ROOT
             / (

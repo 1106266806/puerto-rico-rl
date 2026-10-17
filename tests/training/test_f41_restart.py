@@ -187,7 +187,13 @@ def test_real_observer_preserves_unknown_driver_exit_and_lock(tmp_path):
     identity = native.identity(child.pid)
     assert identity is not None
     (run / "implementation_window.json").write_text(
-        json.dumps({"engineering_deadline_at": time.time() + 30})
+        json.dumps(
+            {
+                "run_kind": "INSTRUMENT",
+                "deadline_at": time.time() + 360,
+                "engineering_deadline_at": time.time() + 30,
+            }
+        )
     )
     (base / "external_launch.json").write_text(
         json.dumps({"pid": identity.pid, "created_ticks": identity.created_ticks})
@@ -244,12 +250,9 @@ def test_real_observer_preserves_unknown_driver_exit_and_lock(tmp_path):
 
 def test_trace_json_roundtrip_preserves_real_replay_and_rejects_event_change():
     from scripts.f39_trace import play_recorded_game, verify_replay
-    from scripts.f42_context import ENGINEERING
-    from scripts.stage_f21 import read_json
+    from tests.training.validation_seeds import replay_seed
 
-    seed = read_json(ENGINEERING / "engineering_seed_scope/seed_manifest.json")["namespaces"][
-        f"{os.getenv('F42_VALIDATION_STAGE', 'G1')}_REPLAY"
-    ]["base"]
+    seed = replay_seed()
     recorded = play_recorded_game(
         seed=seed, focal=0, labels=("R",) * 4, policies={}, deadline_at=time.time() + 60
     )
