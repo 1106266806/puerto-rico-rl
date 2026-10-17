@@ -59,7 +59,11 @@ class ExecutionContext:
             raise ValueError("F42 immutable window differs")
 
 
-def active() -> ExecutionContext | None:
+def active() -> Any:
+    if os.getenv("F43_CONTEXT") is not None:
+        from scripts.f43_context import active as f43_active
+
+        return f43_active()
     value = os.getenv("F42_CONTEXT")
     if value is None:
         return None
@@ -86,6 +90,11 @@ def guard_file(default: Path) -> Path:
 
 
 def guard_instrument(root: Path, stage: str) -> None:
+    if os.getenv("F43_CONTEXT") is not None:
+        from scripts.f43_context import guard_instrument as f43_guard
+
+        f43_guard(root, stage)
+        return
     ctx = active()
     if ctx is None:
         return
