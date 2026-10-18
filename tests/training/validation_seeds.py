@@ -21,7 +21,7 @@ def replay_seed() -> int:
         if hashlib.sha256(path.read_bytes()).hexdigest().upper() != expected:
             raise ValueError("validation seed manifest changed")
     stage = os.getenv("F42_VALIDATION_STAGE", "G1")
-    if stage not in {"G1", "G5"}:
+    if stage not in {"G1", "G5", "TARGETED"}:
         raise ValueError("invalid validation stage")
     value: Any = json.loads(path.read_text(encoding="utf-8-sig"))
     seed = value["namespaces"][stage + "_REPLAY"]["base"]

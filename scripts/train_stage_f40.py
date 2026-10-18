@@ -1478,6 +1478,10 @@ def verify_history_inventory(root: Path) -> dict[str, Any]:
 
 
 def allocate_seeds(root: Path, engineering_only: bool = False) -> dict[str, Any]:
+    if os.getenv("F45_CONTEXT") is not None and not engineering_only:
+        from scripts.f45_seeds import allocate_instrument
+
+        return allocate_instrument(root, os.environ["F45_VALIDATION_STAGE"])
     from scripts.f39_assets import ASSET_ROOT
 
     historical = ASSET_ROOT / "runs/engineering_validation/stage_f21_v3/seed_history.json"

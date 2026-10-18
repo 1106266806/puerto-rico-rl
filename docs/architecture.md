@@ -83,3 +83,8 @@ Explicit F43 context reuses frozen deterministic policies and rule/RL replay ada
 ## F44 restart
 
 Isolated F44 context and 64-seed replication preserve the frozen policy evaluation design. Regression seed fixtures use an explicit SHA-bound manifest and actual G1/G5 namespace; tests cover missing/tampered bindings and the original recording/replay assertions. See the F44 protocol document.
+
+
+## F45 explicit experiment context
+
+F45 reuses the existing headless PPO updater and generation transaction store through an explicit isolated execution context. Scientific training and evaluation use F45 entry points and immutable window/source/input/seed bindings. The F42 compatibility dispatcher admits only engineering instruments for this context. Historical production entry points retain their original restrictions. Exact integer numerators determine zero and sign changes before descriptive division; a separate raw extractor and Fraction/multiplicity audit verify F44 supplemental statistics.

@@ -1,0 +1,335 @@
+"""Native creation-time snapshots and held-handle command jobs for F45."""
+
+from __future__ import annotations
+
+import ctypes
+import hashlib
+import os
+import struct
+import subprocess
+import time
+from ctypes import wintypes as w
+from pathlib import Path
+from typing import Any
+
+from scripts import training_process_safety as native
+from scripts.f41_maintenance import JobScope, _Accounting, _process_handle
+from scripts.f45_context import ENGINEERING, RUN_ROOT, read
+from scripts.f45_protocol import publish
+from scripts.training_runtime_safety import ProcessIdentity
+
+
+def decode_snapshot(raw: bytes, address: int) -> dict[int, dict[str, Any]]:
+    """Bounds-check the current Windows x64 process header before dereferencing names."""
+    if ctypes.sizeof(ctypes.c_void_p) != 8:
+        raise RuntimeError("only validated Windows x64 layout is admitted")
+    offset = 0
+    rows: dict[int, dict[str, Any]] = {}
+    while True:
+        if offset + 96 > len(raw):
+            raise RuntimeError("truncated native process header")
+        step = struct.unpack_from("<I", raw, offset)[0]
+        created = struct.unpack_from("<q", raw, offset + 32)[0]
+        pid, parent = struct.unpack_from("<QQ", raw, offset + 80)
+        length = struct.unpack_from("<H", raw, offset + 56)[0]
+        pointer = struct.unpack_from("<Q", raw, offset + 64)[0]
+        image = ""
+        if length:
+            if length % 2 or pointer < address or pointer + length > address + len(raw):
+                raise RuntimeError("invalid native image bounds")
+            image = raw[pointer - address : pointer - address + length].decode("utf-16-le")
+        if pid in rows or created < 0:
+            raise RuntimeError("duplicate native PID or invalid creation time")
+        rows[pid] = {"pid": pid, "created_ticks": created, "parent_pid": parent, "image": image}
+        if step == 0:
+            return rows
+        if step < 96 or step % 8 or offset + step >= len(raw):
+            raise RuntimeError("invalid next native process offset")
+        offset += step
+
+
+def snapshot() -> tuple[dict[int, dict[str, Any]], dict[str, Any]]:
+    """Dynamically query the OS; verify the creation-time layout against a held self handle."""
+    ntdll = ctypes.WinDLL("ntdll")
+    query = ntdll.NtQuerySystemInformation
+    query.argtypes = [w.ULONG, w.LPVOID, w.ULONG, ctypes.POINTER(w.ULONG)]
+    query.restype = ctypes.c_long
+    size = 1 << 20
+    for _ in range(8):
+        buffer = ctypes.create_string_buffer(size)
+        used = w.ULONG()
+        status = query(5, buffer, size, ctypes.byref(used)) & 0xFFFFFFFF
+        if status == 0xC0000004:
+            size = max(size * 2, used.value + 65536)
+            if size > 1 << 27:
+                raise RuntimeError("native process buffer exceeded bound")
+            continue
+        if status or used.value > size or used.value < 96:
+            raise RuntimeError(f"native process query failed: {status:#x}")
+        raw = buffer.raw[: used.value]
+        rows = decode_snapshot(raw, ctypes.addressof(buffer))
+        own = native.identity(os.getpid())
+        if own is None or rows.get(own.pid, {}).get("created_ticks") != own.created_ticks:
+            raise RuntimeError("native creation-time layout failed GetProcessTimes cross-check")
+        return rows, {
+            "method": "NtQuerySystemInformation_SystemProcessInformation",
+            "self_crosscheck_GetProcessTimes": True,
+            "query_status": status,
+            "process_count": len(rows),
+            "buffer_sha256": hashlib.sha256(raw).hexdigest().upper(),
+            "at": time.time(),
+        }
+    raise RuntimeError("native process query exhausted bounded retries")
+
+
+def state(expected: ProcessIdentity, rows: dict[int, dict[str, Any]]) -> str:
+    current = rows.get(expected.pid)
+    if current is None:
+        return "ABSENT_NATIVE_SNAPSHOT"
+    if current["created_ticks"] != expected.created_ticks:
+        return "PID_REUSED_NATIVE_SNAPSHOT"
+    return "MATCHING_ALIVE"
+
+
+def register(identity: ProcessIdentity, purpose: str, owner: ProcessIdentity | None = None) -> None:
+    path = ENGINEERING / "native" / f"{identity.pid}_{identity.created_ticks}.json"
+    if path.exists():
+        saved = read(path)
+        if (saved["pid"], saved["created_ticks"]) != (identity.pid, identity.created_ticks):
+            raise RuntimeError("native registration identity collision")
+        return
+    rows, _ = snapshot()
+    observed = rows.get(identity.pid, {})
+    value = {
+        "image": observed.get("image")
+        if observed.get("created_ticks") == identity.created_ticks
+        else None,
+        "job_owner_pid": owner.pid if owner else None,
+        "job_owner_ticks": owner.created_ticks if owner else None,
+        "job_membership": "OWNER_RECORDED_NOT_MEMBERSHIP_PROOF"
+        if owner
+        else "SUPERVISOR_OR_EXTERNAL_WRITER",
+        "pid": identity.pid,
+        "created_ticks": identity.created_ticks,
+        "purpose": purpose,
+        "owner_pid": owner.pid if owner else None,
+        "owner_ticks": owner.created_ticks if owner else None,
+        "registered_at": time.time(),
+    }
+    try:
+        publish(path, value)
+    except FileExistsError:
+        saved = read(path)
+        if (saved["pid"], saved["created_ticks"]) != (identity.pid, identity.created_ticks):
+            raise RuntimeError("native registration identity collision") from None
+
+
+def evidence_files() -> list[Path]:
+    paths: list[Path] = []
+
+    def failed(error: OSError) -> None:
+        raise RuntimeError("native evidence enumeration unavailable") from error
+
+    if ENGINEERING.exists():
+        for folder, _dirs, names in os.walk(ENGINEERING, onerror=failed):
+            paths.extend(Path(folder) / name for name in names)
+    return paths
+
+
+def registered() -> set[ProcessIdentity]:
+    rows = set()
+    for path in evidence_files():
+        if path.suffix != ".json" or path.parent.name not in {
+            "native",
+            "processes",
+            "launches",
+            "watchdogs",
+        }:
+            continue
+        row = read(path)
+        if row.get("pid") and row.get("created_ticks"):
+            rows.add(ProcessIdentity(int(row["pid"]), int(row["created_ticks"])))
+    return rows
+
+
+def exit_population(
+    population: set[ProcessIdentity], allowed: set[ProcessIdentity] | None = None
+) -> dict[str, Any]:
+    allowed = allowed or set()
+    proofs = []
+    for _ in range(2):
+        rows, evidence = snapshot()
+        observed = []
+        for expected in sorted(population, key=lambda p: (p.pid, p.created_ticks)):
+            status = state(expected, rows)
+            if status == "MATCHING_ALIVE" and expected not in allowed:
+                raise RuntimeError(f"registered native still alive: {expected}")
+            observed.append(
+                {
+                    "pid": expected.pid,
+                    "created_ticks": expected.created_ticks,
+                    "state": status,
+                    "allowed": expected in allowed,
+                }
+            )
+        proofs.append({"snapshot": evidence, "identities": observed})
+        time.sleep(0.1)
+    return {
+        "status": "PASS",
+        "proofs": proofs,
+        "registered_count": len(population),
+        "survivors": [],
+    }
+
+
+def clear(allowed: set[ProcessIdentity] | None = None) -> dict[str, Any]:
+    before = registered()
+    proof = exit_population(before, allowed)
+    if registered() != before:
+        raise RuntimeError("native registration changed during exit proof")
+    locks = [p for p in evidence_files() if p.name == "controller.lock"]
+    if locks or (RUN_ROOT / "controller.lock").exists():
+        raise RuntimeError("controller lock remains")
+    return proof
+
+
+def probe(expected: ProcessIdentity) -> str:
+    rows, _ = snapshot()
+    return state(expected, rows)
+
+
+def require_supervisors(identities: list[ProcessIdentity]) -> None:
+    for expected in identities:
+        if probe(expected) != "MATCHING_ALIVE":
+            raise RuntimeError("independent supervisor unavailable")
+
+
+def run_command(
+    command: list[str], label: str, finish: float, environment: dict[str, str]
+) -> dict[str, Any]:
+    owner = native.identity(os.getpid())
+    if owner is None:
+        raise RuntimeError("command owner native identity unavailable")
+    if time.time() >= finish:
+        raise TimeoutError("command deadline before launch")
+    directory = ENGINEERING / "commands" / label
+    directory.mkdir(parents=True, exist_ok=False)
+    started = time.time()
+    job = JobScope()
+    process = None
+    record: dict[str, Any] = {}
+    try:
+        with (directory / "output.log").open("xb") as stream:
+            process = subprocess.Popen(
+                command,
+                cwd=Path(__file__).resolve().parents[1],
+                stdin=subprocess.DEVNULL,
+                stdout=stream,
+                stderr=subprocess.STDOUT,
+                env=environment,
+                creationflags=subprocess.CREATE_NO_WINDOW | 4,
+            )
+            ticks = native._ticks(native._kernel(), _process_handle(process))
+            if ticks is None:
+                raise RuntimeError("child held native handle missing")
+            child = ProcessIdentity(process.pid, ticks)
+            register(child, label, owner)
+            publish(
+                directory / "launch.json",
+                {
+                    "pid": child.pid,
+                    "created_ticks": child.created_ticks,
+                    "command": command,
+                    "started_at": started,
+                    "deadline_at": finish,
+                },
+            )
+            job.assign_and_resume(process)
+            in_job = w.BOOL()
+            job.kernel.IsProcessInJob.argtypes = (w.HANDLE, w.HANDLE, ctypes.POINTER(w.BOOL))
+            job.kernel.IsProcessInJob.restype = w.BOOL
+            if (
+                not job.kernel.IsProcessInJob(
+                    _process_handle(process), job.handle, ctypes.byref(in_job)
+                )
+                or not in_job.value
+            ):
+                raise RuntimeError("held child not in private Job")
+            publish(
+                directory / "job_assignment.json",
+                {
+                    "pid": child.pid,
+                    "created_ticks": child.created_ticks,
+                    "held_handle_IsProcessInJob": True,
+                    "assigned_suspended_before_resume": True,
+                    "owner_pid": owner.pid,
+                    "owner_ticks": owner.created_ticks,
+                },
+            )
+            while process.poll() is None:
+                driver_record = ENGINEERING / "driver_native.json"
+                if driver_record.exists():
+                    driver_row = read(driver_record)
+                    if (owner.pid, owner.created_ticks) == (
+                        driver_row["pid"],
+                        driver_row["created_ticks"],
+                    ):
+                        supervisors = [
+                            read(ENGINEERING / f"{role}_native.json")
+                            for role in ("observer", "guardian")
+                        ]
+                        require_supervisors(
+                            [ProcessIdentity(r["pid"], r["created_ticks"]) for r in supervisors]
+                        )
+                for identity in native.descendants(child).values():
+                    register(identity, label + "/descendant", child)
+                publish(
+                    directory / "heartbeat.json",
+                    {"at": time.time(), "pid": child.pid, "created_ticks": child.created_ticks},
+                    mutable=True,
+                )
+                if time.time() >= finish:
+                    raise TimeoutError("bounded command exceeded deadline")
+                time.sleep(0.5)
+            if native._kernel().WaitForSingleObject(_process_handle(process), 0) != 0:
+                raise RuntimeError("child exit not native-confirmed")
+            # Let ordinary controller watchdogs publish their real closure before closing the Job.
+            grace = min(time.time() + 10, finish)
+            while True:
+                accounting = _Accounting()
+                if not job.kernel.QueryInformationJobObject(
+                    job.handle, 1, ctypes.byref(accounting), ctypes.sizeof(accounting), None
+                ):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                if accounting.active == 0:
+                    break
+                if time.time() >= grace:
+                    raise RuntimeError("normal command left active private-Job descendants")
+                time.sleep(0.1)
+            record = {
+                "command": command,
+                "started_at": started,
+                "ended_at": time.time(),
+                "returncode": process.returncode,
+                "exit_kind": "NATIVE_NORMAL_EXIT",
+                "pid": child.pid,
+                "created_ticks": child.created_ticks,
+            }
+    except BaseException as error:
+        record = {
+            "command": command,
+            "started_at": started,
+            "ended_at": time.time(),
+            "exit_kind": "ERROR_OR_UNKNOWN",
+            "error_type": type(error).__name__,
+            "error": str(error),
+        }
+        raise
+    finally:
+        job.close(time.time() + 10)
+        if process is not None:
+            process.wait(timeout=10)
+        publish(directory / "exit.json", record)
+    if record["returncode"]:
+        raise RuntimeError(f"ordinary command failure {label}: {record['returncode']}")
+    return record

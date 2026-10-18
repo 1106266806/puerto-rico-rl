@@ -167,3 +167,12 @@ Explicit F43 context reuses frozen deterministic policies and rule/RL replay ada
 ## F44 restart
 
 Isolated F44 context and 64-seed replication preserve the frozen policy evaluation design. Regression seed fixtures use an explicit SHA-bound manifest and actual G1/G5 namespace; tests cover missing/tampered bindings and the original recording/replay assertions. See the F44 protocol document.
+
+
+## F45 regression and unattended execution
+
+- Exact-zero historical last-place D01-X01 regression, negative zero, leave-one zero, integer signs, independent weighted bootstrap, and full error paths: `tests/training/test_f45.py`.
+- Complete CAL/DEV cross-product, fixed trace subset, duplicate/missing/foreign model/seed/source/window/seat rejection: `tests/training/test_f45.py`.
+- Numeric failure with independent history evidence and fatal identity failure: `tests/training/test_f45.py`.
+- Real private-Job writer/descendant exit, native deadline, timeout failure, stray-worker refusal, PID reuse and lock isolation: `tests/training/test_f45_native.py`.
+- True six-route original-updater comparison, same/cross-process recovery, full Adam/RNG/active-game equivalence, and 224-game dual-path adapter comparison: `scripts/f45_validation_instrument.py`, independently in G1 and G5.
