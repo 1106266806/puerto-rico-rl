@@ -1,0 +1,259 @@
+"""User-authorized earlier deadline; separate registry extends frozen F46 closure scope."""
+from __future__ import annotations
+import argparse
+import ctypes
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(ROOT))
+from scripts import training_process_safety as native
+from scripts.f38_native_deadline import arm_native_deadline
+from scripts.f41_maintenance import JobScope
+from scripts.f46_context import ENGINEERING as E, RUN_ROOT as R, read
+from scripts.f46_native import clear, registered, snapshot, state
+from scripts.f46_protocol import publish, sha, verify_source
+from scripts.training_runtime_safety import ProcessIdentity
+
+D = Path(__file__).resolve().parent
+K = native._kernel()
+
+
+def hold(expected):
+    handle = K.OpenProcess(0x1000 | 0x100000 | 0x100 | 1, False, expected.pid)
+    if not handle or native._ticks(K, handle) != expected.created_ticks:
+        if handle:
+            K.CloseHandle(handle)
+        raise RuntimeError("native held identity unavailable or reused")
+    return handle
+
+
+def terminate_held(expected, handle):
+    if native._ticks(K, handle) != expected.created_ticks:
+        raise RuntimeError("PID_REUSED: termination refused")
+    waiting = K.WaitForSingleObject(handle, 0)
+    if waiting == 0:
+        return "ALREADY_EXITED_HELD_HANDLE"
+    if waiting != 0x102:
+        raise RuntimeError("UNKNOWN native wait result")
+    if not K.TerminateProcess(handle, 125):
+        if K.WaitForSingleObject(handle, 50) != 0:
+            raise ctypes.WinError(ctypes.get_last_error())
+    if K.WaitForSingleObject(handle, 5000) != 0:
+        raise RuntimeError("UNKNOWN termination not confirmed")
+    return "TERMINATED_HELD_HANDLE_EXIT_CONFIRMED"
+
+
+def self_test():
+    child = subprocess.Popen(
+        [sys.executable, "-c", "import time;time.sleep(60)"],
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    expected = native.identity(child.pid)
+    assert expected is not None
+    handle = hold(expected)
+    refused = False
+    try:
+        try:
+            terminate_held(ProcessIdentity(expected.pid, expected.created_ticks + 1), handle)
+        except RuntimeError:
+            refused = True
+        assert refused and K.WaitForSingleObject(handle, 0) == 0x102
+        done = []
+        def timed_reap():
+            time.sleep(0.2)
+            done.append(terminate_held(expected, handle))
+        thread = threading.Thread(target=timed_reap)
+        thread.start()
+        child.wait(timeout=10)
+        thread.join(timeout=1)
+        assert done == ["TERMINATED_HELD_HANDLE_EXIT_CONFIRMED"]
+        result = dict(
+            status="PASS", reused_identity_refused=True, held_handle_timed_exit=True,
+            child_pid=expected.pid, child_ticks=expected.created_ticks,
+            actual_returncode=child.returncode, at=time.time(),
+        )
+        publish(D / "self_test_result.json", result)
+        print(json.dumps(result))
+    finally:
+        if child.poll() is None:
+            terminate_held(expected, handle)
+        K.CloseHandle(handle)
+
+
+def guard():
+    policy = read(D / "policy_v2.json")
+    assert policy["effective_deadline_at"] == 1792456200.0
+    assert policy["compute_stop_at"] < policy["hard_reap_at"] < policy["backup_reap_at"]
+    assert policy["backup_reap_at"] < policy["guard_self_deadline_at"] < policy["effective_deadline_at"]
+    assert sha(Path(__file__)) == policy["guard_source_sha256"]
+    assert sha(R / "source_manifest.json") == policy["frozen_source_manifest_sha256"]
+    verify_source()
+    own = native.identity(os.getpid())
+    assert own is not None
+    identities = {
+        name: ProcessIdentity(**{k: read(E / f"{name}_native.json")[k]
+                                for k in ("pid", "created_ticks")})
+        for name in ("driver", "observer", "guardian")
+    }
+    handles = {name: hold(expected) for name, expected in identities.items()}
+    safety_job = JobScope()
+    from ctypes import wintypes as w
+    K.IsProcessInJob.argtypes = (w.HANDLE, w.HANDLE, ctypes.POINTER(w.BOOL))
+    K.IsProcessInJob.restype = w.BOOL
+    memberships = {}
+    for name, handle in handles.items():
+        if not safety_job.kernel.AssignProcessToJobObject(safety_job.handle, handle):
+            raise ctypes.WinError(ctypes.get_last_error())
+        inside = w.BOOL()
+        if not K.IsProcessInJob(handle, safety_job.handle, ctypes.byref(inside)) or not inside.value:
+            raise RuntimeError("supplementary kill-on-close Job assignment not verified")
+        memberships[name] = dict(pid=identities[name].pid,created_ticks=identities[name].created_ticks)
+    publish(D/"private_job_assignment.json",dict(
+        status="PASS",kill_on_close=True,held_handle_IsProcessInJob=True,
+        members=memberships,assigned_existing_running_after_user_deadline=True,
+        cpu_affinity_priority_memory_limits_changed=False,at=time.time(),
+    ))
+    # This supplementary registry is explicitly outside the frozen observer's collector.
+    # Complete external closure MUST include it as well as the original registration set.
+    publish(D / "guard_native.json", dict(
+        pid=own.pid, created_ticks=own.created_ticks, purpose="USER_0830_DEADLINE_GUARD",
+        registry_scope="SUPPLEMENTARY_REQUIRED_BY_USER_DEADLINE_OVERRIDE",
+        policy_sha256=sha(D / "policy_v2.json"), at=time.time(),
+    ))
+    arm_native_deadline(policy["guard_self_deadline_at"])
+    done = threading.Event()
+    started_wall, started_mono = time.time(), time.monotonic()
+
+    def due(target):
+        return time.time() >= target or time.monotonic() >= started_mono + target - started_wall
+
+    def hard_reaper(target, label):
+        while not done.is_set() and not due(target):
+            done.wait(min(0.5, max(0.01, target - time.time())))
+        if done.is_set():
+            return
+        actions = []
+        for name in ("driver", "guardian", "observer"):
+            try:
+                result = terminate_held(identities[name], handles[name])
+                actions.append(dict(name=name, result=result))
+            except BaseException as error:
+                actions.append(dict(name=name, error=str(error), state="UNKNOWN"))
+        try:
+            population = registered()
+            rows, evidence = snapshot()
+            for item in sorted(population, key=lambda p:p.created_ticks, reverse=True):
+                if item != own and state(item, rows) == "MATCHING_ALIVE":
+                    try:
+                        h = hold(item)
+                        try:
+                            result = terminate_held(item, h)
+                        finally:
+                            K.CloseHandle(h)
+                        actions.append(dict(pid=item.pid, created_ticks=item.created_ticks,result=result))
+                    except BaseException as error:
+                        actions.append(dict(pid=item.pid,error=str(error),state="UNKNOWN"))
+            publish(D / (label + ".json"), dict(
+                at=time.time(), reason="USER_EARLIER_HARD_DEADLINE",
+                native_snapshot=evidence, actions=actions, execution_status="INCOMPLETE_UNLESS_ALREADY_COMPLETE",
+            ))
+        except BaseException as error:
+            publish(D / (label + "_failure.json"), dict(error=str(error),at=time.time()))
+
+    for key, label in (("hard_reap_at","hard_reap"),("backup_reap_at","backup_reap")):
+        threading.Thread(target=hard_reaper,args=(policy[key],label),daemon=True).start()
+    publish(D / "ready.json", dict(
+        status="ARMED", own=dict(pid=own.pid,created_ticks=own.created_ticks),
+        native_handles_bound=True, independent_reap_threads=2, self_deadline_armed=True,
+        private_kill_on_close_job_bound=True,
+        policy_sha256=sha(D / "policy_v2.json"), at=time.time(),
+    ))
+    stop_sent = False
+    next_heartbeat = 0.0
+    try:
+        while not due(policy["guard_self_deadline_at"] - 5):
+            now = time.time()
+            stage = read(R / "status.json") if (R / "status.json").exists() else {}
+            phase = stage.get("phase")
+            if due(policy["compute_stop_at"]) and not stop_sent and phase in {"DEV","G5","ANALYZE","AUDIT"}:
+                label = {"DEV":"dev","G5":"g5","ANALYZE":"analyze","AUDIT":"audit"}[phase]
+                launch = read(E / "commands" / label / "launch.json")
+                assignment = read(E / "commands" / label / "job_assignment.json")
+                driver = identities["driver"]
+                if (assignment["owner_pid"], assignment["owner_ticks"]) != (driver.pid, driver.created_ticks):
+                    raise RuntimeError("active stage owner differs")
+                if launch["command"][1:] != ["-m","scripts.f46_run",label]:
+                    raise RuntimeError("active command is not the frozen F46 stage")
+                target = ProcessIdentity(launch["pid"],launch["created_ticks"])
+                h = hold(target)
+                try:
+                    result = terminate_held(target, h)
+                finally:
+                    K.CloseHandle(h)
+                publish(D / "graceful_failure_delivery_trigger.json",dict(
+                    reason="USER_0830_DEADLINE_COMPUTE_CUTOFF",stage=phase,
+                    target=dict(pid=target.pid,created_ticks=target.created_ticks),
+                    result=result,at=time.time(),preserve_failure_status=True,
+                ))
+                stop_sent = True
+            all_supervisors_exited = all(
+                K.WaitForSingleObject(handle,0) == 0 for handle in handles.values()
+            )
+            if all_supervisors_exited:
+                # A crashed driver may leave only its authenticated lock behind.
+                rows, _ = snapshot()
+                population = registered()
+                live = [p for p in population if state(p,rows) == "MATCHING_ALIVE"]
+                if not live:
+                    lock = R / "controller.lock"
+                    if lock.exists():
+                        row=read(lock)
+                        driver=identities["driver"]
+                        if row == dict(pid=driver.pid,created_ticks=driver.created_ticks):
+                            os.rename(lock,D / ("reclaimed_controller_lock_"+str(time.time_ns())+".json"))
+                    try:
+                        proof = clear()
+                    except RuntimeError:
+                        time.sleep(0.5)
+                        continue
+                    publish(D / "guard_result.json",dict(
+                        status="ORIGINAL_POPULATION_CLEAR_PENDING_SUPPLEMENTARY_GUARD_EXIT",
+                        original_population_native_proof=proof,
+                        supplementary_guard=dict(pid=own.pid,created_ticks=own.created_ticks),
+                        requires_chat_external_union_exit_proof=True,safe_to_sleep=False,
+                        external_postcheck_present=(E/"external_postcheck_result.json").exists(),
+                        report_receipt_present=(R/"report_receipt.json").exists(),
+                        policy_sha256=sha(D/"policy_v2.json"),at=time.time(),
+                    ))
+                    done.set()
+                    return
+            if now >= next_heartbeat:
+                publish(D/"heartbeat.json",dict(
+                    at=now,phase=phase,stop_sent=stop_sent,effective_deadline_at=policy["effective_deadline_at"],
+                    original_deadline_preserved_at=1792468800.0,
+                ),mutable=True)
+                next_heartbeat = now + 15
+            time.sleep(0.5)
+    except BaseException as error:
+        publish(D/"guard_failure.json",dict(
+            error=str(error),at=time.time(),reap_threads_remain_armed=True,safe_to_sleep=False,
+        ))
+        while not due(policy["guard_self_deadline_at"]-5):
+            time.sleep(0.5)
+    finally:
+        done.set()
+        safety_job.close(min(time.time()+10,policy["guard_self_deadline_at"]))
+        for handle in handles.values():
+            K.CloseHandle(handle)
+
+if __name__ == "__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--self-test",action="store_true")
+    args=parser.parse_args()
+    self_test() if args.self_test else guard()
