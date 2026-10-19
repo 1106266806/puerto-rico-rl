@@ -88,3 +88,6 @@ Isolated F44 context and 64-seed replication preserve the frozen policy evaluati
 ## F45 explicit experiment context
 
 F45 reuses the existing headless PPO updater and generation transaction store through an explicit isolated execution context. Scientific training and evaluation use F45 entry points and immutable window/source/input/seed bindings. The F42 compatibility dispatcher admits only engineering instruments for this context. Historical production entry points retain their original restrictions. Exact integer numerators determine zero and sign changes before descriptive division; a separate raw extractor and Fraction/multiplicity audit verify F44 supplemental statistics.
+
+
+F46 frozen-policy role intervention: see `stage-f46-bidirectional-role-swap.md`. CHOOSE_ROLE-only routing, identity combinations, exact paired statistics, independent multiplicity audit, real recovery and native exit tests are in `tests/training/test_f46.py` and the F46 validation instrument.

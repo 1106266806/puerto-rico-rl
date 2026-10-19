@@ -176,3 +176,6 @@ Isolated F44 context and 64-seed replication preserve the frozen policy evaluati
 - Numeric failure with independent history evidence and fatal identity failure: `tests/training/test_f45.py`.
 - Real private-Job writer/descendant exit, native deadline, timeout failure, stray-worker refusal, PID reuse and lock isolation: `tests/training/test_f45_native.py`.
 - True six-route original-updater comparison, same/cross-process recovery, full Adam/RNG/active-game equivalence, and 224-game dual-path adapter comparison: `scripts/f45_validation_instrument.py`, independently in G1 and G5.
+
+
+F46 frozen-policy role intervention: see `stage-f46-bidirectional-role-swap.md`. CHOOSE_ROLE-only routing, identity combinations, exact paired statistics, independent multiplicity audit, real recovery and native exit tests are in `tests/training/test_f46.py` and the F46 validation instrument.
