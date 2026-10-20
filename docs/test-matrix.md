@@ -184,3 +184,15 @@ F46 frozen-policy role intervention: see `stage-f46-bidirectional-role-swap.md`.
 ## F48 storage regressions
 
 `tests/integration/test_session_paths.py` covers 259/260/262/deep temporary paths, Chinese/relative/UNC conversion and idempotence; H/F21 full-game save, restore, fresh-process recovery and semantic replay; conflicting/concurrent publication and write/readback/fsync/link/cleanup faults; private exception-chain logging and unchanged HTTP errors. Preserve 1303 original tests and add regressions in R1/R2, once each on frozen source. Real UNC-share IO remains unverified without a test share.
+
+## Storage fault injection and acceptance evidence
+
+`tests/integration/test_session_fault_evidence.py` runs the four journal fault cases,
+both cleanup cases, and competing publication in fresh pytest processes, in forward
+and reverse order, with the actual `tests.training.f41_restart_evidence` plugin and
+`F41_PYTEST_EVIDENCE`. It requires exit 0 and exactly one successful setup/call/teardown
+record per case. Shared `os`/`Path` patches in storage tests use `monkeypatch.context()`
+and restore before reporting, including on exceptions. Keep the evidence plugin's
+flush/fsync and error propagation intact. Targeted qualification must use the same
+reporting plugins and evidence environment as the full gate; call-only events are
+not complete passes. This regression does not rerun or supersede failed F48 R1.

@@ -100,37 +100,39 @@ def test_fault_never_publishes_partial(
     def fail(*args: Any, **kwargs: Any) -> Any:
         raise OSError("injected " + operation)
 
-    if operation == "fsync":
-        monkeypatch.setattr(journal.os, "fsync", fail)
-    elif operation == "publish":
-        monkeypatch.setattr(journal.os, "link", fail)
-    elif operation == "readback":
-        monkeypatch.setattr(journal, "read_verified", fail)
-    else:
-        original = Path.open
+    # Restore shared IO before pytest emits its call report and fsyncs evidence.
+    with monkeypatch.context() as patch:
+        if operation == "fsync":
+            patch.setattr(journal.os, "fsync", fail)
+        elif operation == "publish":
+            patch.setattr(journal.os, "link", fail)
+        elif operation == "readback":
+            patch.setattr(journal, "read_verified", fail)
+        else:
+            original = Path.open
 
-        class Partial:
-            def __init__(self, stream: Any):
-                self.stream = stream
+            class Partial:
+                def __init__(self, stream: Any):
+                    self.stream = stream
 
-            def __enter__(self) -> Any:
-                return self
+                def __enter__(self) -> Any:
+                    return self
 
-            def __exit__(self, *args: Any) -> None:
-                self.stream.close()
+                def __exit__(self, *args: Any) -> None:
+                    self.stream.close()
 
-            def write(self, data: bytes) -> None:
-                self.stream.write(data[:7])
-                self.stream.flush()
-                raise OSError("injected write")
+                def write(self, data: bytes) -> None:
+                    self.stream.write(data[:7])
+                    self.stream.flush()
+                    raise OSError("injected write")
 
-        def partial(path: Path, *args: Any, **kwargs: Any) -> Any:
-            stream = original(path, *args, **kwargs)
-            return Partial(stream) if args and args[0] == "xb" else stream
+            def partial(path: Path, *args: Any, **kwargs: Any) -> Any:
+                stream = original(path, *args, **kwargs)
+                return Partial(stream) if args and args[0] == "xb" else stream
 
-        monkeypatch.setattr(Path, "open", partial)
-    with pytest.raises(OSError, match="injected") as error:
-        journal.write_once(target, {"a": 1})
+            patch.setattr(Path, "open", partial)
+        with pytest.raises(OSError, match="injected") as error:
+            journal.write_once(target, {"a": 1})
     assert any("operation=" in note for note in error.value.__notes__)
     assert not target.exists()
     assert not list(tmp_path.glob("*.tmp"))
@@ -148,11 +150,12 @@ def test_cleanup_keeps_first_failure(
     def cleanup(*args: Any, **kwargs: Any) -> None:
         raise PermissionError("cleanup denied")
 
-    if primary:
-        monkeypatch.setattr(journal.os, "link", publish)
-    monkeypatch.setattr(Path, "unlink", cleanup)
-    with pytest.raises(OSError) as error:
-        journal.write_once(tmp_path / "record.json", {"a": 1})
+    with monkeypatch.context() as patch:
+        if primary:
+            patch.setattr(journal.os, "link", publish)
+        patch.setattr(Path, "unlink", cleanup)
+        with pytest.raises(OSError) as error:
+            journal.write_once(tmp_path / "record.json", {"a": 1})
     if primary:
         assert error.value is first
         assert any("cleanup also failed" in note for note in first.__notes__)
@@ -250,8 +253,6 @@ def test_competing_different_content_publication(
         barrier.wait(timeout=10)
         original(source, destination)
 
-    monkeypatch.setattr(journal.os, "link", synchronized)
-
     def attempt(value: int) -> tuple[int, bool]:
         try:
             journal.write_once(target, {"winner": value})
@@ -259,8 +260,10 @@ def test_competing_different_content_publication(
         except ValueError:
             return value, False
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        results = list(pool.map(attempt, [0, 1]))
+    with monkeypatch.context() as patch:
+        patch.setattr(journal.os, "link", synchronized)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(attempt, [0, 1]))
     winners = [value for value, passed in results if passed]
     assert len(winners) == 1
     assert journal.read_verified(target) == {"winner": winners[0]}
