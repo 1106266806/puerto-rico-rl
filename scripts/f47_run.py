@@ -615,7 +615,18 @@ def report(error: str | None = None) -> dict[str, Any]:
         "history_audit.json",
     ):
         if (RUN_ROOT / name).exists():
-            details[name.removesuffix(".json")] = read(RUN_ROOT / name)
+            value = read(RUN_ROOT / name)
+            if name == "budget.json" and "quota_observation" in value:
+                raw_quota = value["quota_observation"]
+                value = {
+                    **value,
+                    "quota_observation": {
+                        key: raw_quota.get(key)
+                        for key in ("source", "observed_at", "weekly_used_percent", "resets_at")
+                    },
+                    "local_raw_budget_sha256": sha(RUN_ROOT / name),
+                }
+            details[name.removesuffix(".json")] = value
     text = "# F47 supplemental re-audit\n\n"
     text += (
         "F46 failure history is preserved. H remains recommended; F21 remains "

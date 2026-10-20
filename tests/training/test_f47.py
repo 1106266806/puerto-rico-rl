@@ -227,6 +227,20 @@ def test_full_failure_report_survives_optional_git_errors(tmp_path: Path, monkey
         encoding="utf-8",
     )
 
+    (root / "budget.json").write_text(
+        json.dumps(
+            {
+                "fits": True,
+                "quota_observation": {
+                    "source": "codex_get_usage_limits",
+                    "weekly_used_percent": 7,
+                    "api_evidence": {"accountId": "LOCAL_ONLY_BUDGET_ACCOUNT_MARKER"},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
     def fail(*args: Any, **kwargs: Any) -> Any:
         assert (root / "report_receipt.json").exists()
         raise OSError("injected optional Git failure")
@@ -236,7 +250,10 @@ def test_full_failure_report_survives_optional_git_errors(tmp_path: Path, monkey
     result = run.report("synthetic Q2 failure")
     assert result["result"] == "INCOMPLETE" and not result["safe_to_sleep"]
     assert Path(result["report"]).is_file()
-    assert "LOCAL_ONLY_ACCOUNT_MARKER" not in Path(result["report"]).read_text(encoding="utf-8")
+    saved_report = Path(result["report"]).read_text(encoding="utf-8")
+    assert "LOCAL_ONLY_ACCOUNT_MARKER" not in saved_report
+    assert "LOCAL_ONLY_BUDGET_ACCOUNT_MARKER" not in saved_report
+    assert '"local_raw_budget_sha256"' in saved_report
     assert (engineering / "delivery/minimal_content_receipt.json").exists()
     assert (engineering / "delivery/diagnostics_unavailable.json").exists()
     assert (engineering / "delivery/backup_unavailable.json").exists()
