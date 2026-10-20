@@ -2,14 +2,29 @@
 
 from __future__ import annotations
 
+import logging
 from threading import RLock
 from typing import TYPE_CHECKING, Any
+from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from puerto_rico.core.errors import PuertoRicoError
 from puerto_rico.server.session_journal import SessionConflict
+
+logger = logging.getLogger(__name__)
+
+
+def log_failure(operation: str, exc: BaseException) -> None:
+    """Keep the original exception chain in local logs, never in HTTP detail."""
+    logger.exception(
+        "human_session operation=%s correlation=%s error_type=%s",
+        operation,
+        uuid4().hex,
+        type(exc).__name__,
+    )
+
 
 if TYPE_CHECKING:
     from puerto_rico.server.human_session import HumanSessionStore
@@ -60,6 +75,7 @@ def human_router(store: HumanSessionStore | None = None) -> APIRouter:
         except KeyError as exc:
             raise HTTPException(404, "对局不存在") from exc
         except (ValueError, OSError) as exc:
+            log_failure("restore", exc)
             raise HTTPException(409, "对局文件核验失败，已停止推进；请保留文件") from exc
 
     @router.get("/models")
@@ -90,6 +106,7 @@ def human_router(store: HumanSessionStore | None = None) -> APIRouter:
             with game.lock:
                 return dict(game.view())
         except (ValueError, OSError, RuntimeError) as exc:
+            log_failure("create", exc)
             raise HTTPException(503, "所选冻结模型加载或对局保存失败；请保留会话文件") from exc
 
     @router.get("/{identifier}")
@@ -101,6 +118,7 @@ def human_router(store: HumanSessionStore | None = None) -> APIRouter:
                 game.pump()
                 return dict(game.view())
             except (ValueError, OSError, RuntimeError) as exc:
+                log_failure("pump", exc)
                 raise HTTPException(409, "对局推进失败，请重新加载以核验恢复") from exc
 
     @router.post("/{identifier}/actions")
@@ -117,6 +135,7 @@ def human_router(store: HumanSessionStore | None = None) -> APIRouter:
             except (ValueError, PuertoRicoError) as exc:
                 raise HTTPException(400, "动作不合法或保存记录冲突") from exc
             except (OSError, RuntimeError) as exc:
+                log_failure("action_save", exc)
                 raise HTTPException(503, "保存失败，已停止推进；请重新加载对局") from exc
 
     @router.post("/{identifier}/annotations")
@@ -128,6 +147,7 @@ def human_router(store: HumanSessionStore | None = None) -> APIRouter:
                 game.annotate(payload.request_id, payload.decision_seq, payload.text)
                 return {"annotations": game.annotations()}
             except (ValueError, OSError) as exc:
+                log_failure("annotation", exc)
                 raise HTTPException(400, "批注未保存，请核对动作编号和批注内容") from exc
 
     @router.get("/{identifier}/replay")
@@ -138,6 +158,7 @@ def human_router(store: HumanSessionStore | None = None) -> APIRouter:
         except SessionConflict as exc:
             raise HTTPException(409, str(exc)) from exc
         except (ValueError, OSError) as exc:
+            log_failure("replay", exc)
             raise HTTPException(409, "回放完整性核验失败，已停止导出") from exc
 
     return router

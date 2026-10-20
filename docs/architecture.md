@@ -91,3 +91,8 @@ F45 reuses the existing headless PPO updater and generation transaction store th
 
 
 F46 frozen-policy role intervention: see `stage-f46-bidirectional-role-swap.md`. CHOOSE_ROLE-only routing, identity combinations, exact paired statistics, independent multiplicity audit, real recovery and native exit tests are in `tests/training/test_f46.py` and the F46 validation instrument.
+
+
+## F48 session filesystem boundary
+
+Session roots and journal entrypoints normalize Windows IO paths internally, including UNC, before creation/readback/publication/enumeration/recovery. Public schemas and checkpoint identities retain original values. Exclusive same-directory staging, fsync, hash verification and no-replace hard links remain mandatory; cleanup cannot replace a primary failure.

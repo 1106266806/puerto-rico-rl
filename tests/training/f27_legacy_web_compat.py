@@ -132,10 +132,14 @@ def permitted_archive_test_output(path: Path, original_root: Path) -> bool:
     """F47 test outputs stay in its explicit tree; archived inputs remain read-only."""
     import os
 
-    locator = os.getenv("F47_TEST_OUTPUT_ROOT")
+    locator = os.getenv("F48_TEST_OUTPUT_ROOT") or os.getenv("F47_TEST_OUTPUT_ROOT")
     if locator is not None:
         root = Path(__file__).resolve().parents[2]
-        expected = root / "runs/engineering_validation/stage_f47_f46_repair_and_reaudit"
+        expected = (
+            root / "runs/f48t"
+            if os.getenv("F48_TEST_OUTPUT_ROOT")
+            else root / "runs/engineering_validation/stage_f47_f46_repair_and_reaudit"
+        )
         return (
             Path(locator).resolve() == expected.resolve()
             and path.resolve().is_relative_to(expected.resolve())

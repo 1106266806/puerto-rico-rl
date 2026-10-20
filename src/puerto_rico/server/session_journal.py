@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from puerto_rico.server.filesystem import io_path
+
 
 class SessionConflict(ValueError):
     """A stale or contradictory request must not mutate a human game."""
@@ -50,6 +52,7 @@ def digest(value: Any) -> str:
 
 
 def read_verified(path: Path) -> dict[str, Any]:
+    path = io_path(path)
     envelope = json.loads(path.read_text(encoding="utf-8"))
     if set(envelope) != {"payload", "sha256"} or digest(envelope["payload"]) != envelope["sha256"]:
         raise ValueError("session file integrity failure")
@@ -60,6 +63,7 @@ def read_verified(path: Path) -> dict[str, Any]:
 
 def write_once(path: Path, payload: dict[str, Any]) -> None:
     """Publish a complete file without replacing another writer's frozen file."""
+    path = io_path(path)
     expected = canonical(payload)
     if path.exists():
         if canonical(read_verified(path)) != expected:
@@ -67,27 +71,41 @@ def write_once(path: Path, payload: dict[str, Any]) -> None:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
+    primary: BaseException | None = None
+    operation = "temporary_create"
     try:
         with temporary.open("xb") as handle:
+            operation = "temporary_write_fsync"
             handle.write(canonical({"payload": payload, "sha256": digest(payload)}))
             handle.flush()
             os.fsync(handle.fileno())
+        operation = "temporary_readback"
         if canonical(read_verified(temporary)) != expected:
             raise ValueError("session write readback differs")
+        operation = "immutable_publish"
         try:
             os.link(temporary, path)
         except FileExistsError:
             if canonical(read_verified(path)) != expected:
                 raise ValueError("session publication conflict") from None
+    except BaseException as exc:
+        primary = exc
+        exc.add_note(f"session journal operation={operation}")
+        raise
     finally:
-        temporary.unlink(missing_ok=True)
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError as cleanup:
+            if primary is None:
+                raise
+            primary.add_note(f"temporary cleanup also failed: {type(cleanup).__name__}: {cleanup}")
 
 
 class SessionJournal:
     """An intent is replayable; only its matching commit advances the cursor."""
 
     def __init__(self, directory: Path) -> None:
-        self.directory = directory
+        self.directory = io_path(directory)
         self.directory.mkdir(parents=True, exist_ok=True)
 
     def path(self, sequence: int, kind: str) -> Path:

@@ -21,6 +21,7 @@ from puerto_rico.rl.action_codec import (
     StorageMicroState,
 )
 from puerto_rico.rl.env import PuertoRicoEnv
+from puerto_rico.server.filesystem import io_path
 from puerto_rico.server.frozen_policy import (
     DEFAULT_MODEL_ID,
     MODEL_SPECS,
@@ -146,6 +147,7 @@ class HumanSession:
     """A single serialized action stream; rebuild after any uncommitted exception."""
 
     def __init__(self, directory: Path, manifest: dict[str, Any], provider: Any) -> None:
+        directory = io_path(directory)
         self.directory = directory
         self.manifest = manifest
         self.provider = provider
@@ -472,7 +474,7 @@ class HumanSessionStore:
     """Recover server-owned sessions lazily from an isolated local directory."""
 
     def __init__(self, root: Path | None = None, provider: Any = None) -> None:
-        self.root = root or ROOT / "runs/human_play"
+        self.root = io_path(root or ROOT / "runs/human_play")
         self.provider = provider if provider is not None else FrozenPolicyProvider()
         self.registry: dict[str, Any] = (
             {provider.identity()["model_id"]: provider}

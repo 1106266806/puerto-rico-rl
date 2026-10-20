@@ -179,3 +179,8 @@ Isolated F44 context and 64-seed replication preserve the frozen policy evaluati
 
 
 F46 frozen-policy role intervention: see `stage-f46-bidirectional-role-swap.md`. CHOOSE_ROLE-only routing, identity combinations, exact paired statistics, independent multiplicity audit, real recovery and native exit tests are in `tests/training/test_f46.py` and the F46 validation instrument.
+
+
+## F48 storage regressions
+
+`tests/integration/test_session_paths.py` covers 259/260/262/deep temporary paths, Chinese/relative/UNC conversion and idempotence; H/F21 full-game save, restore, fresh-process recovery and semantic replay; conflicting/concurrent publication and write/readback/fsync/link/cleanup faults; private exception-chain logging and unchanged HTTP errors. Preserve 1303 original tests and add regressions in R1/R2, once each on frozen source. Real UNC-share IO remains unverified without a test share.
