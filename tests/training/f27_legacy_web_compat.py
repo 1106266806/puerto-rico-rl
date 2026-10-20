@@ -128,8 +128,24 @@ def bootstrap_archived_subprocess() -> None:
     authenticated_archived_web_view(patch)
 
 
-def archived_worker(channel: Any, root_text: str, *args: Any) -> None:
+def permitted_archive_test_output(path: Path, original_root: Path) -> bool:
+    """F47 test outputs stay in its explicit tree; archived inputs remain read-only."""
     import os
+
+    locator = os.getenv("F47_TEST_OUTPUT_ROOT")
+    if locator is not None:
+        root = Path(__file__).resolve().parents[2]
+        expected = root / "runs/engineering_validation/stage_f47_f46_repair_and_reaudit"
+        return (
+            Path(locator).resolve() == expected.resolve()
+            and path.resolve().is_relative_to(expected.resolve())
+            and bool(os.getenv("PYTEST_CURRENT_TEST"))
+        )
+    relative = path.resolve().relative_to(original_root / "runs")
+    return relative.parts[0].startswith("f27") and bool(os.getenv("PYTEST_CURRENT_TEST"))
+
+
+def archived_worker(channel: Any, root_text: str, *args: Any) -> None:
 
     from scripts import (
         evaluate_stage_f22,
@@ -141,8 +157,7 @@ def archived_worker(channel: Any, root_text: str, *args: Any) -> None:
     from scripts import train_stage_f27 as current
 
     root = Path(root_text).resolve()
-    relative = root.relative_to(current.ROOT / "runs")
-    if not relative.parts[0].startswith("f27") or not os.environ.get("PYTEST_CURRENT_TEST"):
+    if not permitted_archive_test_output(root, current.ROOT):
         raise ValueError("archived worker cannot enter production")
     protocol = current.read_json(root / "source_manifest.json")["protocol"]
     modules = (
@@ -219,11 +234,10 @@ def legacy_publication_race(path: Any, values: Any, operation: str = "legacy") -
 
     from scripts import train_stage_f27 as current
 
-    relative = Path(path).resolve().relative_to(current.ROOT / "runs")
     if (
         operation != "legacy"
         or len(values) != 2
-        or not relative.parts[0].startswith("f27")
+        or not permitted_archive_test_output(Path(path), current.ROOT)
         or not os.environ.get("PYTEST_CURRENT_TEST")
     ):
         raise ValueError("legacy publication fixture is F27 pytest-only")

@@ -206,13 +206,15 @@ def test_four_worker_controller_pauses_and_resumes_without_duplication(tmp_path:
     all_tasks = [f"task_{index}" for index in range(8)]
     committed: set[str] = set()
     in_flight: set[str] = set()
-    should_pause = False
+    from scripts.f47_pause import PauseOnce
+
+    pause = PauseOnce()
 
     def run_wave() -> None:
         queue = iter(task for task in all_tasks if task not in committed)
 
         def next_job(_index: int) -> WorkerJob | None:
-            if should_pause:
+            if pause.requested:
                 return None
             task = next(queue, None)
             if task is None:
@@ -227,12 +229,10 @@ def test_four_worker_controller_pauses_and_resumes_without_duplication(tmp_path:
             return {"task_id": job.task_id, "sha256": file_sha256(path)}
 
         def on_commit(_index: int, job: WorkerJob, _receipt: dict[str, Any]) -> None:
-            nonlocal should_pause
             assert job.task_id not in committed
             committed.add(job.task_id)
             in_flight.remove(job.task_id)
-            if len(committed) >= 4 and len(committed) < len(all_tasks):
-                should_pause = True
+            pause.after_commit(len(committed), len(all_tasks))
 
         supervise_workers(
             root=tmp_path,
@@ -240,7 +240,7 @@ def test_four_worker_controller_pauses_and_resumes_without_duplication(tmp_path:
             next_job=next_job,
             lookup_commit=lookup,
             on_commit=on_commit,
-            done=lambda: len(committed) == len(all_tasks) or (should_pause and not in_flight),
+            done=lambda: pause.wave_done(len(committed), len(all_tasks), in_flight),
             phase_finish=time.time() + 15,
             recovery_keys=["INSTRUMENT"] * 4,
             journal_path=tmp_path / "events.json",
@@ -250,7 +250,7 @@ def test_four_worker_controller_pauses_and_resumes_without_duplication(tmp_path:
     run_wave()
     assert 4 <= len(committed) < 8
     assert not in_flight
-    should_pause = False
+    pause.resume()
     run_wave()
     assert committed == set(all_tasks)
     assert not in_flight
