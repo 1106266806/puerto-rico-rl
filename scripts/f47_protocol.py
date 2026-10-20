@@ -314,7 +314,15 @@ def env() -> dict[str, str]:
         **{
             k: v
             for k, v in os.environ.items()
-            if k not in {"F46_CONTEXT", "F45_CONTEXT", "F44_CONTEXT", "F43_CONTEXT", "F42_CONTEXT"}
+            if k
+            not in {
+                "F49_CONTEXT",
+                "F46_CONTEXT",
+                "F45_CONTEXT",
+                "F44_CONTEXT",
+                "F43_CONTEXT",
+                "F42_CONTEXT",
+            }
             and not any(
                 secret in k.upper()
                 for secret in ("TOKEN", "API_KEY", "PASSWORD", "SECRET", "COOKIE", "CREDENTIAL")
