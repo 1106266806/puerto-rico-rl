@@ -1,0 +1,3 @@
+# F51 historical context dependency registry
+
+Prompt98 is the new authorized execution plan. The central historical_context_fixtures module discovers all inherited ExecutionContext classes and authenticates original fixtures against inherited SHA records. Complete preflight exercises every validate/source_hash without globals rebinding. Original windows/deadlines and F50 failure remain unchanged. Full V1/V2 are independent one-shot gates after frozen local commit; original7040games are never regenerated. Quota may exceed50% with known fresh ordinary account permission. Absolute deadline2026-10-22 08:30 Asia/Shanghai, no extension.

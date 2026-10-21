@@ -271,7 +271,7 @@ def test_archived_worker_output_context_is_explicit(monkeypatch: Any, version: s
     from scripts.f50_context import WORKSPACE
     from tests.training.f27_legacy_web_compat import permitted_archive_test_output
 
-    for name in ("F50", "F49", "F48", "F47"):
+    for name in ("F51", "F50", "F49", "F48", "F47"):
         monkeypatch.delenv(name + "_TEST_OUTPUT_ROOT", raising=False)
     expected = WORKSPACE / "runs" / (version.lower() + "t")
     monkeypatch.setenv(version + "_TEST_OUTPUT_ROOT", str(expected))
