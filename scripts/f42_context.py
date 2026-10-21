@@ -60,6 +60,10 @@ class ExecutionContext:
 
 
 def active() -> Any:
+    if os.getenv("F50_CONTEXT") is not None:
+        from scripts.f50_context import active as f50_active
+
+        return f50_active()
     if os.getenv("F49_CONTEXT") is not None:
         from scripts.f49_context import active as f49_active
 
@@ -114,6 +118,11 @@ def guard_file(default: Path) -> Path:
 
 
 def guard_instrument(root: Path, stage: str) -> None:
+    if os.getenv("F50_CONTEXT") is not None:
+        from scripts.f50_context import guard_instrument as f50_guard
+
+        f50_guard(root, stage)
+        return
     if os.getenv("F49_CONTEXT") is not None:
         from scripts.f49_context import guard_instrument as f49_guard
 

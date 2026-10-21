@@ -173,7 +173,10 @@ def test_numeric_failure_still_publishes_history(monkeypatch: Any, tmp_path: Any
         return {"status": "PASS"}
 
     monkeypatch.setattr(m, "verify_history", history)
-    publish(tmp_path / "phase_schedule.json", dict(audit_finish_at=COMPUTE_END))
+    # This isolated synthetic audit has its own bounded test lease, not an old live window.
+    import time
+
+    publish(tmp_path / "phase_schedule.json", dict(audit_finish_at=time.time() + 60))
     with pytest.raises(ValueError, match="final audit failed"):
         m.audit()
     assert called == [True]

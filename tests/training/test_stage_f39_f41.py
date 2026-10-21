@@ -373,7 +373,7 @@ def test_real_H_recording_matches_existing_evaluator():
             }
         ]
     )
-    seed = replay_seed() + 1
+    seed = replay_seed(offset=1)
     args = dict(
         seed=seed,
         focal=0,

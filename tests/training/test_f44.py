@@ -304,6 +304,13 @@ def test_explicit_replay_seed_ignores_cleared_outer_context(
 
     from tests.training.validation_seeds import replay_seed
 
+    for key in (
+        "VALIDATION_SEED_PROTOCOL",
+        "VALIDATION_SEED_STAGE",
+        "VALIDATION_REPLAY_NAMESPACE",
+        "F50_CONTEXT",
+    ):
+        monkeypatch.delenv(key, raising=False)
     p = tmp_path / "binding.json"
     p.write_text(
         json.dumps({"namespaces": {"G1_REPLAY": {"base": 101}, "G5_REPLAY": {"base": 201}}})
@@ -326,6 +333,13 @@ def test_explicit_replay_seed_missing_sha_is_not_silent_fallback(
 ) -> None:
     from tests.training.validation_seeds import replay_seed
 
+    for key in (
+        "VALIDATION_SEED_PROTOCOL",
+        "VALIDATION_SEED_STAGE",
+        "VALIDATION_REPLAY_NAMESPACE",
+        "F50_CONTEXT",
+    ):
+        monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("VALIDATION_SEED_MANIFEST", str(tmp_path / "missing.json"))
     monkeypatch.delenv("VALIDATION_SEED_MANIFEST_SHA256", raising=False)
     with pytest.raises(KeyError):
