@@ -15,6 +15,7 @@ BINDING_KEYS = (
     "VALIDATION_REPLAY_NAMESPACE",
 )
 F50_PROTOCOL = "stage_f50_seed_binding_repair_and_reaudit_v1"
+F52_PROTOCOL = "stage_f52_spawn_provenance_repair_and_reaudit_v1"
 F51_PROTOCOL = "stage_f51_historical_context_preflight_and_reaudit_v1"
 STAGES = {"TARGETED", "V1", "V2"}
 MAX_REPLAY_SEED = 2**32 - 1
@@ -25,7 +26,10 @@ def resolve_replay_seed(environment: Mapping[str, str], offset: int = 0) -> int:
     if type(offset) is not int or offset < 0:
         raise ValueError("invalid replay seed offset")
     explicit = any(key in environment for key in BINDING_KEYS)
-    if any(environment.get(k) is not None for k in ("F50_CONTEXT", "F51_CONTEXT")) and not explicit:
+    if (
+        any(environment.get(k) is not None for k in ("F50_CONTEXT", "F51_CONTEXT", "F52_CONTEXT"))
+        and not explicit
+    ):
         raise ValueError("F50 requires explicit validation seed binding")
     locator = environment.get("VALIDATION_SEED_MANIFEST")
     if explicit:
@@ -36,11 +40,13 @@ def resolve_replay_seed(environment: Mapping[str, str], offset: int = 0) -> int:
         stage = environment[BINDING_KEYS[1]]
         namespace = environment[BINDING_KEYS[2]]
         if (
-            protocol not in {F50_PROTOCOL, F51_PROTOCOL}
+            protocol not in {F50_PROTOCOL, F51_PROTOCOL, F52_PROTOCOL}
             or stage not in STAGES
             or namespace != stage + "_REPLAY"
         ):
             raise ValueError("validation protocol/stage/namespace mismatch")
+        if environment.get("F52_CONTEXT") is not None and protocol != F52_PROTOCOL:
+            raise ValueError("F52 requires its own protocol binding")
         if environment.get("F51_CONTEXT") is not None and protocol != F51_PROTOCOL:
             raise ValueError("F51 requires its own protocol binding")
         if environment.get("F50_CONTEXT") is not None and protocol != F50_PROTOCOL:
@@ -49,7 +55,7 @@ def resolve_replay_seed(environment: Mapping[str, str], offset: int = 0) -> int:
             raise ValueError("legacy validation stage conflicts with explicit binding")
         if any(
             environment.get(key, stage) != stage
-            for key in ("F50_VALIDATION_STAGE", "F51_VALIDATION_STAGE")
+            for key in ("F50_VALIDATION_STAGE", "F51_VALIDATION_STAGE", "F52_VALIDATION_STAGE")
         ):
             raise ValueError("execution stage conflicts with explicit binding")
     else:

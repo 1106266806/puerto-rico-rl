@@ -271,7 +271,7 @@ def test_archived_worker_output_context_is_explicit(monkeypatch: Any, version: s
     from scripts.f51_context import WORKSPACE
     from tests.training.f27_legacy_web_compat import permitted_archive_test_output
 
-    for name in ("F51", "F49", "F48", "F47"):
+    for name in ("F52", "F51", "F50", "F49", "F48", "F47"):
         monkeypatch.delenv(name + "_TEST_OUTPUT_ROOT", raising=False)
     expected = WORKSPACE / "runs" / (version.lower() + "t")
     monkeypatch.setenv(version + "_TEST_OUTPUT_ROOT", str(expected))
@@ -363,10 +363,10 @@ def test_fixture_copy_is_exclusive_and_checks_actual_bytes(tmp_path: Path) -> No
 def test_registry_corruption_is_rejected(corruption: str) -> None:
     import copy
 
-    from scripts.f51_context import ENGINEERING, read
-    from scripts.historical_context_fixtures import verify_registry
+    from scripts.f51_context import read
+    from scripts.historical_context_fixtures import qualification_engineering, verify_registry
 
-    value = copy.deepcopy(read(ENGINEERING / "historical_context_registry.json"))
+    value = copy.deepcopy(read(qualification_engineering() / "historical_context_registry.json"))
     if corruption == "missing_context":
         value["contexts"].pop("f43_context")
     elif corruption == "missing_file":

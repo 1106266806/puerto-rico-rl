@@ -43,7 +43,7 @@ def discover(workspace: Path = WORKSPACE) -> list[str]:
     for path in sorted((workspace / "scripts").glob("*_context.py")):
         tree = ast.parse(path.read_text(encoding="utf-8-sig"))
         if any(isinstance(n, ast.ClassDef) and n.name == "ExecutionContext" for n in tree.body):
-            if path.stem != "f51_context":
+            if path.stem not in {"f51_context", "f52_context"}:
                 names.append(path.stem)
     if set(names) != set(ORIGINS):
         raise ValueError(
@@ -126,7 +126,25 @@ def prepare_registry() -> dict[str, Any]:
     return value
 
 
+def qualification_engineering() -> Path:
+    """Select the explicit current qualification input; never rebind old globals."""
+    if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f52_spawn_provenance_repair_and_reaudit_v1":
+        from validation.source_provenance import current
+
+        from scripts.f52_context import ENGINEERING as qualified
+
+        if Path(current().manifest["current_root"]).resolve() != WORKSPACE.resolve():
+            raise ValueError("qualification source workspace differs")
+        return qualified
+    return ENGINEERING
+
+
 def verify_registry(value: dict[str, Any]) -> None:
+    if qualification_engineering() != ENGINEERING:
+        from scripts.f52_historical_contexts import verify_registry as qualified_verify
+
+        qualified_verify(value)
+        return
     if set(value["contexts"]) != set(discover()):
         raise ValueError("historical registry context coverage changed")
     if value["inventory_sha256"] != sha(RUN_ROOT / "protected_inventory.json"):
@@ -165,6 +183,18 @@ def verify_registry(value: dict[str, Any]) -> None:
 
 
 def preflight_registry(*, record: bool = False) -> dict[str, Any]:
+    if qualification_engineering() != ENGINEERING:
+        if record:
+            raise ValueError("legacy registry cannot publish a new qualification identity")
+        from scripts.f52_historical_contexts import preflight_registry as qualified_preflight
+
+        result = qualified_preflight()
+        return {
+            **result,
+            "contexts": {name: result["contexts"][name] for name in ORIGINS},
+            "qualification_protocol": "stage_f52_spawn_provenance_repair_and_reaudit_v1",
+            "legacy_contract_scope": sorted(ORIGINS),
+        }
     value = read(ENGINEERING / "historical_context_registry.json")
     verify_registry(value)
     checked = {}
