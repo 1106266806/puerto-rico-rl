@@ -176,6 +176,7 @@ def source_files() -> list[str]:
             "docs/architecture.md",
             "docs/test-matrix.md",
             "prompts/96_STAGE_F50_SEED_BINDING_REPAIR_AND_REAUDIT_PROMPT.md",
+            "prompts/97_STAGE_F50_SOL_HANDOFF_QUOTA_OVERRIDE_PROMPT.md",
         )
     )
     names.update(
@@ -219,6 +220,7 @@ def artifact_files() -> list[str]:
             "engineering_eval_scope/seed_manifest.json",
             "qualification_test_map.json",
             "handoff_acceptance.json",
+            "quota_policy_override.json",
             "safety_policy.json",
             "repair_model.json",
             "execution_model.json",

@@ -283,3 +283,42 @@ def test_archived_worker_output_context_is_explicit(monkeypatch: Any, version: s
     monkeypatch.setenv(version + "_TEST_OUTPUT_ROOT", str(expected))
     monkeypatch.delenv("PYTEST_CURRENT_TEST")
     assert not permitted_archive_test_output(expected / "worker", WORKSPACE)
+
+
+@pytest.mark.parametrize("used", [0, 42, 50, 52, 100])
+def test_quota_override_accepts_known_usage_only(used: int) -> None:
+    from scripts.f50_quota import admission_policy, validate_api_evidence
+
+    assert admission_policy()["weekly_used_percent_cap"] is None
+    evidence = {
+        "ordinaryUsageAllowed": True,
+        "weekly": {"windowDurationMins": 10080, "usedPercent": used, "resetsAt": 1793082816},
+    }
+    validate_api_evidence(dict(weekly_used_percent=used, api_evidence=evidence))
+
+
+@pytest.mark.parametrize(
+    "mode", ["unknown", "disallowed", "missing_permission", "conflict", "reset", "boolean"]
+)
+def test_quota_override_does_not_bypass_account_or_evidence(mode: str) -> None:
+    from scripts.f50_quota import validate_api_evidence
+
+    evidence: dict[str, Any] = {
+        "ordinaryUsageAllowed": True,
+        "weekly": {"windowDurationMins": 10080, "usedPercent": 52, "resetsAt": 1793082816},
+    }
+    observed: Any = 52
+    if mode == "unknown":
+        observed = None
+    elif mode == "boolean":
+        observed = True
+    elif mode == "disallowed":
+        evidence["ordinaryUsageAllowed"] = False
+    elif mode == "missing_permission":
+        del evidence["ordinaryUsageAllowed"]
+    elif mode == "conflict":
+        evidence["other"] = {"windowDurationMins": 10080, "usedPercent": 1, "resetsAt": 1793082816}
+    else:
+        del evidence["weekly"]["resetsAt"]
+    with pytest.raises(ValueError):
+        validate_api_evidence(dict(weekly_used_percent=observed, api_evidence=evidence))

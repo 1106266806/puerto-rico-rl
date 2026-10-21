@@ -9,3 +9,5 @@ The shared validation environment supplies protocol, stage and replay namespace 
 V1/V2 each run the complete12-command gate exactly once against one frozen source. Historical1400 nodes remain mapped to1371/1303/1134 original coverage. No full gate retry after failure. No new scientific samples. Integrity1760transactions, fixed dual replay1600games, original statistics and independent integer/Fraction audit precede release. Numerical failure cannot be promoted by safe cleanup. Historical SHA records are inherited unchanged and extended.
 
 The root observer owns the driver's private kill-on-close Job before driver resume. Native identity registry includes development/test children. Compute stop07:15, network stop07:30, hard reap07:45, writers08:00, observer08:10, all exited08:30. External double-native proof must include observer itself. Git backups are separate from content delivery and local source admission.
+
+Prompt97 records the later user quota authorization: usage may exceed50%; previous45/48/50 stop lines are superseded. Fresh known API usage, ordinaryUsageAllowed=true, all time/source/safety gates and unchanged08:30 deadline remain mandatory.

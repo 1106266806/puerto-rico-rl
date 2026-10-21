@@ -372,12 +372,16 @@ def qualification(stage: str) -> dict[str, Any]:
 
 def quota_gate(stage: str, finish: float) -> dict[str, Any]:
     agent_configuration()
+    from scripts.f50_quota import admission_policy
+
+    policy = admission_policy()
     requested = time.time()
     request: dict[str, Any] = dict(
         stage=stage,
         requested_at=requested,
         expires_at=min(finish, requested + 2100),
-        maximum_used_percent_exclusive=48,
+        maximum_used_percent_exclusive=None,
+        quota_policy_sha256=policy["policy_sha256"],
         protocol=PROTOCOL,
     )
     publish(ENGINEERING / "quota_requests" / f"{stage}.json", request)
@@ -392,10 +396,10 @@ def quota_gate(stage: str, finish: float) -> dict[str, Any]:
         or type(value.get("observed_at")) not in (int, float)
         or not requested <= value["observed_at"] <= min(time.time() + 5, request["expires_at"])
         or type(used) not in (int, float)
-        or not 0 <= used < 48
+        or not 0 <= used <= 100
         or not value.get("api_evidence")
     ):
-        raise ValueError("fresh known quota below 48% required")
+        raise ValueError("fresh known quota and authenticated user policy required")
     from scripts.f50_quota import validate_api_evidence
 
     validate_api_evidence(value)
