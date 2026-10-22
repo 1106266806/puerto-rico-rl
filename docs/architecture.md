@@ -99,3 +99,8 @@ Session roots and journal entrypoints normalize Windows IO paths internally, inc
 
 ### F53 test event barriers
 READY scheduling constraints needed by a test are arranged by test-only spawn Events and observed-state completion gates. The production asynchronous supervisor is unchanged. Full-body preflight uses the qualification source router and all five evidence plugins; import-only spawn probes are complementary.
+
+
+### F54 existing-data supplemental audit
+
+F54 binds original F46 input, new outputs, raw-source routing, deadline and budget explicitly. The frozen unique driver qualifies Q1/Q2 and imports only committed original transactions. Direct compute CLI stages require a passing current Q1 and the one-time budget/fresh-quota receipt. Original effects remain sealed until independent numeric and inherited historical SHA gates pass. No public game API, schema or policy weights change.

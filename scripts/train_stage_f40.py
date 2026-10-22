@@ -1478,6 +1478,10 @@ def verify_history_inventory(root: Path) -> dict[str, Any]:
 
 
 def allocate_seeds(root: Path, engineering_only: bool = False) -> dict[str, Any]:
+    if os.getenv("F54_CONTEXT") is not None and not engineering_only:
+        from scripts.f54_seeds import allocate_instrument
+
+        return allocate_instrument(root, os.environ["F54_VALIDATION_STAGE"])
     if os.getenv("F53_CONTEXT") is not None and not engineering_only:
         from scripts.f53_seeds import allocate_instrument
 

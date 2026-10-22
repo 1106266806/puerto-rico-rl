@@ -15,6 +15,7 @@ BINDING_KEYS = (
     "VALIDATION_REPLAY_NAMESPACE",
 )
 F50_PROTOCOL = "stage_f50_seed_binding_repair_and_reaudit_v1"
+F54_PROTOCOL = "stage_f54_existing_data_reaudit_v1"
 F53_PROTOCOL = "stage_f53_ready_barrier_execution_preflight_v1"
 F52_PROTOCOL = "stage_f52_spawn_provenance_repair_and_reaudit_v1"
 F51_PROTOCOL = "stage_f51_historical_context_preflight_and_reaudit_v1"
@@ -30,7 +31,7 @@ def resolve_replay_seed(environment: Mapping[str, str], offset: int = 0) -> int:
     if (
         any(
             environment.get(k) is not None
-            for k in ("F50_CONTEXT", "F51_CONTEXT", "F52_CONTEXT", "F53_CONTEXT")
+            for k in ("F50_CONTEXT", "F51_CONTEXT", "F52_CONTEXT", "F53_CONTEXT", "F54_CONTEXT")
         )
         and not explicit
     ):
@@ -44,11 +45,13 @@ def resolve_replay_seed(environment: Mapping[str, str], offset: int = 0) -> int:
         stage = environment[BINDING_KEYS[1]]
         namespace = environment[BINDING_KEYS[2]]
         if (
-            protocol not in {F50_PROTOCOL, F51_PROTOCOL, F52_PROTOCOL, F53_PROTOCOL}
+            protocol not in {F50_PROTOCOL, F51_PROTOCOL, F52_PROTOCOL, F53_PROTOCOL, F54_PROTOCOL}
             or stage not in STAGES
             or namespace != stage + "_REPLAY"
         ):
             raise ValueError("validation protocol/stage/namespace mismatch")
+        if environment.get("F54_CONTEXT") is not None and protocol != F54_PROTOCOL:
+            raise ValueError("F54 requires its own protocol binding")
         if environment.get("F53_CONTEXT") is not None and protocol != F53_PROTOCOL:
             raise ValueError("F53 requires its own protocol binding")
         if environment.get("F52_CONTEXT") is not None and protocol != F52_PROTOCOL:
@@ -66,6 +69,7 @@ def resolve_replay_seed(environment: Mapping[str, str], offset: int = 0) -> int:
                 "F51_VALIDATION_STAGE",
                 "F52_VALIDATION_STAGE",
                 "F53_VALIDATION_STAGE",
+                "F54_VALIDATION_STAGE",
             )
         ):
             raise ValueError("execution stage conflicts with explicit binding")

@@ -170,6 +170,7 @@ def test_parent_raw_source_manifest_rejects_unbound_new_checkout(tmp_path: Path)
     environment.pop("VALIDATION_SOURCE_BINDING_SHA256", None)
     environment.pop("F52_SOURCE_ROUTING_REQUIRED", None)
     environment.pop("F53_SOURCE_ROUTING_REQUIRED", None)
+    environment.pop("F54_SOURCE_ROUTING_REQUIRED", None)
     environment["PYTHONPATH"] = os.pathsep.join((str(WORKSPACE / "src"), str(WORKSPACE)))
     script = (
         "import sys; from pathlib import Path; "
@@ -231,7 +232,9 @@ def test_legacy_registry_uses_explicit_current_qualification() -> None:
     proof = legacy.preflight_registry()
     assert proof["status"] == "PASS"
     expected = (
-        "stage_f53_ready_barrier_execution_preflight_v1"
+        "stage_f54_existing_data_reaudit_v1"
+        if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f54_existing_data_reaudit_v1"
+        else "stage_f53_ready_barrier_execution_preflight_v1"
         if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f53_ready_barrier_execution_preflight_v1"
         else "stage_f52_spawn_provenance_repair_and_reaudit_v1"
     )

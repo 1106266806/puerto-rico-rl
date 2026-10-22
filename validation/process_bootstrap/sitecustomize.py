@@ -14,7 +14,11 @@ def _activate() -> None:
     if locator is None and expected is None:
         if any(
             os.environ.get(key) == "1"
-            for key in ("F52_SOURCE_ROUTING_REQUIRED", "F53_SOURCE_ROUTING_REQUIRED")
+            for key in (
+                "F52_SOURCE_ROUTING_REQUIRED",
+                "F53_SOURCE_ROUTING_REQUIRED",
+                "F54_SOURCE_ROUTING_REQUIRED",
+            )
         ):
             raise ValueError("required source bootstrap binding missing")
         return
