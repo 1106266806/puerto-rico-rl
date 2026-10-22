@@ -51,10 +51,11 @@ def test_candidate_order_and_all_protection_lines() -> None:
 def test_default_entrypoints_share_the_authorized_bootstrap_directory() -> None:
     from scripts import evaluate_stage_f35, f35_night, train_stage_f34
 
-    expected = (
-        Path(__file__).resolve().parents[2]
-        / "runs/ppo_baseline/stage_f33_f35_curriculum_confirmation"
-    )
+    # The entrypoints may be authenticated historical modules while this test is new-tree source.
+    source_root = Path(train_stage_f34.__file__).resolve().parents[1]
+    assert Path(evaluate_stage_f35.__file__).resolve().parents[1] == source_root
+    assert Path(f35_night.__file__).resolve().parents[1] == source_root
+    expected = source_root / "runs/ppo_baseline/stage_f33_f35_curriculum_confirmation"
     assert train_stage_f34.RUN_ROOT == evaluate_stage_f35.RUN_ROOT == expected
     assert f35_night.runner.RUN_ROOT == expected
 

@@ -482,9 +482,23 @@ def _lifecycle_worker(conn, root_text, gate, mode):
 
 
 def _exercise_supervisor(
-    root, *, mode="normal", count=8, workers=4, unit_seconds=20, startup_seconds=10, confirm=False
+    root,
+    *,
+    mode="normal",
+    count=8,
+    workers=4,
+    unit_seconds=20,
+    startup_seconds=10,
+    confirm=False,
+    ready_order=None,
 ):
+    from tests.training.lifecycle_barriers import ReadySchedule
+
     gate = mp.get_context("spawn").Event()
+    synchronized = mode == "normal" and workers == 4 and count > 0
+    schedule = (
+        ReadySchedule(workers, ready_order or tuple(range(workers))) if synchronized else None
+    )
     pending = iter(f"task_{i}" for i in range(count))
     completions = []
     identities = []
@@ -504,10 +518,14 @@ def _exercise_supervisor(
     def completed(index, job, receipt):
         assert job.task_id not in completions
         completions.append(job.task_id)
+        if schedule is not None:
+            schedule.first_commit.set()
 
     def tick(slots):
         identities[:] = slots
-        if mode != "hang_start":
+        if schedule is not None:
+            schedule.tick(slots)
+        elif mode != "hang_start":
             gate.set()
         if confirm:
             for slot in slots:
@@ -526,11 +544,16 @@ def _exercise_supervisor(
     try:
         result = supervise_workers(
             root=root,
-            targets=[(_lifecycle_worker, (str(root), gate, mode)) for _ in range(workers)],
+            targets=[
+                (_lifecycle_worker, (str(root), schedule.gates[i] if schedule else gate, mode))
+                for i in range(workers)
+            ],
             next_job=next_job,
             lookup_commit=lookup,
             on_commit=completed,
-            done=lambda: len(completions) == count,
+            done=lambda: (
+                len(completions) == count and (schedule is None or schedule.all_ready.is_set())
+            ),
             phase_finish=time.time() + 35,
             recovery_keys=["instrument"] * workers,
             journal_path=root / "events.json",

@@ -44,7 +44,7 @@ def discover(workspace: Path = WORKSPACE) -> list[str]:
     for path in sorted((workspace / "scripts").glob("*_context.py")):
         tree = ast.parse(path.read_text(encoding="utf-8-sig"))
         if any(isinstance(n, ast.ClassDef) and n.name == "ExecutionContext" for n in tree.body):
-            if path.stem not in {"f52_context"}:
+            if path.stem not in {"f52_context", "f53_context"}:
                 names.append(path.stem)
     if set(names) != set(ORIGINS):
         raise ValueError(
@@ -127,7 +127,24 @@ def prepare_registry() -> dict[str, Any]:
     return value
 
 
+def qualification_engineering() -> Path:
+    if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f53_ready_barrier_execution_preflight_v1":
+        from validation.source_provenance import current
+
+        from scripts.f53_context import ENGINEERING as qualified
+
+        if Path(current().manifest["current_root"]).resolve() != WORKSPACE.resolve():
+            raise ValueError("qualification source workspace differs")
+        return qualified
+    return ENGINEERING
+
+
 def verify_registry(value: dict[str, Any]) -> None:
+    if qualification_engineering() != ENGINEERING:
+        from scripts.f53_historical_contexts import verify_registry as qualified_verify
+
+        qualified_verify(value)
+        return
     if set(value["contexts"]) != set(discover()):
         raise ValueError("historical registry context coverage changed")
     if value["inventory_sha256"] != sha(RUN_ROOT / "protected_inventory.json"):
@@ -166,6 +183,17 @@ def verify_registry(value: dict[str, Any]) -> None:
 
 
 def preflight_registry(*, record: bool = False) -> dict[str, Any]:
+    if qualification_engineering() != ENGINEERING:
+        if record:
+            raise ValueError("old fixture cannot publish a new execution identity")
+        from scripts.f53_historical_contexts import preflight_registry as qualified_preflight
+
+        result = qualified_preflight()
+        return {
+            **result,
+            "contexts": {n: result["contexts"][n] for n in ORIGINS},
+            "qualification_protocol": "stage_f53_ready_barrier_execution_preflight_v1",
+        }
     value = read(ENGINEERING / "historical_context_registry.json")
     verify_registry(value)
     checked = {}

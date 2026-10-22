@@ -196,3 +196,6 @@ and restore before reporting, including on exceptions. Keep the evidence plugin'
 flush/fsync and error propagation intact. Targeted qualification must use the same
 reporting plugins and evidence environment as the full gate; call-only events are
 not complete passes. This regression does not rerun or supersede failed F48 R1.
+
+### F53 READY and actual-body preflight
+Preserve every F21 training/evaluation READY, dispatch, exactly-once and termination assertion. Add real spawn permutations 0/1/2/3, 3/2/1/0 and 2/0/3/1 with one or eight tasks. Entire collected-suite preflight exercises all historical multiprocessing bodies, including pause/ACK races, competing publication, F20 raw identity, H/F21 long-path recovery and native exit checks. Require complete setup/call/teardown and mapped legacy nodes before freezing. Scientific CAL640/DEV6400 stay sealed.

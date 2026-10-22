@@ -340,6 +340,8 @@ def env() -> dict[str, str]:
             for k, v in os.environ.items()
             if k
             not in {
+                "F53_CONTEXT",
+                "F53_VALIDATION_STAGE",
                 "F51_CONTEXT",
                 "F52_VALIDATION_STAGE",
                 "F51_VALIDATION_STAGE",

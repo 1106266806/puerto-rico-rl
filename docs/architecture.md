@@ -96,3 +96,6 @@ F46 frozen-policy role intervention: see `stage-f46-bidirectional-role-swap.md`.
 ## F48 session filesystem boundary
 
 Session roots and journal entrypoints normalize Windows IO paths internally, including UNC, before creation/readback/publication/enumeration/recovery. Public schemas and checkpoint identities retain original values. Exclusive same-directory staging, fsync, hash verification and no-replace hard links remain mandatory; cleanup cannot replace a primary failure.
+
+### F53 test event barriers
+READY scheduling constraints needed by a test are arranged by test-only spawn Events and observed-state completion gates. The production asynchronous supervisor is unchanged. Full-body preflight uses the qualification source router and all five evidence plugins; import-only spawn probes are complementary.

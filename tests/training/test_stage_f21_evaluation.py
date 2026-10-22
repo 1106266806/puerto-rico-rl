@@ -196,7 +196,17 @@ def instrument_specs(root: Path, checkpoint: Path, count: int = 8) -> list[dict]
     return specs
 
 
-def test_f21_spawned_four_seat_shard_is_atomic(tmp_path: Path) -> None:
+def test_f21_spawned_four_seat_shard_is_atomic(tmp_path: Path, monkeypatch) -> None:
+    from tests.training.lifecycle_barriers import hold_completion_until_all_ready
+
+    original = evaluator.supervise_workers
+
+    def synchronized_supervisor(**kwargs):
+        hold_completion_until_all_ready(kwargs)
+        return original(**kwargs)
+
+    # The evaluator invokes this imported shared controller; only this fixture is gated.
+    monkeypatch.setattr(evaluator, "supervise_workers", synchronized_supervisor)
     root = runner.create_instrument_context(tmp_path / "instrument_eval")
     specs = instrument_specs(root, runner.inputs()[3])
     result = evaluator.run_evaluation(root, "INSTRUMENT", 4, time.time() + 180)

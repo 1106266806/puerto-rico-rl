@@ -169,6 +169,7 @@ def test_parent_raw_source_manifest_rejects_unbound_new_checkout(tmp_path: Path)
     environment.pop("VALIDATION_SOURCE_BINDING_MANIFEST", None)
     environment.pop("VALIDATION_SOURCE_BINDING_SHA256", None)
     environment.pop("F52_SOURCE_ROUTING_REQUIRED", None)
+    environment.pop("F53_SOURCE_ROUTING_REQUIRED", None)
     environment["PYTHONPATH"] = os.pathsep.join((str(WORKSPACE / "src"), str(WORKSPACE)))
     script = (
         "import sys; from pathlib import Path; "
@@ -220,13 +221,21 @@ def test_actual_f20_wave_preserves_raw_identity_with_new_checkout_first(
 
 def test_legacy_registry_uses_explicit_current_qualification() -> None:
     from scripts import historical_context_fixtures as legacy
-    from scripts.f52_context import ENGINEERING, read
+    from scripts.f52_context import read
+    from scripts.f52_historical_contexts import qualification_engineering
+
+    ENGINEERING = qualification_engineering()
 
     value = read(ENGINEERING / "historical_context_registry.json")
     legacy.verify_registry(value)
     proof = legacy.preflight_registry()
     assert proof["status"] == "PASS"
-    assert proof["qualification_protocol"] == "stage_f52_spawn_provenance_repair_and_reaudit_v1"
+    expected = (
+        "stage_f53_ready_barrier_execution_preflight_v1"
+        if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f53_ready_barrier_execution_preflight_v1"
+        else "stage_f52_spawn_provenance_repair_and_reaudit_v1"
+    )
+    assert proof["qualification_protocol"] == expected
     assert set(proof["contexts"]) == set(legacy.ORIGINS)
     assert legacy.qualification_engineering() == ENGINEERING
 

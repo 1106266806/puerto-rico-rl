@@ -43,7 +43,7 @@ def discover(workspace: Path = WORKSPACE) -> list[str]:
     for path in sorted((workspace / "scripts").glob("*_context.py")):
         tree = ast.parse(path.read_text(encoding="utf-8-sig"))
         if any(isinstance(n, ast.ClassDef) and n.name == "ExecutionContext" for n in tree.body):
-            if path.stem not in {"f51_context", "f52_context"}:
+            if path.stem not in {"f51_context", "f52_context", "f53_context"}:
                 names.append(path.stem)
     if set(names) != set(ORIGINS):
         raise ValueError(
@@ -128,6 +128,10 @@ def prepare_registry() -> dict[str, Any]:
 
 def qualification_engineering() -> Path:
     """Select the explicit current qualification input; never rebind old globals."""
+    if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f53_ready_barrier_execution_preflight_v1":
+        from scripts.f52_historical_contexts import qualification_engineering as selected
+
+        return selected()
     if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f52_spawn_provenance_repair_and_reaudit_v1":
         from validation.source_provenance import current
 
@@ -192,7 +196,9 @@ def preflight_registry(*, record: bool = False) -> dict[str, Any]:
         return {
             **result,
             "contexts": {name: result["contexts"][name] for name in ORIGINS},
-            "qualification_protocol": "stage_f52_spawn_provenance_repair_and_reaudit_v1",
+            "qualification_protocol": result.get(
+                "qualification_protocol", "stage_f52_spawn_provenance_repair_and_reaudit_v1"
+            ),
             "legacy_contract_scope": sorted(ORIGINS),
         }
     value = read(ENGINEERING / "historical_context_registry.json")

@@ -167,7 +167,8 @@ def test_watchdog_reaps_registered_child_after_controller_exits(tmp_path: Path) 
     )
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     controller = subprocess.Popen(
-        [sys.executable, "-c", "import time; time.sleep(1)"],
+        [sys.executable, "-c", "import sys; sys.stdin.buffer.read(1)"],
+        stdin=subprocess.PIPE,
         creationflags=flags,
     )
     child = subprocess.Popen(
@@ -190,6 +191,10 @@ def test_watchdog_reaps_registered_child_after_controller_exits(tmp_path: Path) 
                 "descendants": {str(child.pid): child_created},
             },
         )
+        assert controller.stdin is not None
+        controller.stdin.write(b"x")
+        controller.stdin.flush()
+        controller.stdin.close()
         controller.wait(timeout=5)
         runner.watchdog(root, controller.pid, controller_created)
         child.wait(timeout=5)

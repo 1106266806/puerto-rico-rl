@@ -261,17 +261,21 @@ def test_fixed_inventory_and_original_seed_order(tmp_path: Path) -> None:
     assert {spec["seed"] for spec in specs} == {380000012, 380000013}
 
 
-def publisher(path_text: str) -> None:
+def publisher(path_text: str, barrier: Any = None) -> None:
+    if barrier is not None:
+        barrier.wait(timeout=20)
     s.publish(Path(path_text), {"immutable": True})
 
 
 def test_real_concurrent_publication_is_immutable(tmp_path: Path) -> None:
     path = tmp_path / "shared.json"
     context = mp.get_context("spawn")
-    children = [context.Process(target=publisher, args=(str(path),)) for _ in range(3)]
+    barrier = context.Barrier(4)
+    children = [context.Process(target=publisher, args=(str(path), barrier)) for _ in range(3)]
     try:
         for child in children:
             child.start()
+        barrier.wait(timeout=20)
         for child in children:
             child.join(12)
             assert child.exitcode == 0

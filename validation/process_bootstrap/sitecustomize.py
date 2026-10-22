@@ -12,7 +12,10 @@ def _activate() -> None:
     locator = os.environ.get("VALIDATION_SOURCE_BINDING_MANIFEST")
     expected = os.environ.get("VALIDATION_SOURCE_BINDING_SHA256")
     if locator is None and expected is None:
-        if os.environ.get("F52_SOURCE_ROUTING_REQUIRED") == "1":
+        if any(
+            os.environ.get(key) == "1"
+            for key in ("F52_SOURCE_ROUTING_REQUIRED", "F53_SOURCE_ROUTING_REQUIRED")
+        ):
             raise ValueError("required source bootstrap binding missing")
         return
     if not locator or not expected:
