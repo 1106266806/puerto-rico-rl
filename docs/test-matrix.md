@@ -204,3 +204,8 @@ Preserve every F21 training/evaluation READY, dispatch, exactly-once and termina
 ### F54 audit qualification
 
 Q1/Q2 map every F53 1694-node identity plus F54 budget/seed/source/input-corruption/independent-statistics regressions. Development and both full qualifications use the same plugin and three-phase evidence environment. Missing, wrong-SHA, duplicate seat, invalid seed/model/boolean records reject admission. Full gate failure is terminal for this window; formal data are never regenerated to repair gaps.
+
+
+### F55 role replay qualification
+
+Preserve all 1755 F54 collected nodes. New regressions exercise uniform table/game/state sampling, private RNG exact restore, independent KL gradients, unchanged U model/Adam/metrics, actual H-visible observation/mask/log-probability encoding, a real collector and generation-store update/restore for both arms, and exact fresh-process optimizer/replay continuation. Recovery compares all decoded environment values rather than pickle memo bytes. Separate tests exercise integer/Fraction bootstrap equivalence and fixed interpretation gates, real Job kills around native registry publication, corrupt identity refusal, peer-abort cleanup, and non-extending native deadlines. Admission doubles and repeated role arrays in the small runtime fixture are explicitly engineering-only; full source/body/spawn checks, Q1/Q2 and the real 512-game H bank remain separate required gates.

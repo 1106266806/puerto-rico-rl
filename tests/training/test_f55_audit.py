@@ -1,0 +1,91 @@
+"""Predeclared F55 decisions, exact independent audit and no deadline extension."""
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+from scripts.f55_context import COMPUTE_END, DELIVERY_END, OBSERVER_END, RUN_ROOT, TABLES
+from scripts.f55_protocol import formal_budget
+from scripts.f55_statistics import calculate
+
+
+def matrices():
+    rng = np.random.default_rng(22055)
+    result = {}
+    for t in TABLES:
+        rank = rng.integers(1, 5, (7, 64 if t == "X01" else 32, 4), dtype=np.int64)
+        result[t] = dict(
+            rank=rank,
+            first=(rank == 1).astype(np.int64),
+            tied_last=(rank == 4).astype(np.int64),
+            native_fourth=(rank == 4).astype(np.int64),
+        )
+    return result
+
+
+def test_crossed_statistics_matches_independent_fraction_and_weights():
+    from scripts.f46_statistics import compare
+    from scripts.f55_independent import recompute
+
+    values = matrices()
+    path = RUN_ROOT / "bootstrap_draws.npz"
+    proof = compare(calculate(values, path), recompute(values, path))
+    assert proof["status"] == "PASS"
+    assert proof["max_absolute_error"] <= 1e-12
+    assert proof["values_checked"] > 1000
+
+
+@pytest.mark.parametrize("tradeoff", [False, True])
+def test_predeclared_x01_and_d01_gate(tradeoff: bool):
+    values = matrices()
+    for table in TABLES:
+        values[table]["first"][:] = 0
+        values[table]["first"][0] = 1
+        values[table]["first"][[2, 4, 6]] = 1
+    if tradeoff:
+        values["D01"]["first"][[1, 3, 5]] = 1
+        values["D01"]["first"][[2, 4, 6]] = 0
+    result = calculate(values, RUN_ROOT / "bootstrap_draws.npz")
+    assert result["interpretation"] == (
+        "SIGNAL_WITH_D01_TRADEOFF" if tradeoff else "ROLE_REPLAY_FOLLOWUP_CANDIDATE"
+    )
+    values["X01"]["first"][[1, 3, 5]] = 1
+    assert (
+        calculate(values, RUN_ROOT / "bootstrap_draws.npz")["interpretation"]
+        == "DEGRADATION_NOT_REPLICATED"
+    )
+
+
+@pytest.mark.parametrize("bad", [0.0, -1.0, float("nan"), float("inf"), True])
+def test_budget_rejects_unknown_or_invalid_timing(bad):
+    with pytest.raises(ValueError):
+        formal_budget(1792800000.0, bad, 600.0, 8000.0, 7400.0)
+
+
+def test_frozen_leases_never_slide_to_hard_stop():
+    value = formal_budget(1792800000.0, 1300.0, 600.0, 8000.0, 7400.0)
+    assert value["fits"]
+    assert value["leases"]["audit"] <= COMPUTE_END
+    assert value["leases"]["deliver"] <= DELIVERY_END
+    assert value["leases"]["safety"] <= OBSERVER_END
+    late = formal_budget(COMPUTE_END - 1.0, 1300.0, 600.0, 8000.0, 7400.0)
+    assert not late["fits"]
+
+
+def test_preexisting_native_identity_rejected_before_registration():
+    from scripts.f55_native import register
+    from scripts.training_runtime_safety import ProcessIdentity
+
+    with pytest.raises(RuntimeError, match="predates"):
+        register(ProcessIdentity(4, 1), "must_not_own_user_process")
+
+
+def test_corrupt_registration_is_not_silently_skipped(tmp_path: Path, monkeypatch):
+    import scripts.f55_native as module
+
+    folder = tmp_path / "native"
+    folder.mkdir()
+    (folder / "123_456.json").write_bytes(b"")
+    monkeypatch.setattr(module, "ENGINEERING", tmp_path)
+    with pytest.raises(RuntimeError, match="corrupt"):
+        module.registered()

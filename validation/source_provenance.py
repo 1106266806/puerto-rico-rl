@@ -204,12 +204,48 @@ def bootstrap_register(value: dict[str, Any]) -> None:
         source_manifest_sha256=os.environ[DIGEST],
         registered_at=time.time(),
     )
+    publish_registration(target, row)
+
+
+def publish_registration(target: Path, row: dict[str, Any]) -> None:
+    """Publish complete native authority exclusively; interrupted temps remain evidence."""
+    import time
+
+    data = json.dumps(row, ensure_ascii=True, sort_keys=True, allow_nan=False).encode("utf-8")
+    if type(row.get("pid")) is not int or type(row.get("created_ticks")) is not int:
+        raise ValueError("native identity requires integer PID and creation ticks")
+    if row["pid"] <= 0 or row["created_ticks"] <= 0:
+        raise ValueError("invalid native identity")
+    digest = row.get("source_manifest_sha256")
+    if (
+        not isinstance(digest, str)
+        or len(digest) != 64
+        or any(c not in "0123456789abcdefABCDEF" for c in digest)
+    ):
+        raise ValueError("invalid registration source SHA")
+    if not isinstance(row.get("purpose"), str) or not row["purpose"]:
+        raise ValueError("invalid registration purpose")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(target.name + f".{os.getpid()}.{time.time_ns()}.pending")
+    with temporary.open("xb") as stream:
+        if stream.write(data) != len(data):
+            raise OSError("incomplete registration write")
+        stream.flush()
+        os.fsync(stream.fileno())
+    if temporary.read_bytes() != data:
+        raise OSError("registration readback differs")
     try:
-        with target.open("x", encoding="utf-8") as stream:
-            json.dump(row, stream, ensure_ascii=True, sort_keys=True)
-            stream.flush()
-            os.fsync(stream.fileno())
+        os.link(temporary, target)
     except FileExistsError:
-        saved = json.loads(target.read_text(encoding="utf-8"))
-        if (saved["pid"], saved["created_ticks"]) != (os.getpid(), ticks):
-            raise RuntimeError("bootstrap native identity collision") from None
+        saved = json.loads(target.read_bytes())
+        keys = ("pid", "created_ticks", "source_manifest_sha256", "purpose")
+        if any(
+            type(saved.get(k)) is not type(row.get(k)) or saved.get(k) != row.get(k) for k in keys
+        ):
+            raise RuntimeError("bootstrap native identity/source collision") from None
+    if json.loads(target.read_bytes()) != row and any(
+        json.loads(target.read_bytes()).get(k) != row.get(k)
+        for k in ("pid", "created_ticks", "source_manifest_sha256", "purpose")
+    ):
+        raise RuntimeError("registration final authority differs")
+    temporary.unlink()

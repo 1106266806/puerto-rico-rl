@@ -18,6 +18,7 @@ def _activate() -> None:
                 "F52_SOURCE_ROUTING_REQUIRED",
                 "F53_SOURCE_ROUTING_REQUIRED",
                 "F54_SOURCE_ROUTING_REQUIRED",
+                "F55_SOURCE_ROUTING_REQUIRED",
             )
         ):
             raise ValueError("required source bootstrap binding missing")

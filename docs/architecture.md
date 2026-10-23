@@ -104,3 +104,8 @@ READY scheduling constraints needed by a test are arranged by test-only spawn Ev
 ### F54 existing-data supplemental audit
 
 F54 binds original F46 input, new outputs, raw-source routing, deadline and budget explicitly. The frozen unique driver qualifies Q1/Q2 and imports only committed original transactions. Direct compute CLI stages require a passing current Q1 and the one-time budget/fresh-quota receipt. Original effects remain sealed until independent numeric and inherited historical SHA gates pass. No public game API, schema or policy weights change.
+
+
+### F55 role-state replay runtime
+
+F55 retains the F40 PPO update order and adds one H-to-learner KL term on an independent H CHOOSE_ROLE state bank in the R arm. U consumes no bank RNG and remains bit-exact with the inherited updater. Explicit F55 training/evaluation adapters bind the new output root, H weights and complete Adam state, parent curriculum, immutable source/seed identities and earliest lease. Role-bank sampling has a private checkpointed NumPy RNG; it cannot perturb environment or PPO sampling streams. New native registry records publish only complete fsynced files through exclusive same-directory links; malformed records fail closed. Scientific CLI phases require their actual once-only prerequisites; engineering fixtures never stand in for a scientific bank or a full Q1/Q2 pass.
