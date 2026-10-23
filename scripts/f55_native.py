@@ -94,6 +94,37 @@ def state(expected: ProcessIdentity, rows: dict[int, dict[str, Any]]) -> str:
     return "MATCHING_ALIVE"
 
 
+def descendants(owner: ProcessIdentity) -> dict[int, ProcessIdentity]:
+    """Discover the exact creation-time subtree from one validated full-host snapshot.
+
+    A Job still owns reclamation. The snapshot records each parent edge at one OS
+    observation, so unrelated host processes need no individual OpenProcess call.
+    The root is additionally checked with GetProcessTimes; an unreadable live
+    root fails closed rather than becoming an empty, apparently healthy subtree.
+    """
+    rows, _ = snapshot()
+    if state(owner, rows) != "MATCHING_ALIVE":
+        return {}
+    if native.identity(owner.pid) != owner:
+        current, _ = snapshot()
+        if state(owner, current) != "MATCHING_ALIVE":
+            return {}  # An independently corroborated ordinary exit, not UNKNOWN.
+        raise RuntimeError("live command owner GetProcessTimes identity unavailable")
+    selected: dict[int, ProcessIdentity] = {}
+    frontier = [owner]
+    while frontier:
+        parent = frontier.pop()
+        for pid, row in rows.items():
+            if pid == owner.pid or pid in selected or row["parent_pid"] != parent.pid:
+                continue
+            child = ProcessIdentity(pid, row["created_ticks"])
+            if child.created_ticks < parent.created_ticks:
+                continue  # The parent PID was reused after this unrelated child began.
+            selected[pid] = child
+            frontier.append(child)
+    return selected
+
+
 def register(identity: ProcessIdentity, purpose: str, owner: ProcessIdentity | None = None) -> None:
     from decimal import Decimal
 
@@ -382,7 +413,7 @@ def run_command(
                         require_supervisors(
                             [ProcessIdentity(r["pid"], r["created_ticks"]) for r in supervisors]
                         )
-                for identity in native.descendants(child).values():
+                for identity in descendants(child).values():
                     if identity.created_ticks >= child.created_ticks:
                         register(identity, label + "/descendant", child)
                 publish(
