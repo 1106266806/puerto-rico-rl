@@ -47,6 +47,7 @@ def keep_legacy_unit_context(request: Any, monkeypatch: Any) -> None:
     for version in range(42, 56):
         if not name.startswith(f"test_f{version}"):
             monkeypatch.delenv(f"F{version}_CONTEXT", raising=False)
+            monkeypatch.delenv(f"F{version}_VALIDATION_STAGE", raising=False)
 
 
 @pytest.fixture(autouse=True)

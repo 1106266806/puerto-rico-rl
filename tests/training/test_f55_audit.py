@@ -123,3 +123,21 @@ def test_first_bank_parent_and_workers_share_fixed_native_lease(monkeypatch):
     assert f55_run.bank()["status"] == "ENGINEERING_LEASE_PROBE"
     assert armed == [finish]
     assert dispatched == [("BANK", finish)]
+
+
+def test_archived_worker_f55_output_is_explicit_and_readonly_elsewhere(monkeypatch):
+    from scripts.f55_context import WORKSPACE
+    from tests.training.f27_legacy_web_compat import permitted_archive_test_output
+
+    expected = WORKSPACE / "runs/f55t"
+    origin = Path("D:/readonly_test_origin")
+    monkeypatch.setenv("F55_TEST_OUTPUT_ROOT", str(expected))
+    monkeypatch.setenv("PYTEST_CURRENT_TEST", "F55 engineering output boundary")
+    assert permitted_archive_test_output(expected / "unit", origin)
+    assert not permitted_archive_test_output(origin / "runs/f27_fixture", origin)
+    assert not permitted_archive_test_output(expected.parent / "f54t", origin)
+    monkeypatch.setenv("F55_TEST_OUTPUT_ROOT", str(expected.parent / "foreign"))
+    assert not permitted_archive_test_output(expected / "unit", origin)
+    monkeypatch.setenv("F55_TEST_OUTPUT_ROOT", str(expected))
+    monkeypatch.delenv("PYTEST_CURRENT_TEST")
+    assert not permitted_archive_test_output(expected / "unit", origin)

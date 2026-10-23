@@ -132,6 +132,13 @@ def permitted_archive_test_output(path: Path, original_root: Path) -> bool:
     """Each explicit test context writes only to its registered new-tree directory."""
     import os
 
+    if os.getenv("F55_TEST_OUTPUT_ROOT") is not None:
+        expected = Path(__file__).resolve().parents[2] / "runs/f55t"
+        return (
+            Path(os.environ["F55_TEST_OUTPUT_ROOT"]).resolve() == expected.resolve()
+            and path.resolve().is_relative_to(expected.resolve())
+            and bool(os.getenv("PYTEST_CURRENT_TEST"))
+        )
     if os.getenv("F54_TEST_OUTPUT_ROOT") is not None:
         expected = Path(__file__).resolve().parents[2] / "runs/f54t"
         return (
