@@ -83,9 +83,21 @@ def test_preexisting_native_identity_rejected_before_registration():
 def test_corrupt_registration_is_not_silently_skipped(tmp_path: Path, monkeypatch):
     import scripts.f55_native as module
 
-    folder = tmp_path / "native"
+    # Deliberately corrupt input is evidence, not a launched process authority.
+    folder = tmp_path / "negative_native_inputs"
     folder.mkdir()
-    (folder / "123_456.json").write_bytes(b"")
-    monkeypatch.setattr(module, "ENGINEERING", tmp_path)
+    fault = folder / "123_456.json"
+    fault.write_bytes(b"")
+    authority = Path("native/123_456.json")
+    read_authority = module.read
+
+    def read_fixture(path):
+        assert path == authority
+        return read_authority(fault)
+
+    # Preserve the production authority filter while redirecting only this
+    # deliberately corrupt test input to its clearly marked evidence file.
+    monkeypatch.setattr(module, "evidence_files", lambda: [authority])
+    monkeypatch.setattr(module, "read", read_fixture)
     with pytest.raises(RuntimeError, match="corrupt"):
         module.registered()
