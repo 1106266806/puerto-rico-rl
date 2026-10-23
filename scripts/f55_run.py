@@ -581,7 +581,13 @@ def bank() -> dict[str, Any]:
     from scripts.f55_evaluation import evaluate
 
     schedule = preliminary_schedule()
-    return evaluate("BANK", min(schedule["bank_finish_at"], DATA_END))
+    # The first bank stage creates this schedule after the driver's dispatch;
+    # shorten its own existing native timer as well as the worker lease.
+    from scripts.f55_deadline import arm_native_deadline
+
+    finish = min(schedule["bank_finish_at"], DATA_END)
+    arm_native_deadline(finish)
+    return evaluate("BANK", finish)
 
 
 def pilot() -> dict[str, Any]:

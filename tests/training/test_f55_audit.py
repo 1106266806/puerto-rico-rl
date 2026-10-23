@@ -101,3 +101,25 @@ def test_corrupt_registration_is_not_silently_skipped(tmp_path: Path, monkeypatc
     monkeypatch.setattr(module, "read", read_fixture)
     with pytest.raises(RuntimeError, match="corrupt"):
         module.registered()
+
+
+def test_first_bank_parent_and_workers_share_fixed_native_lease(monkeypatch):
+    import time
+
+    from scripts import f55_deadline, f55_evaluation, f55_run
+
+    finish = time.time() + 120
+    armed = []
+    dispatched = []
+    monkeypatch.setattr(f55_run, "scientific_gate", lambda stage: None)
+    monkeypatch.setattr(f55_run, "preliminary_schedule", lambda: {"bank_finish_at": finish})
+    monkeypatch.setattr(f55_deadline, "arm_native_deadline", armed.append)
+
+    def evaluate(split, deadline):
+        dispatched.append((split, deadline))
+        return {"status": "ENGINEERING_LEASE_PROBE"}
+
+    monkeypatch.setattr(f55_evaluation, "evaluate", evaluate)
+    assert f55_run.bank()["status"] == "ENGINEERING_LEASE_PROBE"
+    assert armed == [finish]
+    assert dispatched == [("BANK", finish)]
