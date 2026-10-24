@@ -1,0 +1,64 @@
+# F55S 修复验收、安全交接与下一独立轮计划
+
+本报告补充原驱动生成的 Report141；Report139、140、141、F55R/F55S原始失败、源码、冻结、预算、lease及额度原件均不改写。本文不证明本报告writer自身退出；最终安全结论必须结合聊天侧随后进行的全量原生双快照和本报告的交接收据。
+
+## 已完成与未完成
+
+F55S lease修复的同候选开发验收通过；新正式Q1也通过。科学bank未采样，pilot/CAL、formal、DEV、Q2、固定回放、独立数值与740702项重型历史SHA审计均未完成，科学状态为NOT_ASSESSED。未形成修复效果或策略优劣结论，H推荐/F21默认及不晋级约束不变。全部原科学样本量和统计门槛保留。
+
+新Q1共1820节点、5460个setup/call/teardown事件，12类命令均NATIVE_NORMAL_EXIT/0，wall8056.065043449402秒，于北京时间2026-10-25 02:42:05.020715完成，早于原02:54:09.795669 lease。validation_v1.json SHA AA72B1558C746FC0641ACD6378F164CE5AC28564FECCAF387ABB9F3A39B4A659。开发body的1820/5460全PASS和7432.339898109436秒仅为开发资格，未冒充正式Q1。
+
+## 原lease错误、证据边界与预检缺口
+
+F55R失败前Windows Kernel-General事件73102记录系统墙钟回拨1.1682799秒：12:39:09.499670800Z至12:39:08.331390900Z，原s2U失败为12:39:08.7434552Z。原校验要求raw wall now>=dispatched_at，回拨可触发“expired or oversized update lease”。原失败lease未落盘，确切签发标量未知；不能据此声称重建了该次lease全部数值。
+
+未经修改的原源码SHA02275D01BA6D99A5B1473EB7A1DB1E5FCB944C3E200002DA49EA346A866FF01F已在隔离真实子进程、按记录幅度回拨的工程时钟下复现同一异常。这直接证明该缺陷机制；Windows事件与原失败时间关系支持其为原故障原因，但缺失原lease限制了对原事件每项比较值的证明。
+
+旧预检执行过真实更新，却未在签发后、校验前注入时间调整；复合异常未保存具体失败条件和原lease，因此原覆盖未触及该边界，诊断也不足。新轮保留15份原始源码/失败/收据副本及索引，Windows73102.xml SHA DA9F2FA77BCA53EEA60CC98FCEB5CA7991D89196E28340998943DBB9DE124AC7，另保留73105/73107及采集失败原件。F55R仍FAILED_FORMAL_TRAINING/NOT_ASSESSED，原Report139 SHA4346752126A633309D82BE89D0C00A33348DF1B994A000CE066F45E677DB8169不变。
+
+## 修复及真实回归
+
+lease采用原生PID/精确创建ticks绑定的单调elapsed期限，同时保留固定绝对阶段和总截止。effective wall floor保留已耗时和前跳，不因回拨、冻结或前跳后回拨返还时间；每单位仍<=900秒。签发后执行前排他保存完整lease，拒绝时保存具体原因、raw/effective wall、monotonic与原记录；UNKNOWN留证并拒绝，未调整操作系统时钟或时间服务。
+
+实际PPO更新与优化器未替换。事务在有效latest指针原子发布前再次校验；逾期仅留下可辨认未提交proposal，不产生新有效checkpoint。旧stage_f40默认接口仍保持原行为，F55S显式绑定扩展；原生单位保护替换原保护，未新增科学驱动或第二保护控制器。
+
+同candidate05真实contracts65/195三阶段PASS，含12项真实子进程回归：原错误复现；U/R各实际4096采样、两次PPO更新及模型/完整Adam/环境/独立回放RNG恢复；回拨/冻结后单调到期；前跳及前跳再回拨；阶段/硬截止；超长/缺失/非有限证据；foreign owner/window/source/落盘记录不一致；更新及最终提交边界拒绝；UNKNOWN保留；持有句柄的真实原生deadline/unknown-clock终止及后代退出。未替换make_lease、validate_lease、execute_one_update、optimizer或commit实现。events SHA2A8CEB9FB04D49F0E8005C69C897A3313D4B1C4CE42FBD62A946CA5B67D9AC36。
+
+同候选compat214/642三阶段、真实75入口/82调用点spawn、九项静态检查、六个前端测试与构建全部通过。instrument05及独立postcheck05通过：12工程更新+4恢复+旧U1、224工程局/56分片/224回放、112影子和50独立合成统计；科学样本/局为0。完整开发body及新Q1都实际执行1820/5460全部阶段，保留1808旧节点及历史映射。未额外重复已通过开发资格。各失败候选、缺依赖初始QA父退出1、offline ENOTCACHED、接受维护命令长度206失败均保留，未改写为PASS或拼接跨候选结果。
+
+## 本轮为何停止
+
+唯一冻结驱动在Q1通过后自动进入bank命令；preliminary_schedule按原冻结规格要求剩余完整21600秒（bank/pilot/CAL各7200秒）且不越10月25日08:30。因此最晚实际Q1完成约为02:30，而原Q1 lease允许至02:54:09。Q1实际02:42完成，比02:30晚约12分05秒；原驱动02:42:09拒绝：
+“bank/pilot/CAL complete envelope does not fit”。
+
+这次是时间准入保护正确拒绝，不是修复后单位lease再现回拨错误，也不是Q1失败。bank子进程NATIVE_NORMAL_EXIT/1，尚未创建pilot_cal_schedule、bank_result或bank科学采样。保留commands/bank/output.log SHA CB0CB1DBFB614D82DA89DD749CDC3EBDC2974628CB2FBB54FC094E06A1FB4069及exit.json SHA0A75DA8DEFFB063D1EB129C083DE8C69405A8FF807E8524CC3E62C5663222604。没有缩短21600秒、重算起点、延lease、重跑冻结stage或自动启动下一实验。
+
+规划存在门槛组合偏紧的问题：单独“Q1最晚03:30”不能保证后续六小时预留也满足08:30。下一独立轮应在耗时工作前统一检查这些门槛；本轮冻结规则不修补、不追溯更改。截止仍为10月26日08:30。
+
+## 交付与原生安全证据
+
+原驱动已生成Report141和report_receipt，完成closing fresh API（周46%、ordinaryUsageAllowed=true）及一次终局普通push。原driver持有句柄退出1，私有Job全部退出；guardian退出0；observer完成delivery_postcheck及external_postcheck后退出。Report141 SHA E0D5247506A84EE70B3761ABE39EAC6609FC9E6F2A425B58D1DE4F2CD90FE603，receipt SHA FE5082B45F8CF2495499C0AE6753815B43F71B1FDAE059030EC6C210DDB2AD55，delivery_postcheck SHA0F8BEE1B1BFA7EEC4B53703F98CBFDBBD1302725F798319ECCB873D396990F39，external_postcheck SHA2583F21417FF659AE11C8E7568B7C908A252A638275AD14F91117C5CFFE8B174。无成功final.json，按实际保留缺失。
+
+聊天侧在补充writer启动前已独立验证上述内容SHA链，并对8447精确登记身份及167旧浮点记录完成全量双Nt/SystemPID4/GetProcessTimes布局交叉核验，无排除、存活、UNKNOWN或锁，fullproof SHA BF27F92557F000ED263C32490C644C911F552BC47533A278449A56A6BB579820。该证据不证明稍后补充writer退出。补充报告与Git操作会新增登记身份；其全量复核、最后writer退出证明及SHA见ENG/delivery/handoff_receipt.json和聊天最终外部证明，本文本身不自证safe_to_sleep。
+
+一次聊天侧展示解码曾将工具JSON的ticks显示为JavaScript浮点；未用于原生比较、凭证写入或准入，原始工具字符串保持精确。已停止使用该解码副本，后续身份核验全部由Python整数完成，对外ticks用字符串。该展示偏差不替代任何退出证明。
+
+## 下一独立轮计划：仅提案，不启动
+
+范围：继承已提交修复和原始证据；先统一调度门槛，再对任何变动候选完成相同静态、真实CLI/spawn、仪器/独立postcheck及完整开发body。旧科学产物不能充当新Q1、bank、pilot、CAL或准入，分配新命名空间/种子并按新独立协议保留历史权威。保持三对U/R、bank512/128、pilot196608/96、formal1572864/768、CAL448/112、DEV4480/1120、Q2、固定双回放224/896、bootstrap10000、独立rawinteger/Fraction/multiplicity和全部历史SHA审计；不减少数据或验收。
+
+统一预检关系：Q1允许完成时点=min(Q1固定上限, 数据准入上限-21600)；以完整9000秒Q1预留反推最晚launch/freeze，并在prepare/候选启动/冻结前只读核验整个保守链。增加边界真实调度回归：完整21600刚好可容纳；略过即拒；Q1最长耗时后仍可容纳；旧lease不后移。若涉及执行源码修改，重新固定同候选资格，不能沿用不同源码PASS。
+
+建议预留至少36小时连续窗口，40小时更稳妥。规划分配：准备/门槛检查/审查提交冻结约1小时；静态/真实CLI/spawn与仪器/独立postcheck约1.5小时；完整开发body最多2.5小时；新Q1最多2.5小时；bank/pilot/CAL完整预留6小时；正式至交付/退出约21小时；额外交接和排障预留1.5小时，合计36小时。后半段约21小时仅参照F55R已测pilot/CAL和本轮Q1的保守公式，不是未来准入。
+
+参考计算：若仅用于规划代入旧pilot1209.3268523216248、CAL392.45381784439087及新Q18056.065043449402，Q2预留10070.081304311753秒，原公式含交付/安全总量约73769.826秒，即20.492小时；加2.5小时Q1与6小时数据包络约28.992小时，尚未含开发重新验收及准备。任何新轮必须用其完整新Q1/pilot/CAL真实耗时一次生成预算，完整容纳compute/content/proof及安全预留后，才取fresh API签新准入；不得用上述规划数替代测量。
+
+启动条件：用户明确授权新的独立轮和新的连续时间窗口；Sol6.1/xhigh/Standard真实配置匹配；原全归属退出与内容链成立；同候选资格/本地Git及冻结一致；新鲜真实APIordinaryUsageAllowed=true；所有相互一致门槛与完整预算可容纳。本轮10月26日08:30不延期；已关闭F55S/F55R不得恢复或重用lease。本报告不授权自动下一轮，当前心跳在最终全量退出验证后暂停。
+
+## Git与归档
+
+分支codex/stage-f55s-lease-recovery。源码d166bbbcf3fd45e21006440f6702dc51c1ed6eab；原终局报告提交2a20ead01e78fd9962c28a2b9713dfd7622ea060已推送origin同名分支（一次普通push包含其祖先源码提交）。733依赖按既有CRLF/LF内容规则核验，33raw一致/700仅换行差异，不声称733raw blob相等。六个旧Prompt元数据/换行M保留，工作区不clean，未纳入新提交。
+
+本补充报告仅本地单独提交，精确commit、Git检查与SHA由handoff_receipt记录；终局push额度已使用，不额外push/补推/强推。未修改main或Tag，无自动merge；是否合并由用户决定。模型/bank/raw/轨迹ignored仅本地SHA索引，不能称GitHub模型备份。
+
+已用Prompt105归档不重复；保留Report140与141。本补充报告使用磁盘实际最大编号+1。工程修复验收、科学NOT_ASSESSED与最终安全退出分别记录，安全通过不会把科学失败或未评估改为PASS。
