@@ -50,6 +50,7 @@ def discover(workspace: Path = WORKSPACE) -> list[str]:
                 "f54_context",
                 "f55_context",
                 "f55_original_context",
+                "f55_recovery_context",
             }:
                 names.append(path.stem)
     if set(names) != set(ORIGINS):
@@ -137,6 +138,7 @@ def qualification_engineering() -> Path:
     if os.getenv("VALIDATION_SEED_PROTOCOL") in {
         "stage_f55_role_state_replay_v1",
         "stage_f55_role_state_replay_v2",
+        "stage_f55_role_state_replay_v3",
     }:
         from scripts.f55_context import ENGINEERING as qualified
 
@@ -160,6 +162,7 @@ def verify_registry(value: dict[str, Any]) -> None:
     if os.getenv("VALIDATION_SEED_PROTOCOL") in {
         "stage_f55_role_state_replay_v1",
         "stage_f55_role_state_replay_v2",
+        "stage_f55_role_state_replay_v3",
     }:
         from scripts.f55_historical_contexts import verify_registry as selected
 
@@ -216,6 +219,7 @@ def preflight_registry(*, record: bool = False) -> dict[str, Any]:
     if os.getenv("VALIDATION_SEED_PROTOCOL") in {
         "stage_f55_role_state_replay_v1",
         "stage_f55_role_state_replay_v2",
+        "stage_f55_role_state_replay_v3",
     }:
         if record:
             raise ValueError("legacy cannot publish current qualification")

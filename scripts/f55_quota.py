@@ -53,7 +53,7 @@ def admission_policy() -> dict[str, Any]:
 
     path = ENGINEERING / "quota_policy_override.json"
     value = read(path)
-    prompt = WORKSPACE / "prompts/104_STAGE_F55R_ADMIT_CLI_RECOVERY_PROMPT.md"
+    prompt = WORKSPACE / "prompts/105_STAGE_F55S_LEASE_CLOCK_RECOVERY_PROMPT.md"
     if (
         value.get("protocol") != PROTOCOL
         or value.get("status") != "USER_AUTHORIZED"

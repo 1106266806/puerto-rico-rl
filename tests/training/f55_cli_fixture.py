@@ -95,7 +95,7 @@ def build_case(case: str) -> tuple[Path, Path]:
     values[(RUN_ROOT / "implementation_window.json").relative_to(WORKSPACE).as_posix()] = dict(
         protocol=PROTOCOL,
         run_scope=SCOPE,
-        window_id="0001" if case == "wrong_window" else "0002",
+        window_id="0001" if case == "wrong_window" else "0003",
         started_at=T0,
         deadline_at=DEADLINE,
         engineering_fixture_only=True,

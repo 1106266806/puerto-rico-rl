@@ -55,12 +55,12 @@ def prepare() -> dict[str, Any]:
         dict(
             protocol=PROTOCOL,
             run_scope=SCOPE,
-            window_id="0002",
+            window_id="0003",
             started_at=T0,
             actual_started_at=time.time(),
             deadline_at=DEADLINE,
-            planning_origin="2026-10-24T11:54:21.918+08:00",
-            execution_confirmation="2026-10-24T11:54:21.918+08:00",
+            planning_origin="2026-10-24T20:53:00.587+08:00",
+            execution_confirmation="2026-10-24T20:53:00.587+08:00",
         ),
     )
     publish(ENGINEERING / "repair_model.json", configuration)
@@ -155,9 +155,9 @@ def prepare() -> dict[str, Any]:
         dict(
             protocol=PROTOCOL,
             status="USER_AUTHORIZED",
-            authorization_prompt="prompts/104_STAGE_F55R_ADMIT_CLI_RECOVERY_PROMPT.md",
+            authorization_prompt="prompts/105_STAGE_F55S_LEASE_CLOCK_RECOVERY_PROMPT.md",
             authorization_prompt_sha256=sha(
-                WORKSPACE / "prompts/104_STAGE_F55R_ADMIT_CLI_RECOVERY_PROMPT.md"
+                WORKSPACE / "prompts/105_STAGE_F55S_LEASE_CLOCK_RECOVERY_PROMPT.md"
             ),
             weekly_used_percent_cap=None,
             ordinary_usage_allowed_required=True,
@@ -266,6 +266,8 @@ def qualification_commands(stage: str) -> list[list[str]]:
             "tests/training/test_f55_cli.py",
             "tests/training/f55_cli_fixture.py",
             "tests/training/test_f55_runtime.py",
+            "tests/training/test_f55_lease_clock_cli.py",
+            "tests/training/f55_lease_fixture.py",
             "tests/training/test_stage_f21_holdout_completion.py",
             "tests/training/lifecycle_barriers.py",
             "tests/training/test_f53_ready.py",
@@ -762,7 +764,7 @@ def report(error: str | None = None) -> dict[str, Any]:
         if p.name.split("_", 1)[0].isdigit()
     ]
     number = max(numbers, default=0) + 1
-    path = reports / f"{number:02d}_STAGE_F55R_ADMIT_CLI_RECOVERY_REPORT.md"
+    path = reports / f"{number:02d}_STAGE_F55S_LEASE_CLOCK_RECOVERY_REPORT.md"
     summary = dict(
         scientific_status="VERIFIED" if qualified else "NOT_ASSESSED",
         error=error,

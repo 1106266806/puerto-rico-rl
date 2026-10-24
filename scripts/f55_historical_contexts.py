@@ -27,6 +27,7 @@ ORIGINS = {
     "f53_context": "f53-ready-barrier-preflight",
     "f54_context": "f54-existing-data-reaudit",
     "f55_original_context": "f55-role-state-replay",
+    "f55_recovery_context": "f55r-admit-cli-recovery",
 }
 ROOT_FILES = (
     "implementation_window.json",
@@ -266,7 +267,9 @@ def prepare_authorities(registry: dict[str, Any]) -> dict[str, Any]:
                 "git",
                 "show",
                 (
-                    "4b5a1f1aff65f0d00c00bb14e2faf1ae2f9d760e"
+                    "9448f3e17da22634916ec97d3f227bb3e0948c44"
+                    if item["context"] == "f55_recovery_context"
+                    else "4b5a1f1aff65f0d00c00bb14e2faf1ae2f9d760e"
                     if item["context"] == "f55_original_context"
                     else "3ac4dd26fcd0366da2eedc225a964cd8d53201a7"
                 )

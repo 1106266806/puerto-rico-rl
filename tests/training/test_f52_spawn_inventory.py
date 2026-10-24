@@ -22,6 +22,7 @@ def qualified_phase_finish(environment: Mapping[str, str]) -> float:
         "stage_f54_existing_data_reaudit_v1": "F54_PHASE_FINISH",
         "stage_f55_role_state_replay_v1": "F55_PHASE_FINISH",
         "stage_f55_role_state_replay_v2": "F55_PHASE_FINISH",
+        "stage_f55_role_state_replay_v3": "F55_PHASE_FINISH",
     }
     if protocol not in keys:
         raise ValueError("unknown explicit qualification protocol")

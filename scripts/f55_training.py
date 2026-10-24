@@ -32,6 +32,8 @@ from scripts.f44_evaluation import OperationDeadline
 from scripts.f55_context import ENGINEERING, PROTOCOL, RUN_ROOT, ExecutionContext
 from scripts.f55_context import WORKSPACE as ROOT
 from scripts.f55_context import read as read_json
+from scripts.f55_lease_clock import UnitDeadline, clock_diagnostic, validate_clock_shape
+from scripts.f55_lease_clock import clock as update_clock
 from scripts.f55_native import register
 from scripts.f55_protocol import publish, sha
 from scripts.f55_protocol import verify_source as check_source
@@ -251,16 +253,16 @@ def validate_lease(root: Path, lease: Mapping[str, Any]) -> None:
     guard_root(root)
     from scripts.f55_context import DEADLINE
 
-    now = time.time()
-    if lease["window_id"] != "0002" or lease["window_hash"] != sha(
+    if lease["window_id"] != "0003" or lease["window_hash"] != sha(
         RUN_ROOT / "implementation_window.json"
     ):
         raise ValueError("foreign lease window")
-    if (
-        not lease["dispatched_at"] <= now < lease["deadline_at"] <= DEADLINE
-        or lease["deadline_at"] - lease["dispatched_at"] > 900.01
-    ):
-        raise ValueError("expired or oversized update lease")
+    update_clock().validate(lease, DEADLINE)
+    record = ENGINEERING / lease["issued_lease_record"]
+    if not record.resolve().is_relative_to((ENGINEERING / "training_leases").resolve()):
+        raise ValueError("issued lease record escaped engineering evidence")
+    if read_json(record) != dict(lease):
+        raise ValueError("issued lease evidence differs")
     if not lease["deadline_at"] <= lease["phase_finish_at"]:
         raise ValueError("update exceeds frozen phase lease")
     if lease["kind"] != "INSTRUMENT":
@@ -558,8 +560,13 @@ def training_lease_bindings(root: Path, identity: RecoveryIdentity, before: int)
 
 
 def execute_one_update(runtime: dict[str, Any], lease: Mapping[str, Any]) -> dict[str, Any]:
-    store: GenerationStore = runtime["store"]
     validate_lease(runtime["root"], lease)
+    with UnitDeadline(float(lease["deadline_at"]), lease["lease_clock"]["deadline_monotonic_ns"]):
+        return _execute_one_update(runtime, lease)
+
+
+def _execute_one_update(runtime: dict[str, Any], lease: Mapping[str, Any]) -> dict[str, Any]:
+    store: GenerationStore = runtime["store"]
     store.reconcile()
     before = int(runtime["added"])
     bindings = training_lease_bindings(runtime["root"], runtime["identity"], before)
@@ -656,6 +663,8 @@ def execute_one_update(runtime: dict[str, Any], lease: Mapping[str, Any]) -> dic
         "deadline_at": lease["deadline_at"],
         "dispatched_at": lease["dispatched_at"],
         "phase_finish_at": lease["phase_finish_at"],
+        "lease_clock": dict(lease["lease_clock"]),
+        "issued_lease_record": lease["issued_lease_record"],
         "kind": lease["kind"],
         "added_samples": after,
         "update_count": count,
@@ -668,28 +677,45 @@ def execute_one_update(runtime: dict[str, Any], lease: Mapping[str, Any]) -> dic
         if count > 1
         else None,
     }
-    committed = store.commit(payload, receipt, deadline)
+    validate_lease(runtime["root"], lease)
+    committed = store.commit(
+        payload,
+        receipt,
+        deadline,
+        commit_guard=lambda: validate_lease(runtime["root"], lease),
+    )
     runtime["added"] = after
     runtime["telemetry"] = telemetry
     return committed
 
 
 def make_lease(root: Path, run: str, kind: str, before: int, finish: float) -> dict[str, Any]:
-    now = time.time()
+    from scripts.f55_context import DEADLINE
+
+    timing = update_clock().issue(min(finish, DEADLINE))
     identity = recovery_identity(root, run, kind)
-    return dict(
+    stamp = timing["lease_clock"]
+    relative = (
+        Path("training_leases")
+        / kind
+        / run
+        / f"{before + 2048}_{stamp['owner_created_ticks']}_{stamp['dispatched_monotonic_ns']}.json"
+    )
+    value = dict(
         task_id=f"{kind}/{run}/{before + 2048}",
         kind=kind,
         phase_finish_at=finish,
         run_id=run,
         from_samples=before,
         to_samples=before + 2048,
-        dispatched_at=now,
-        deadline_at=min(now + 900, finish),
-        window_id="0002",
+        **timing,
+        issued_lease_record=relative.as_posix(),
+        window_id="0003",
         window_hash=sha(RUN_ROOT / "implementation_window.json"),
         **training_lease_bindings(root, identity, before),
     )
+    publish(ENGINEERING / relative, value)
+    return value
 
 
 def worker(channel: Any, root_text: str, run: str, kind: str, target: int, finish: float) -> None:
@@ -701,16 +727,16 @@ def worker(channel: Any, root_text: str, run: str, kind: str, target: int, finis
     register(own, "f55_training_worker", native.identity(os.getppid()))
     arm_native_deadline(finish)
     root = Path(root_text)
+    lease = None
     try:
         with OperationDeadline(min(time.time() + 300, finish)):
             runtime = build_runtime(root, run, kind)
         channel.send(dict(status="READY", run_id=run))
         while runtime["added"] < target:
-            if time.time() >= finish - 900:
+            if update_clock().sample()["at"] >= finish - 900:
                 raise TimeoutError("training stop-dispatch reached")
             lease = make_lease(root, run, kind, runtime["added"], finish)
-            with OperationDeadline(lease["deadline_at"]):
-                receipt = execute_one_update(runtime, lease)
+            receipt = execute_one_update(runtime, lease)
             channel.send(dict(status="UPDATE", run_id=run, added=runtime["added"], receipt=receipt))
         channel.send(dict(status="COMPLETE", run_id=run, added=runtime["added"]))
     except BaseException as error:
@@ -720,7 +746,11 @@ def worker(channel: Any, root_text: str, run: str, kind: str, target: int, finis
             kind=kind,
             error=str(error),
             traceback=traceback.format_exc(),
-            at=time.time(),
+            at=time.time_ns() / 1_000_000_000,
+            issued_lease=lease,
+            clock_observation=clock_diagnostic(),
+            clock_rejection=getattr(error, "reason", None),
+            rejection_observation=getattr(error, "observation", None),
         )
         publish(ENGINEERING / "training_failures" / f"{run}_{time.time_ns()}.json", value)
         channel.send(value)
@@ -849,8 +879,9 @@ def verify_receipt_window(root: Path, receipt: Mapping[str, Any]) -> None:
     guard_root(root)
     from scripts.f55_context import DEADLINE
 
+    validate_clock_shape(receipt, DEADLINE)
     if (
-        receipt["window_id"] != "0002"
+        receipt["window_id"] != "0003"
         or receipt["window_hash"] != sha(RUN_ROOT / "implementation_window.json")
         or not receipt["dispatched_at"] < receipt["deadline_at"] <= DEADLINE
         or receipt["deadline_at"] - receipt["dispatched_at"] > 900.01

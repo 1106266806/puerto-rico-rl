@@ -14,7 +14,7 @@ from scripts.f55_protocol import publish, sha
 
 VERSION = "f52_authenticated_source_router_v1"
 PREFIXES = ("scripts", "puerto_rico", "tests", "validation")
-EXTENSIONS = {"scripts/f42_context.py", "scripts/train_stage_f40.py"}
+EXTENSIONS = {"scripts/f42_context.py", "scripts/train_stage_f40.py", "scripts/stage_f40.py"}
 
 
 def asset_root() -> Path:

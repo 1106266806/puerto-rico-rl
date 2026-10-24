@@ -72,7 +72,7 @@ def minimal_failure(
 ) -> dict[str, Any]:
     """Must complete before importing optional packages or executing an external command."""
     evidence = dict(
-        protocol="stage_f55_role_state_replay_v2",
+        protocol="stage_f55_role_state_replay_v3",
         status="INCOMPLETE",
         effects="SEALED",
         failure=failure,

@@ -10,7 +10,7 @@ from scripts.f55_context import DELIVERY_END, ENGINEERING, NETWORK_END, RUN_ROOT
 from scripts.f55_native import run_command
 from scripts.f55_protocol import env, git, publish
 
-BRANCH = "codex/stage-f55r-admit-cli-recovery"
+BRANCH = "codex/stage-f55s-lease-recovery"
 REMOTE = "https://github.com/1106266806/puerto-rico-rl.git"
 
 

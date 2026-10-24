@@ -7,7 +7,7 @@ import math
 import os
 import shutil
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -408,7 +408,12 @@ class BaseGenerationStore:
             path.unlink()
 
     def commit(
-        self, payload: dict[str, Any], receipt: dict[str, Any], deadline: float
+        self,
+        payload: dict[str, Any],
+        receipt: dict[str, Any],
+        deadline: float,
+        *,
+        commit_guard: Callable[[], None] | None = None,
     ) -> dict[str, Any]:
         from puerto_rico.rl.ppo import require_torch
         from scripts.stage_f20 import atomic_json, file_sha256
@@ -430,6 +435,8 @@ class BaseGenerationStore:
         self._validate_payload(payload, restored)
         digest = file_sha256(temporary)
         check_deadline(deadline)
+        if commit_guard is not None:
+            commit_guard()
         os.replace(temporary, generation)
         check_deadline(deadline)
 
@@ -450,14 +457,22 @@ class BaseGenerationStore:
                 raise ValueError("F24 first checkpoint is not update one")
             previous = None
         # This atomic pointer replacement is the sole commit point.
-        atomic_json(
-            self.run_dir / "latest.json",
-            {
-                "identity_hash": self.identity_hash,
-                "current": current,
-                "previous": previous,
-            },
-        )
+        pointer_path = self.run_dir / "latest.json"
+        pointer_value = {
+            "identity_hash": self.identity_hash,
+            "current": current,
+            "previous": previous,
+        }
+        if commit_guard is None:
+            atomic_json(pointer_path, pointer_value)
+        else:
+            # Fully flush the proposed pointer before the final clock/identity check.
+            # A rejected pending pointer never changes the committed generation.
+            pending = self.run_dir / "latest.json.lease_pending"
+            atomic_json(pending, pointer_value)
+            check_deadline(deadline)
+            commit_guard()
+            os.replace(pending, pointer_path)
         self.reconcile()
         completed = {
             **receipt,

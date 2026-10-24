@@ -15,7 +15,7 @@ BINDING_KEYS = (
     "VALIDATION_REPLAY_NAMESPACE",
 )
 F50_PROTOCOL = "stage_f50_seed_binding_repair_and_reaudit_v1"
-F55_PROTOCOL = "stage_f55_role_state_replay_v2"
+F55_PROTOCOL = "stage_f55_role_state_replay_v3"
 F54_PROTOCOL = "stage_f54_existing_data_reaudit_v1"
 F53_PROTOCOL = "stage_f53_ready_barrier_execution_preflight_v1"
 F52_PROTOCOL = "stage_f52_spawn_provenance_repair_and_reaudit_v1"

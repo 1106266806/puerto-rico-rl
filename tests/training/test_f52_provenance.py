@@ -234,7 +234,11 @@ def test_legacy_registry_uses_explicit_current_qualification() -> None:
     expected = (
         os.environ["VALIDATION_SEED_PROTOCOL"]
         if os.getenv("VALIDATION_SEED_PROTOCOL")
-        in {"stage_f55_role_state_replay_v1", "stage_f55_role_state_replay_v2"}
+        in {
+            "stage_f55_role_state_replay_v1",
+            "stage_f55_role_state_replay_v2",
+            "stage_f55_role_state_replay_v3",
+        }
         else "stage_f54_existing_data_reaudit_v1"
         if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f54_existing_data_reaudit_v1"
         else "stage_f53_ready_barrier_execution_preflight_v1"

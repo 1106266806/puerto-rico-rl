@@ -179,7 +179,7 @@ def evidence_files() -> list[Path]:
 
     scope = (
         WORKSPACE / "runs"
-        if ENGINEERING == WORKSPACE / "runs/engineering_validation/stage_f55r_admit_cli_recovery"
+        if ENGINEERING == WORKSPACE / "runs/engineering_validation/stage_f55s_lease_recovery"
         else ENGINEERING
     )
     if scope.exists():

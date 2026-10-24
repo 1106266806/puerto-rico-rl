@@ -183,11 +183,13 @@ def source_files() -> list[str]:
             "web/package.json",
             "web/package-lock.json",
             "docs/stage-f55r-admit-cli-recovery.md",
+            "docs/stage-f55s-lease-clock-recovery.md",
             "docs/architecture.md",
             "docs/test-matrix.md",
             "prompts/96_STAGE_F50_SEED_BINDING_REPAIR_AND_REAUDIT_PROMPT.md",
             "prompts/103_STAGE_F55_ROLE_STATE_REPLAY_PROMPT.md",
             "prompts/104_STAGE_F55R_ADMIT_CLI_RECOVERY_PROMPT.md",
+            "prompts/105_STAGE_F55S_LEASE_CLOCK_RECOVERY_PROMPT.md",
             "prompts/100_STAGE_F53_READY_BARRIER_EXECUTION_PREFLIGHT_PROMPT.md",
             "prompts/101_STAGE_F53_COMPLETION_BARRIER_AMENDMENT_PROMPT.md",
             "prompts/99_STAGE_F52_SPAWN_PROVENANCE_REPAIR_AND_REAUDIT_PROMPT.md",
@@ -406,7 +408,7 @@ def env() -> dict[str, str]:
             )
         },
         "npm_config_cache": str(
-            WORKSPACE / "runs/engineering_validation/stage_f55r_admit_cli_recovery/npm_cache"
+            WORKSPACE / "runs/engineering_validation/stage_f55s_lease_recovery/npm_cache"
         ),
         "npm_config_update_notifier": "false",
         "OMP_NUM_THREADS": "1",
@@ -432,7 +434,7 @@ def env() -> dict[str, str]:
             raise ValueError("source literal changed")
         receipt = (
             WORKSPACE
-            / "runs/engineering_validation/stage_f55r_admit_cli_recovery/local_source_receipt.json"
+            / "runs/engineering_validation/stage_f55s_lease_recovery/local_source_receipt.json"
         )
         if receipt.exists() and read(receipt).get("source_manifest_sha256") != digest:
             raise ValueError("source receipt changed")
