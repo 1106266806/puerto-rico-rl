@@ -1,0 +1,6 @@
+# F55R admit CLI recovery
+Authority: prompts/104_STAGE_F55R_ADMIT_CLI_RECOVERY_PROMPT.md.
+Independent full requalification with protocolv2/window0002 after F55 CLI KeyError status. Old F55 remains immutable INCOMPLETE/NOT_ASSESSED. Current algorithms, H/Adam, samples, paired design and decision thresholds follow Prompt103.
+Repair returned admit status without a generic success fallback. Real CLI regressions execute the full process path; engineering external doubles do not qualify science. A held child must be reaped on pre-Job registration failure. New current routing, fixtures, history extension and all seed allocations must be authenticated.
+One read-only Sol6.1/xhigh development reviewer closes before freeze. Every current-candidate check reruns; original1792 nodes retained plus regressions. Development body9000sec;Q1/Q2all12classes once. No old PASS/lease/quota admission reuse.
+Execution T0=2026-10-24T11:54:21.918+08:00. Freeze/Q1 launch24Oct19:00;Q1finish21:30;admit25Oct04:00. Hard26Oct08:30;compute07:15/network07:30/content07:45/writers08:00/externalproof08:10/pause08:20. New one-time leases may shorten these, never extend them. Time shortage safely delivers without shrinking gates.

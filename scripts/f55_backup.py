@@ -10,7 +10,7 @@ from scripts.f55_context import DELIVERY_END, ENGINEERING, NETWORK_END, RUN_ROOT
 from scripts.f55_native import run_command
 from scripts.f55_protocol import env, git, publish
 
-BRANCH = "codex/stage-f55-role-state-replay"
+BRANCH = "codex/stage-f55r-admit-cli-recovery"
 REMOTE = "https://github.com/1106266806/puerto-rico-rl.git"
 
 
@@ -90,7 +90,7 @@ def terminal_report(report_path: Path) -> dict[str, Any]:
             ),
         )
         run_command(
-            ["git", "commit", "-m", "docs: archive F55 engineering qualification outcome"],
+            ["git", "commit", "-m", "docs: archive F55R engineering qualification outcome"],
             "terminal_report_commit",
             time.time() + 15,
             env(),

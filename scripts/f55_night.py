@@ -35,7 +35,7 @@ from scripts.f55_context import (
     read,
 )
 from scripts.f55_deadline import arm_native_deadline
-from scripts.f55_native import clear, probe, register, registered, run_command
+from scripts.f55_native import clear, close_owned_process, probe, register, registered, run_command
 from scripts.f55_protocol import (
     agent_configuration,
     env,
@@ -148,7 +148,7 @@ def driver() -> int:
             dict(
                 execution_status="QUALIFIED_PENDING_EXTERNAL_EXIT",
                 scientific_status="VERIFIED",
-                previous_F54_status="COMPLETE_WITH_INDEPENDENT_SAFETY_RECONCILIATION",
+                previous_F55_status="INCOMPLETE_ADMIT_CLI_FAILURE_EFFECTS_SEALED",
                 promotion_status="NOT_AUTHORIZED",
                 safe_to_sleep=False,
                 engineering_status="VERIFIED",
@@ -420,8 +420,8 @@ def observer() -> int:
         return 1
     finally:
         if not closed:
-            job.close(min(OBSERVER_END, time.time() + 15))
-        if process is not None:
+            close_owned_process(job, process, min(OBSERVER_END, time.time() + 15))
+        elif process is not None:
             process.wait(timeout=5)
 
 

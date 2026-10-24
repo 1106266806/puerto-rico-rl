@@ -72,7 +72,7 @@ def minimal_failure(
 ) -> dict[str, Any]:
     """Must complete before importing optional packages or executing an external command."""
     evidence = dict(
-        protocol="stage_f55_role_state_replay_v1",
+        protocol="stage_f55_role_state_replay_v2",
         status="INCOMPLETE",
         effects="SEALED",
         failure=failure,
@@ -81,7 +81,7 @@ def minimal_failure(
         receipts=receipts,
         missing=missing,
         safe_to_sleep=False,
-        original_execution_status="INCOMPLETE_G5_FAILED_EFFECTS_SEALED",
+        original_execution_status="INCOMPLETE_EFFECTS_SEALED",
     )
     digest = atomic_once(directory / "minimal_failure.json", evidence)
     receipt = dict(

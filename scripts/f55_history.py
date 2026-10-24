@@ -15,22 +15,22 @@ def history_snapshot(finish: float) -> dict[str, Any]:
     base = Path("C:/Users/Lenovo/.codex/worktrees")
     previous = (
         base
-        / "f54-existing-data-reaudit"
+        / "f55-role-state-replay"
         / WORKSPACE.name
-        / "runs/ppo_baseline/stage_f54_existing_data_reaudit"
+        / "runs/ppo_baseline/stage_f55_role_state_replay"
         / "protected_inventory.json"
     )
     old = read(previous)
     files = dict(old["files"])
     inherited = len(files)
-    if inherited != 529551:
-        raise ValueError(f"F54 inherited count differs: {inherited}")
+    if inherited != 588619:
+        raise ValueError(f"F55 inherited count differs: {inherited}")
     additions: set[Path] = set()
 
     def failed(error: OSError) -> None:
         raise error
 
-    for folder, stem in (("f54-existing-data-reaudit", "stage_f54_existing_data_reaudit"),):
+    for folder, stem in (("f55-role-state-replay", "stage_f55_role_state_replay"),):
         workspace = base / folder / WORKSPACE.name
         for name in ("runs", "prompts", "reports"):
             for directory, _, names in os.walk(fs_path(workspace / name), onerror=failed):

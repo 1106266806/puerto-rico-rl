@@ -11,7 +11,7 @@ from typing import Any
 from scripts.f46_context import fs_path as fs_path
 from scripts.f46_context import read as read
 
-PROTOCOL = "stage_f55_role_state_replay_v1"
+PROTOCOL = "stage_f55_role_state_replay_v2"
 SCOPE = "ROLE_STATE_REPLAY_RETENTION_TRAINING"
 WORKSPACE = Path(__file__).resolve().parents[1]
 ORIGIN_WORKSPACE = (
@@ -21,14 +21,14 @@ INPUT_ROOT = ORIGIN_WORKSPACE / "runs/ppo_baseline/stage_f46_bidirectional_role_
 ORIGIN_ENGINEERING = (
     ORIGIN_WORKSPACE / "runs/engineering_validation/stage_f46_bidirectional_role_swap"
 )
-RUN_ROOT = WORKSPACE / "runs/ppo_baseline/stage_f55_role_state_replay"
-ENGINEERING = WORKSPACE / "runs/engineering_validation/stage_f55_role_state_replay"
+RUN_ROOT = WORKSPACE / "runs/ppo_baseline/stage_f55r_admit_cli_recovery"
+ENGINEERING = WORKSPACE / "runs/engineering_validation/stage_f55r_admit_cli_recovery"
 PREVIOUS_WORKSPACE = (
     Path("C:/Users/Lenovo/.codex/worktrees/f47-f46-repair-and-reaudit") / WORKSPACE.name
 )
 PREVIOUS_ROOT = PREVIOUS_WORKSPACE / "runs/ppo_baseline/stage_f47_f46_repair_and_reaudit"
-REPAIR_END = datetime.fromisoformat("2026-10-24T12:00:00+08:00").timestamp()
-BASE_COMMIT = "3ac4dd26fcd0366da2eedc225a964cd8d53201a7"
+REPAIR_END = datetime.fromisoformat("2026-10-24T19:00:00+08:00").timestamp()
+BASE_COMMIT = "4b5a1f1aff65f0d00c00bb14e2faf1ae2f9d760e"
 ORIGIN_SOURCE_SHA = "7EAE6BC823CD30375D27CD9AD537121D73B01287A746A5136DD0F411E02B23EF"
 TABLES = ("X01", "X02", "M13_EXPERT_TRIPLE", "D01")
 CONDITIONS = ("H", "s0U", "s0R", "s1U", "s1R", "s2U", "s2R")
@@ -38,9 +38,9 @@ def timestamp(value: str) -> float:
     return datetime.fromisoformat(value).timestamp()
 
 
-T0 = timestamp("2026-10-23T16:08:30.834+08:00")
-DEVELOPMENT_END = timestamp("2026-10-24T12:00:00+08:00")
-R1_END = timestamp("2026-10-24T18:00:00+08:00")
+T0 = timestamp("2026-10-24T11:54:21.918+08:00")
+DEVELOPMENT_END = timestamp("2026-10-24T19:00:00+08:00")
+R1_END = timestamp("2026-10-24T21:30:00+08:00")
 DATA_END = timestamp("2026-10-25T04:00:00+08:00")
 R2_END = timestamp("2026-10-26T07:15:00+08:00")
 STATS_END = timestamp("2026-10-26T07:15:00+08:00")
@@ -61,7 +61,7 @@ class ExecutionContext:
     maintenance_root: Path = ENGINEERING
     protocol: str = PROTOCOL
     scope: str = SCOPE
-    window_id: str = "0001"
+    window_id: str = "0002"
     deadline: float = DEADLINE
 
     def validate(self) -> None:
@@ -71,7 +71,7 @@ class ExecutionContext:
         for key, expected in dict(
             protocol=PROTOCOL,
             run_scope=SCOPE,
-            window_id="0001",
+            window_id="0002",
             started_at=T0,
             deadline_at=DEADLINE,
         ).items():

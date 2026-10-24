@@ -179,7 +179,7 @@ def evidence_files() -> list[Path]:
 
     scope = (
         WORKSPACE / "runs"
-        if ENGINEERING == WORKSPACE / "runs/engineering_validation/stage_f55_role_state_replay"
+        if ENGINEERING == WORKSPACE / "runs/engineering_validation/stage_f55r_admit_cli_recovery"
         else ENGINEERING
     )
     if scope.exists():
@@ -318,6 +318,33 @@ def require_supervisors(identities: list[ProcessIdentity]) -> None:
     for expected in identities:
         if probe(expected) != "MATCHING_ALIVE":
             raise RuntimeError("independent supervisor unavailable")
+
+
+def close_owned_process(job: JobScope, process: Any, finish: float) -> None:
+    """Reap a held child even if registration failed before private-Job assignment."""
+    try:
+        job.close(finish)
+    finally:
+        if process is not None:
+            kernel = native._kernel()
+            handle = _process_handle(process)
+            observed = kernel.WaitForSingleObject(handle, 0)
+            if observed == 0xFFFFFFFF:
+                raise ctypes.WinError(ctypes.get_last_error())
+            if observed == 0x102:
+                terminated = kernel.TerminateProcess(handle, 124)
+                error = ctypes.get_last_error()
+                milliseconds = max(0, min(5000, int((finish - time.time()) * 1000)))
+                observed = kernel.WaitForSingleObject(handle, milliseconds)
+                if observed == 0xFFFFFFFF:
+                    raise ctypes.WinError(ctypes.get_last_error())
+                if observed != 0:
+                    if not terminated:
+                        raise ctypes.WinError(error)
+                    raise TimeoutError("held child did not signal within cleanup deadline")
+            elif observed != 0:
+                raise RuntimeError("unknown held process wait result")
+            process.wait(timeout=0)
 
 
 def run_command(
@@ -459,9 +486,7 @@ def run_command(
         }
         raise
     finally:
-        job.close(time.time() + 10)
-        if process is not None:
-            process.wait(timeout=10)
+        close_owned_process(job, process, time.time() + 10)
         publish(directory / "exit.json", record)
     if record["returncode"]:
         raise RuntimeError(f"ordinary command failure {label}: {record['returncode']}")
@@ -536,7 +561,5 @@ def capture_command(
         result.update(status="UNAVAILABLE", error_type=type(error).__name__, error=str(error))
         raise
     finally:
-        job.close(time.time() + 10)
-        if process is not None:
-            process.wait(timeout=5)
+        close_owned_process(job, process, time.time() + 10)
         publish(directory / "exit.json", result)

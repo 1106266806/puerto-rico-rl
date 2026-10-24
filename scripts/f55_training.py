@@ -252,7 +252,7 @@ def validate_lease(root: Path, lease: Mapping[str, Any]) -> None:
     from scripts.f55_context import DEADLINE
 
     now = time.time()
-    if lease["window_id"] != "0001" or lease["window_hash"] != sha(
+    if lease["window_id"] != "0002" or lease["window_hash"] != sha(
         RUN_ROOT / "implementation_window.json"
     ):
         raise ValueError("foreign lease window")
@@ -686,7 +686,7 @@ def make_lease(root: Path, run: str, kind: str, before: int, finish: float) -> d
         to_samples=before + 2048,
         dispatched_at=now,
         deadline_at=min(now + 900, finish),
-        window_id="0001",
+        window_id="0002",
         window_hash=sha(RUN_ROOT / "implementation_window.json"),
         **training_lease_bindings(root, identity, before),
     )
@@ -850,7 +850,7 @@ def verify_receipt_window(root: Path, receipt: Mapping[str, Any]) -> None:
     from scripts.f55_context import DEADLINE
 
     if (
-        receipt["window_id"] != "0001"
+        receipt["window_id"] != "0002"
         or receipt["window_hash"] != sha(RUN_ROOT / "implementation_window.json")
         or not receipt["dispatched_at"] < receipt["deadline_at"] <= DEADLINE
         or receipt["deadline_at"] - receipt["dispatched_at"] > 900.01

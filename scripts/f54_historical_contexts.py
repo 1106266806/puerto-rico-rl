@@ -46,7 +46,7 @@ def discover(workspace: Path = WORKSPACE) -> list[str]:
     for path in sorted((workspace / "scripts").glob("*_context.py")):
         tree = ast.parse(path.read_text(encoding="utf-8-sig"))
         if any(isinstance(n, ast.ClassDef) and n.name == "ExecutionContext" for n in tree.body):
-            if path.stem not in {"f54_context", "f55_context"}:
+            if path.stem not in {"f54_context", "f55_context", "f55_original_context"}:
                 names.append(path.stem)
     if set(names) != set(ORIGINS):
         raise ValueError(
@@ -130,7 +130,10 @@ def prepare_registry() -> dict[str, Any]:
 
 
 def qualification_engineering() -> Path:
-    if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f55_role_state_replay_v1":
+    if os.getenv("VALIDATION_SEED_PROTOCOL") in {
+        "stage_f55_role_state_replay_v1",
+        "stage_f55_role_state_replay_v2",
+    }:
         from scripts.f55_context import ENGINEERING as qualified
 
         return qualified
@@ -138,7 +141,10 @@ def qualification_engineering() -> Path:
 
 
 def verify_registry(value: dict[str, Any]) -> None:
-    if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f55_role_state_replay_v1":
+    if os.getenv("VALIDATION_SEED_PROTOCOL") in {
+        "stage_f55_role_state_replay_v1",
+        "stage_f55_role_state_replay_v2",
+    }:
         from scripts.f55_historical_contexts import verify_registry as selected
 
         selected(value)
@@ -181,7 +187,10 @@ def verify_registry(value: dict[str, Any]) -> None:
 
 
 def preflight_registry(*, record: bool = False) -> dict[str, Any]:
-    if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f55_role_state_replay_v1":
+    if os.getenv("VALIDATION_SEED_PROTOCOL") in {
+        "stage_f55_role_state_replay_v1",
+        "stage_f55_role_state_replay_v2",
+    }:
         if record:
             raise ValueError("legacy cannot publish current qualification")
         from scripts.f55_historical_contexts import preflight_registry as selected
@@ -190,7 +199,7 @@ def preflight_registry(*, record: bool = False) -> dict[str, Any]:
         return {
             **value,
             "contexts": {name: value["contexts"][name] for name in ORIGINS},
-            "qualification_protocol": "stage_f55_role_state_replay_v1",
+            "qualification_protocol": os.environ["VALIDATION_SEED_PROTOCOL"],
         }
     value = read(ENGINEERING / "historical_context_registry.json")
     verify_registry(value)

@@ -26,6 +26,7 @@ ORIGINS = {
     "f52_context": "f52-spawn-provenance-repair",
     "f53_context": "f53-ready-barrier-preflight",
     "f54_context": "f54-existing-data-reaudit",
+    "f55_original_context": "f55-role-state-replay",
 }
 ROOT_FILES = (
     "implementation_window.json",
@@ -261,7 +262,17 @@ def prepare_authorities(registry: dict[str, Any]) -> dict[str, Any]:
         from scripts.f55_protocol import env
 
         code, blob, error = capture_command(
-            ["git", "show", "3ac4dd26fcd0366da2eedc225a964cd8d53201a7:" + authority.as_posix()],
+            [
+                "git",
+                "show",
+                (
+                    "4b5a1f1aff65f0d00c00bb14e2faf1ae2f9d760e"
+                    if item["context"] == "f55_original_context"
+                    else "3ac4dd26fcd0366da2eedc225a964cd8d53201a7"
+                )
+                + ":"
+                + authority.as_posix(),
+            ],
             30,
             env(),
         )

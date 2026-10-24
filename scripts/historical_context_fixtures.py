@@ -49,6 +49,7 @@ def discover(workspace: Path = WORKSPACE) -> list[str]:
                 "f53_context",
                 "f54_context",
                 "f55_context",
+                "f55_original_context",
             }:
                 names.append(path.stem)
     if set(names) != set(ORIGINS):
@@ -133,7 +134,10 @@ def prepare_registry() -> dict[str, Any]:
 
 
 def qualification_engineering() -> Path:
-    if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f55_role_state_replay_v1":
+    if os.getenv("VALIDATION_SEED_PROTOCOL") in {
+        "stage_f55_role_state_replay_v1",
+        "stage_f55_role_state_replay_v2",
+    }:
         from scripts.f55_context import ENGINEERING as qualified
 
         return qualified
@@ -158,7 +162,10 @@ def qualification_engineering() -> Path:
 
 
 def verify_registry(value: dict[str, Any]) -> None:
-    if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f55_role_state_replay_v1":
+    if os.getenv("VALIDATION_SEED_PROTOCOL") in {
+        "stage_f55_role_state_replay_v1",
+        "stage_f55_role_state_replay_v2",
+    }:
         from scripts.f55_historical_contexts import verify_registry as selected
 
         selected(value)
@@ -211,7 +218,10 @@ def verify_registry(value: dict[str, Any]) -> None:
 
 
 def preflight_registry(*, record: bool = False) -> dict[str, Any]:
-    if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f55_role_state_replay_v1":
+    if os.getenv("VALIDATION_SEED_PROTOCOL") in {
+        "stage_f55_role_state_replay_v1",
+        "stage_f55_role_state_replay_v2",
+    }:
         if record:
             raise ValueError("legacy cannot publish current qualification")
         from scripts.f55_historical_contexts import preflight_registry as selected
@@ -220,7 +230,7 @@ def preflight_registry(*, record: bool = False) -> dict[str, Any]:
         return {
             **value,
             "contexts": {name: value["contexts"][name] for name in ORIGINS},
-            "qualification_protocol": "stage_f55_role_state_replay_v1",
+            "qualification_protocol": os.environ["VALIDATION_SEED_PROTOCOL"],
         }
     if os.getenv("VALIDATION_SEED_PROTOCOL") == "stage_f54_existing_data_reaudit_v1":
         if record:

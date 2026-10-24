@@ -139,7 +139,15 @@ def record_collection(nodeids: list[str]) -> dict[str, Any]:
     f54 = read(f54_path)
     if len(f54["collection"]) != 1755 or not set(f54["collection"]).issubset(current):
         raise ValueError("F54 1755-test collection missing")
-    if len(current) < 1558:
+    f55_path = (
+        Path("C:/Users/Lenovo/.codex/worktrees/f55-role-state-replay")
+        / WORKSPACE.name
+        / "runs/engineering_validation/stage_f55_role_state_replay/qualification_test_map.json"
+    )
+    f55 = read(f55_path)
+    if len(f55["collection"]) != 1792 or not set(f55["collection"]).issubset(current):
+        raise ValueError("F55 1792-test collection missing")
+    if len(current) < 1792:
         raise ValueError("new qualification collection unexpectedly short")
     if len(current) != len(set(current)):
         raise ValueError("duplicate qualification test identities")

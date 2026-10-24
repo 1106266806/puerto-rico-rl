@@ -91,7 +91,7 @@ def execute(label: str) -> dict[str, Any]:
     if directory.exists():
         raise FileExistsError("preflight evidence already exists")
     start = time.time()
-    finish = min(DEVELOPMENT_END, start + 7200)
+    finish = min(DEVELOPMENT_END, start + 9000)
     if finish <= start:
         raise TimeoutError("development preflight window closed")
     from scripts import training_process_safety as native
