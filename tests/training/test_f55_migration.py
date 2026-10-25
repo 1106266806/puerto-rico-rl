@@ -143,3 +143,39 @@ def test_actual_engineering_root_and_foreign_root_guard():
     guard_root_stage(CASE_ROOT / "continuous", "INSTRUMENT")
     with pytest.raises(ValueError):
         guard_root_stage(EVIDENCE / "foreign", "INSTRUMENT")
+
+
+def test_real_opponent_pickle_memo_changes_without_changing_policy_state():
+    import pickle
+
+    from scripts.f55_migration_rehearsal import decoded_opponents
+    from scripts.train_stage_f20 import _digest
+
+    from puerto_rico.rl.ppo import require_torch
+
+    path = ENGINEERING / "migration01/rehearsal01/resumed/instrument/s0U"
+    pointer = read(path / "latest.json")
+    payload = require_torch().load(
+        path / pointer["current"]["relative_path"], map_location="cpu", weights_only=False
+    )
+    saved = payload["stage_f24_state"]["opponents"]
+    repickled = [
+        {
+            seat: {
+                **row,
+                "state": pickle.dumps(pickle.loads(row["state"]), protocol=pickle.HIGHEST_PROTOCOL)
+                if row["state"] is not None
+                else None,
+            }
+            for seat, row in lane.items()
+        }
+        for lane in saved
+    ]
+    assert _digest(saved) != _digest(repickled)
+    assert _digest(decoded_opponents(saved)) == _digest(decoded_opponents(repickled))
+    changed = decoded_opponents(saved)
+    first = next(
+        row["state"] for lane in changed for row in lane.values() if row["state"] is not None
+    )
+    first.last_explanation = {"deliberate": "wrong policy state"}
+    assert _digest(changed) != _digest(decoded_opponents(saved))

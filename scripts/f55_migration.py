@@ -31,6 +31,7 @@ EXTRA_ARTIFACTS = (
     "qualification_inheritance.json",
     "initialization.json",
     "rehearsal_window.json",
+    "rehearsal_budget_inheritance.json",
 )
 FUNCTIONS = {
     "scripts/f55_protocol.py": {"verify_source"},

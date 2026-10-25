@@ -17,7 +17,7 @@ from scripts.f55_migration import EVIDENCE, verify_inheritance
 from scripts.f55_protocol import env, publish, sha, verify_source
 from scripts.train_stage_f20 import _digest
 
-CASE_ROOT = ENGINEERING / "migration01/rehearsal01"
+CASE_ROOT = ENGINEERING / "migration01/rehearsal02"
 
 
 def decoded_collector(value: dict[str, Any]) -> dict[str, Any]:
@@ -27,6 +27,17 @@ def decoded_collector(value: dict[str, Any]) -> dict[str, Any]:
         for lane in result["lanes"]
     ]
     return result
+
+
+def decoded_opponents(value: list[dict[int, dict[str, Any]]]) -> list[dict[int, dict[str, Any]]]:
+    # Compare every policy field by value, not nondeterministic pickle memo bytes.
+    return [
+        {
+            seat: {**row, "state": pickle.loads(row["state"]) if row["state"] is not None else None}
+            for seat, row in lane.items()
+        }
+        for lane in value
+    ]
 
 
 def verify_restored_runtime(runtime: dict[str, Any]) -> None:
@@ -67,7 +78,10 @@ def verify_restored_runtime(runtime: dict[str, Any]) -> None:
             decoded_collector(runtime["collector"].state_snapshot()),
             decoded_collector(saved["collector_state"]),
         ),
-        "opponents": (snapshot_opponents(runtime["collector"]), saved["opponents"]),
+        "opponents": (
+            decoded_opponents(snapshot_opponents(runtime["collector"])),
+            decoded_opponents(saved["opponents"]),
+        ),
         "telemetry": (runtime["telemetry"], saved["telemetry"]),
         "replay": (
             runtime["role_replay"].snapshot() if runtime["role_replay"] else None,
@@ -158,8 +172,8 @@ def compare_final() -> dict[str, Any]:
                 decoded_collector(restored["stage_f24_state"]["collector_state"]),
             ),
             "opponents": (
-                baseline["stage_f24_state"]["opponents"],
-                restored["stage_f24_state"]["opponents"],
+                decoded_opponents(baseline["stage_f24_state"]["opponents"]),
+                decoded_opponents(restored["stage_f24_state"]["opponents"]),
             ),
             "private_replay_rng": (
                 baseline["stage_f24_state"]["role_replay"],
@@ -335,10 +349,16 @@ def rehearse() -> dict[str, Any]:
     protected[source_name] = sha(RUN_ROOT / "source_manifest.json")
     window_name = (EVIDENCE / "rehearsal_window.json").relative_to(WORKSPACE).as_posix()
     protected[window_name] = sha(EVIDENCE / "rehearsal_window.json")
+    inherited = read(EVIDENCE / "rehearsal_budget_inheritance.json")
+    if inherited["remaining_attempts"] != 1:
+        raise ValueError("engineering rehearsal attempt limit differs")
+    for field in ("previous_plan", "previous_terminal"):
+        if sha(WORKSPACE / inherited[field + "_relative_path"]) != inherited[field + "_sha256"]:
+            raise ValueError("previous rehearsal budget authority changed")
     now = time.time()
     plan: dict[str, Any] = {
         "schema": 1,
-        "night_id": "F55S_MIGRATION01_REAL_REHEARSAL",
+        "night_id": "F55S_MIGRATION01_REAL_REHEARSAL_02",
         "workload": "TRAINING",
         "phase": "PREPRODUCTION",
         "repository": str(WORKSPACE),
@@ -346,10 +366,10 @@ def rehearse() -> dict[str, Any]:
         "branch": git("branch", "--show-current"),
         "origin": git("remote", "get-url", "origin"),
         "baseline_commit": git("rev-parse", "HEAD"),
-        "hard_deadline": min(now + 2400, 1792974600),
-        "work_deadline": min(now + 2300, 1792970100),
-        "repair_seconds": 5400,
-        "max_attempts": 2,
+        "hard_deadline": min(inherited["hard_deadline"], now + 2400, 1792974600),
+        "work_deadline": min(inherited["work_deadline"], now + 2300, 1792970100),
+        "repair_seconds": inherited["remaining_seconds"],
+        "max_attempts": inherited["remaining_attempts"],
         "command_seconds": 360,
         "repair_files": [],
         "protected_files": {k: v.lower() for k, v in protected.items()},
@@ -374,6 +394,9 @@ def rehearse() -> dict[str, Any]:
     value = {
         "status": "PASS_REAL_F55_AUTOMATIC_RESTORE",
         "recovery_attempts": len(fixes),
+        "total_engineering_attempts": inherited["previous_attempts"] + len(fixes),
+        "total_engineering_recovery_seconds": inherited["previous_spent_seconds"]
+        + fixes[0]["elapsed"],
         "repair_seconds": fixes[0]["elapsed"],
         "comparison_sha256": sha(CASE_ROOT / "exact_resume_comparison.json"),
         "plan_sha256": sha(path),
