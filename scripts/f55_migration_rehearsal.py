@@ -17,7 +17,7 @@ from scripts.f55_migration import EVIDENCE, verify_inheritance
 from scripts.f55_protocol import env, publish, sha, verify_source
 from scripts.train_stage_f20 import _digest
 
-CASE_ROOT = ENGINEERING / "migration01/rehearsal02"
+CASE_ROOT = ENGINEERING / "migration01/rehearsal03"
 
 
 def decoded_collector(value: dict[str, Any]) -> dict[str, Any]:
@@ -93,22 +93,36 @@ def verify_restored_runtime(runtime: dict[str, Any]) -> None:
             raise ValueError("F55 restored component differs: " + label)
 
 
+def worker_progress(root: Path, run: str, target: int) -> Path:
+    if root.parent != CASE_ROOT or root.name not in {"continuous", "resumed"}:
+        raise ValueError("unregistered migration engineering worker root")
+    if run not in {"s0U", "s0R"} or target not in {2048, 4096}:
+        raise ValueError("unregistered migration engineering target")
+    return (
+        ENGINEERING
+        / "migration_progress"
+        / (f"{root.parent.name}_{root.name}_{run}_{target}_{time.time_ns()}.json")
+    )
+
+
 def run_worker(root: Path, run: str, target: int) -> None:
     from scripts.f55_native import run_command
 
     finish = time.time() + 1800
+    progress = worker_progress(root, run, target)
     label = f"migration_{root.name}_{run}_{target}_{time.time_ns()}"
     result = run_command(
         [
             sys.executable,
             "-B",
             "-m",
-            "scripts.f55_training",
+            "scripts.f55_migration_rehearsal",
+            "worker",
             str(root),
             run,
-            "INSTRUMENT",
             str(target),
             str(finish),
+            str(progress),
         ],
         label,
         time.time() + 300,
@@ -409,6 +423,20 @@ def rehearse() -> dict[str, Any]:
 
 
 def main() -> int:
+    if len(sys.argv) == 7 and sys.argv[1] == "worker":
+        from scripts.f55_training import FileChannel, guard_root_stage, worker
+
+        root, run, target, finish, progress = sys.argv[2:]
+        root_path, progress_path = Path(root), Path(progress)
+        guard_root_stage(root_path, "INSTRUMENT")
+        if root_path.parent != CASE_ROOT or root_path.name not in {"continuous", "resumed"}:
+            raise ValueError("foreign engineering worker attempt")
+        if progress_path.parent != ENGINEERING / "migration_progress":
+            raise ValueError("worker progress escapes migration attempt")
+        if run not in {"s0U", "s0R"} or int(target) not in {2048, 4096}:
+            raise ValueError("foreign engineering worker target")
+        worker(FileChannel(progress_path), root, run, "INSTRUMENT", int(target), float(finish))
+        return 0
     if len(sys.argv) != 2:
         raise ValueError("explicit engineering rehearsal role required")
     if sys.argv[1] == "rehearse":

@@ -179,3 +179,21 @@ def test_real_opponent_pickle_memo_changes_without_changing_policy_state():
     )
     first.last_explanation = {"deliberate": "wrong policy state"}
     assert _digest(changed) != _digest(decoded_opponents(saved))
+
+
+def test_real_ready_publication_requires_unique_attempt_paths():
+    from scripts.f55_migration_rehearsal import CASE_ROOT, worker_progress
+    from scripts.f55_training import FileChannel
+
+    first = worker_progress(CASE_ROOT / "continuous", "s0U", 4096)
+    second = worker_progress(CASE_ROOT / "continuous", "s0U", 4096)
+    assert first != second
+    channel = FileChannel(first)
+    channel.send({"status": "READY", "engineering_only": True})
+    ready = first.with_suffix(".ready.json")
+    before = ready.read_bytes()
+    with pytest.raises(FileExistsError):
+        channel.send({"status": "READY", "engineering_only": True})
+    assert ready.read_bytes() == before
+    FileChannel(second).send({"status": "READY", "engineering_only": True})
+    assert second.with_suffix(".ready.json").is_file()
