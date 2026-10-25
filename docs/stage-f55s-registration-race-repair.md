@@ -1,0 +1,13 @@
+# F55S registration publication race
+
+The closed CONT01 observer and driver both register discovered native descendants. A Path.exists check is not a reservation: both can observe absence before either publishes. The exclusive os.link correctly refuses the second publisher, but the local registrar did not reconcile that legitimate concurrent winner. The global registrar already handled this case. Existing qualification covered concurrent processes and lifecycle cleanup, but did not force this precise check-to-publication interleaving.
+
+The additive repair preserves exclusive first publication, reads the winning record on FileExistsError, and requires exact integer PID/creation ticks both on the existing-record path and after a publication collision. Purpose and owner remain first-observer provenance; two valid observations may have different ancestry. No overwrite, broad retry, clock or scientific algorithm change is introduced.
+
+The original frozen entry and its evidence remain immutable. f55_registration_repair is an isolated candidate, with scientific CLI execution explicitly refused. Its original21 lifecycle tests are retained; new regression children synchronize at the real register function's publish line using observation-only tracing and real on-disk release records. The tested register, publish and os.link are never replaced. Native handles and Jobs bound every engineering child.
+
+Retained full development/Q1/bank/pilot remain valid historical evidence. They do not claim coverage of the new registrar. Only new entry qualification is performed. A separate planning-only assessment retains the complete original experiment and acceptance formula, excludes no samples or gates, and cannot authorize a launch.
+
+A second observation-only barrier pauses the real publisher at os.link after both real temporary files have been written and fsynced. This removes scheduling dependence in unrelated path resolution and forces the exact original exclusive-publication collision; no publisher or filesystem operation is substituted. Earlier engineering type-check and path-rejection failures remain preserved and are not counted as passing qualification.
+
+The regression provisions its native directory before releasing writers, matching the production controller whose registry already existed. Two earlier development attempts exposed a path-guard rejection during concurrent fixture directory initialization before target publication; both failed runs and raw candidates are retained. This setup correction does not relax or replace the frozen path guard. Unexpected failures retain traceback/path diagnostics and fail qualification.
