@@ -295,6 +295,10 @@ def verify_source() -> dict[str, Any]:
         or value["runtime"] != runtime_identity()
     ):
         raise ValueError("F55 protocol/runtime identity differs")
+    if value.get("migration_protocol"):
+        from scripts.f55_migration import verify_migrated_source
+
+        return verify_migrated_source(value, frozen_sha)
     if set(value["files"]) != set(source_files()) or any(
         sha(WORKSPACE / n) != h for n, h in value["files"].items()
     ):

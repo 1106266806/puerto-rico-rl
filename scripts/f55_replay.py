@@ -62,10 +62,15 @@ class RoleReplay:
                 raise ValueError("role bank receipt identity differs")
         from scripts.stage_f39_f41 import PARENT_SHA256
 
+        source_matches = value.get("source_sha256") == sha(RUN_ROOT / "source_manifest.json")
+        if not source_matches:
+            from scripts.f55_migration import bank_source_allowed, enabled
+
+            source_matches = enabled() and bank_source_allowed(value.get("source_sha256"), manifest)
         if (
             value.get("status") != "FROZEN_VERIFIED"
             or value.get("teacher_sha256") != PARENT_SHA256
-            or value.get("source_sha256") != sha(RUN_ROOT / "source_manifest.json")
+            or not source_matches
             or value.get("seed_sha256") != sha(RUN_ROOT / "seed_manifest.json")
             or value.get("games") != 512
             or len(value.get("records", [])) != 512

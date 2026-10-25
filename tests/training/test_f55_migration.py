@@ -1,0 +1,136 @@
+"""Real migration inventory, provenance and bound child-entry regression."""
+
+from __future__ import annotations
+
+import copy
+import os
+import sys
+import time
+import uuid
+from pathlib import Path
+
+import pytest
+from scripts.f55_context import ENGINEERING, RUN_ROOT, WORKSPACE
+from scripts.f55_migration import (
+    BINDING_SHA,
+    EVIDENCE,
+    OLD,
+    PATCHED,
+    complete_inventory,
+    derive_binding,
+    read,
+    retained,
+    sha,
+    verify_migrated_source,
+    verify_original,
+)
+from scripts.f55_native import run_command
+from scripts.f55_protocol import verify_source
+
+
+def test_original_qualification_and_failure_evidence_retained():
+    result = retained()
+    assert result["q1_tests"] == 1820 and result["q1_events"] == 5460
+    assert result["bank_games"] == 512 and result["pilot_samples"] == 196608
+    assert result["old_cal_committed_transactions"] == 0
+    assert not result["new_entry_qualified_by_old_Q1"]
+
+
+def test_migration_preserves_all_non_gate_algorithms():
+    source = verify_original()
+    changed = {name for name, h in source["files"].items() if sha(WORKSPACE / name) != h}
+    assert changed == PATCHED
+
+
+def test_complete_source_set_includes_night_and_control_packages():
+    names = set(complete_inventory())
+    assert {
+        "scripts/night_recovery.py",
+        "scripts/night_resume.py",
+        "scripts/f55_migration.py",
+        "scripts/f55_migration_rehearsal.py",
+        "f55_night_preparation/adapter.py",
+        "f55_migration_bootstrap.py",
+    } <= names
+    assert len(names) > 733
+    verify_source()
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "missing_source",
+        "extra_source",
+        "source_hash",
+        "missing_artifact",
+        "extra_artifact",
+        "artifact_hash",
+        "old_identity",
+        "runtime",
+    ],
+)
+def test_migration_keeps_strict_complete_set_and_hash_rejection(fault):
+    value = copy.deepcopy(read(RUN_ROOT / "source_manifest.json"))
+    if fault == "missing_source":
+        value["files"].pop(next(iter(value["files"])))
+    elif fault == "extra_source":
+        value["files"]["scripts/not_qualified.py"] = "0" * 64
+    elif fault == "source_hash":
+        value["files"][next(iter(value["files"]))] = "0" * 64
+    elif fault == "missing_artifact":
+        value["artifacts"].pop(next(iter(value["artifacts"])))
+    elif fault == "extra_artifact":
+        value["artifacts"]["runs/unqualified.json"] = "0" * 64
+    elif fault == "artifact_hash":
+        value["artifacts"][next(iter(value["artifacts"]))] = "0" * 64
+    elif fault == "old_identity":
+        value["original_source_sha256"] = "0" * 64
+    else:
+        value["runtime"]["python"] = "unqualified"
+    with pytest.raises(ValueError):
+        verify_migrated_source(value, sha(RUN_ROOT / "source_manifest.json"))
+
+
+def test_absolute_routes_relocated_without_mutating_old_binding():
+    path = EVIDENCE / "original_binding_manifest.json"
+    original = read(path)
+    before = sha(path)
+    derived = derive_binding(original)
+    assert sha(path) == before == BINDING_SHA
+    assert derived["current_root"] == str(WORKSPACE)
+    for row in derived["modules"].values():
+        if "path" in row:
+            assert not Path(row["path"]).resolve().is_relative_to(OLD.resolve())
+    assert Path(derived["modules"]["scripts.f55_context"]["path"]).parent.parent == WORKSPACE
+
+
+@pytest.mark.parametrize("fault", ["none", "source_literal", "binding_literal", "root", "formal"])
+def test_real_bound_bootstrap_child(fault):
+    source = sha(RUN_ROOT / "source_manifest.json")
+    binding = sha(ENGINEERING / "source_binding_manifest.json")
+    root = str(WORKSPACE) if fault != "root" else str(OLD)
+    command = [
+        sys.executable,
+        "-I",
+        "-B",
+        str(WORKSPACE / "f55_migration_bootstrap.py"),
+        root,
+        ("0" * 64 if fault == "source_literal" else source),
+        ("0" * 64 if fault == "binding_literal" else binding),
+        "scripts.f55_migration",
+        ("formal" if fault == "formal" else "verify"),
+    ]
+    label = "migration_boot_" + fault + "_" + uuid.uuid4().hex
+    if fault == "none":
+        run_command(command, label, time.time() + 120, dict(os.environ))
+    else:
+        with pytest.raises(RuntimeError, match="ordinary command failure"):
+            run_command(command, label, time.time() + 120, dict(os.environ))
+    receipt = read(ENGINEERING / "commands" / label / "exit.json")
+    assert receipt["exit_kind"] == "NATIVE_NORMAL_EXIT"
+    assert (receipt["returncode"] == 0) == (fault == "none")
+
+
+def test_stale_failed_cal_manifest_not_reissued():
+    assert not (RUN_ROOT / "cal_task_manifest.json").exists()
+    assert (OLD / "runs/ppo_baseline/stage_f55s_lease_recovery/cal_task_manifest.json").is_file()

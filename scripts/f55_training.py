@@ -190,6 +190,12 @@ def guard_root(root: Path) -> None:
 
 
 def verify_preflight(root: Path) -> None:
+    from scripts.f55_migration import enabled, verify_inheritance
+
+    if enabled():
+        check_source()
+        verify_inheritance()
+        return
     first = read_json(RUN_ROOT / "validation_v1.json")
     if first.get("status") != "PASS" or first.get("source_manifest_sha256") != sha(
         RUN_ROOT / "source_manifest.json"
@@ -512,7 +518,7 @@ def build_runtime(root: Path, run_id: str, kind: str) -> dict[str, Any]:
         raise ProtocolViolation("F55 control unexpectedly consumed replay")
     updater = F55PPOUpdater(model, config, optimizer, reference, 0.10, 0.10)
     updater.configure_replay(identity.arm, replay)
-    return {
+    runtime = {
         "root": root,
         "model": model,
         "optimizer": optimizer,
@@ -533,6 +539,14 @@ def build_runtime(root: Path, run_id: str, kind: str) -> dict[str, Any]:
         "kind": kind,
         "namespace_count": int(namespace["count"]),
     }
+
+    from scripts.f55_migration import enabled
+
+    if enabled():
+        from scripts.f55_migration_rehearsal import verify_restored_runtime
+
+        verify_restored_runtime(runtime)
+    return runtime
 
 
 def training_lease_bindings(root: Path, identity: RecoveryIdentity, before: int) -> dict[str, Any]:
