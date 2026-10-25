@@ -21,6 +21,59 @@
 实际实验的验证和恢复必须复用其现有接口。通用监督器不重写 PPO、恢复、统计或
 规则验证，也不能仅凭子命令 exit 0 当作全量验收通过。
 
+### 实际训练接入审查补充（2026-10-25）
+
+实际训练计划必须声明 `workload=TRAINING`，并提供 `training_window_file`，指向
+已列入 `protected_files` 的原始窗口 JSON。`hard_deadline` 不得晚于其中的
+`stop_at`；每个 PRODUCTION 阶段截止不得晚于 `compute_finish_at`。未声明的计划
+只具备通用工程监督能力，不能作为训练接入验收。原控制器内部更早的停止派发时点
+和单次 lease 截止继续生效。命令挂起创建、记录身份后，在恢复执行前再次检查截止。
+
+TRAINING 的 restore 回执除 checks 外必须包含本次 `stage` 和 `resume`：
+
+```json
+{
+  "resume": {
+    "artifacts": {"runs/新实验/formal/s0B/latest.json": "sha256",
+                  "runs/新实验/formal/s0B/checkpoints/update_000032.pt": "sha256"},
+    "cursor": {"s0B": {"added_samples": 65536, "updates": 32,
+                       "checkpoint_sha256": "sha256", "receipt_sha256": "sha256"}}
+  }
+}
+```
+
+这里省略了其他路线和协议文件；实际 hook 必须逐一列全所有运行路线、latest 指针、
+当前及上一代 checkpoint、对应 receipt、科学配置/种子/预算/窗口和冻结依赖绑定。
+全部 SHA 使用小写。初始游标为零时必须验证尚无提交工作及初始模型、Adam 和种子身份。
+不能把回执中的 checks 填常量用于正式实验。
+
+监督器独立校验 artifacts。故障后**先恢复核验并锁定科学状态，再运行 repair**；
+修复成功、失败重验和最终恢复均不能改变该恢复点。后续 task 获得
+`NIGHT_RESTORE_RECEIPT`、`NIGHT_RESTORE_SHA256`、`NIGHT_WORKLOAD`，须在派发前调用
+`night_resume.consume_resume()` 并在回执中返回 `restored_from`。不消费恢复凭证的
+旧入口会拒绝继续，不能把“再次启动命令成功”当作恢复成功。
+
+实际 `train_stage_f34.build_runtime()` 已接入完整状态比较和 worker 恢复点核验。
+`build_runtime_collector()` 同时用于正式 loader 和只读审查，避免另造一套 collector。
+模型、Adam 各参数动量和步数、完整 RNG、活动环境、对手状态、课程、统计计数必须
+与 checkpoint 一致。缺少任何 RNG 流立即拒绝；不再保留进程中新初始化的随机流。
+同一 task 中后续 wave 可以前进，但必须沿已准入 receipt 的哈希链连续推进；不能
+因为正常游标增长而重复消费原 checkpoint，也不能以新指针掩盖回退或重复工作。
+
+旧 F33–F35 命令的绝对窗口已经结束，且其 CLI 没有通用 task/repair/validate/restore
+回执路由。**不能把它直接填入 commands，也不解除其 PAUSED/终态/冻结源码保护。**
+后续新实验必须在新授权规格中注册具体阶段适配器、完整恢复 artifact 集和原验证
+命令；适配器负责原控制器的有序排空及明确故障分类，未知退出仍停止。此次没有
+给历史实验补造可续跑状态，也没有自动生成可启动新实验的计划。
+
+新增 `audit_training_recovery.py` 可对历史已提交检查点作只读恢复审查：先校验实际
+事务、输入和模型资产，再复制到独立 runs 目录，调用真实 loader 比对各组件和下一
+次 RNG 值。`test_night_training_integration.py` 进一步在真实子进程中完成该恢复点的
+工程故障→修复提交→自动恢复，并注入恢复点损坏、错误游标、截止等故障。
+预演 worker 的 validate checks 只描述其独立测试规格，不能用作正式 G1/G5 的实现。
+这些检查不调用 collect、backward 或 optimizer.step，不等于下一批 PPO 更新的等价
+性验收；正式夜间的 instrument 仍须在获准运行该实验后完成。
+
 ## 自动处理范围
 
 | 故障 | 处理 |

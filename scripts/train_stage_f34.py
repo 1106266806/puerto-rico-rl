@@ -245,6 +245,8 @@ SOURCE_FILES = (
     "scripts/f33_candidates.py",
     "scripts/f34_curriculum.py",
     "scripts/stage_f34.py",
+    "scripts/training_recovery_checks.py",
+    "scripts/night_resume.py",
     "scripts/train_stage_f34.py",
     "scripts/run_stage_f33_f35.py",
     "scripts/evaluate_stage_f35.py",
@@ -297,6 +299,65 @@ def exclusive_controller_lock(root: Path) -> Iterator[None]:
     finally:
         if path.exists() and read_json(path) == identity:
             path.unlink()
+
+
+def build_runtime_collector(
+    model: Any,
+    config: PPOConfig,
+    identity: RecoveryIdentity,
+    namespace_count: int,
+    saved: dict[str, Any] | None,
+) -> Any:
+    """Shared real collector construction for training and no-update recovery checks."""
+    kind, run_id = identity.run_kind, identity.run_id
+    source = f21_train.inputs()[1]
+    frozen, registry, hashes, _pool = _load_frozen_policies(ROOT, source)
+    from puerto_rico.rl.crossplay import load_model_policies
+
+    endpoints = read_json(f21_train.RUN_ROOT / "endpoint_models.json")
+    models = load_model_policies(
+        [
+            {
+                "id": f"P{i}",
+                "checkpoint": endpoints[f"r{i}A"]["path"],
+                "config": str(ROOT / "configs/ppo_stage_c.json"),
+            }
+            for i in range(3)
+        ]
+    )
+    frozen.update(models)
+    hashes.update({f"P{i}": endpoints[f"r{i}A"]["sha256"] for i in range(3)})
+    collector_state: Mapping[str, Any] | None = saved["collector_state"] if saved else None
+    common: dict[str, Any] = dict(
+        phase=f"stage_f34_{kind.lower()}_{run_id}",
+        episode_start=int(collector_state["episode_cursor"]) if collector_state else 0,
+        distribution_state=collector_state["distribution"] if collector_state else None,
+        health_state=collector_state["health"] if collector_state else None,
+        training_seed_base=identity.training_seed,
+        training_seed_stride=SEED_STRIDE,
+        scheduler_state=collector_state["sample_weighted_scheduler"] if collector_state else None,
+        stage_state=collector_state,
+        opponent_registry=registry,
+        opponent_hashes=hashes,
+        learner_seat_formula="episode_id_mod_4",
+        sample_hook=None,
+    )
+    collector_class = F24PPORollout if identity.arm == "C" else BalancedPPORollout
+    collector = collector_class(
+        model,
+        config,
+        f4_compositions_from_config(source),
+        frozen,
+        seed_namespace_count=namespace_count,
+        scheduler_targets=curriculum(identity.arm)[0],
+        scheduler_floors=curriculum(identity.arm)[1],
+        **common,
+    )
+    if saved:
+        assert collector_state is not None
+        restore_opponents(collector, saved["opponents"])
+        restore_f4_rng_state(collector_state["rng_state"], collector.lanes)
+    return collector
 
 
 def build_runtime(root: Path, run_id: str, kind: str) -> dict[str, Any]:
@@ -367,6 +428,9 @@ def build_runtime(root: Path, run_id: str, kind: str) -> dict[str, Any]:
         ):
             raise ProtocolViolation("F34 checkpoint identity differs before weight loading")
         validate_core_config(preview, config)
+        from scripts.training_recovery_checks import validate_complete_payload
+
+        validate_complete_payload(preview)
         parent_preview = torch.load(PARENT, map_location="cpu", weights_only=False)
         if saved.get("objective") != objective(identity.arm) or saved.get(
             "reference_model_digest"
@@ -394,53 +458,11 @@ def build_runtime(root: Path, run_id: str, kind: str) -> dict[str, Any]:
     reference_digest = _digest(reference.state_dict())
     if reference_digest != _digest(reference_payload["model_state"]):
         raise ProtocolViolation("F34 loaded reference parameters differ")
-    source = f21_train.inputs()[1]
-    frozen, registry, hashes, _pool = _load_frozen_policies(ROOT, source)
-    from puerto_rico.rl.crossplay import load_model_policies
+    collector = build_runtime_collector(model, config, identity, int(namespace["count"]), saved)
+    if saved is not None:
+        from scripts.training_recovery_checks import verify_restored_runtime
 
-    endpoints = read_json(f21_train.RUN_ROOT / "endpoint_models.json")
-    models = load_model_policies(
-        [
-            {
-                "id": f"P{i}",
-                "checkpoint": endpoints[f"r{i}A"]["path"],
-                "config": str(ROOT / "configs/ppo_stage_c.json"),
-            }
-            for i in range(3)
-        ]
-    )
-    frozen.update(models)
-    hashes.update({f"P{i}": endpoints[f"r{i}A"]["sha256"] for i in range(3)})
-    collector_state: Mapping[str, Any] | None = saved["collector_state"] if saved else None
-    common: dict[str, Any] = dict(
-        phase=f"stage_f34_{kind.lower()}_{run_id}",
-        episode_start=int(collector_state["episode_cursor"]) if collector_state else 0,
-        distribution_state=collector_state["distribution"] if collector_state else None,
-        health_state=collector_state["health"] if collector_state else None,
-        training_seed_base=identity.training_seed,
-        training_seed_stride=SEED_STRIDE,
-        scheduler_state=collector_state["sample_weighted_scheduler"] if collector_state else None,
-        stage_state=collector_state,
-        opponent_registry=registry,
-        opponent_hashes=hashes,
-        learner_seat_formula="episode_id_mod_4",
-        sample_hook=None,
-    )
-    collector_class = F24PPORollout if identity.arm == "C" else BalancedPPORollout
-    collector = collector_class(
-        model,
-        config,
-        f4_compositions_from_config(source),
-        frozen,
-        seed_namespace_count=int(namespace["count"]),
-        scheduler_targets=curriculum(identity.arm)[0],
-        scheduler_floors=curriculum(identity.arm)[1],
-        **common,
-    )
-    if saved:
-        assert collector_state is not None
-        restore_opponents(collector, saved["opponents"])
-        restore_f4_rng_state(collector_state["rng_state"], collector.lanes)
+        verify_restored_runtime(payload, model, optimizer, collector)
     added = int(payload["global_env_steps"]) - PARENT_GLOBAL_STEPS
     if (
         added < 0
@@ -450,6 +472,9 @@ def build_runtime(root: Path, run_id: str, kind: str) -> dict[str, Any]:
         or (saved is not None and int(saved["added_samples"]) != added)
     ):
         raise ProtocolViolation("F34 saved model/Adam counters differ")
+    from scripts.night_resume import verify_task_runtime
+
+    verify_task_runtime(ROOT, run_id, committed, added, added // SAMPLES_PER_UPDATE)
     telemetry = (
         dict(saved["telemetry"])
         if saved

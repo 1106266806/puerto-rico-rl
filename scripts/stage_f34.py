@@ -218,6 +218,9 @@ class BaseGenerationStore:
     def _validate_payload(self, original: dict[str, Any], restored: dict[str, Any]) -> None:
         from puerto_rico.rl.ppo import require_torch
         from scripts.train_stage_f20 import _digest
+        from scripts.training_recovery_checks import validate_complete_payload
+
+        validate_complete_payload(restored)
 
         stage = restored.get("stage_f24_state")
         if not isinstance(stage, dict) or stage.get("recovery_identity") != dataclasses.asdict(

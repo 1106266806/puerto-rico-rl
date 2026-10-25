@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
 from scripts.night_process import run_tree  # noqa: E402
+from scripts.night_resume import verify_resume  # noqa: E402
 from scripts.training_runtime_safety import publish_once  # noqa: E402
 
 GATES = {
@@ -71,6 +72,8 @@ def relative(repository: Path, name: str) -> Path:
 
 def load_plan(path: Path) -> dict[str, Any]:
     plan = read(path)
+    if plan.get("workload", "ENGINEERING") not in {"ENGINEERING", "TRAINING"}:
+        raise RecoveryBlocked("unsupported workload")
     if plan.get("schema") != 1 or plan.get("phase") not in {
         "PREPRODUCTION",
         "PRODUCTION",
@@ -109,6 +112,8 @@ def load_plan(path: Path) -> dict[str, Any]:
         if name in {
             "scripts/night_recovery.py",
             "scripts/night_process.py",
+            "scripts/night_resume.py",
+            "scripts/training_recovery_checks.py",
             "scripts/training_process_safety.py",
             "scripts/training_runtime_safety.py",
             "scripts/training_window_safety.py",
@@ -172,6 +177,22 @@ def load_plan(path: Path) -> dict[str, Any]:
         phases.append(order[stage["phase"]])
     if len(set(identifiers)) != len(identifiers) or phases != sorted(phases):
         raise RecoveryBlocked("duplicate stage or backwards scientific phase transition")
+    if plan.get("workload") == "TRAINING":
+        window_name = plan.get("training_window_file", "")
+        if window_name not in protected:
+            raise RecoveryBlocked("training requires a protected original execution window")
+        window = read(relative(repository, window_name))
+        if digest(relative(repository, window_name)) != protected[window_name]:
+            raise RecoveryBlocked("training window binding changed")
+        for key in ("stop_at", "compute_finish_at"):
+            if type(window.get(key)) not in (int, float) or not math.isfinite(window[key]):
+                raise RecoveryBlocked("invalid original execution deadline")
+        if plan["hard_deadline"] > window["stop_at"] or any(
+            stage.get("deadline", plan["work_deadline"]) > window["compute_finish_at"]
+            for stage in stages
+            if stage["phase"] == "PRODUCTION"
+        ):
+            raise RecoveryBlocked("training plan extends original execution cutoff")
     plan["stages"] = stages
     return plan
 
@@ -253,6 +274,10 @@ class Supervisor:
         self.monotonic_end = time.monotonic() + max(0, self.cutoff - time.time())
         self.repair_monotonic_end = math.inf
         self.events: list[dict[str, Any]] = []
+        self.resume: dict[str, Any] = {}
+        self.restore_receipt = self.root / "unset_restore_receipt"
+        self.last_receipt = self.root / "unset_receipt"
+        self.restore_sha = ""
         self.stage = self.plan["stages"][0]
         # Completed phases may already be past their cutoff when a later phase
         # resumes. Apply a phase cutoff only after resolving the committed prefix.
@@ -307,6 +332,9 @@ class Supervisor:
                 "NIGHT_DEADLINE": str(deadline),
                 "NIGHT_STAGE": self.stage["id"],
                 "NIGHT_PHASE": self.stage["phase"],
+                "NIGHT_WORKLOAD": self.plan.get("workload", "ENGINEERING"),
+                "NIGHT_RESTORE_RECEIPT": str(getattr(self, "restore_receipt", "")),
+                "NIGHT_RESTORE_SHA256": getattr(self, "restore_sha", ""),
             },
         )
         self.event("COMMAND", role=role, exit_code=code, directory=str(directory))
@@ -354,6 +382,13 @@ class Supervisor:
 
     def adapter(self, role: str) -> tuple[int, dict[str, Any]]:
         self.protected()
+        training = self.plan.get("workload") == "TRAINING"
+        if training and role == "task":
+            if not getattr(self, "restore_sha", ""):
+                raise RecoveryBlocked("training task lacks a verified restore receipt")
+            if digest(self.restore_receipt) != self.restore_sha:
+                raise RecoveryBlocked("restore receipt changed before dispatch")
+            verify_resume(self.repo, self.resume)
         self.event("ADAPTER_STARTED", role=role, stage=self.stage["id"])
         code, directory = self.command(self.plan["commands"][role], role)
         receipt = directory / "receipt.json"
@@ -364,6 +399,9 @@ class Supervisor:
             raise RecoveryBlocked(f"{role}: stale or mismatched receipt")
         self.event("RECEIPT", role=role, path=str(receipt), sha256=digest(receipt))
         self.protected()
+        if training and role == "task" and row.get("restored_from") != self.restore_sha:
+            raise RecoveryBlocked("training task did not consume the verified restore point")
+        self.last_receipt = receipt
         return code, row
 
     def gate(self, role: str, *, engineering: bool = False) -> None:
@@ -373,6 +411,13 @@ class Supervisor:
             required += ("repair_outside_frozen_dependencies", "scientific_state_unchanged")
         if code or any(row.get("checks", {}).get(key) is not True for key in required):
             raise GateFailed(f"{role} gate failed")
+        if role == "restore" and self.plan.get("workload") == "TRAINING":
+            if row.get("stage") != self.stage["id"]:
+                raise RecoveryBlocked("restore receipt stage differs")
+            verify_resume(self.repo, row.get("resume", {}))
+            self.resume = row["resume"]
+            self.restore_receipt = self.last_receipt
+            self.restore_sha = digest(self.restore_receipt)
 
     def check_scope(self, before: dict[str, str], allow_edits: bool) -> list[str]:
         after = self.inventory()
@@ -414,6 +459,12 @@ class Supervisor:
             remaining_budget=self.plan["repair_seconds"] - spent,
         )
         self.remaining()
+        # Establish the recovery point BEFORE any repair hook can touch ignored
+        # scientific artifacts. A post-repair boolean alone cannot prove this.
+        before_resume = None
+        if self.plan.get("workload") == "TRAINING":
+            self.gate("restore")
+            before_resume = self.resume
         try:
             if engineering:
                 code, row = self.adapter("repair")
@@ -423,9 +474,13 @@ class Supervisor:
             self.git_identity(commit)
             candidate = self.inventory()
             self.gate("validate", engineering=engineering)
+            if before_resume is not None:
+                verify_resume(self.repo, before_resume)
             if self.inventory() != candidate:
                 raise RecoveryBlocked("validator changed source")
         except GateFailed:
+            if before_resume is not None:
+                verify_resume(self.repo, before_resume)
             self.protected()
             self.check_scope(baseline, engineering)
             self.git_identity(commit)
@@ -473,6 +528,8 @@ class Supervisor:
             raise RecoveryBlocked("source changed during commit")
         self.git_identity(commit)
         self.gate("restore")
+        if before_resume is not None and self.resume != before_resume:
+            raise RecoveryBlocked("repair changed the committed scientific recovery point")
         if self.inventory() != validated:
             raise RecoveryBlocked("restore gate changed source")
         self.git_identity(commit)

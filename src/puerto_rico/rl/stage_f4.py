@@ -14,6 +14,7 @@ import inspect
 import json
 import os
 import pickle
+import random
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -1053,13 +1054,24 @@ def capture_f4_rng_state(lanes: Sequence[SelfPlayLane]) -> dict[str, Any]:
 
 
 def restore_f4_rng_state(state: Mapping[str, Any], lanes: Sequence[SelfPlayLane]) -> None:
-    restore_rng_state(state)
+    """Reject missing/truncated environment streams before changing global RNGs."""
     raw = state.get("environment_rng")
-    if not isinstance(raw, Sequence) or isinstance(raw, (str, bytes)):
-        return
-    for lane, encoded in zip(lanes, raw, strict=False):
-        if encoded is not None and getattr(lane.env, "state", None) is not None:
-            lane.env.state.rng.setstate(_decode(str(encoded)))
+    if not isinstance(raw, Sequence) or isinstance(raw, (str, bytes)) or len(raw) != len(lanes):
+        raise ValueError("complete environment RNG state required")
+    decoded = []
+    for lane, encoded in zip(lanes, raw, strict=True):
+        active = getattr(lane.env, "state", None) is not None
+        if active != (encoded is not None):
+            raise ValueError("environment RNG activity differs")
+        value = _decode(str(encoded)) if active else None
+        if active:
+            assert value is not None
+            random.Random().setstate(value)
+        decoded.append(value)
+    restore_rng_state(state)
+    for lane, value in zip(lanes, decoded, strict=True):
+        if value is not None:
+            lane.env.state.rng.setstate(value)
 
 
 def _advance_fixed_opponents(lane: SelfPlayLane) -> None:

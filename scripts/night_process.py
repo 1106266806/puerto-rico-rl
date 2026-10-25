@@ -62,6 +62,8 @@ def run_tree(
                         "command": list(command),
                     },
                 )
+                if time.time() >= deadline or time.monotonic() >= monotonic_end:
+                    raise TimeoutError("command cutoff reached before resume")
                 job.assign_and_resume(child)
                 while child.poll() is None:
                     if time.time() >= deadline or time.monotonic() >= monotonic_end:

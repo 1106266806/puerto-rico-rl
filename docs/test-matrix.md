@@ -151,3 +151,12 @@ Report 44 records COMPLETE execution with INSUFFICIENT evidence; no training.
 | 长路径不可变发布与现有窗口身份兼容 | `test_training_runtime_safety.py`；`test_training_window_safety.py` |
 
 具体命令、最终通过数量及限制见 `reports/89_NIGHT_AUTO_RECOVERY_IMPLEMENTATION_REPORT.md`。
+
+### 实际训练恢复接入补充
+
+`tests/training/test_night_training_integration.py` 覆盖：完整 RNG 缺失拒绝且不部分
+改变进程状态；真实 B/C 检查点的模型、Adam、活动对局、对手、课程和计数恢复；
+空 Adam / 缺动量 / 错误游标拒绝；真实子进程中恢复→工程修复提交→自动恢复；
+修复期间 checkpoint 被篡改拒绝；任务凭证、worker 连续 receipt 链、原始窗口截止
+绑定；挂起启动跨截止不运行子进程；旧已关闭实验不能恢复。全部不执行 PPO 更新。
+本轮详细证据及验证限制见 `reports/90_NIGHT_TRAINING_INTEGRATION_AUDIT_REPORT.md`。

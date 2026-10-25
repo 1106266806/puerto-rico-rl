@@ -325,25 +325,36 @@ def capture_rng_state() -> dict[str, Any]:
 
 
 def restore_rng_state(payload: Mapping[str, Any]) -> None:
-    """Restore a state captured by :func:`capture_rng_state`."""
+    """Restore every saved stream; validate all of them before changing live RNGs."""
 
     t = require_torch()
-    if isinstance(payload.get("python"), list):
-        random.setstate(_tupleize(payload["python"]))
+    python_state = payload.get("python")
     numpy_state = payload.get("numpy")
-    if isinstance(numpy_state, list) and len(numpy_state) == 5:
-        np.random.set_state(
-            (
-                str(numpy_state[0]),
-                np.asarray(numpy_state[1], dtype=np.uint32),
-                int(numpy_state[2]),
-                int(numpy_state[3]),
-                float(numpy_state[4]),
-            )
-        )
     encoded = payload.get("torch_cpu_b64")
-    if isinstance(encoded, str):
-        t.set_rng_state(t.as_tensor(list(base64.b64decode(encoded)), dtype=t.uint8))
+    if (
+        not isinstance(python_state, list)
+        or not isinstance(numpy_state, list)
+        or len(numpy_state) != 5
+        or not isinstance(encoded, str)
+    ):
+        raise ValueError("complete Python/NumPy/Torch RNG state required")
+    python_rng = random.Random()
+    python_rng.setstate(_tupleize(python_state))
+    numpy_rng = np.random.RandomState()
+    numpy_rng.set_state(
+        (
+            str(numpy_state[0]),
+            np.asarray(numpy_state[1], dtype=np.uint32),
+            int(numpy_state[2]),
+            int(numpy_state[3]),
+            float(numpy_state[4]),
+        )
+    )
+    torch_state = t.as_tensor(list(base64.b64decode(encoded, validate=True)), dtype=t.uint8)
+    t.Generator(device="cpu").set_state(torch_state)
+    random.setstate(python_rng.getstate())
+    np.random.set_state(numpy_rng.get_state())
+    t.set_rng_state(torch_state)
 
 
 def save_stage_f_checkpoint(
