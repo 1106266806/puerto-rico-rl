@@ -17,7 +17,7 @@ from scripts.f55_migration import EVIDENCE, verify_inheritance
 from scripts.f55_protocol import env, publish, sha, verify_source
 from scripts.train_stage_f20 import _digest
 
-CASE_ROOT = ENGINEERING / "migration01/rehearsal03"
+CASE_ROOT = ENGINEERING / "migration01/rehearsal04"
 
 
 def decoded_collector(value: dict[str, Any]) -> dict[str, Any]:

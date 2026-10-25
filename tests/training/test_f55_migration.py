@@ -197,3 +197,32 @@ def test_real_ready_publication_requires_unique_attempt_paths():
     assert ready.read_bytes() == before
     FileChannel(second).send({"status": "READY", "engineering_only": True})
     assert second.with_suffix(".ready.json").is_file()
+
+
+def test_changed_archive_is_pinned_to_authenticated_frozen_source():
+    import hashlib
+
+    original = read(EVIDENCE / "original_binding_manifest.json")
+    frozen = read(EVIDENCE / "original_source_manifest.json")["files"]
+    routed = derive_binding(original)
+    changed = set()
+    for name, row in original["modules"].items():
+        if row.get("authority") != "ARCHIVE_READ_ONLY" or sha(Path(row["path"])) == row["sha256"]:
+            continue
+        selected = routed["modules"][name]
+        relative = Path(selected["path"]).relative_to(WORKSPACE)
+        assert selected["authority"] == "MIGRATED_AUTHENTICATED_FROZEN_SOURCE"
+        assert selected["sha256"] == frozen[relative.as_posix()]
+        raw = Path(selected["path"]).read_bytes()
+        lf = raw.replace(b"\r\n", b"\n")
+        assert row["sha256"] in {
+            hashlib.sha256(data).hexdigest().upper()
+            for data in (raw, lf, lf.replace(b"\n", b"\r\n"))
+        }
+        changed.add(name)
+    assert changed == {
+        "puerto_rico.rl.stage_f",
+        "puerto_rico.rl.stage_f4",
+        "scripts.stage_f34",
+        "scripts.train_stage_f34",
+    }

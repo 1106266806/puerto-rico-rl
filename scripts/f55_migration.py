@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -222,6 +223,8 @@ def verify_migrated_source(value: dict[str, Any], digest: str) -> dict[str, Any]
         != (ENGINEERING / "source_bootstrap/native").resolve()
     ):
         raise ValueError("migration source router absolute root differs")
+    if routed != derive_binding(read(EVIDENCE / "original_binding_manifest.json")):
+        raise ValueError("migration source selection no longer matches original authority")
     old_current = str(OLD.resolve()).lower()
     for row in routed["modules"].values():
         if "path" in row and str(Path(row["path"]).resolve()).lower().startswith(old_current):
@@ -253,7 +256,30 @@ def derive_binding(original: dict[str, Any]) -> dict[str, Any]:
     sources = {}
     for row in value["modules"].values():
         if "path" in row:
-            row["path"] = relocate(row["path"])
+            original_path = Path(row["path"])
+            if row["authority"] == "ARCHIVE_READ_ONLY" and sha(original_path) != row["sha256"]:
+                archive = Path(original["allowed_source_roots"][1])
+                relative = original_path.resolve().relative_to(archive.resolve())
+                selected = WORKSPACE / relative
+                frozen = read(EVIDENCE / "original_source_manifest.json")["files"]
+                if (
+                    relative.as_posix() not in frozen
+                    or sha(selected) != frozen[relative.as_posix()]
+                ):
+                    raise ValueError("archive drift has no authenticated frozen local source")
+                raw = selected.read_bytes()
+                lf = raw.replace(b"\r\n", b"\n")
+                variants = (raw, lf, lf.replace(b"\n", b"\r\n"))
+                if row["sha256"] not in {
+                    hashlib.sha256(data).hexdigest().upper() for data in variants
+                }:
+                    raise ValueError("archive/local algorithm equivalence not proven")
+                row["original_archive_path"] = str(original_path)
+                row["original_archive_sha256"] = row["sha256"]
+                row["authority"] = "MIGRATED_AUTHENTICATED_FROZEN_SOURCE"
+                row["path"] = str(selected)
+            else:
+                row["path"] = relocate(row["path"])
             row["sha256"] = sha(Path(row["path"]))
             sources[row["path"]] = {"sha256": row["sha256"], "authority": row["authority"]}
         else:

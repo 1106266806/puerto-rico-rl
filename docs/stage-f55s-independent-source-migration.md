@@ -12,3 +12,5 @@ Failed CAL task manifest is preserved as evidence and is not copied to the new e
 The F55-specific engineering rehearsal uses the actual worker, lease, collector, PPO updater, full checkpoint store and real 512-game bank. A supervised post-save interruption is resumed from the exact committed state, then compared to a continuous execution. RNG and runtime timing fields are distinguished; timing telemetry cannot be used as a scientific state match.
 
 A fitting plan never starts production here. No CAL measurement is invented. The retained fixed train/Q2 reservations, full audit/replay/statistics and shared recovery reserve all remain in the revised time assessment.
+
+Archive hashes are never refreshed from a changed checkout. If an archive module drifted, bind its authenticated local frozen source only when raw, LF or CRLF normalization reproduces the original archive SHA exactly. The selected module remains raw-hashed, and the full source selector is rechecked during every migration verification. The old archive path/hash remain explicit provenance.
