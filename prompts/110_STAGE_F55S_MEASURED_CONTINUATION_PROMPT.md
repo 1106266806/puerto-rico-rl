@@ -1,0 +1,13 @@
+# F55S measured continuation under the original final deadline
+
+Human authorization 2026-10-25: continue progressing the full experiment; intermediate times should be scheduling references given observed early completion. This supersedes the earlier preparation-only instruction, not sample counts, full validation, identity checks or the final 2026-10-26 08:30 Asia/Shanghai deadline (1792974600).
+
+Use GPT-6.1 Sol / xhigh / Standard, sole primary agent. Reuse the independently qualified migration workspace and frozen scientific code, commit590e869, core0F83FA16161B87B9A22482056979749E6BE23A240384EC999B08983280E8368B and binding06D84FE80171EE3825182C2D29C6261C0A1ECA3C3C268029EC7AFB0A35C04981. Old attempts, qualifications, source manifests, leases, budgets, terminal reports and repair ledgers stay immutable. Do not restart an ended old driver.
+
+First run one complete new CAL448/112 in the empty independent migration namespace, under a separately authenticated, committed and bounded control entry, fresh account observation and native private-Job protection. CAL uses the existing reserved seeds and retained pilot endpoints; no failed transaction is overwritten or replaced. This initial CAL receipt does not authorize formal dispatch.
+
+Then re-estimate from actual complete CAL, retained pilot/Q1 and measured acceptance costs. Intermediate stage estimates may share available slack; do not fail solely because an earlier planning timestamp was missed. Record a new independent budget before formal dispatch, with real remaining time and final delivery/exit reserve; never rewrite an old budget or reset a used recovery allowance. Scientific samples, six-route barriers, DEV4480/1120, all12 Q2 commands/old1820/5460 plus added affected checks, fixed dual replay224/896, bootstrap10000, independent numerical checks and all740702 historical SHA remain mandatory.
+
+Qualify production-specific launch/recovery/idempotence and historical read-authority migration before using them. Unknown, numerical, identity or checkpoint corruption failures stop dependent work. No hot scientific changes. Automatic repair is limited to already qualified registered actions, shared two-attempt/5400s cap including used attempts. No arbitrary agent repair claim.
+
+The final native exit at08:30 is fixed. Preserve enough time for complete content delivery and independent whole-population exit proofs. If actual full work cannot fit, save all completed work and hand off accurately; do not mark a partial experiment scientifically passed. No automatic next experiment, main merge, Tag or force push. Archive a new report using actual max+1.
