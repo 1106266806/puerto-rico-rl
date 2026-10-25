@@ -133,3 +133,21 @@ verification is distinct from statistical evidence sufficiency. The frozen run
 completed all 540 units / 23,392 unique trajectories in 6,183.02 seconds. Final
 artifact audit verified 6,448 repeated F18 rows exactly and all protected hashes.
 Report 44 records COMPLETE execution with INSUFFICIENT evidence; no training.
+
+## 后续夜间自动修复（2026-10-25）
+
+本项只验收工程监督与恢复边界，不启动新训练，不替代未来具体实验的 G1/G5。
+
+| 契约 | 测试 / 证据 |
+|---|---|
+| 真实启动→保存→故障→代码修复→回归→Git提交→精确恢复→退出 | `test_night_recovery.py::test_real_bedtime_rehearsal_and_completed_restart_is_noop`；`night_rehearsal.py` |
+| 临时恢复不改源码；未知/完整性/越范围/检查点异常拒绝 | `test_transient_restores_without_source_commit_or_repair`；`test_fail_closed_and_no_budget_reset` |
+| 修复次数、累计时限、原截止持久化；修复中断不能假装新夜 | `test_repair_budget_is_shared_and_timeout_leaves_evidence`；`test_original_deadline_and_changed_plan_cannot_reset`；`test_incomplete_repair_is_not_forgotten_on_restart` |
+| 阶段共享额度，不倒退到生产前，不热修改科学执行 | `test_stages_share_budget_and_completed_work_is_not_repeated`；`test_stages_cannot_reenter_preproduction`；`test_production_rejects_engineering_patch` |
+| 生产期只修复已证明隔离的运行文件，无源码恢复无需额外编辑授权 | `test_production_can_repair_explicitly_isolated_runtime_and_resume`；`test_production_transient_recovery_does_not_need_source_edit_permission` |
+| 已完成阶段不因其截止过期阻塞后续阶段；换目录不能清零同夜预算 | `test_resume_later_stage_does_not_reapply_expired_completed_cutoff`；`test_new_evidence_directory_cannot_reset_authorized_night` |
+| main/路径/非有限预算拒绝；用户暂存/未跟踪文件保留 | `test_reject_invalid_plan_without_execution`；两个 user-work 用例 |
+| 原生孙进程回收、兄弟进程隔离、独占锁及异常释放 | `test_timeout_reaps_grandchild_and_preserves_sibling`；`test_exclusive_lock_and_release_after_exception` |
+| 长路径不可变发布与现有窗口身份兼容 | `test_training_runtime_safety.py`；`test_training_window_safety.py` |
+
+具体命令、最终通过数量及限制见 `reports/89_NIGHT_AUTO_RECOVERY_IMPLEMENTATION_REPORT.md`。
