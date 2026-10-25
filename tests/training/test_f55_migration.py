@@ -134,3 +134,12 @@ def test_real_bound_bootstrap_child(fault):
 def test_stale_failed_cal_manifest_not_reissued():
     assert not (RUN_ROOT / "cal_task_manifest.json").exists()
     assert (OLD / "runs/ppo_baseline/stage_f55s_lease_recovery/cal_task_manifest.json").is_file()
+
+
+def test_actual_engineering_root_and_foreign_root_guard():
+    from scripts.f55_migration_rehearsal import CASE_ROOT
+    from scripts.f55_training import guard_root_stage
+
+    guard_root_stage(CASE_ROOT / "continuous", "INSTRUMENT")
+    with pytest.raises(ValueError):
+        guard_root_stage(EVIDENCE / "foreign", "INSTRUMENT")

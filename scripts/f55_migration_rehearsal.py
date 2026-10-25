@@ -17,7 +17,7 @@ from scripts.f55_migration import EVIDENCE, verify_inheritance
 from scripts.f55_protocol import env, publish, sha, verify_source
 from scripts.train_stage_f20 import _digest
 
-CASE_ROOT = EVIDENCE / "real_f55_rehearsal01"
+CASE_ROOT = ENGINEERING / "migration01/rehearsal01"
 
 
 def decoded_collector(value: dict[str, Any]) -> dict[str, Any]:
@@ -208,10 +208,8 @@ def resume_state() -> dict[str, Any]:
         store = training.GenerationStore(root / "instrument" / run, identity)
         pointer = store.pointer()
         count = store.committed_samples()
-        if pointer is not None:
-            # Real loader checks are performed before the next update lease.
-            live = training.build_runtime(root, run, "INSTRUMENT")
-            verify_restored_runtime(live)
+        live = training.build_runtime(root, run, "INSTRUMENT")
+        verify_restored_runtime(live)
         row: dict[str, Any] = {"updates": count // 2048, "added_samples": count}
         if pointer:
             for key in ("current", "previous"):
