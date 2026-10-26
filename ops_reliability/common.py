@@ -29,10 +29,10 @@ HARD_END = 1793061000.0
 
 
 def io_path(path: Path) -> Path:
-    """Use the native extended path form only at Windows I/O boundaries."""
+    """Prefix Windows I/O before adding temporary suffixes, including boundary paths."""
     value = str(path.absolute())
-    if os.name == "nt" and len(value) >= 220 and not value.startswith("\\\\?\\"):
-        return Path("\\\\?\\" + value)
+    if os.name == "nt" and not value.startswith("\\\\?\\"):
+        return Path("\\\\?\\UNC\\" + value[2:] if value.startswith("\\\\") else "\\\\?\\" + value)
     return path
 
 
@@ -167,7 +167,14 @@ def verify_manifest(path: Path, expected: str, *, committed: bool = False) -> di
     if committed and value.get("qualification_status") != "PASS":
         raise ValueError("production qualification absent")
     if committed:
-        if path.resolve() != (EVIDENCE / "source_manifest.json").resolve():
+        official = path.resolve() == (EVIDENCE / "source_manifest.json").resolve()
+        versioned = (
+            path.name == "source_manifest.json"
+            and path.parent.parent.resolve() == EVIDENCE.resolve()
+            and path.parent.name.startswith("freeze_")
+            and path.parent.name[7:].isdigit()
+        )
+        if not official and not versioned:
             raise ValueError("official production manifest path required")
         qualification = Path(value["qualification_receipt"])
         if sha(qualification) != value["qualification_sha256"]:

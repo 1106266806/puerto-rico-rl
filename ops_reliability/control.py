@@ -126,6 +126,7 @@ def prepare_repository(
     seconds: float = 5400,
     max_attempts: int = 2,
     parent_window: dict[str, Any] | None = None,
+    incident_budget: dict[str, Any] | None = None,
 ) -> Path:
     """Local control Git stores hooks/protocol, never models or scientific raw data."""
     if parent_window is not None:
@@ -175,6 +176,7 @@ def prepare_repository(
         "parent_window": parent_window,
         "input_sha256": {name: item["sha256"] for name, item in verified_inputs.items()},
         "seed_domain": seed_domain,
+        "preproduction_incident_budget": incident_budget,
     }
     publish(repository / "ops_control.json", control)
     git(repository, "init", "-b", "codex/ops-control")
@@ -227,6 +229,34 @@ def prepare_repository(
     }
     publish(repository / "night_plan.json", plan)
     return repository / "night_plan.json"
+
+
+def preproduction_budget(manifest_sha: str) -> dict[str, Any]:
+    directory = EVIDENCE / "preproduction_repairs"
+    starts = sorted(directory.glob("*.started.json"))
+    spent = 0.0
+    fingerprints = {}
+    for index, path in enumerate(starts, 1):
+        finished = directory / f"{index:02d}.finished.json"
+        if not finished.exists():
+            raise ValueError("unfinished preproduction repair; launch refused")
+        row = read(finished)
+        if row["started_sha256"] != sha(path) or row["status"] != "PASS":
+            raise ValueError("preproduction repair identity differs")
+        spent += float(row["elapsed_seconds"])
+        if index == len(starts) and row["new_manifest_sha256"] != manifest_sha:
+            raise ValueError("preproduction repair did not qualify this frozen source")
+        fingerprints[path.name] = sha(path)
+        fingerprints[finished.name] = sha(finished)
+    if len(starts) >= 2 or spent >= 5400:
+        raise ValueError("no remaining authorized incident recovery budget")
+    return {
+        "used_attempts": len(starts),
+        "used_seconds": spent,
+        "remaining_attempts": 2 - len(starts),
+        "remaining_seconds": 5400 - spent,
+        "receipts": fingerprints,
+    }
 
 
 def verify_parent_budget(

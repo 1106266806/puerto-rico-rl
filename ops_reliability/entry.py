@@ -131,11 +131,19 @@ def preflight(candidate: bool, qualification: Path | None = None) -> Path:
     )
     if len(set(all_seeds)) != len(all_seeds):
         raise ValueError("seed namespace collision")
-    path = (
-        EVIDENCE / "development" / str(time.time_ns()) / "source_manifest.json"
-        if candidate
-        else EVIDENCE / "source_manifest.json"
-    )
+    if candidate:
+        path = EVIDENCE / "development" / str(time.time_ns()) / "source_manifest.json"
+    else:
+        if (EVIDENCE / "launch_claim.json").exists():
+            raise ValueError("production has started; cannot refreeze")
+        path = EVIDENCE / "source_manifest.json"
+        if path.exists():
+            revisions = [1] + [
+                int(p.parent.name[7:])
+                for p in EVIDENCE.glob("freeze_*/source_manifest.json")
+                if p.parent.name[7:].isdigit()
+            ]
+            path = EVIDENCE / f"freeze_{max(revisions) + 1:02d}" / "source_manifest.json"
     publish(path, manifest)
     return path
 
@@ -225,13 +233,23 @@ def deliver(code: int, manifest: Path) -> None:
 def driver(manifest: Path, expected: str) -> int:
     from scripts.night_recovery import Supervisor
 
-    from ops_reliability.control import master_stages, prepare_repository
+    from ops_reliability.control import master_stages, prepare_repository, preproduction_budget
 
     verify_manifest(manifest, expected, committed=True)
     if os.environ.get("OPS_ROOT_CLAIM_SHA") != sha(EVIDENCE / "launch_claim.json"):
         raise ValueError("driver requires the unique supervised launch claim")
     register("driver")
-    plan = prepare_repository(PRIMARY, BACKUP, manifest, expected, master_stages())
+    budget = preproduction_budget(expected)
+    plan = prepare_repository(
+        PRIMARY,
+        BACKUP,
+        manifest,
+        expected,
+        master_stages(),
+        max_attempts=budget["remaining_attempts"],
+        seconds=budget["remaining_seconds"],
+        incident_budget=budget,
+    )
     from ops_reliability.initialization import complete
 
     complete()
@@ -255,11 +273,15 @@ def run_layer(mode: str, manifest: Path, expected: str) -> int:
     complete()
     if mode == "run":
         verify_inputs()
+        from ops_reliability.control import preproduction_budget
+
+        budget = preproduction_budget(expected)
         claim = {
             "protocol": PROTOCOL,
             "owner": own,
             "manifest_sha256": expected,
             "started_at": time.time(),
+            "preproduction_budget": budget,
         }
         exclusive_claim(EVIDENCE / "launch_claim.json", claim)
         child_mode, deadline = "observer", OBSERVER_END

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import ast
 import errno
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -298,3 +301,60 @@ def test_duplicate_launch_refused_without_overwrite(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="duplicate launch"):
         common.exclusive_claim(claim, {"protocol": "OPS_RELIABILITY_01", "owner": "first"})
     assert claim.read_bytes() == old
+
+
+def test_old_temporary_suffix_boundary_reproduced_then_fixed(tmp_path: Path) -> None:
+    old_common = subprocess.check_output(
+        ["git", "show", "c97ca79:ops_reliability/common.py"], timeout=10
+    ).decode("utf-8")
+    old_assets = subprocess.check_output(
+        ["git", "show", "c97ca79:ops_reliability/assets.py"], timeout=10
+    ).decode("utf-8")
+    original_functions: list[ast.stmt] = []
+    for original_source, name in [(old_common, "io_path"), (old_assets, "copy_verified")]:
+        original_functions.append(
+            next(
+                n
+                for n in ast.parse(original_source).body
+                if isinstance(n, ast.FunctionDef) and n.name == name
+            )
+        )
+    namespace: dict[str, Any] = {"Path": Path, "os": os, "shutil": shutil, "uuid": uuid, "sha": sha}
+    exec(
+        compile(ast.Module(body=original_functions, type_ignores=[]), "original_c97ca79", "exec"),
+        namespace,
+    )
+    source = tmp_path / "source.json"
+    publish(source, {"boundary": "real filesystem"})
+    count = 219 - len(str(tmp_path / "" / "data.json")) - 1
+    target = tmp_path / ("x" * count) / "data.json"
+    assert len(str(target)) == 219
+    with pytest.raises(OSError):
+        namespace["copy_verified"](source, target)
+    copy_verified(source, target)
+    assert sha(source) == sha(target)
+
+
+def test_preproduction_repair_use_cannot_reset_at_launch(tmp_path: Path, monkeypatch: Any) -> None:
+    from ops_reliability.control import preproduction_budget
+
+    monkeypatch.setattr("ops_reliability.control.EVIDENCE", tmp_path)
+    directory = tmp_path / "preproduction_repairs"
+    started = directory / "01.started.json"
+    publish(started, {"attempt": 1})
+    with pytest.raises(ValueError, match="unfinished"):
+        preproduction_budget("new-frozen-sha")
+    publish(
+        directory / "01.finished.json",
+        {
+            "started_sha256": sha(started),
+            "status": "PASS",
+            "elapsed_seconds": 12.5,
+            "new_manifest_sha256": "new-frozen-sha",
+        },
+    )
+    budget = preproduction_budget("new-frozen-sha")
+    assert budget["used_attempts"] == 1 and budget["remaining_attempts"] == 1
+    assert budget["remaining_seconds"] == 5387.5
+    with pytest.raises(ValueError, match="qualify"):
+        preproduction_budget("wrong-source")
