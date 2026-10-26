@@ -48,6 +48,15 @@ class GateFailed(RecoveryBlocked):
     """A diagnosed engineering repair did not pass its unchanged validator."""
 
 
+class DiagnosisRequired(RecoveryBlocked):
+    """A stopped command needs independent diagnosis before any re-dispatch."""
+
+    def __init__(self, role: str, directory: Path):
+        super().__init__(f"{role}: unclassified failure; see {directory}")
+        self.role = role
+        self.directory = directory
+
+
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -74,7 +83,7 @@ def load_plan(path: Path) -> dict[str, Any]:
     plan = read(path)
     if plan.get("workload", "ENGINEERING") not in {"ENGINEERING", "TRAINING"}:
         raise RecoveryBlocked("unsupported workload")
-    if plan.get("schema") != 1 or plan.get("phase") not in {
+    if plan.get("schema") not in (1, 2) or plan.get("phase") not in {
         "PREPRODUCTION",
         "PRODUCTION",
         "MAINTENANCE",
@@ -82,7 +91,10 @@ def load_plan(path: Path) -> dict[str, Any]:
         raise RecoveryBlocked("unsupported recovery plan")
     if not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", plan.get("night_id", "")):
         raise RecoveryBlocked("stable authorized night id required")
-    for key in ("hard_deadline", "work_deadline", "repair_seconds", "command_seconds"):
+    numeric = ["hard_deadline", "work_deadline", "command_seconds"]
+    if plan["schema"] == 1:
+        numeric.append("repair_seconds")
+    for key in numeric:
         value = plan[key]
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise RecoveryBlocked(f"invalid {key}")
@@ -90,10 +102,15 @@ def load_plan(path: Path) -> dict[str, Any]:
             raise RecoveryBlocked(f"invalid {key}")
     if plan["work_deadline"] > plan["hard_deadline"] - 5:
         raise RecoveryBlocked("at least five seconds required for independent final cleanup")
-    if not 0 < plan["repair_seconds"] <= 5400:
-        raise RecoveryBlocked("repair budget exceeds ninety minutes")
-    if type(plan["max_attempts"]) is not int or not 1 <= plan["max_attempts"] <= 2:
-        raise RecoveryBlocked("at most two recovery attempts per night")
+    if plan["schema"] == 1:
+        if not 0 < plan["repair_seconds"] <= 5400:
+            raise RecoveryBlocked("repair budget exceeds ninety minutes")
+        if type(plan["max_attempts"]) is not int or not 1 <= plan["max_attempts"] <= 2:
+            raise RecoveryBlocked("at most two recovery attempts per night")
+    else:
+        from scripts.night_recovery_v2 import validate_policy
+
+        validate_policy(plan)
     if not re.fullmatch(r"[0-9a-f]{40}", plan["baseline_commit"]):
         raise RecoveryBlocked("full local commit required")
     if plan["branch"] in {"main", "master", ""} or plan["branch"].startswith("release/"):
@@ -102,6 +119,14 @@ def load_plan(path: Path) -> dict[str, Any]:
     evidence = relative(repository, plan["evidence"])
     if not plan["evidence"].startswith("runs/") or evidence == path.parent:
         raise RecoveryBlocked("separate runs/ evidence directory required")
+    if plan["schema"] == 2:
+        roots = plan.get("diagnosis_state_roots")
+        if not isinstance(roots, list) or not roots or not all(isinstance(p, str) for p in roots):
+            raise RecoveryBlocked("explicit read-only scientific state roots required")
+        for name in roots:
+            state_root = relative(repository, name)
+            if evidence.is_relative_to(state_root) or state_root.is_relative_to(evidence):
+                raise RecoveryBlocked("diagnosis state and supervisor evidence must be separate")
     allowed = plan["repair_files"]
     if not isinstance(allowed, list) or len(set(allowed)) != len(allowed):
         raise RecoveryBlocked("unique explicit repair paths required")
@@ -111,6 +136,7 @@ def load_plan(path: Path) -> dict[str, Any]:
             raise RecoveryBlocked("only enumerated engineering code/new tests can be repaired")
         if name in {
             "scripts/night_recovery.py",
+            "scripts/night_recovery_v2.py",
             "scripts/night_process.py",
             "scripts/night_resume.py",
             "scripts/training_recovery_checks.py",
@@ -134,7 +160,10 @@ def load_plan(path: Path) -> dict[str, Any]:
         relative(repository, name)
         if not re.fullmatch(r"[0-9a-f]{64}", sha):
             raise RecoveryBlocked("protected SHA256 required")
-    for role in ("task", "repair", "validate", "restore"):
+    roles = ["task", "repair", "validate", "restore"]
+    if plan["schema"] == 2:
+        roles.append("diagnose")
+    for role in roles:
         command = plan["commands"][role]
         if (
             not isinstance(command, list)
@@ -224,12 +253,18 @@ def status(path: Path) -> dict[str, Any]:
     if registry.exists() and read(registry) != {"plan_sha256": sha, "evidence": plan["evidence"]}:
         raise RecoveryBlocked("night registry binding changed")
     rows = read_events(root, sha)
-    final = rows[-1] if rows and rows[-1]["kind"] in {"COMPLETE", "BLOCKED"} else None
+    final = (
+        rows[-1] if rows and rows[-1]["kind"] in {"COMPLETE", "BLOCKED", "NEEDS_ASTRA"} else None
+    )
     return {
         "status": final["kind"] if final else "RUNNING_OR_INTERRUPTED" if rows else "NOT_STARTED",
         "reason": final.get("reason") if final else None,
         "attempts": sum(r["kind"] == "REPAIR_STARTED" for r in rows),
         "repair_seconds": sum(r["elapsed"] for r in rows if r["kind"] == "REPAIR_FINISHED"),
+        "attempts_by_issue": {
+            issue: sum(r["kind"] == "REPAIR_STARTED" and r.get("issue_id") == issue for r in rows)
+            for issue in sorted({r["issue_id"] for r in rows if r.get("issue_id")})
+        },
         "completed_stages": [r["stage"] for r in rows if r["kind"] == "STAGE_FINISHED"],
         "hard_deadline": plan["hard_deadline"],
         "evidence": str(root),
@@ -282,6 +317,10 @@ class Supervisor:
         # Completed phases may already be past their cutoff when a later phase
         # resumes. Apply a phase cutoff only after resolving the committed prefix.
         self.stage_deadline = self.cutoff
+        self.issue_id = ""
+        self.diagnosis_context: Path | None = None
+        self.diagnosed_resume: dict[str, Any] | None = None
+        self.last_directory = self.root / "unset_command"
 
     def remaining(self) -> float:
         seconds = min(
@@ -335,6 +374,8 @@ class Supervisor:
                 "NIGHT_WORKLOAD": self.plan.get("workload", "ENGINEERING"),
                 "NIGHT_RESTORE_RECEIPT": str(getattr(self, "restore_receipt", "")),
                 "NIGHT_RESTORE_SHA256": getattr(self, "restore_sha", ""),
+                "NIGHT_ISSUE_ID": self.issue_id,
+                "NIGHT_DIAGNOSIS_CONTEXT": str(self.diagnosis_context or ""),
             },
         )
         self.event("COMMAND", role=role, exit_code=code, directory=str(directory))
@@ -391,8 +432,11 @@ class Supervisor:
             verify_resume(self.repo, self.resume)
         self.event("ADAPTER_STARTED", role=role, stage=self.stage["id"])
         code, directory = self.command(self.plan["commands"][role], role)
+        self.last_directory = directory
         receipt = directory / "receipt.json"
         if not receipt.exists():
+            if self.plan["schema"] == 2 and role in {"task", "restore"}:
+                raise DiagnosisRequired(role, directory)
             raise RecoveryBlocked(f"{role}: unknown exit/missing bound receipt")
         row = read(receipt)
         if row.get("plan_sha256") != self.sha or row.get("token") != directory.name:
@@ -410,6 +454,12 @@ class Supervisor:
         if role == "validate" and self.stage["phase"] == "PRODUCTION" and engineering:
             required += ("repair_outside_frozen_dependencies", "scientific_state_unchanged")
         if code or any(row.get("checks", {}).get(key) is not True for key in required):
+            if (
+                self.plan["schema"] == 2
+                and role == "restore"
+                and row.get("failure_kind") in {"ENGINEERING", "TRANSIENT"}
+            ):
+                raise DiagnosisRequired(role, self.last_directory)
             raise GateFailed(f"{role} gate failed")
         if role == "restore" and self.plan.get("workload") == "TRAINING":
             if row.get("stage") != self.stage["id"]:
@@ -438,8 +488,17 @@ class Supervisor:
         if len(attempts) != len(finished):
             raise RecoveryBlocked("unfinished repair requires evidence reconciliation; no reset")
         spent = sum(row["elapsed"] for row in finished)
-        if len(attempts) >= self.plan["max_attempts"] or spent >= self.plan["repair_seconds"]:
-            raise RecoveryBlocked("night recovery budget exhausted")
+        if self.plan["schema"] == 1:
+            if len(attempts) >= self.plan["max_attempts"] or spent >= self.plan["repair_seconds"]:
+                raise RecoveryBlocked("night recovery budget exhausted")
+            allowance = self.plan["repair_seconds"] - spent
+        else:
+            from scripts.night_recovery_v2 import check_attempt
+
+            check_attempt(self.plan, self.events, self.issue_id)
+            allowance = self.remaining()
+            if spent >= 5400 and not any(r["kind"] == "REPAIR_TIME_WARNING" for r in self.events):
+                self.event("REPAIR_TIME_WARNING", elapsed=spent, action="continue_within_deadline")
         engineering = kind == "ENGINEERING"
         if (
             engineering
@@ -449,22 +508,27 @@ class Supervisor:
             raise RecoveryBlocked("scientific production cannot hot-patch its frozen source")
         started = time.time()
         started_monotonic = time.monotonic()
-        self.repair_monotonic_end = started_monotonic + self.plan["repair_seconds"] - spent
-        self.cutoff = min(self.cutoff, started + self.plan["repair_seconds"] - spent)
+        self.repair_monotonic_end = started_monotonic + allowance
+        self.cutoff = min(self.cutoff, started + allowance)
         self.event(
             "REPAIR_STARTED",
             attempt=len(attempts) + 1,
             failure_kind=kind,
+            issue_id=self.issue_id,
             repair_deadline=self.cutoff,
-            remaining_budget=self.plan["repair_seconds"] - spent,
+            remaining_budget=allowance,
         )
         self.remaining()
         # Establish the recovery point BEFORE any repair hook can touch ignored
         # scientific artifacts. A post-repair boolean alone cannot prove this.
         before_resume = None
         if self.plan.get("workload") == "TRAINING":
-            self.gate("restore")
-            before_resume = self.resume
+            if self.plan["schema"] == 2 and self.diagnosed_resume is not None:
+                verify_resume(self.repo, self.diagnosed_resume)
+                before_resume = self.diagnosed_resume
+            else:
+                self.gate("restore")
+                before_resume = self.resume
         try:
             if engineering:
                 code, row = self.adapter("repair")
@@ -551,7 +615,7 @@ class Supervisor:
     def execute(self) -> int:
         with exclusive(self.root / "supervisor.lock"):
             self.load_events()
-            if any(row["kind"] in {"COMPLETE", "BLOCKED"} for row in self.events):
+            if any(row["kind"] in {"COMPLETE", "BLOCKED", "NEEDS_ASTRA"} for row in self.events):
                 return 0 if self.events[-1]["kind"] == "COMPLETE" else 2
             try:
                 self.remaining()
@@ -589,6 +653,10 @@ class Supervisor:
                 completed = [r["stage"] for r in self.events if r["kind"] == "STAGE_FINISHED"]
                 if completed != [s["id"] for s in self.plan["stages"][: len(completed)]]:
                     raise RecoveryBlocked("stage history is not an ordered prefix")
+                if self.plan["schema"] == 2:
+                    from scripts.night_recovery_v2 import execute_stages
+
+                    return execute_stages(self, baseline, commit, len(completed))
                 for stage in self.plan["stages"][len(completed) :]:
                     self.stage = stage
                     self.stage_deadline = float(stage.get("deadline", self.plan["work_deadline"]))
@@ -626,7 +694,10 @@ class Supervisor:
                 self.event("COMPLETE", commit=commit)
                 return 0
             except Exception as error:
-                self.event("BLOCKED", error_type=type(error).__name__, reason=str(error))
+                terminal = "NEEDS_ASTRA" if self.plan["schema"] == 2 else "BLOCKED"
+                if isinstance(error, TimeoutError):
+                    terminal = "BLOCKED"
+                self.event(terminal, error_type=type(error).__name__, reason=str(error))
                 return 2
 
 
@@ -669,4 +740,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Use one canonical module identity, including exception classes imported by v2.
+    from scripts.night_recovery import main as module_main
+
+    raise SystemExit(module_main())
