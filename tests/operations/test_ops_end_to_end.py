@@ -179,3 +179,37 @@ def test_real_expert_table_for_both_focal_policies(tmp_path: Path) -> None:
         rows = read(directory / receipt["identity"]["data_file"])["rows"]
         assert [r["seat"] for r in rows] == list(range(4))
         assert all(r["table"] == "experts" and r["policy"] == policy for r in rows)
+
+
+def test_relative_manifest_survives_actual_asset_working_directory(tmp_path: Path) -> None:
+    manifest = tmp_path / "manifest.json"
+    publish(
+        manifest,
+        {
+            "protocol": "OPS_RELIABILITY_01",
+            "source_hashes": source_inventory(),
+            "qualification_status": "DEVELOPMENT",
+        },
+    )
+    repository, backup = tmp_path / "asset_cwd", tmp_path / "asset_backup"
+    inputs(repository, backup)
+    relative = Path(os.path.relpath(manifest, Path.cwd()))
+    assert not relative.is_absolute()
+    plan = prepare_repository(
+        repository,
+        backup,
+        relative,
+        sha(manifest),
+        [{"id": "relative_path", "kind": "train", "replicate": 0, "case": "path", "target": 1}],
+        mode="qualification_relative_path",
+        cutoff=time.time() + 180,
+    )
+    frozen = read(repository / "ops_control.json")
+    assert frozen["manifest"] == str(manifest.resolve())
+    code = (
+        "from pathlib import Path;import sys;from scripts.night_recovery import Supervisor;"
+        "raise SystemExit(Supervisor(Path(sys.argv[1])).execute())"
+    )
+    assert run_python(code, [str(plan)], tmp_path / "actual_changed_cwd") == 0
+    assert progress(repository / "runs/training/path", repository, backup)[0] == 1
+    assert read(tmp_path / "actual_changed_cwd/closed.json")["all_job_processes_exited"]

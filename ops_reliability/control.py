@@ -129,6 +129,9 @@ def prepare_repository(
     incident_budget: dict[str, Any] | None = None,
 ) -> Path:
     """Local control Git stores hooks/protocol, never models or scientific raw data."""
+    # Child hooks run in the asset repository, not the caller's checkout.
+    # Freeze the caller's actual file before that working-directory boundary.
+    manifest = manifest.resolve(strict=True)
     if parent_window is not None:
         verify_parent_budget(parent_window, max_attempts, seconds, manifest_sha)
     seed_domain = os.environ.get("OPS_SEED_DOMAIN", "main")
