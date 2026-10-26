@@ -162,6 +162,13 @@ for paired intervals, role-chain coverage, runtimes and final checks.
 
 ### Proposed F20 training standard and long-run plan
 
+For future experiment preparation, use the
+[experiment operations standard](docs/experiment-operations.md) and its readiness checklist:
+verified inputs and recoverable asset backups, explicit execution windows, bounded recovery,
+and qualification of the actual production entry point. These requirements do not authorize
+a new run or change historical experiment outcomes; implementation and rehearsal evidence
+must be recorded separately.
+
 [Training standard](docs/training-standard.md) and
 [F20 12-hour design](docs/stage-f20-long-ppo-plan.md) define outcome-based acceptance
 and a three-seed, two-arm long PPO comparison from D0. Production and role-choice
