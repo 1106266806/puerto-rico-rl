@@ -149,6 +149,10 @@ def preflight(candidate: bool, qualification: Path | None = None) -> Path:
 
 
 def write_report(target: Path, mirror: Path, body: str) -> None:
+    if PROTOCOL == "OPS_RELIABILITY_02":
+        from ops_reliability.control02 import support_value
+
+        body = support_value(PRIMARY, "report_delivery", body.rstrip("\n"))
     publish_bytes(target, body.encode("utf-8"))
     copy_verified(target, mirror)
 
@@ -162,7 +166,7 @@ def deliver(code: int, manifest: Path) -> None:
     state = "COMPLETE" if passed else "BLOCKED_OR_INCOMPLETE"
     statistics = PRIMARY / "runs/results/statistics.json"
     lines = [
-        "# OPS_RELIABILITY_01 result",
+        f"# {PROTOCOL} result",
         "",
         f"Execution: {state}",
         "Promotion: NOT_AUTHORIZED",

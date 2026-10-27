@@ -14,6 +14,7 @@ from ops_reliability.common import (
     BACKUP,
     PARENT_SHA,
     PRIMARY,
+    PROTOCOL,
     Lease,
     canonical,
     io_path,
@@ -121,7 +122,7 @@ def scientific_binding(primary: Path) -> dict[str, Any]:
     if control.exists():
         data = read(control)
         return {
-            "protocol": "OPS_RELIABILITY_01",
+            "protocol": PROTOCOL,
             "input_sha256": data["input_sha256"],
             "source_manifest_sha256": data["manifest_sha256"],
             "seed_domain": data["seed_domain"],
@@ -132,7 +133,7 @@ def scientific_binding(primary: Path) -> dict[str, Any]:
         if (primary / "inputs" / name).exists()
     }
     return {
-        "protocol": "OPS_RELIABILITY_01",
+        "protocol": PROTOCOL,
         "input_sha256": files,
         "seed_domain": os.environ.get("OPS_SEED_DOMAIN", "main"),
         "source_manifest_sha256": read(control)["manifest_sha256"]

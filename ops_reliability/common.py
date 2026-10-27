@@ -27,6 +27,27 @@ WRITER_END = 1793059800.0
 OBSERVER_END = 1793060400.0
 HARD_END = 1793061000.0
 
+# A new explicitly selected execution context never rewrites the OPS01 window.
+if os.environ.get("OPS_EXECUTION_MANIFEST"):
+    from ops_reliability.execution import load_execution
+
+    _execution = load_execution(Path(os.environ["OPS_EXECUTION_MANIFEST"]))
+    PROTOCOL = _execution["protocol"]
+    EVIDENCE = Path(_execution["evidence"])
+    PRIMARY = Path(_execution["primary"])
+    BACKUP = Path(_execution["backup"])
+    NETWORK_END, COMPUTE_END, DELIVERY_END, WRITER_END, OBSERVER_END, HARD_END = (
+        _execution["window"][name]
+        for name in (
+            "network_end",
+            "compute_end",
+            "delivery_end",
+            "writer_end",
+            "observer_end",
+            "hard_end",
+        )
+    )
+
 
 def io_path(path: Path) -> Path:
     """Prefix Windows I/O before adding temporary suffixes, including boundary paths."""
@@ -159,6 +180,9 @@ def verify_manifest(path: Path, expected: str, *, committed: bool = False) -> di
     value = read(path)
     if value["protocol"] != PROTOCOL:
         raise ValueError("protocol differs")
+    if os.environ.get("OPS_EXECUTION_MANIFEST") and value.get("execution_sha256"):
+        if sha(Path(os.environ["OPS_EXECUTION_MANIFEST"])) != value["execution_sha256"]:
+            raise ValueError("execution context changed after freeze")
     if "runtime" in value and value["runtime"] != runtime_identity():
         raise ValueError("Python/Torch/NumPy runtime identity differs")
     for name, fingerprint in value["source_hashes"].items():
@@ -210,6 +234,11 @@ def runtime_identity() -> dict[str, str]:
 def bound_environment() -> Mapping[str, str]:
     """Keep historical experiment injection variables out of this new namespace."""
     return {
+        **(
+            {"OPS_EXECUTION_MANIFEST": os.environ["OPS_EXECUTION_MANIFEST"]}
+            if os.environ.get("OPS_EXECUTION_MANIFEST")
+            else {}
+        ),
         "PYTHONUTF8": "1",
         "PYTHONDONTWRITEBYTECODE": "1",
         "PYTHONPATH": os.pathsep.join(
