@@ -22,6 +22,7 @@ from ops_reliability.common import (
     WRITER_END,
     bound_environment,
     exclusive_claim,
+    latest,
     publish,
     read,
     register,
@@ -41,6 +42,9 @@ def source_inventory() -> dict[str, str]:
         ROOT / "prompts/116_OPS_RELIABILITY_02_SOL_RECOVERY_PROMPT.md",
         ROOT / "docs/ops-reliability-02.md",
         ROOT / "tests/training/test_night_policy_v2.py",
+        ROOT / "prompts/117_OPS_RELIABILITY_02_ENGINEERING_CONTINUATION_PROMPT.md",
+        ROOT / "AGENTS.md",
+        ROOT / "docs/night-recovery-policy-v2.md",
     ):
         if path.is_file():
             result[path.relative_to(ROOT).as_posix()] = sha(path)
@@ -84,6 +88,10 @@ def preflight(candidate: bool, qualification: Path | None = None) -> Path:
             raise ValueError("staging area not empty")
         if (EVIDENCE / "launch_claim.json").exists():
             raise ValueError("unique driver already claimed; no refreeze")
+        if context.get("engineering_revision_history"):
+            history = read(Path(context["engineering_revision_history"]))
+            if history.get("status") != "PASS" or history.get("source_hashes") != sources:
+                raise ValueError("same-source approved engineering revision history required")
     result = {
         "protocol": PROTOCOL,
         "runtime": runtime_identity(),
@@ -120,7 +128,7 @@ def preflight(candidate: bool, qualification: Path | None = None) -> Path:
 
 def driver(manifest: Path, expected: str) -> int:
     from ops_reliability.agent_bridge import ChatSupervisor
-    from ops_reliability.control02 import prepare, stages
+    from ops_reliability.control02 import inventory_ready
     from ops_reliability.entry import deliver
 
     instrument = load_execution(Path(os.environ["OPS_EXECUTION_MANIFEST"])).get(
@@ -130,10 +138,10 @@ def driver(manifest: Path, expected: str) -> int:
     if os.environ.get("OPS_ROOT_CLAIM_SHA") != sha(EVIDENCE / "launch_claim.json"):
         raise ValueError("unique supervised launch claim required")
     register("ops02_driver")
-    selected = stages()
-    if instrument:
-        selected = [s for s in selected if s["id"] in {"s0_cont", "s0_fault4", "s0_fault8"}]
-    plan = prepare(PRIMARY, BACKUP, manifest, selected, fixture=instrument)
+    plan = PRIMARY / "night_plan.json"
+    if read(PRIMARY / "ops_control.json")["manifest_sha256"] != expected:
+        raise ValueError("prepared control belongs to another manifest")
+    inventory_ready(PRIMARY)
     from ops_reliability.initialization import complete
 
     complete()
@@ -171,6 +179,38 @@ def run_layer(mode: str, manifest: Path, expected: str) -> int:
     complete()
     if mode == "run":
         verify_inputs()
+        from ops_reliability.control02 import (
+            InventoryRevisionRequired,
+            inventory_ready,
+            prepare,
+            stages,
+        )
+
+        if (EVIDENCE / "launch_claim.json").exists():
+            raise ValueError("unique driver already claimed; old run remains immutable")
+        selected = stages()
+        if instrument:
+            selected = [s for s in selected if s["id"] in {"s0_cont", "s0_fault4", "s0_fault8"}]
+        plan = PRIMARY / "night_plan.json"
+        try:
+            if not plan.exists():
+                prepare(PRIMARY, BACKUP, manifest, selected, fixture=instrument)
+            if read(PRIMARY / "ops_control.json")["manifest_sha256"] != expected:
+                raise ValueError("prepared control belongs to another manifest")
+            inventory_ready(PRIMARY)
+        except InventoryRevisionRequired as error:
+            failure = EVIDENCE / "preparation_failures" / f"{time.time_ns()}.json"
+            row = {
+                "phase": "ENGINEERING_REVISION_REQUIRED",
+                "reason": str(error),
+                "issue_id": "control_inventory_namespace",
+                "manifest_sha256": expected,
+                "claim_created": False,
+                "scientific_dispatch_started": False,
+            }
+            publish(failure, row)
+            latest(EVIDENCE / "preparation_status.json", {**row, "failure": str(failure)})
+            raise
         exclusive_claim(
             EVIDENCE / "launch_claim.json",
             {
@@ -233,7 +273,10 @@ def main() -> int:
     args = parser.parse_args()
     if args.mode == "status":
         plan = PRIMARY / "night_plan.json"
-        if plan.exists():
+        preparation = EVIDENCE / "preparation_status.json"
+        if preparation.exists() and not (EVIDENCE / "launch_claim.json").exists():
+            result = read(preparation)
+        elif plan.exists():
             from scripts.night_recovery import status
 
             result = status(plan)

@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from scripts.night_recovery import RecoveryBlocked, Supervisor
+from scripts.night_recovery import EngineeringRevisionRequired, RecoveryBlocked, Supervisor
 
 from ops_reliability.common import NETWORK_END, latest, publish, read, register, sha
 
@@ -78,6 +78,9 @@ class ChatSupervisor(Supervisor):
         if time.time() >= NETWORK_END:
             raise TimeoutError("new chat/model repair requests closed at network boundary")
         request_dir = self.root / "agent_requests" / f"{len(self.events):04}_{role}"
+        from scripts.night_recovery_v2 import state_inventory
+
+        scientific_before = state_inventory(self)
         request = {
             "protocol": "OPS_RELIABILITY_02",
             "role": role,
@@ -135,6 +138,21 @@ class ChatSupervisor(Supervisor):
             or response.get("responded_at", float("inf")) >= request["expires_at"]
         ):
             raise RecoveryBlocked("stale/foreign agent response")
+        if response.get("status") == "ENGINEERING_REVISION_REQUIRED":
+            from scripts.night_resume import verify_resume
+
+            if (
+                role != "diagnose"
+                or not self.plan.get("allow_engineering_revision")
+                or response.get("impact") != "ENGINEERING"
+                or not response.get("reason")
+                or self.inventory() != request["baseline_inventory"]
+                or state_inventory(self) != scientific_before
+            ):
+                raise RecoveryBlocked("engineering revision lacks unchanged-source/state proof")
+            verify_resume(self.repo, request["resume"])
+            self.protected()
+            raise EngineeringRevisionRequired(response["reason"])
         if response.get("status") != "READY_FOR_GATE":
             raise RecoveryBlocked(
                 "Sol requested preservation/Astra review: " + response.get("reason", "")
@@ -221,7 +239,8 @@ def respond(request_path: Path, issue: str, reason: str, *, status: str = "READY
         or time.time() >= NETWORK_END
     ):
         raise RecoveryBlocked("expired/mismatched response")
-    if issue not in request["issues"] or not reason.strip():
+    revision = status == "ENGINEERING_REVISION_REQUIRED" and request["role"] == "diagnose"
+    if (issue not in request["issues"] and not revision) or not reason.strip():
         raise RecoveryBlocked("stable registered issue and actual diagnosis required")
     publish(
         request_path.parent / "response.json",
@@ -233,6 +252,7 @@ def respond(request_path: Path, issue: str, reason: str, *, status: str = "READY
             "reason": reason,
             "responded_at": time.time(),
             "context": context,
+            "impact": "ENGINEERING" if revision else None,
         },
     )
     register("sol_response")

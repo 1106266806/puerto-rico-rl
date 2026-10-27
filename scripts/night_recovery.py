@@ -44,6 +44,10 @@ class RecoveryBlocked(RuntimeError):
     """Evidence or pre-authorized repair limits do not permit continuation."""
 
 
+class EngineeringRevisionRequired(RecoveryBlocked):
+    """Pause dependencies for a reviewed Sol engineering revision, not an Astra escalation."""
+
+
 class GateFailed(RecoveryBlocked):
     """A diagnosed engineering repair did not pass its unchanged validator."""
 
@@ -149,6 +153,19 @@ def load_plan(path: Path) -> dict[str, Any]:
     protected = plan["protected_files"]
     if not protected or set(allowed) & set(protected):
         raise RecoveryBlocked("scientific inputs and validators must be protected")
+    if plan.get("inherited_attempts_by_issue"):
+        history_name = plan.get("inherited_history_file", "")
+        if history_name not in protected:
+            raise RecoveryBlocked("inherited attempts require a protected revision history")
+        history_path = relative(repository, history_name)
+        history = read(history_path)
+        if (
+            digest(history_path) != protected[history_name]
+            or history.get("status") != "PASS"
+            or history.get("attempts_by_issue") != plan["inherited_attempts_by_issue"]
+            or history.get("repair_seconds") != plan.get("inherited_repair_seconds")
+        ):
+            raise RecoveryBlocked("revision ledger inheritance differs")
     isolated = plan.get("production_repair_files", [])
     if (
         not isinstance(isolated, list)
@@ -254,16 +271,26 @@ def status(path: Path) -> dict[str, Any]:
         raise RecoveryBlocked("night registry binding changed")
     rows = read_events(root, sha)
     final = (
-        rows[-1] if rows and rows[-1]["kind"] in {"COMPLETE", "BLOCKED", "NEEDS_ASTRA"} else None
+        rows[-1]
+        if rows
+        and rows[-1]["kind"]
+        in {"COMPLETE", "BLOCKED", "NEEDS_ASTRA", "ENGINEERING_REVISION_REQUIRED"}
+        else None
     )
     return {
         "status": final["kind"] if final else "RUNNING_OR_INTERRUPTED" if rows else "NOT_STARTED",
         "reason": final.get("reason") if final else None,
-        "attempts": sum(r["kind"] == "REPAIR_STARTED" for r in rows),
-        "repair_seconds": sum(r["elapsed"] for r in rows if r["kind"] == "REPAIR_FINISHED"),
+        "attempts": sum(plan.get("inherited_attempts_by_issue", {}).values())
+        + sum(r["kind"] == "REPAIR_STARTED" for r in rows),
+        "repair_seconds": plan.get("inherited_repair_seconds", 0)
+        + sum(r["elapsed"] for r in rows if r["kind"] == "REPAIR_FINISHED"),
         "attempts_by_issue": {
-            issue: sum(r["kind"] == "REPAIR_STARTED" and r.get("issue_id") == issue for r in rows)
-            for issue in sorted({r["issue_id"] for r in rows if r.get("issue_id")})
+            issue: plan.get("inherited_attempts_by_issue", {}).get(issue, 0)
+            + sum(r["kind"] == "REPAIR_STARTED" and r.get("issue_id") == issue for r in rows)
+            for issue in sorted(
+                {r["issue_id"] for r in rows if r.get("issue_id")}
+                | set(plan.get("inherited_attempts_by_issue", {}))
+            )
         },
         "completed_stages": [r["stage"] for r in rows if r["kind"] == "STAGE_FINISHED"],
         "hard_deadline": plan["hard_deadline"],
@@ -487,7 +514,9 @@ class Supervisor:
         finished = [row for row in self.events if row["kind"] == "REPAIR_FINISHED"]
         if len(attempts) != len(finished):
             raise RecoveryBlocked("unfinished repair requires evidence reconciliation; no reset")
-        spent = sum(row["elapsed"] for row in finished)
+        spent = sum(row["elapsed"] for row in finished) + self.plan.get(
+            "inherited_repair_seconds", 0
+        )
         if self.plan["schema"] == 1:
             if len(attempts) >= self.plan["max_attempts"] or spent >= self.plan["repair_seconds"]:
                 raise RecoveryBlocked("night recovery budget exhausted")
@@ -615,7 +644,11 @@ class Supervisor:
     def execute(self) -> int:
         with exclusive(self.root / "supervisor.lock"):
             self.load_events()
-            if any(row["kind"] in {"COMPLETE", "BLOCKED", "NEEDS_ASTRA"} for row in self.events):
+            if any(
+                row["kind"]
+                in {"COMPLETE", "BLOCKED", "NEEDS_ASTRA", "ENGINEERING_REVISION_REQUIRED"}
+                for row in self.events
+            ):
                 return 0 if self.events[-1]["kind"] == "COMPLETE" else 2
             try:
                 self.remaining()
@@ -697,6 +730,10 @@ class Supervisor:
                 terminal = "NEEDS_ASTRA" if self.plan["schema"] == 2 else "BLOCKED"
                 if isinstance(error, TimeoutError):
                     terminal = "BLOCKED"
+                elif isinstance(error, EngineeringRevisionRequired) and self.plan.get(
+                    "allow_engineering_revision"
+                ):
+                    terminal = "ENGINEERING_REVISION_REQUIRED"
                 self.event(terminal, error_type=type(error).__name__, reason=str(error))
                 return 2
 

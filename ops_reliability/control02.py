@@ -27,6 +27,16 @@ from ops_reliability.common import (
 from ops_reliability.control import execute_stage, git
 
 ISSUES = {
+    "qualification_unit_grouping": {
+        "definition": "Complete qualification suite needs separate bounded command batches",
+        "impact": "ENGINEERING",
+        "repair_kind": "ENGINEERING",
+    },
+    "control_inventory_namespace": {
+        "definition": "Control Git inventory includes isolated rehearsal repositories as source",
+        "impact": "ENGINEERING",
+        "repair_kind": "ENGINEERING",
+    },
     "manifest_path": {
         "definition": "Outer manifest path canonicalization across working directories",
         "impact": "ENGINEERING",
@@ -61,6 +71,11 @@ SUPPORT = {
     "bounded_network": "scripts/support_network.py",
     "report_delivery": "scripts/support_report.py",
 }
+
+
+class InventoryRevisionRequired(ValueError):
+    """A nested engineering repository needs a reviewed inventory rule before launch."""
+
 
 # These are deliberately faulty, preregistered outer fixtures, never repair recipes.
 FAULTY = {
@@ -239,6 +254,22 @@ def startup_training(repository: Path) -> dict[str, Any]:
     return result
 
 
+def inventory_ready(repository: Path) -> dict[str, str]:
+    """Audit the actual production layout before obtaining the unique launch claim."""
+    names = git(repository, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+    result = {}
+    for name in names.split("\0"):
+        if not name:
+            continue
+        path = repository / name
+        if name.endswith("/") and path.is_dir() and (path / ".git").exists():
+            raise InventoryRevisionRequired(f"engineering inventory revision required: {name}")
+        if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(repository):
+            raise ValueError(f"nonregular or escaping control source: {name}")
+        result[name] = sha(path)
+    return result
+
+
 def prepare(
     repository: Path,
     backup: Path,
@@ -258,7 +289,9 @@ def prepare(
         copy_verified(repository / "inputs" / name, backup / "inputs" / name)
     verified = verify_inputs(repository, backup)
     (repository / "scripts").mkdir(exist_ok=True)
-    (repository / ".gitignore").write_text("runs/\ninputs/\nnight_plan.json\n", encoding="utf-8")
+    (repository / ".gitignore").write_text(
+        "runs/\ninputs/\nnight_plan.json\n/rehearsal*/\n", encoding="utf-8"
+    )
     execution = os.environ["OPS_EXECUTION_MANIFEST"]
     hook = (
         "import os,sys\nfrom pathlib import Path\n"
@@ -303,8 +336,9 @@ def prepare(
     git(repository, "remote", "add", "origin", "https://example.invalid/ops02-control.git")
     git(repository, "add", ".gitignore", "scripts", "ops_control.json", "window.json")
     git(repository, "commit", "-m", "test: freeze OPS02 control and outer fault contracts")
+    inventory_ready(repository)
     command = [sys.executable, "-X", "utf8", "-B", "scripts/hook.py"]
-    plan = {
+    plan: dict[str, Any] = {
         "schema": 2,
         "workload": "TRAINING",
         "phase": "PRODUCTION",
@@ -318,6 +352,7 @@ def prepare(
         "work_deadline": COMPUTE_END,
         "command_seconds": 900,
         "max_attempts_per_issue": 10,
+        "allow_engineering_revision": True,
         "issues": ISSUES,
         "repair_files": list(SUPPORT.values()),
         "production_repair_files": list(SUPPORT.values()),
@@ -349,6 +384,19 @@ def prepare(
             r: [*command, r] for r in ("task", "diagnose", "repair", "validate", "restore")
         },
     }
+    from ops_reliability.execution import load_execution
+
+    context = load_execution(Path(execution))
+    if context.get("engineering_revision_history") and not fixture:
+        history = Path(context["engineering_revision_history"])
+        inherited = read(history)
+        if inherited.get("status") != "PASS":
+            raise ValueError("engineering revision must pass requalification")
+        copy_verified(history, repository / "inputs/engineering_revision.json")
+        plan["protected_files"]["inputs/engineering_revision.json"] = sha(history)
+        plan["inherited_history_file"] = "inputs/engineering_revision.json"
+        plan["inherited_attempts_by_issue"] = inherited["attempts_by_issue"]
+        plan["inherited_repair_seconds"] = inherited["repair_seconds"]
     publish(repository / "night_plan.json", plan)
     return repository / "night_plan.json"
 

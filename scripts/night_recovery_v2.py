@@ -32,6 +32,19 @@ def validate_policy(plan: dict[str, Any]) -> None:
 
     if "max_attempts" in plan or "repair_seconds" in plan:
         raise RecoveryBlocked("schema 2 uses per-issue attempts and the original work deadline")
+    if type(plan.get("allow_engineering_revision", False)) is not bool:
+        raise RecoveryBlocked("engineering revision switch must be boolean")
+    inherited = plan.get("inherited_attempts_by_issue", {})
+    if not isinstance(inherited, dict) or any(
+        not isinstance(k, str) or type(v) is not int or not 0 <= v <= 10
+        for k, v in inherited.items()
+    ):
+        raise RecoveryBlocked("invalid inherited per-issue repair counters")
+    spent = plan.get("inherited_repair_seconds", 0)
+    import math
+
+    if type(spent) not in (int, float) or not math.isfinite(spent) or spent < 0:
+        raise RecoveryBlocked("invalid inherited repair duration")
     limit = plan.get("max_attempts_per_issue")
     if type(limit) is not int or not 1 <= limit <= 10:
         raise RecoveryBlocked("per-issue attempt limit must be an integer from one to ten")
@@ -48,6 +61,8 @@ def validate_policy(plan: dict[str, Any]) -> None:
             or not issue["definition"].strip()
         ):
             raise RecoveryBlocked("each issue needs a stable definition, impact and repair kind")
+    if set(inherited) - set(issues):
+        raise RecoveryBlocked("inherited roots must keep their stable registered identities")
 
 
 def check_attempt(plan: dict[str, Any], events: list[dict[str, Any]], issue: str) -> None:
@@ -58,7 +73,9 @@ def check_attempt(plan: dict[str, Any], events: list[dict[str, Any]], issue: str
         raise RecoveryBlocked("unregistered issue; requires diagnosis/scope review")
     if plan["issues"][issue]["impact"] == "MAJOR":
         raise RecoveryBlocked(f"major impact requires Astra review: {issue}")
-    attempts = sum(r["kind"] == "REPAIR_STARTED" and r.get("issue_id") == issue for r in events)
+    attempts = plan.get("inherited_attempts_by_issue", {}).get(issue, 0) + sum(
+        r["kind"] == "REPAIR_STARTED" and r.get("issue_id") == issue for r in events
+    )
     if attempts >= plan["max_attempts_per_issue"]:
         raise RecoveryBlocked(f"per-issue attempts exhausted; Astra review required: {issue}")
 

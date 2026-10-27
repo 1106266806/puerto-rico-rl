@@ -222,6 +222,7 @@ def test_waiting_has_no_child_timeout_or_extra_repair_attempt(
         "agent_thread_id": "fixture",
         "issues": {"path": {}},
         "production_repair_files": [],
+        "diagnosis_state_roots": ["inputs"],
     }
     controller.stage = {"id": "fixture"}
     controller.issue_id = ""

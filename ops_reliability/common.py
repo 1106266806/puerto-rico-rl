@@ -211,14 +211,28 @@ def verify_manifest(path: Path, expected: str, *, committed: bool = False) -> di
         ):
             raise ValueError("complete same-source qualification required")
         for check in row["checks"].values():
-            directory = Path(check["directory"])
-            if check["exit_code"] != 0 or sha(directory / "closed.json") != check["closed_sha256"]:
-                raise ValueError("qualification command exit/closure differs")
-            if not read(directory / "closed.json")["all_job_processes_exited"]:
-                raise ValueError("qualification process tree did not exit")
-            for stream in ("stdout", "stderr"):
-                if sha(directory / (stream + ".log")) != check[stream + "_sha256"]:
-                    raise ValueError("qualification raw output changed")
+            if check["exit_code"] != 0:
+                raise ValueError("qualification check failed")
+            batches = check.get("batches", [check])
+            if not batches:
+                raise ValueError("qualification batches missing")
+            for batch in batches:
+                directory = Path(batch["directory"])
+                if (
+                    batch["exit_code"] != 0
+                    or sha(directory / "closed.json") != batch["closed_sha256"]
+                ):
+                    raise ValueError("qualification command exit/closure differs")
+                if not read(directory / "closed.json")["all_job_processes_exited"]:
+                    raise ValueError("qualification process tree did not exit")
+                for stream in ("stdout", "stderr"):
+                    if sha(directory / (stream + ".log")) != batch[stream + "_sha256"]:
+                        raise ValueError("qualification raw output changed")
+                if (
+                    batch.get("junit_sha256")
+                    and sha(directory / "results.xml") != batch["junit_sha256"]
+                ):
+                    raise ValueError("qualification individual case evidence changed")
     return value
 
 
