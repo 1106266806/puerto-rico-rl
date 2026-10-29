@@ -1,5 +1,10 @@
 # Local battle v2: H2 reliability and H3 desktop
 
+> Historical first-release specification for the separate original worktree on
+> port 8765. This branch's updated launcher defaults to 8766 and new games;
+> follow [local-battle-ux.md](local-battle-ux.md) here. Do not apply this branch's
+> source or build output to the running original service.
+
 This local, four-player table supports `H1_A3` (one human, three AI) and
 `H3_A1` (three humans, one AI). Players score individually. Use one computer;
 there are no accounts, LAN multiplayer or cloud services. `/battle` and

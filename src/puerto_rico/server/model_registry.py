@@ -194,7 +194,7 @@ class IsolatedPolicyProvider:
         probe_root.mkdir(exist_ok=True)
         canary = probe_root / f"{uuid4().hex}.txt"
         canary.write_text("Synthetic hidden-state canary; no game data", encoding="utf-8")
-        save_root = ROOT / "runs" / "local_battle_v2"
+        save_root = ROOT / "runs" / "local_battle_ux"
         save_root.mkdir(parents=True, exist_ok=True)
         save_canary = save_root / f"isolation-probe-{uuid4().hex}.txt"
         save_canary.write_text("Synthetic save canary; no game data", encoding="utf-8")

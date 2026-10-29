@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import time
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -73,7 +74,7 @@ def main() -> None:
     from puerto_rico.server.battle_session import BattleSessionStore
     from puerto_rico.server.model_registry import ModelRegistry
 
-    root = ROOT / "runs" / "battle_validation" / uuid4().hex
+    root = ROOT / "runs" / "battle_ux_validation" / uuid4().hex
     registry = ModelRegistry()
     counted = CountedRegistry(registry)
     identity = execution_identity()
@@ -102,6 +103,7 @@ def main() -> None:
             game = store.get(identifier)
             calls_before = counted.calls
             micro_kinds: set[str] = set()
+            allocation_count = 0
             for step in range(4000):
                 assert "seed" not in view and "plantation_deck" not in view["view"]
                 assert all(not p["secret_vp_hidden"] for p in view["view"]["players"])
@@ -118,6 +120,34 @@ def main() -> None:
                 if view["bot_pending"]:
                     route = "/advance"
                     body["submitter"] = "SYSTEM"
+                elif view.get("allocation") is not None:
+                    # A test heuristic prepares the whole form locally, just as
+                    # a person edits the UI. Only the completed plan is sent.
+                    candidate = deepcopy(game.env)
+                    actor = candidate.agent_selection
+                    for _ in range(26):
+                        action = human.act(
+                            candidate.observe(actor),
+                            candidate.state.pending_decision,
+                            candidate.action_mask(actor),
+                        )
+                        _, _, _, _, info = candidate.step(int(action))
+                        if not info["micro_step"]:
+                            break
+                    else:
+                        raise AssertionError("Mayor test plan exceeded bounded micro steps")
+                    chosen = dict(candidate._last_action.placements)
+                    route = "/colonist-allocation"
+                    body.update(
+                        actor=actor,
+                        submitter="REFEREE",
+                        placements=[
+                            {"target_id": t["target_id"], "amount": chosen.get(t["target_id"], 0)}
+                            for t in view["allocation"]["targets"]
+                        ],
+                    )
+                    micro_kinds.add("mayor")
+                    allocation_count += 1
                 else:
                     if view["micro"]:
                         micro_kinds.add(view["micro"]["kind"])
@@ -164,6 +194,10 @@ def main() -> None:
             jsonl = client.get(base + "/replay.jsonl")
             assert jsonl.status_code == 200
             assert all(json.loads(line) for line in jsonl.text.splitlines())
+            assert (
+                json.loads(jsonl.text.splitlines()[-1])["terminal"] == exported.json()["terminal"]
+            )
+            assert allocation_count > 0
             summaries.append(
                 {
                     "mode": mode,
@@ -171,6 +205,7 @@ def main() -> None:
                     "decisions": game.sequence,
                     "model_calls": counted.calls - calls_before,
                     "micro_kinds": sorted(micro_kinds),
+                    "whole_allocations": allocation_count,
                     "terminal": True,
                     "exact_recovery": True,
                     "restore_model_calls": 0,

@@ -17,6 +17,12 @@ from puerto_rico.core.replay import action_to_dict, state_hash
 from puerto_rico.core.visibility import serialize_view
 from puerto_rico.rl.action_codec import MayorAllocationMicroState, StorageMicroState
 from puerto_rico.rl.env import PuertoRicoEnv
+from puerto_rico.server.battle_allocation import (
+    allocation_metadata,
+    compile_allocation,
+    play_allocation,
+)
+from puerto_rico.server.battle_display import trading_house_effects
 from puerto_rico.server.human_session import (
     BUILDING_NAMES,
     GOOD_NAMES,
@@ -33,7 +39,8 @@ from puerto_rico.server.session_journal import (
     write_once,
 )
 
-PROTOCOL = "local_table_session_v2"
+PROTOCOL = "local_table_session_v3"
+ACTION_KINDS = frozenset({"ACTION", "ALLOCATION"})
 ROOT = Path(__file__).resolve().parents[3]
 REQUEST_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,80}")
 GAME_PATTERN = re.compile(r"battle-[0-9a-f]{32}")
@@ -130,6 +137,8 @@ class BattleSession:
                 raise ValueError("branch origin before fingerprint differs")
             if step["kind"] == "ACTION":
                 env.step(step["action_id"])
+            elif step["kind"] == "ALLOCATION":
+                play_allocation(env, step["internal_action_ids"])
             elif step["kind"] == "CORRECTION":
                 env = _apply_correction(env, step["patch"])
             else:
@@ -175,9 +184,11 @@ class BattleSession:
             saved_record = read_verified(self.journal.path(index, "intent"))
             saved_commit = read_verified(self.journal.path(index, "commit"))
             expected_commit = {"intent_sha256": digest(record), "result": result}
-            if (canonical(saved_record) != canonical(record)
-                    or canonical(saved_commit) != canonical(expected_commit)
-                    or record["previous_commit"] != chain):
+            if (
+                canonical(saved_record) != canonical(record)
+                or canonical(saved_commit) != canonical(expected_commit)
+                or record["previous_commit"] != chain
+            ):
                 raise ValueError("session journal evidence differs")
             chain = digest(saved_commit)
         if chain != self.chain:
@@ -247,23 +258,55 @@ class BattleSession:
     def execute(self, record: dict[str, Any]) -> dict[str, Any]:
         request = record["request"]
         kind, payload = request["kind"], request["payload"]
-        result: dict[str, Any] = {}
-        if kind == "ACTION":
+        result: dict[str, Any] = {"semantic_complete": False}
+        if kind in ACTION_KINDS:
             assert self.env.state is not None
             event_start = len(self.env.state.events)
-            _, _, _, _, info = self.env.step(payload["action_id"])
+            trading_before = [good.value for good in self.env.state.trading_house]
+            active = self.env._micro
+            allocation_labels = (
+                {target: target_label(target, self.env) for target, _ in active.targets}
+                if isinstance(active, MayorAllocationMicroState)
+                else {}
+            )
+            group_start = self.sequence - active.index if active is not None else self.sequence
+            round_index = self.env.state.round_index
+            phase = self.env.state.phase.value
+            role = self.env.state.current_role.value if self.env.state.current_role else None
+            if kind == "ALLOCATION":
+                info = play_allocation(self.env, payload["internal_action_ids"])
+                if environment_fingerprint(self.env) != payload["validated_after"]:
+                    raise ValueError("市长整单执行结果与候选验证不同")
+            else:
+                _, _, _, _, info = self.env.step(payload["action_id"])
             self.sequence += 1
             semantic_action = None
             if not info["micro_step"]:
                 assert self.env._last_action is not None
                 semantic_action = action_to_dict(self.env._last_action)
+            public_events = [event_to_dict(e) for e in self.env.state.events[event_start:]]
             result.update(
                 {
                     "semantic_action": semantic_action,
-                    "public_events": [
-                        event_to_dict(e) for e in self.env.state.events[event_start:]
-                    ],
+                    "public_events": public_events,
                     "micro_step": info["micro_step"],
+                    "semantic_complete": not info["micro_step"],
+                    "action_group_start_seq": group_start,
+                    "round": round_index,
+                    "phase": phase,
+                    "role": role,
+                    "display_effects": trading_house_effects(
+                        trading_before,
+                        [good.value for good in self.env.state.trading_house],
+                        public_events,
+                    ),
+                    "allocation_details": [
+                        {"target_id": target, "label": allocation_labels[target], "amount": amount}
+                        for target, amount in semantic_action["placements"]
+                    ]
+                    if semantic_action is not None
+                    and semantic_action["action_type"] == "submit_colonist_allocation"
+                    else [],
                 }
             )
         elif kind in {"PAUSE", "RESUME"}:
@@ -351,7 +394,7 @@ class BattleSession:
                 if kind == "ANNOTATION":
                     target = payload["target_seq"]
                     if not any(
-                        r["decision_seq_before"] == target and r["request"]["kind"] == "ACTION"
+                        r["decision_seq_before"] == target and r["request"]["kind"] in ACTION_KINDS
                         for r in self.records
                     ):
                         raise ValueError("批注须对应已提交动作")
@@ -441,6 +484,8 @@ class BattleSession:
             try:
                 self._check_cursor(payload)
                 self._check_action(payload, human=True)
+                if _decision_kind(self.env) == "colonist_allocation":
+                    raise SessionConflict("新版市长须编辑完整方案后一次提交")
             except (ValueError, SessionConflict) as exc:
                 self._reject(envelope, str(exc))
             actor = self.env.agent_selection
@@ -455,6 +500,42 @@ class BattleSession:
                 "network_request": envelope,
             }
             return self._commit(self._envelope("ACTION", expanded))
+
+    def human_allocation(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Validate one complete Mayor form before creating one durable transaction."""
+        with self.lock:
+            envelope = self._envelope("HUMAN_ALLOCATION", payload)
+            previous = self._previous(envelope)
+            if previous is not None:
+                return previous
+            try:
+                self._check_cursor(payload)
+                if self.paused or self.env.done:
+                    raise SessionConflict("对局暂停或已经终局")
+                actor = self.env.agent_selection
+                if payload["actor"] != actor or self.manifest["seat_sources"][actor] != "HUMAN":
+                    raise SessionConflict("不是该真人座位的行动")
+                normalized, action_ids, candidate = compile_allocation(
+                    self.env, payload["placements"]
+                )
+            except (ValueError, SessionConflict) as exc:
+                self._reject(envelope, str(exc))
+            assert candidate._last_action is not None
+            expanded = {
+                **payload,
+                "placements": normalized,
+                "internal_action_ids": action_ids,
+                "source": "HUMAN",
+                "model_identity": None,
+                "observation": self.env.observe(actor),
+                "semantic_action": action_to_dict(candidate._last_action),
+                "entry_mode": "ATOMIC_FORM_COMPILED_MICRO",
+                "label": f"分配殖民者：共{sum(p['amount'] for p in normalized)}人",
+                "decision_kind": _decision_kind(self.env),
+                "network_request": envelope,
+                "validated_after": environment_fingerprint(candidate),
+            }
+            return self._commit(self._envelope("ALLOCATION", expanded))
 
     def receipt(self, request_id: str) -> dict[str, Any]:
         with self.lock:
@@ -522,27 +603,36 @@ class BattleSession:
             ]
             actor = None if self.env.done else self.env.agent_selection
             human_turn = actor is not None and self.manifest["seat_sources"][actor] == "HUMAN"
-            actions, micro = [], None
-            if human_turn and not self.paused:
-                actions = [
-                    {"action_id": i, "label": action_label(self.env, i)}
-                    for i, allowed in enumerate(self.env.action_mask(actor))
-                    if allowed
-                ]
-                active = self.env._micro
-                if isinstance(active, MayorAllocationMicroState):
-                    micro = {
-                        "kind": "mayor",
-                        "values": active.values[:],
-                        "index": active.index,
-                        "targets": [
-                            {"label": target_label(target, self.env), "capacity": cap}
-                            for target, cap in active.targets
-                        ],
-                        "total": active.expected_total,
-                        "remaining": active.expected_total - sum(active.values),
+            actions, micro, allocation = [], None, None
+            if human_turn and _decision_kind(self.env) == "colonist_allocation":
+                allocation = allocation_metadata(self.env)
+                allocation["allocation_key"] = digest(
+                    {
+                        "game_id": self.identifier,
+                        "branch_id": self.manifest["branch_id"],
+                        "decision_seq": self.sequence,
+                        "allocation": allocation,
                     }
-                elif isinstance(active, StorageMicroState):
+                )
+                allocation["can_submit"] = not self.paused
+                allocation["decision_key"] = digest(
+                    {
+                        "game_id": self.identifier,
+                        "branch_id": self.manifest["branch_id"],
+                        "revision": self.revision,
+                        "decision_seq": self.sequence,
+                        "allocation": allocation,
+                    }
+                )
+            if human_turn and not self.paused:
+                if allocation is None:
+                    actions = [
+                        {"action_id": i, "label": action_label(self.env, i)}
+                        for i, allowed in enumerate(self.env.action_mask(actor))
+                        if allowed
+                    ]
+                active = self.env._micro
+                if isinstance(active, StorageMicroState):
                     micro = {
                         "kind": "storage",
                         "values": active.values[:],
@@ -550,8 +640,10 @@ class BattleSession:
                         "goods": [GOOD_NAMES[g.value] for g in active.goods],
                         "current": list(active.current),
                     }
+            last_actions, last_completed, last_trading = self.last_actions()
             return {
                 "game_id": self.identifier,
+                "protocol": PROTOCOL,
                 "branch_id": self.manifest["branch_id"],
                 "revision": self.revision,
                 "decision_seq": self.sequence,
@@ -565,13 +657,18 @@ class BattleSession:
                 "actor": actor,
                 "actions": actions,
                 "micro": micro,
+                "allocation": allocation,
+                "last_actions": last_actions,
+                "last_completed_action": last_completed,
+                "last_trading_action": last_trading,
+                "display_effects": last_trading["display_effects"] if last_trading else [],
                 "bot_pending": actor is not None and not human_turn and not self.paused,
                 "view": visible,
                 "annotations": self.annotations(),
                 "human_decisions": [
                     self._history_record(r)
                     for r in self.records
-                    if r["request"]["kind"] == "ACTION"
+                    if r["request"]["kind"] in ACTION_KINDS
                     and r["request"]["payload"]["source"] == "HUMAN"
                 ],
                 "parent": self.manifest["parent"],
@@ -584,6 +681,60 @@ class BattleSession:
                     if key in self.manifest["execution_identity"]
                 },
             }
+
+    def _completed_record(
+        self,
+        record: dict[str, Any],
+        result: dict[str, Any],
+    ) -> dict[str, Any] | None:
+        if record["request"]["kind"] not in ACTION_KINDS or not result.get("semantic_complete"):
+            return None
+        payload = record["request"]["payload"]
+        label = payload["label"]
+        semantic = result["semantic_action"]
+        if semantic["action_type"] == "submit_colonist_allocation":
+            label = f"完成殖民者分配：共{sum(p[1] for p in semantic['placements'])}人"
+        elif semantic["action_type"] == "submit_storage_plan":
+            label = f"完成仓储：保留{sum(p[1] for p in semantic['goods_by_type'])}桶"
+        return {
+            "game_id": self.identifier,
+            "branch_id": self.manifest["branch_id"],
+            "actor": payload["actor"],
+            "source": payload["source"],
+            "submitter": payload["submitter"],
+            "sequence": record["decision_seq_before"],
+            "group_start_seq": result["action_group_start_seq"],
+            "label": label,
+            "round": result["round"],
+            "phase": result["phase"],
+            "role": result["role"],
+            "semantic_action": semantic,
+            "public_events": result["public_events"],
+            "display_effects": result["display_effects"],
+            "allocation_details": result["allocation_details"],
+        }
+
+    def last_actions(
+        self,
+    ) -> tuple[list[dict[str, Any] | None], dict[str, Any] | None, dict[str, Any] | None]:
+        """Recover the last completed action per seat without displaying draft micro steps."""
+        per_seat: list[dict[str, Any] | None] = [None] * 4
+        latest: dict[str, Any] | None = None
+        last_trading: dict[str, Any] | None = None
+        for step in self.manifest["origin_steps"]:
+            if step.get("completed_action") is not None:
+                latest = step["completed_action"]
+                per_seat[latest["actor"]] = latest
+                if any(effect["kind"] == "TRADING_HOUSE" for effect in latest["display_effects"]):
+                    last_trading = latest
+        for record, result in zip(self.records, self.results, strict=True):
+            summary = self._completed_record(record, result)
+            if summary is not None:
+                latest = summary
+                per_seat[summary["actor"]] = summary
+                if any(effect["kind"] == "TRADING_HOUSE" for effect in summary["display_effects"]):
+                    last_trading = summary
+        return per_seat, latest, last_trading
 
     def _history_record(self, record: dict[str, Any]) -> dict[str, Any]:
         payload = record["request"]["payload"]
@@ -600,7 +751,9 @@ class BattleSession:
     def history(self) -> dict[str, Any]:
         with self.lock:
             history = [
-                self._history_record(r) for r in self.records if r["request"]["kind"] == "ACTION"
+                self._history_record(r)
+                for r in self.records
+                if r["request"]["kind"] in ACTION_KINDS
             ]
             checkpoints = [
                 {
@@ -626,19 +779,23 @@ class BattleSession:
             raise ValueError("检查点超出当前分支历史")
         env = self._base_environment()
         steps: list[dict[str, Any]] = []
-        action_records = [r for r in self.records if r["request"]["kind"] == "ACTION"]
+        action_records = [r for r in self.records if r["request"]["kind"] in ACTION_KINDS]
         for record in action_records[:requested]:
             payload = record["request"]["payload"]
             before = environment_fingerprint(env)
-            env.step(payload["action_id"])
-            steps.append(
-                {
-                    "kind": "ACTION",
-                    "action_id": payload["action_id"],
-                    "before": before,
-                    "after": environment_fingerprint(env),
-                }
-            )
+            kind = record["request"]["kind"]
+            step: dict[str, Any] = {"kind": kind, "before": before}
+            if kind == "ALLOCATION":
+                play_allocation(env, payload["internal_action_ids"])
+                step["internal_action_ids"] = payload["internal_action_ids"]
+                step["placements"] = payload["placements"]
+            else:
+                env.step(payload["action_id"])
+                step["action_id"] = payload["action_id"]
+            step["after"] = environment_fingerprint(env)
+            result = self.results[record["sequence"]]
+            step["completed_action"] = self._completed_record(record, result)
+            steps.append(step)
         active = env._micro
         if active is not None and active.index > 0:
             return self.checkpoint(requested - active.index)
@@ -782,7 +939,7 @@ class BattleSession:
                 else None
             )
             return {
-                "protocol": "local_table_export_v2",
+                "protocol": "local_table_export_v3",
                 "manifest": public_manifest,
                 "records": public_records,
                 "annotations": self.annotations(),
@@ -823,7 +980,7 @@ class BattleSessionStore:
         test_mode: bool = False,
         execution_identity: dict[str, Any] | None = None,
     ) -> None:
-        self.root = root or ROOT / "runs/local_battle_v2"
+        self.root = root or ROOT / "runs/local_battle_ux"
         self.registry = registry
         self.test_mode = test_mode
         if execution_identity is None:

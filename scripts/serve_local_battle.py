@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--registry", type=Path, help="Server-owned model registration JSON")
     parser.add_argument(
         "--test-records",
@@ -21,6 +21,8 @@ def main() -> None:
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("port must be between 1024 and 65535")
+    if args.port == 8765:
+        parser.error("8765 is reserved for the original table; use 8766 or a separate test port")
     dist = ROOT / "web" / "dist"
     if not (dist / "index.html").is_file():
         parser.error("Build the desktop first: cd web; npm ci; npm run build")
@@ -45,7 +47,7 @@ def main() -> None:
     from puerto_rico.server.model_registry import ModelRegistry
 
     registry = ModelRegistry.from_file(args.registry) if args.registry else ModelRegistry()
-    data_folder = "local_battle_ui_validation" if args.test_records else "local_battle_v2"
+    data_folder = "local_battle_ux_ui_validation" if args.test_records else "local_battle_ux"
     store = BattleSessionStore(
         root=ROOT / "runs" / data_folder,
         registry=registry,

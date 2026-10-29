@@ -1,5 +1,5 @@
-export const BATTLE_LAST = "puerto-rico-battle-session-v2";
-export const BATTLE_PENDING = "puerto-rico-battle-pending-v2";
+export const BATTLE_LAST = "puerto-rico-battle-ux-session-v3";
+export const BATTLE_PENDING = "puerto-rico-battle-ux-pending-v3";
 export type PendingRequest = {
   version: 2; game_id: string | null; path: string; kind: string;
   body: Record<string, unknown>; created_at: string;

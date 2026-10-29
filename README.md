@@ -1,5 +1,13 @@
 # Puerto Rico 4P Simulator
 
+## 本地对战新版（8766）
+
+已准备运行包和前端构建的本工作树中，运行
+`python -B scripts/serve_local_battle.py`，打开 `http://127.0.0.1:8766/battle`。
+新版提供 AI 调速/逐步查看、市长整单分配及四格交易厅。
+8765 原版及其旧局保留在原独立工作树，新版不迁移旧局。
+准备步骤和操作说明见 [本地对战交互改进](docs/local-battle-ux.md)。
+
 ## Current validation contract
 
 The Round 2 remediation branch uses action schema 3, observation schema 2,

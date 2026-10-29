@@ -48,6 +48,19 @@ class HumanActionRequest(CursorRequest):
     submitter: Literal["HUMAN", "REFEREE"] = "HUMAN"
 
 
+class AllocationPlacement(StrictRequest):
+    target_id: Annotated[
+        str, StringConstraints(pattern=r"^(?:(?:plantation|quarry|building):[0-9]{1,2}|san_juan)$")
+    ]
+    amount: StrictInt = Field(ge=0, le=127)
+
+
+class AllocationRequest(CursorRequest):
+    actor: Seat
+    submitter: Literal["HUMAN", "REFEREE"] = "HUMAN"
+    placements: list[AllocationPlacement] = Field(min_length=1, max_length=25)
+
+
 class AdvanceRequest(CursorRequest):
     submitter: Literal["SYSTEM"] = "SYSTEM"
 
@@ -172,6 +185,16 @@ def battle_router(store: BattleSessionStore | None = None) -> APIRouter:
         game = get_session(identifier)
         try:
             result = game.advance(payload.model_dump())
+            return successful(game, payload.request_id, result)
+        except (ValueError, OSError, RuntimeError, PuertoRicoError) as exc:
+            return error(exc)
+
+    @router.post("/human-games/{identifier}/colonist-allocation")
+    def allocation(identifier: str, payload: AllocationRequest, request: Request) -> Any:
+        forbid_query(request)
+        game = get_session(identifier)
+        try:
+            result = game.human_allocation(payload.model_dump())
             return successful(game, payload.request_id, result)
         except (ValueError, OSError, RuntimeError, PuertoRicoError) as exc:
             return error(exc)

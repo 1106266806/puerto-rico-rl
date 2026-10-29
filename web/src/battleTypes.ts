@@ -21,6 +21,8 @@ export type BattleGame = {
   model: { model_id: string; checkpoint_sha256: string; inference_mode: string };
   display_mode: string; paused: boolean; actor: number | null; bot_pending: boolean;
   actions: NamedAction[];
+  allocation?: ColonistAllocation | null; last_actions?: (CompletedAction | null)[];
+  last_completed_action?: CompletedAction | null; last_trading_action?: CompletedAction | null; display_effects?: TradingHouseEffect[];
   human_decisions: { sequence: number; label: string; actor?: number; submitter?: string; source?: string }[];
   annotations: { sequence?: number; target_seq?: number; text: string; submitter?: string }[];
   parent?: { game_id?: string; checkpoint_seq?: number; [key: string]: unknown } | null;
@@ -36,3 +38,22 @@ export type RegisteredModel = {
 export const roles: Record<string, string> = { settler: "移民", mayor: "市长", builder: "建筑师", craftsman: "工匠", trader: "商人", captain: "船长", prospector: "淘金者" };
 export const goods: Record<string, string> = { corn: "玉米", indigo: "靛蓝", sugar: "糖", tobacco: "烟草", coffee: "咖啡" };
 export const events: Record<string, string> = { role_chosen: "选择角色", role_bonus_collected: "领取角色钱", plantation_taken: "领取农田", building_built: "建造建筑", colonists_allocated: "分配殖民者", goods_produced: "生产商品", good_sold: "出售商品", goods_shipped: "装运商品", victory_points_earned: "获得筹码VP", cargo_ship_cleared: "货船卸货", game_end_triggered: "触发终局", game_ended: "终局结算", action_passed: "跳过可选行动", round_ended: "本轮结束" };
+
+
+export type AllocationTarget = {
+  target_id: string; label: string; kind: string; capacity: number; current: number; initial: number;
+};
+export type ColonistAllocation = {
+  allocation_key: string; decision_key: string; actor: number; total: number; received: number; initial_unassigned: number;
+  can_submit: boolean; targets: AllocationTarget[];
+};
+export type TradingHouseEffect = {
+  kind: "TRADING_HOUSE"; before: string[]; sold_good: string | null; after: string[];
+  filled_then_cleared: boolean; cleared: boolean; full_contents: string[];
+};
+export type CompletedAction = {
+  actor: number; source: string; submitter: string; sequence: number; label: string; round: number;
+  phase: string | null; role: string | null; semantic_action: Record<string, unknown>;
+  allocation_details?: { target_id: string; label: string; amount: number }[];
+  public_events: BattleView["events"]; display_effects: TradingHouseEffect[];
+};

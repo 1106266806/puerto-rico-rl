@@ -31,6 +31,8 @@ class FakeProvider:
         self.calls += 1
         assert "seed" not in observation and "plantation_deck" not in observation
         assert all(type(value) is np.ndarray for value in observation.values())
+        assert np.all(observation["players"][1:, 2] == -1)
+        assert np.all(observation["players"][1:, 3] == 1)
         if self.hook is not None:
             self.hook()
         return next(i for i, allowed in enumerate(legal_action_mask) if allowed)
@@ -74,6 +76,22 @@ def cursor(game: Any, request_id: str) -> dict[str, Any]:
 
 def advance_one(game: Any, request_id: str) -> dict[str, Any]:
     if game.manifest["seat_sources"][game.env.agent_selection] == "HUMAN":
+        allocation = game.view()["allocation"]
+        if allocation is not None:
+            remaining = allocation["total"]
+            placements = []
+            for target in allocation["targets"]:
+                amount = min(remaining, target["capacity"])
+                placements.append({"target_id": target["target_id"], "amount": amount})
+                remaining -= amount
+            body = {
+                **cursor(game, request_id),
+                "actor": game.env.agent_selection,
+                "placements": placements,
+                "submitter": "REFEREE",
+            }
+            game.human_allocation(body)
+            return body
         action_id = next(i for i, yes in enumerate(game.env.action_mask()) if yes)
         body = {
             **cursor(game, request_id),
@@ -121,7 +139,10 @@ def test_any_human_seat_both_modes_and_read_has_no_progress(
         assert history["source"] == game.manifest["seat_sources"][actor]
         assert history["submitter"] == ("REFEREE" if actor in seats else "SYSTEM")
         if actor in seats:
-            game.human_action(body)
+            if "placements" in body:
+                game.human_allocation(body)
+            else:
+                game.human_action(body)
         else:
             game.advance(body)
         assert game.sequence == i + 1
@@ -435,7 +456,10 @@ def test_complete_fake_game_terminal_export_and_exact_recovery(tmp_path: Path, m
         pytest.fail("fake complete game did not finish")
     assert game.env.final_scores and game.env.ranking_groups
     exported = game.export()
-    assert len([r for r in exported["records"] if r["kind"] == "ACTION"]) == game.sequence
+    assert (
+        len([r for r in exported["records"] if r["kind"] in {"ACTION", "ALLOCATION"}])
+        == game.sequence
+    )
     assert exported["terminal"]["final_scores"] == game.env.final_scores
     client = TestClient(create_app(battle_store=store))
     base = f"/api/v2/human-games/{game.identifier}"
@@ -476,8 +500,12 @@ def test_v1_dummy_provider_preserves_fixed_seat_visibility_and_recovery(tmp_path
 
     class DummyLegacyProvider:
         def identity(self) -> dict[str, Any]:
-            return {"model_id": "TEST_V1", "checkpoint_sha256": "TEST_ONLY",
-                    "config_sha256": "TEST_ONLY", "inference_mode": "deterministic"}
+            return {
+                "model_id": "TEST_V1",
+                "checkpoint_sha256": "TEST_ONLY",
+                "config_sha256": "TEST_ONLY",
+                "inference_mode": "deterministic",
+            }
 
         def get(self) -> DummyLegacyPolicy:
             return DummyLegacyPolicy()
@@ -497,8 +525,10 @@ def test_v1_dummy_provider_preserves_fixed_seat_visibility_and_recovery(tmp_path
     assert game.manifest["protocol"] == "human_frozen_policy_session_v1"
     assert game.manifest["seat_sources"] == ["HUMAN", "MODEL", "MODEL", "MODEL"]
     assert snapshot["view"]["players"][0]["secret_vp"] is not None
-    assert all(player["secret_vp"] is None and player["secret_vp_hidden"]
-               for player in snapshot["view"]["players"][1:])
+    assert all(
+        player["secret_vp"] is None and player["secret_vp_hidden"]
+        for player in snapshot["view"]["players"][1:]
+    )
     assert "seed" not in snapshot and "plantation_deck" not in snapshot["view"]
     for body in ({"human_seats": [3]}, {"mode": "H3_A1"}, {"model_id": "other"}):
         assert client.post("/api/human-games", json=body).status_code == 400
@@ -507,10 +537,15 @@ def test_v1_dummy_provider_preserves_fixed_seat_visibility_and_recovery(tmp_path
     while snapshot["bot_pending"]:
         snapshot = client.get(f"/api/human-games/{identifier}").json()
     assert game.env.agent_selection == 0
-    body = {"request_id": "legacy-human", "decision_seq": snapshot["decision_seq"],
-            "action_id": snapshot["actions"][0]["action_id"]}
-    assert client.post(f"/api/human-games/{identifier}/actions",
-                       json={**body, "actor": 3}).status_code == 422
+    body = {
+        "request_id": "legacy-human",
+        "decision_seq": snapshot["decision_seq"],
+        "action_id": snapshot["actions"][0]["action_id"],
+    }
+    assert (
+        client.post(f"/api/human-games/{identifier}/actions", json={**body, "actor": 3}).status_code
+        == 422
+    )
     submitted = client.post(f"/api/human-games/{identifier}/actions", json=body)
     assert submitted.status_code == 200, submitted.text
     before_sequence = game.sequence
@@ -525,16 +560,24 @@ def test_v1_dummy_provider_preserves_fixed_seat_visibility_and_recovery(tmp_path
 
 
 def test_terminal_jsonl_serializes_integer_score_keys_at_http_boundary(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import json
 
     store = BattleSessionStore(tmp_path, FakeRegistry(), test_mode=True)
     game = store.create(config(), seed=171)
-    terminal = {"final_scores": {0: 34, 1: 28, 2: 21, 3: 18},
-                "ranking_groups": [[0], [1], [2], [3]]}
-    exported = {"manifest": {"data_labels": ["TEST"]}, "origin_steps": [], "records": [],
-                "terminal": terminal, "state_fingerprint": "TEST_FINGERPRINT"}
+    terminal = {
+        "final_scores": {0: 34, 1: 28, 2: 21, 3: 18},
+        "ranking_groups": [[0], [1], [2], [3]],
+    }
+    exported = {
+        "manifest": {"data_labels": ["TEST"]},
+        "origin_steps": [],
+        "records": [],
+        "terminal": terminal,
+        "state_fingerprint": "TEST_FINGERPRINT",
+    }
     monkeypatch.setattr(game, "export", lambda: exported)
     client = TestClient(create_app(battle_store=store))
     base = f"/api/v2/human-games/{game.identifier}"
@@ -546,3 +589,336 @@ def test_terminal_jsonl_serializes_integer_score_keys_at_http_boundary(
     assert lines[-1]["terminal"] == public_json.json()["terminal"]
     assert lines[-1]["terminal"]["final_scores"] == {"0": 34, "1": 28, "2": 21, "3": 18}
     assert all(type(key) is int for key in terminal["final_scores"])
+
+
+def human_mayor(game: Any, *, existing: bool = False) -> dict[str, Any]:
+    for i in range(500):
+        allocation = game.view()["allocation"]
+        if allocation is not None and (
+            not existing or any(t["current"] for t in allocation["targets"])
+        ):
+            return allocation
+        advance_one(game, f"reach-mayor-{game.sequence}-{i}")
+    pytest.fail("human Mayor decision was not reached")
+
+
+def allocation_body(game: Any, request_id: str) -> dict[str, Any]:
+    allocation = game.view()["allocation"]
+    assert allocation is not None
+    remaining = allocation["total"]
+    placements = []
+    for target in allocation["targets"]:
+        amount = min(remaining, target["capacity"])
+        placements.append({"target_id": target["target_id"], "amount": amount})
+        remaining -= amount
+    return {
+        **cursor(game, request_id),
+        "actor": allocation["actor"],
+        "submitter": "REFEREE",
+        "placements": placements,
+    }
+
+
+def test_human_allocation_preserves_layout_and_is_one_durable_action(tmp_path: Path) -> None:
+    registry = FakeRegistry()
+    store = BattleSessionStore(tmp_path, registry, test_mode=True)
+    game = store.create(config("H3_A1", [0, 1, 2]), seed=171)
+    metadata = human_mayor(game, existing=True)
+    assert game.manifest["protocol"] == "local_table_session_v3"
+    assert game.view()["actions"] == [] and game.view()["micro"] is None
+    assert (
+        sum(t["initial"] for t in metadata["targets"]) + metadata["received"] == metadata["total"]
+    )
+    assert all(t["current"] == t["initial"] for t in metadata["targets"])
+    original_key = metadata["allocation_key"]
+    game.mutate("PAUSE", {**cursor(game, "pause-form"), "submitter": "REFEREE"})
+    assert game.view()["allocation"]["allocation_key"] == original_key
+    assert game.view()["allocation"]["can_submit"] is False
+    game.mutate("RESUME", {**cursor(game, "resume-form"), "submitter": "REFEREE"})
+    assert game.view()["allocation"]["allocation_key"] == original_key
+    body = allocation_body(game, "form")
+    # Target order is a transport detail; the server compiles its own canonical order.
+    body["placements"].reverse()
+    before_sequence, before_journal = game.sequence, game.journal_sequence
+    result = game.human_allocation(body)
+    assert game.sequence == before_sequence + 1 and game.journal_sequence == before_journal + 1
+    assert result["semantic_action"]["action_type"] == "submit_colonist_allocation"
+    assert result["semantic_complete"] and not result["micro_step"]
+    labels = {target["target_id"]: target["label"] for target in metadata["targets"]}
+    assert all(
+        detail["label"] == labels[detail["target_id"]] for detail in result["allocation_details"]
+    )
+    record = game.records[-1]
+    assert record["request"]["kind"] == "ALLOCATION"
+    assert record["request"]["payload"]["entry_mode"] == "ATOMIC_FORM_COMPILED_MICRO"
+    assert "observation" in record["request"]["payload"]
+    assert len(record["request"]["payload"]["internal_action_ids"]) == len(metadata["targets"]) + 1
+    game.human_allocation(body)
+    assert game.sequence == before_sequence + 1
+    actor = body["actor"]
+    assert game.view()["last_actions"][actor]["sequence"] == before_sequence
+    assert game.history()["history"][-1]["sequence"] == before_sequence
+    game.mutate(
+        "ANNOTATION",
+        {
+            **cursor(game, "form-note"),
+            "submitter": "REFEREE",
+            "target_seq": before_sequence,
+            "text": "整单分配理由",
+        },
+    )
+    restored = BattleSessionStore(tmp_path, registry, test_mode=True).get(game.identifier)
+    assert restored.fingerprint() == game.fingerprint()
+    assert restored.view()["last_actions"] == game.view()["last_actions"]
+    assert restored.annotations()[-1]["target_seq"] == before_sequence
+
+
+@pytest.mark.parametrize("invalid", ["sum", "san_juan", "duplicate", "unknown", "bool"])
+def test_invalid_allocation_cannot_mutate_live_state_or_leave_intent(
+    tmp_path: Path,
+    invalid: str,
+) -> None:
+    store = BattleSessionStore(tmp_path, FakeRegistry(), test_mode=True)
+    game = store.create(config("H3_A1", [0, 1, 2]), seed=171)
+    metadata = human_mayor(game)
+    body = allocation_body(game, invalid)
+    if invalid == "sum":
+        body["placements"][0]["amount"] += 1
+    elif invalid == "san_juan":
+        for p in body["placements"]:
+            p["amount"] = metadata["total"] if p["target_id"] == "san_juan" else 0
+    elif invalid == "duplicate":
+        body["placements"][0]["target_id"] = "san_juan"
+    elif invalid == "unknown":
+        body["placements"][0]["target_id"] = "building:99"
+    else:
+        body["placements"][0]["amount"] = True
+    before = game.fingerprint()
+    sequence, journal_sequence = game.sequence, game.journal_sequence
+    with pytest.raises(OperationRejected):
+        game.human_allocation(body)
+    assert game.fingerprint() == before
+    assert game.sequence == sequence and game.journal_sequence == journal_sequence
+    assert not game.journal.path(journal_sequence, "intent").exists()
+    assert not game.recovery_required
+
+
+@pytest.mark.parametrize("boundary", ["intent", "after_step", "after_commit"])
+def test_allocation_crash_recovers_one_complete_transaction(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    boundary: str,
+) -> None:
+    registry = FakeRegistry()
+    store = BattleSessionStore(tmp_path, registry, test_mode=True)
+    game = store.create(config("H3_A1", [0, 1, 2]), seed=171)
+    human_mayor(game)
+    body = allocation_body(game, "crash-form")
+    before = game.sequence
+
+    def crash(*args: Any, **kwargs: Any) -> None:
+        raise OSError("interrupted atomic form")
+
+    target = game.journal if boundary == "after_step" else game
+    method = {"intent": "execute", "after_step": "commit", "after_commit": "accept"}[boundary]
+    monkeypatch.setattr(target, method, crash)
+    with pytest.raises(OSError):
+        game.human_allocation(body)
+    restored = store.get(game.identifier)
+    assert restored.sequence == before + 1 and restored.lock is game.lock
+    assert restored.receipt("crash-form")["receipt"]["semantic_complete"]
+    fingerprint = restored.fingerprint()
+    restored.human_allocation(body)
+    assert restored.sequence == before + 1 and restored.fingerprint() == fingerprint
+
+
+def test_allocation_api_blocks_micro_actions_and_replays_in_fork_origin(tmp_path: Path) -> None:
+    import json
+
+    registry = FakeRegistry()
+    store = BattleSessionStore(tmp_path, registry, test_mode=True)
+    game = store.create(config("H3_A1", [0, 1, 2]), seed=171)
+    human_mayor(game)
+    client = TestClient(create_app(battle_store=store))
+    base = f"/api/v2/human-games/{game.identifier}"
+    action_id = next(i for i, yes in enumerate(game.env.action_mask()) if yes)
+    refused = client.post(
+        base + "/actions",
+        json={
+            **cursor(game, "old-micro"),
+            "actor": game.env.agent_selection,
+            "action_id": action_id,
+        },
+    )
+    assert refused.status_code == 409 and refused.json()["request_status"] == "REJECTED"
+    body = allocation_body(game, "api-form")
+    assert (
+        client.post(base + "/colonist-allocation", json={**body, "actor": True}).status_code == 422
+    )
+    result = client.post(base + "/colonist-allocation", json=body)
+    assert result.status_code == 200, result.text
+    assert result.json()["receipt"]["semantic_complete"]
+    checkpoint = game.sequence
+    last_actions = game.view()["last_actions"]
+    game.mutate("PAUSE", {**cursor(game, "pause"), "submitter": "REFEREE"})
+    fork = {
+        **cursor(game, "fork-form"),
+        "checkpoint_seq": checkpoint,
+        "patch": {},
+        "reason": "整单之后回退分支",
+        "submitter": "REFEREE",
+    }
+    child = store.get(game.fork(fork)["child_game_id"])
+    assert any(step["kind"] == "ALLOCATION" for step in child.manifest["origin_steps"])
+    assert child.view()["last_actions"] == last_actions
+    restored = BattleSessionStore(tmp_path, registry, test_mode=True).get(child.identifier)
+    assert restored.fingerprint() == child.fingerprint()
+    assert restored.view()["last_actions"] == last_actions
+    jsonl = client.get(f"/api/v2/human-games/{child.identifier}/replay.jsonl")
+    assert jsonl.status_code == 200
+    lines = [json.loads(line) for line in jsonl.text.splitlines()]
+    assert any(
+        line["record_type"] == "origin" and line["step"]["kind"] == "ALLOCATION" for line in lines
+    )
+
+
+def test_trading_effects_use_public_sale_and_restore_per_seat_last_action(tmp_path: Path) -> None:
+    from puerto_rico.core.actions import ChooseRole, SellGood
+    from puerto_rico.core.enums import Good, Role
+
+    registry = FakeRegistry()
+    store = BattleSessionStore(tmp_path, registry, test_mode=True)
+    initial = store.create(config(), seed=171)
+    actor = initial.env.agent_selection
+    seats = [s for s in range(4) if s != (actor + 1) % 4]
+    game = store.create({**config("H3_A1", seats), "request_id": "trade"}, seed=171)
+    board = game.correction_board(0)["board"]
+    board["players"][actor]["goods"]["corn"] += 1
+    board["goods_supply"]["corn"] -= 1
+    board["trading_house"] = ["indigo", "sugar", "tobacco"]
+    for good in board["trading_house"]:
+        board["goods_supply"][good] -= 1
+    game.mutate("PAUSE", {**cursor(game, "pause"), "submitter": "REFEREE"})
+    child = store.get(
+        game.fork(
+            {
+                **cursor(game, "setup-trade"),
+                "checkpoint_seq": 0,
+                "patch": board,
+                "reason": "构造第四桶交易局面",
+                "submitter": "REFEREE",
+            }
+        )["child_game_id"]
+    )
+    child.mutate("RESUME", {**cursor(child, "resume"), "submitter": "REFEREE"})
+    child.human_action(
+        {
+            **cursor(child, "choose-trader"),
+            "actor": actor,
+            "submitter": "HUMAN",
+            "action_id": child.env.codec.encode(ChooseRole(Role.TRADER)),
+        }
+    )
+    receipt = child.human_action(
+        {
+            **cursor(child, "sell-fourth"),
+            "actor": actor,
+            "submitter": "HUMAN",
+            "action_id": child.env.codec.encode(SellGood(Good.CORN)),
+        }
+    )
+    effect = receipt["display_effects"][0]
+    assert effect["before"] == ["indigo", "sugar", "tobacco"]
+    assert effect["full_contents"] == ["indigo", "sugar", "tobacco", "corn"]
+    assert effect["sold_good"] == "corn" and effect["filled_then_cleared"]
+    assert effect["after"] == [] and child.view()["view"]["trading_house"] == []
+    assert child.view()["last_actions"][actor]["semantic_action"]["action_type"] == "sell_good"
+    restored = BattleSessionStore(tmp_path, registry, test_mode=True).get(child.identifier)
+    assert restored.view()["display_effects"] == receipt["display_effects"]
+    assert restored.view()["last_actions"] == child.view()["last_actions"]
+    historical_trade = child.view()["last_trading_action"]
+    assert historical_trade["round"] == receipt["round"]
+    advance_one(child, "unrelated-after-sale")
+    assert child.view()["last_completed_action"] != historical_trade
+    assert child.view()["last_trading_action"] == historical_trade
+    assert child.view()["display_effects"] == receipt["display_effects"]
+    restored = BattleSessionStore(tmp_path, registry, test_mode=True).get(child.identifier)
+    assert restored.view()["last_trading_action"] == historical_trade
+    child.mutate("PAUSE", {**cursor(child, "pause-trade-history"), "submitter": "REFEREE"})
+    descendant = store.get(
+        child.fork(
+            {
+                **cursor(child, "trade-history-fork"),
+                "checkpoint_seq": child.sequence,
+                "patch": {},
+                "reason": "保留最近历史交易摘要",
+                "submitter": "REFEREE",
+            }
+        )["child_game_id"]
+    )
+    assert descendant.view()["last_trading_action"] == historical_trade
+    assert descendant.view()["display_effects"] == receipt["display_effects"]
+    assert (
+        BattleSessionStore(tmp_path, registry, test_mode=True)
+        .get(descendant.identifier)
+        .view()["last_trading_action"]
+        == historical_trade
+    )
+
+
+def test_ai_mayor_micro_retains_last_actions_until_semantic_complete(tmp_path: Path) -> None:
+    from puerto_rico.rl.action_codec import MayorAllocationMicroState
+
+    registry = FakeRegistry()
+    store = BattleSessionStore(tmp_path, registry, test_mode=True)
+    initial = store.create(config(), seed=171)
+    human_seat = (initial.env.agent_selection + 1) % 4
+    game = store.create({**config(human_seats=[human_seat]), "request_id": "ai-mayor"}, seed=171)
+    for i in range(500):
+        if (
+            game.manifest["seat_sources"][game.env.agent_selection] == "MODEL"
+            and isinstance(game.env._micro, MayorAllocationMicroState)
+            and game.env._micro.index == 0
+        ):
+            break
+        advance_one(game, f"reach-ai-{i}")
+    else:
+        pytest.fail("AI Mayor micro decision was not reached")
+    maximum = game.env._micro.max_steps
+    previous = game.view()["last_actions"]
+    actor, first_sequence = game.env.agent_selection, game.sequence
+    for i in range(maximum):
+        receipt = game.advance({**cursor(game, f"ai-group-{i}"), "submitter": "SYSTEM"})
+        assert receipt["action_group_start_seq"] == first_sequence
+        if receipt["semantic_action"] is not None:
+            assert receipt["semantic_complete"] and not receipt["micro_step"]
+            break
+        assert receipt["micro_step"] and not receipt["semantic_complete"]
+        assert game.view()["last_actions"] == previous
+    else:
+        pytest.fail("bounded AI group did not complete")
+    last = game.view()["last_actions"][actor]
+    assert last["semantic_action"]["action_type"] == "submit_colonist_allocation"
+    assert last["group_start_seq"] == first_sequence
+    assert last["allocation_details"]
+    restored = BattleSessionStore(tmp_path, registry, test_mode=True).get(game.identifier)
+    assert restored.view()["last_actions"] == game.view()["last_actions"]
+
+
+def test_unverifiable_display_summary_is_explicit_and_cannot_fail_game_replay() -> None:
+    from puerto_rico.server.battle_display import trading_house_effects
+
+    effect = trading_house_effects([], [], [{"event_type": "good_sold", "good": "corn"}])
+    assert effect[0]["kind"] == "DISPLAY_WARNING"
+    assert effect[0]["code"] == "TRADING_TRANSITION_UNVERIFIED"
+
+
+def test_clear_only_trade_effect_uses_committed_before_after_without_fabricating_sale() -> None:
+    from puerto_rico.server.battle_display import trading_house_effects
+
+    before = ["corn", "indigo", "sugar", "tobacco"]
+    events = [{"event_type": "action_passed", "actor": 2}]
+    effect = trading_house_effects(before, [], events)[0]
+    assert effect["kind"] == "TRADING_HOUSE" and effect["cleared"]
+    assert effect["sold_good"] is None and effect["full_contents"] == before
+    assert not effect["filled_then_cleared"] and effect["after"] == []

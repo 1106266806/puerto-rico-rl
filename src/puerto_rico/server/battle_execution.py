@@ -21,6 +21,8 @@ def execution_identity() -> dict[str, Any]:
         for name in (
             "battle_execution.py",
             "battle_session.py",
+            "battle_allocation.py",
+            "battle_display.py",
             "corrections.py",
             "session_journal.py",
             "human_session.py",

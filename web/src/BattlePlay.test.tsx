@@ -110,7 +110,7 @@ describe("local battle v2", () => {
 
   it("clears pending only after a matching durable commit or rejection receipt", async () => {
     persistPending(savedAction());
-    mockFetch(url => url.includes("/requests/") ? response({ status: "COMMITTED", snapshot: game }) : snapshot(game));
+    mockFetch(url => url.includes("/requests/") ? response({ status: "COMMITTED", snapshot: game, receipt: { request_id: "fixed-request", committed: true } }) : snapshot(game));
     render(<BattlePlay />);
     fireEvent.click(await screen.findByRole("button", { name: "核验保存状态" }));
     await waitFor(() => expect(localStorage.getItem(BATTLE_PENDING)).toBeNull());
@@ -257,6 +257,42 @@ describe("local battle v2", () => {
     fireEvent.click(await screen.findByRole("button", { name: "暂停 / 裁判修正" }));
     await screen.findByText("暂停旧游标已拒绝");
     fireEvent.click(screen.getByRole("button", { name: "刷新当前局" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "自动播放" })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: "自动播放" }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/advance"))).toBe(true));
+  });
+
+  it("submits the complete Mayor plan as one colonist-allocation POST with the acting seat", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    const allocation = { allocation_key: "stable", decision_key: "cursor", actor: 2, total: 2, received: 1, initial_unassigned: 1, can_submit: true, targets: [
+      { target_id: "plantation:0", kind: "plantation", label: "玉米农田1", capacity: 1, initial: 1, current: 1 },
+      { target_id: "building:0", kind: "building", label: "工厂", capacity: 1, initial: 0, current: 0 },
+      { target_id: "san_juan", kind: "san_juan", label: "圣胡安", capacity: 79, initial: 0, current: 0 },
+    ] };
+    const fixture = { ...game, allocation, micro: null, actions: [] };
+    const fetchMock = mockFetch((url, options) => snapshot(url.endsWith("/colonist-allocation") ? { ...game, decision_seq: 6, allocation: null } : fixture, options?.body));
+    render(<BattlePlay />);
+    fireEvent.click(await screen.findByRole("button", { name: "工厂增加1人" }));
+    expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "确认完整分配" }));
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1));
+    const post = fetchMock.mock.calls.find(([, options]) => options?.method === "POST")!;
+    expect(String(post[0])).toContain("/colonist-allocation");
+    expect(JSON.parse(String(post[1]?.body))).toMatchObject({ actor: 2, submitter: "HUMAN", placements: [
+      { target_id: "plantation:0", amount: 1 }, { target_id: "building:0", amount: 1 }, { target_id: "san_juan", amount: 0 },
+    ] });
+  });
+
+  it("retains the last trading summary after unrelated actions and mirrors live capacity near Trader", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    const trading = { actor: 0, source: "MODEL", submitter: "SYSTEM", sequence: 1, label: "出售玉米", round: 1, role: "trader", phase: "trader", semantic_action: { action_type: "sell_good", good: "corn" }, public_events: [{ event_type: "good_sold", actor: 0, good: "corn", doubloons: 2 }], display_effects: [{ kind: "TRADING_HOUSE" as const, before: [], sold_good: "corn", after: ["corn"], full_contents: ["corn"], filled_then_cleared: false, cleared: false }] };
+    const unrelated = { ...trading, sequence: 5, label: "选择商人", semantic_action: { action_type: "choose_role", role: "trader" }, public_events: [], display_effects: [] };
+    const fixture = { ...game, last_trading_action: trading, last_completed_action: unrelated, view: { ...game.view, round: 2, current_role: "trader", trading_house: ["corn"] } };
+    mockFetch(() => snapshot(fixture));
+    render(<BattlePlay />);
+    await screen.findByRole("region", { name: "商人行动交易厅" });
+    expect(screen.getAllByText("占用 1/4 · 剩余 3")).toHaveLength(2);
+    expect(screen.getAllByText(/最近交易 · 第1轮：.*卖入玉米，收入2钱/)).toHaveLength(2);
+    expect(document.querySelectorAll(".is-new-sale")).toHaveLength(2);
   });
 });
