@@ -13,11 +13,14 @@ from typing import Any
 
 from experiment_ops import revision
 from experiment_ops.core import Refused, checked, publish, read, sha
-from experiment_ops.native import Job, controller_lock, register, run
+from experiment_ops.native import controller_lock, register
+from f21_mixed_repair import storage
 from f21_mixed_repair.control import event, required_storage
 from f21_mixed_repair.protocol import digest, keys
 
 from f21_mixed_repair_continuation import supervision
+from f21_mixed_repair_continuation.native_bound import CompleteJob as Job
+from f21_mixed_repair_continuation.native_bound import run
 from f21_mixed_repair_continuation.protocol import command
 
 
@@ -183,6 +186,45 @@ def source_fingerprint(m: dict[str, Any]) -> str:
     return digest(m["source_hashes"] | m["execution_sources"])
 
 
+def resume_barrier(counts: dict[str, int]) -> int:
+    expected = {f"s{r}{a}" for r in range(3) for a in ("C", "M")}
+    if set(counts) != expected or any(
+        type(x) is not int or not 0 <= x <= 64 for x in counts.values()
+    ):
+        raise Refused("complete six-path resume counters required")
+    start = (min(counts.values()) // 4 + 1) * 4
+    if max(counts.values()) > start or max(counts.values()) - min(counts.values()) > 4:
+        raise Refused("unfair or inconsistent restored barrier")
+    return start
+
+
+def resume_start(m: dict[str, Any]) -> int:
+    item = m.get("formal_resume")
+    if item is None:
+        return 4
+    proof = read(checked(Path(item["path"]), item["sha256"]))
+    if proof["status"] != "PASS" or proof["binding"] != m["binding"]:
+        raise Refused("authenticated formal recovery differs")
+    if proof["science"] != m["science"] or proof["inputs"] != m["inputs"]:
+        raise Refused("formal scientific identity differs")
+    counts = {}
+    for label, row in proof["rows"].items():
+        count, state = storage.progress(m, label, full=True)
+        if state is None or count != row["updates"] or sha(state) != row["sha256"]:
+            raise Refused("restored formal cursor/state differs")
+        counts[label] = count
+    for row in proof["committed_units"]:
+        checked(Path(row["path"]), row["sha256"])
+    total = sum(counts.values())
+    if (
+        proof["total_updates"] != total
+        or proof["samples"] != total * 2048
+        or len(proof["committed_units"]) != total
+    ):
+        raise Refused("authenticated formal recovery totals differ")
+    return resume_barrier(counts)
+
+
 def driver(m: dict[str, Any], path: Path) -> int:
     root = Path(m["evidence"]) / "main"
     register(root)
@@ -207,7 +249,9 @@ def driver(m: dict[str, Any], path: Path) -> int:
             },
         )
         try:
-            for target in range(4, 65, 4):
+            first = resume_start(m)
+            event(m, "RESUME_POSITION_VALIDATED", first_unfinished_barrier=first)
+            for target in range(first, 65, 4):
                 supervision.record(m)
                 for rep in range(3):
                     tasks = []
