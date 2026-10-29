@@ -1,0 +1,262 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import BattlePlay from "./BattlePlay";
+import { BATTLE_LAST, BATTLE_PENDING, persistPending, type PendingRequest } from "./battleClient";
+import type { BattleGame } from "./battleTypes";
+
+const game: BattleGame = {
+  game_id: "battle-one", branch_id: "main", revision: 7, decision_seq: 5, mode: "H1_A3",
+  seat_sources: ["MODEL", "MODEL", "HUMAN", "MODEL"], seat_names: ["甲", "乙", "丙", "丁"],
+  display_mode: "OPEN_VP", paused: false, actor: 2, bot_pending: false,
+  model: { model_id: "F21_r0A", checkpoint_sha256: "580CBF55FA05022F", inference_mode: "deterministic" },
+  actions: [{ action_id: 1, label: "选择市长" }], micro: null, human_decisions: [], annotations: [],
+  view: {
+    round: 1, governor: 0, current_actor: 2, current_role: null,
+    role_availability: { mayor: true }, role_doubloon_bonuses: { mayor: 2 },
+    visible_plantations: ["corn"], quarry_supply: 8, colonist_supply: 75, colonist_ship: 4,
+    vp_supply: 84, goods_supply: { corn: 10 }, trading_house: [],
+    cargo_ships: [{ ship_id: 0, capacity: 5, load: 2, good: "corn" }],
+    building_supply: [{ kind: "factory", name: "工厂", count: 2, cost: 7, vp: 3, capacity: 1 }],
+    players: [0, 1, 2, 3].map(seat => ({ seat, name: "Player", doubloons: 3, secret_vp: seat + 3, goods: { corn: 0 }, plantations: [], quarries: [], buildings: [], san_juan_colonists: 0, selected_role: null })),
+    events: [], game_over: false,
+  },
+};
+function response(value: unknown, status = 200) { return new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } }); }
+function snapshot(value: BattleGame, body?: BodyInit | null) {
+  const request = body ? JSON.parse(String(body)) : null;
+  return response({ ...value, ...(request ? { receipt: { request_id: request.request_id, committed: true } } : {}) });
+}
+function mockFetch(handler?: (url: string, options?: RequestInit) => Promise<Response> | Response) {
+  return vi.spyOn(globalThis, "fetch").mockImplementation(async (input, options) => {
+    const url = String(input);
+    if (url === "/api/v2/models") return response({ models: [{ model_id: "F21_r0A", label: "F21 r0A", available: true }] });
+    return handler ? handler(url, options) : snapshot(game, options?.body);
+  });
+}
+function savedAction(): PendingRequest {
+  return { version: 2, game_id: game.game_id, path: "/api/v2/human-games/" + game.game_id + "/actions", kind: "提交行动", created_at: "2026-10-29T00:00:00Z", body: { request_id: "fixed-request", branch_id: "main", revision: 7, decision_seq: 5, actor: 2, action_id: 1, submitter: "HUMAN" } };
+}
+
+describe("local battle v2", () => {
+  beforeEach(() => { localStorage.clear(); vi.restoreAllMocks(); });
+  afterEach(cleanup);
+
+  it("creates arbitrary seats and freezes the registered model without starting on mount", async () => {
+    const fetchMock = mockFetch();
+    render(<BattlePlay />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "创建新对局" })).not.toBeDisabled());
+    expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText("座位1类型"), { target: { value: "MODEL" } });
+    fireEvent.change(screen.getByLabelText("座位3类型"), { target: { value: "HUMAN" } });
+    fireEvent.click(screen.getByRole("button", { name: "创建新对局" }));
+    await screen.findByText("会话 battle-one");
+    const [, options] = fetchMock.mock.calls.find(([url, init]) => String(url) === "/api/v2/human-games" && init?.method === "POST")!;
+    expect(JSON.parse(String(options?.body))).toMatchObject({ mode: "H1_A3", human_seats: [2], model_id: "F21_r0A" });
+    expect(localStorage.getItem(BATTLE_PENDING)).toBeNull();
+    expect(screen.getByText("行动：丙 · 座位3")).toBeTruthy();
+    expect(screen.getAllByText("筹码VP")).toHaveLength(4);
+  });
+
+  it("persists and reads back a request before transmission; retries the identical request after a lost response", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    let lose = true;
+    const fetchMock = mockFetch((url, options) => {
+      if (url.endsWith("/actions")) {
+        expect(JSON.parse(localStorage.getItem(BATTLE_PENDING)!)).toMatchObject({ body: JSON.parse(String(options?.body)) });
+        if (lose) { lose = false; throw new Error("response lost"); }
+      }
+      return snapshot(game, options?.body);
+    });
+    render(<BattlePlay />);
+    const action = await screen.findByRole("button", { name: "选择市长" });
+    fireEvent.click(action); fireEvent.click(action);
+    await screen.findByRole("alert");
+    const saved = localStorage.getItem(BATTLE_PENDING);
+    expect(saved).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "重试同一请求" }));
+    await waitFor(() => expect(localStorage.getItem(BATTLE_PENDING)).toBeNull());
+    const posts = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/actions"));
+    expect(posts).toHaveLength(2);
+    expect(posts[0][1]?.body).toBe(posts[1][1]?.body);
+    expect(JSON.parse(String(posts[0][1]?.body))).toMatchObject({ actor: 2, submitter: "HUMAN" });
+  });
+
+  it("does not send when local request persistence fails", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    const fetchMock = mockFetch();
+    render(<BattlePlay />);
+    const action = await screen.findByRole("button", { name: "选择市长" });
+    const original = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      if (key === BATTLE_PENDING) throw new Error("local storage full");
+      return original.call(this, key, value);
+    });
+    fireEvent.click(action);
+    await screen.findByRole("alert");
+    expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0);
+  });
+
+  it("restores pending after refresh and retains it on NOT_FOUND", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id); persistPending(savedAction());
+    const fetchMock = mockFetch(url => url.includes("/requests/") ? response({ status: "NOT_FOUND" }) : snapshot(game));
+    render(<BattlePlay />);
+    await screen.findByRole("button", { name: "选择市长" });
+    expect(screen.getByRole("button", { name: "选择市长" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "核验保存状态" }));
+    await screen.findByText(/NOT_FOUND/);
+    expect(localStorage.getItem(BATTLE_PENDING)).not.toBeNull();
+    expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0);
+  });
+
+  it("clears pending only after a matching durable commit or rejection receipt", async () => {
+    persistPending(savedAction());
+    mockFetch(url => url.includes("/requests/") ? response({ status: "COMMITTED", snapshot: game }) : snapshot(game));
+    render(<BattlePlay />);
+    fireEvent.click(await screen.findByRole("button", { name: "核验保存状态" }));
+    await waitFor(() => expect(localStorage.getItem(BATTLE_PENDING)).toBeNull());
+    expect(screen.getByRole("button", { name: "选择市长" })).not.toBeDisabled();
+  });
+
+  it("does not clear corrupted local pending evidence when opening a new game", async () => {
+    localStorage.setItem(BATTLE_PENDING, "broken");
+    const fetchMock = mockFetch();
+    render(<BattlePlay />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "创建新对局" })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: "创建新对局" }));
+    await screen.findByRole("alert");
+    expect(localStorage.getItem(BATTLE_PENDING)).toBe("broken");
+    expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0);
+  });
+
+  it("ignores a late response from a previously selected session", async () => {
+    localStorage.setItem(BATTLE_LAST, "old-game");
+    let finishOld!: (value: Response) => void;
+    mockFetch(url => url.endsWith("old-game") ? new Promise<Response>(resolve => { finishOld = resolve; }) : snapshot({ ...game, game_id: "new-game" }));
+    render(<BattlePlay />);
+    fireEvent.click(screen.getByRole("button", { name: "新建 / 继续" }));
+    fireEvent.change(screen.getByLabelText("继续会话编号"), { target: { value: "new-game" } });
+    fireEvent.click(screen.getByRole("button", { name: "恢复 / 刷新" }));
+    await screen.findByText("会话 new-game");
+    finishOld(snapshot({ ...game, game_id: "old-game" }));
+    await waitFor(() => expect(localStorage.getItem(BATTLE_LAST)).toBe("new-game"));
+    expect(screen.queryByText("会话 old-game")).toBeNull();
+  });
+
+  it("shows bounded allocation details and referee source for a three-human table", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    const fixture = { ...game, mode: "H3_A1" as const, seat_sources: ["HUMAN", "MODEL", "HUMAN", "HUMAN"], micro: { kind: "mayor", index: 0, values: [1], total: 4, remaining: 3, targets: [{ label: "工厂", capacity: 1 }] } };
+    const fetchMock = mockFetch((_url, options) => snapshot(fixture, options?.body));
+    render(<BattlePlay />);
+    await screen.findByText("总计4人 · 剩余3人");
+    expect(screen.getByLabelText("录入来源")).toHaveValue("REFEREE");
+    fireEvent.click(screen.getByRole("button", { name: "选择市长" }));
+    await waitFor(() => expect(localStorage.getItem(BATTLE_PENDING)).toBeNull());
+    const post = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/actions"))!;
+    expect(JSON.parse(String(post[1]?.body))).toMatchObject({ actor: 2, submitter: "REFEREE" });
+  });
+
+  it("keeps an uncertain compute request and marks pause as awaiting server confirmation", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    persistPending({ ...savedAction(), kind: "AI计算中", path: "/api/v2/human-games/" + game.game_id + "/advance", body: { ...savedAction().body, submitter: "SYSTEM" } });
+    const fixture = { ...game, actor: 0, bot_pending: true, actions: [], view: { ...game.view, current_actor: 0 } };
+    mockFetch(url => url.endsWith("/advance") ? Promise.reject(new Error("compute response uncertain")) : snapshot(fixture));
+    render(<BattlePlay />);
+    await screen.findByText("行动：甲 · 座位1");
+    fireEvent.click(screen.getByRole("button", { name: "暂停 / 裁判修正" }));
+    await screen.findByText(/服务尚未确认暂停/);
+    expect(localStorage.getItem(BATTLE_PENDING)).not.toBeNull();
+    expect(screen.queryByText("已暂停")).toBeNull();
+  });
+
+  it("accepts a durable rejection while retaining a request on an unproven error", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    mockFetch((url, options) => {
+      if (url.endsWith("/actions")) {
+        const request = JSON.parse(String(options?.body));
+        return response({ detail: "请求已持久拒绝", request_id: request.request_id, request_status: "REJECTED", terminal: true }, 409);
+      }
+      return snapshot(game);
+    });
+    render(<BattlePlay />);
+    fireEvent.click(await screen.findByRole("button", { name: "选择市长" }));
+    await screen.findByText("请求已持久拒绝");
+    expect(localStorage.getItem(BATTLE_PENDING)).toBeNull();
+  });
+
+  it("does not let initial restore overwrite a concurrently created new game", async () => {
+    localStorage.setItem(BATTLE_LAST, "old-game");
+    let finishOld!: (value: Response) => void;
+    mockFetch((url, options) => {
+      if (url.endsWith("old-game")) return new Promise<Response>(resolve => { finishOld = resolve; });
+      return snapshot({ ...game, game_id: "new-created" }, options?.body);
+    });
+    render(<BattlePlay />);
+    fireEvent.click(screen.getByRole("button", { name: "新建 / 继续" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "创建新对局" })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: "创建新对局" }));
+    await screen.findByText("会话 new-created");
+    finishOld(snapshot({ ...game, game_id: "old-game" }));
+    await waitFor(() => expect(localStorage.getItem(BATTLE_LAST)).toBe("new-created"));
+    expect(screen.queryByText("会话 old-game")).toBeNull();
+  });
+
+  it("allows the referee to pause after a terminal move and select an earlier checkpoint", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    const terminal = { ...game, mode: "H3_A1" as const, actor: null, actions: [], view: { ...game.view, game_over: true } };
+    const fetchMock = mockFetch((url, options) => url.endsWith("/history") ? response({ checkpoints: [] }) : snapshot({ ...terminal, paused: url.endsWith("/pause") }, options?.body));
+    render(<BattlePlay />);
+    fireEvent.click(await screen.findByRole("button", { name: "暂停 / 裁判修正" }));
+    await screen.findByText("裁判修正 · 创建新分支");
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/pause"))).toBe(true);
+    expect(screen.getByLabelText("修正历史点")).toBeTruthy();
+  });
+
+  it("views the source game read-only and retains a route back to the corrected branch", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    const child = { ...game, paused: true, parent: { game_id: "source-game" } };
+    const source = { ...game, game_id: "source-game", actor: 0, bot_pending: true, actions: [] };
+    const fetchMock = mockFetch(url => snapshot(url.endsWith("source-game") ? source : child));
+    render(<BattlePlay />);
+    fireEvent.click(await screen.findByRole("button", { name: "查看来源对局" }));
+    await screen.findByText("会话 source-game");
+    expect(screen.getByText("来源对局只读查看")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "暂停 / 裁判修正" })).toBeDisabled();
+    await new Promise(resolve => setTimeout(resolve, 230));
+    expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "返回修正分支" }));
+    await screen.findByText("会话 battle-one");
+  });
+
+  it("resets event loading when switching games while an old event page is pending", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    let finishEvents!: (value: Response) => void;
+    mockFetch(url => url.includes("/events?") ? new Promise<Response>(resolve => { finishEvents = resolve; }) : snapshot({ ...game, game_id: url.endsWith("another-game") ? "another-game" : game.game_id }));
+    render(<BattlePlay />);
+    fireEvent.click(await screen.findByRole("button", { name: "从头读取完整事件" }));
+    await screen.findByRole("button", { name: "读取历史中…" });
+    fireEvent.click(screen.getByRole("button", { name: "新建 / 继续" }));
+    fireEvent.change(screen.getByLabelText("继续会话编号"), { target: { value: "another-game" } });
+    fireEvent.click(screen.getByRole("button", { name: "恢复 / 刷新" }));
+    await screen.findByText("会话 another-game");
+    expect(screen.getByRole("button", { name: "从头读取完整事件" })).not.toBeDisabled();
+    finishEvents(response({ events: [], next_seq: -1, has_more: false }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "从头读取完整事件" })).not.toBeDisabled());
+  });
+
+  it("does not leave local AI dispatch halted after a durable pause rejection and explicit refresh", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    const ai = { ...game, actor: 0, bot_pending: true, actions: [] };
+    const fetchMock = mockFetch((url, options) => {
+      if (url.endsWith("/pause")) {
+        const request = JSON.parse(String(options?.body));
+        return response({ detail: "暂停旧游标已拒绝", request_id: request.request_id, request_status: "REJECTED", terminal: true }, 409);
+      }
+      return snapshot(url.endsWith("/advance") ? game : ai, options?.body);
+    });
+    render(<BattlePlay />);
+    fireEvent.click(await screen.findByRole("button", { name: "暂停 / 裁判修正" }));
+    await screen.findByText("暂停旧游标已拒绝");
+    fireEvent.click(screen.getByRole("button", { name: "刷新当前局" }));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/advance"))).toBe(true));
+  });
+});

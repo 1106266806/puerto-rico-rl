@@ -136,7 +136,7 @@ export default function HumanPlay() {
   const buildingNames = Object.fromEntries((view?.building_supply ?? []).map(item => [item.kind, item.name]));
   return <main className="table-shell human-play">
     <header className="masthead"><div><p className="eyebrow">标准四人局 · 真人对战</p><h1>波多黎各</h1></div>
-      <div className="header-actions"><a href="/">原随机Bot桌</a><button disabled={busy} onClick={() => void newGame()}>新建冻结模型对局</button></div>
+      <div className="header-actions"><a href="/battle">本地四人对战 V2</a><a href="/">原随机Bot桌</a><button disabled={busy} onClick={() => void newGame()}>新建冻结模型对局</button></div>
     </header>
     <section className="session-controls"><label>会话编号 <input aria-label="会话编号" value={sessionId} onChange={event => setSessionId(event.target.value)} /></label>
       <button disabled={busy || !sessionId} onClick={() => { currentSession.current = sessionId; setError(null); void refresh(sessionId); }}>继续 / 刷新对局</button>

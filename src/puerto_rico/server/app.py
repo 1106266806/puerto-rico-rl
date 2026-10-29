@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from puerto_rico.server.battle_session import BattleSessionStore
     from puerto_rico.server.human_session import HumanSessionStore
 
 from puerto_rico.core.actions import (
@@ -109,7 +110,11 @@ def _action_from_payload(payload: dict[str, Any]) -> Action:
     raise ValueError(f"unsupported action type {action_type.value}")
 
 
-def create_app(store: GameStore | None = None, human_store: HumanSessionStore | None = None) -> Any:
+def create_app(
+    store: GameStore | None = None,
+    human_store: HumanSessionStore | None = None,
+    battle_store: BattleSessionStore | None = None,
+) -> Any:
     """Create the API application when the optional server dependency exists."""
 
     try:
@@ -125,6 +130,10 @@ def create_app(store: GameStore | None = None, human_store: HumanSessionStore | 
     from puerto_rico.server.human_api import human_router
 
     app.include_router(human_router(human_store))
+
+    from puerto_rico.server.battle_api import battle_router
+
+    app.include_router(battle_router(battle_store))
 
     def record_or_404(game_id: str) -> GameRecord:
         try:
