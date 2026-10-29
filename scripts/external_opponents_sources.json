@@ -1,0 +1,49 @@
+{
+  "retrieved_local_date": "2026-10-30",
+  "purpose": "standalone deployment feasibility; no training admission",
+  "sources": [
+    {
+      "id": "tag-master-source",
+      "commit": "033232baa88bac4b6a1fe14fae62939193cdf9f7",
+      "url": "https://codeload.github.com/GAIGResearch/TabletopGames/zip/033232baa88bac4b6a1fe14fae62939193cdf9f7",
+      "filename": "tag.zip",
+      "license": "MIT",
+      "use": "source inspection and configuration reference; not locally compiled runtime"
+    },
+    {
+      "id": "tag-runtime-v4.0",
+      "commit": "ab51aaa987776c1a85d919deb06324a6d28c840c",
+      "url": "https://github.com/GAIGResearch/TabletopGames/releases/download/v4.0/TAG-pytag.jar",
+      "filename": "TAG-pytag-v4.0.jar",
+      "license": "MIT",
+      "release_digest_verified": "5e3ddd8023d4ba76de03cec7fd684f520d11cb09c78ab972fe5e2180f6b9c48f"
+    },
+    {
+      "id": "competition-source-and-checkpoints",
+      "commit": "f533fb258242baa5d11f435d607a83f522819b92",
+      "url": "https://codeload.github.com/dae-hany/PuertoRico_AI_Competition/zip/f533fb258242baa5d11f435d607a83f522819b92",
+      "filename": "competition.zip",
+      "license": "MIT source code; retain upstream game-IP notice"
+    },
+    {
+      "id": "evolver-1.52",
+      "url": "https://www.oocities.org/tonymittonagain/pr.zip",
+      "filename": "evolver.zip",
+      "workbook": "PuertoRicoEvolver_1.52_020205.xls",
+      "author": "Tony Mitton",
+      "license": "No explicit permissive source redistribution license identified; local inspection only"
+    },
+    {
+      "id": "temurin21-portable",
+      "url": "https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jdk/hotspot/normal/eclipse",
+      "filename": "jdk21.zip",
+      "resolved_version": "21.0.13+9",
+      "note": "latest URL is mutable; deployment verifies the downloaded archive hash"
+    }
+  ],
+  "rejected_download_source": {
+    "url": "https://www.tropiceuro.com/",
+    "observed_title": "Bento123: Arena Game 24 Jam dengan Cashback & Push Rank Lancar",
+    "reason": "Unrelated current content; not accepted as a game distribution source"
+  }
+}

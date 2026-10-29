@@ -1,0 +1,8 @@
+# Isolated Python 3.12 environment. No PPO training dependency is needed.
+numpy==2.5.4
+gymnasium==1.4.0
+pettingzoo==1.25.0
+trueskill==0.4.5
+oletools==0.60.2
+xlrd==2.0.2
+pywin32==312; sys_platform == 'win32'

@@ -1,0 +1,20 @@
+{
+  "class": "players.mcts.MCTSParams",
+  "K": 1.0,
+  "rolloutLength": 100,
+  "maxTreeDepth": 100,
+  "rolloutType": "RANDOM",
+  "actionHeuristic": {"class": "games.puertorico.PuertoRicoActionHeuristic001"},
+  "budgetType": "BUDGET_TIME",
+  "budget": 40,
+  "breakMS": 0,
+  "selectionPolicy": "SIMPLE",
+  "information": "Open_Loop",
+  "treePolicy": "UCB_Tuned",
+  "opponentTreePolicy": "OneTree",
+  "rolloutTermination": "EXACT",
+  "progressiveWideningConstant": 2.0,
+  "progressiveWideningExponent": 0.2,
+  "heuristic": {"class": "players.heuristics.LeaderHeuristic"},
+  "maintainMasterState": false
+}
