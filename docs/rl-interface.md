@@ -107,3 +107,7 @@ Governor separately from resolved `initial_governor`, so random and explicit
 Governor creation paths can be reconstructed without consuming a different
 RNG step. Public replay still omits the seed; internal replay retains it for
 deterministic validation.
+
+## Opt-in expert pool interface
+
+P0/P1 introduces [expert-pool-observation-v1](expert-pool-interface.md), with shared flat/entity inputs and bounded inference. Legacy observation v2/action schema3 remain unchanged. New games use ruleset basic-4p-v2; frozen M checkpoints retain their original training identity. Benchmark reference networks are not trained game policies.

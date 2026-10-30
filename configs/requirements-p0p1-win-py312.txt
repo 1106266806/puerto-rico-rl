@@ -1,0 +1,4 @@
+# P0/P1 adds process-tree resource monitoring to the verified GPU environment.
+-r requirements-gpu-win-py312.txt
+psutil==7.2.2
+tzdata==2026.6
