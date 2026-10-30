@@ -1,5 +1,19 @@
 # Architecture
 
+## External Evolver port boundary
+
+`scripts/evolver_port/` converts the locally supplied Tony Mitton Evolver 1.52
+workbook into an independent Python legacy simulator and opponent implementation.
+Generated source and all 10,000 DNA rows remain local under ignored `runs/`.
+The port preserves upstream decisions and legacy rules; it does not replace,
+extend or bypass `puerto_rico.core`. Its three/five-player standalone options do
+not change this project's four-player scope. Existing breeding and Excel UI are
+outside the port. Source/data audit and Python replay verification are distinct
+from the still-unverified Excel differential comparison. No training pool entry
+exists until an observation/action bridge, information-boundary audit and rule
+conformance checks pass. Usage and detailed limitations are in
+`scripts/evolver_port/README.md` and `reports/163_EVOLVER_PYTHON_PORT_REPORT.md`.
+
 ## Versioned boundary contracts
 
 The core state is authoritative for semantic actions, event history, terminal
