@@ -6,6 +6,7 @@ import ctypes
 import os
 import threading
 import time
+from ctypes import wintypes
 from pathlib import Path
 from typing import Any
 
@@ -90,13 +91,23 @@ def arm_resource_watch(cutoff: float) -> threading.Event:
         while not stop.wait(0.25):
             if time.time() >= cutoff - 30 or time.monotonic() >= end:
                 os._exit(124)
-            handle = ctypes.windll.kernel32.GetCurrentProcess()
-            if not ctypes.windll.psapi.GetProcessMemoryInfo(
-                handle, ctypes.byref(counters), counters.cb
-            ):
+            if not query_memory(counters):
                 os._exit(126)
             if counters.rss > 2 * 2**30 or resources()["available"] < 4 * 2**30:
                 os._exit(127)
 
     threading.Thread(target=monitor, daemon=True).start()
     return stop
+
+
+def query_memory(counters: Any) -> bool:
+    """Win64 pseudo handles must retain pointer width at both ABI boundaries."""
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    psapi = ctypes.WinDLL("psapi", use_last_error=True)
+    kernel.GetCurrentProcess.argtypes = ()
+    kernel.GetCurrentProcess.restype = wintypes.HANDLE
+    psapi.GetProcessMemoryInfo.argtypes = (wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD)
+    psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+    return bool(
+        psapi.GetProcessMemoryInfo(kernel.GetCurrentProcess(), ctypes.byref(counters), counters.cb)
+    )

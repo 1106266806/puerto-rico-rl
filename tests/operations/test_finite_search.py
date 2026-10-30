@@ -299,3 +299,29 @@ def test_new_observer_envelope_reclaims_real_child(tmp_path, monkeypatch):
     assert result["all_job_processes_exited"]
     assert result["exit_code"] is None
     assert "absolute writer deadline" in result["error"]
+
+
+def test_native_memory_query_preserves_win64_pseudo_handle():
+    import ctypes
+
+    from finite_search.runtime import query_memory
+
+    class Counters(ctypes.Structure):
+        _fields_ = [("cb", ctypes.c_ulong), ("faults", ctypes.c_ulong)] + [
+            (n, ctypes.c_size_t)
+            for n in (
+                "peak_rss",
+                "rss",
+                "peak_paged",
+                "paged",
+                "peak_nonpaged",
+                "nonpaged",
+                "page",
+                "peak_page",
+            )
+        ]
+
+    counters = Counters()
+    counters.cb = ctypes.sizeof(counters)
+    assert query_memory(counters)
+    assert counters.rss > 0

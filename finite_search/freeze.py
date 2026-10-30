@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -15,7 +16,11 @@ from experiment_ops.revision import actual_context
 
 def main() -> None:
     root = Path(__file__).resolve().parents[1]
-    o = root / "runs/engineering_validation/f21_finite_search01"
+    o = Path(
+        os.environ.get(
+            "FINITE_SEARCH_EVIDENCE", str(root / "runs/engineering_validation/f21_finite_search01")
+        )
+    )
     register(o / "preparation")
     spec = read(o / "specification.json")
     old = read(checked(Path(spec["parent_manifest"]), spec["parent_manifest_sha256"]))
@@ -46,8 +51,32 @@ def main() -> None:
         checked(root / n, h)
     checks = {**checks, "source_hashes": sources, "local_commit": head}
     publish(o / "engineering_checks_bound.json", checks)
-    old_history = Path(prepared["parent_history"])
+    old_history = Path(prepared.get("revision_parent_history", prepared["parent_history"]))
     history = read(old_history)
+    revision = o / "revision_admission.json"
+    if revision.exists():
+        change = read(revision)
+        issue = change["issue_id"]
+        counts = dict(history["attempts_by_issue"])
+        counts[issue] = counts.get(issue, 0) + change["attempt"]
+        if counts[issue] > 10:
+            raise ValueError("inherited same-root repair budget exhausted")
+        history["attempts_by_issue"] = counts
+        history["definitions"] = {
+            **history["definitions"],
+            issue: "pointer-width Windows memory-query ABI in isolated runtime safeguard",
+        }
+        interval = read(o / "repair_interval.json")["interval"]
+        merged: list[list[float]] = []
+        for start, end in sorted([*history["repair_intervals"], interval]):
+            if end < start:
+                raise ValueError("negative repair wall interval")
+            if merged and start <= merged[-1][1]:
+                merged[-1][1] = max(merged[-1][1], end)
+            else:
+                merged.append([start, end])
+        history["repair_intervals"] = merged
+        history["repair_seconds"] = sum(b - a for a, b in merged)
     publish(
         o / "inherited_history.json",
         {
