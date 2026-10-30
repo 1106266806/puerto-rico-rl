@@ -65,7 +65,7 @@ def test_policy_observation_has_fixed_shape_dtype_and_metadata() -> None:
 
     assert info["action_schema_version"] == ActionCodec.schema_version
     assert info["observation_schema_version"] == OBSERVATION_SCHEMA_VERSION
-    assert info["ruleset_version"] == "basic-4p-v1"
+    assert info["ruleset_version"] == "basic-4p-v2"
     assert observation["players"].shape == (4, 12)
     assert observation["players"].dtype.name == "int32"
     assert observation["action_mask"].shape == (ActionCodec.action_space_size,)
@@ -166,7 +166,7 @@ def test_step_info_retains_schema_metadata() -> None:
     assert not truncated
     assert info["action_schema_version"] == ActionCodec.schema_version
     assert info["observation_schema_version"] == OBSERVATION_SCHEMA_VERSION
-    assert info["ruleset_version"] == "basic-4p-v1"
+    assert info["ruleset_version"] == "basic-4p-v2"
 
 
 def _mayor_micro_fixture() -> tuple[object, DecisionRequest]:

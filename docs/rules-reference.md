@@ -1,5 +1,14 @@
 # Rules reference
 
+## basic-4p-v2: Hacienda normal Quarry choice
+
+RGG Basic Game PDF p.9: the optional Hacienda face-down draw precedes the normal
+Settler action. The extra draw cannot be replaced by a Quarry; the normal choice
+still permits one Quarry for the role chooser or an occupied Construction Hut.
+The v2 engine applies this in decision generation, legal actions and validation.
+Regression: `tests/rules/test_hacienda_quarry_v2.py`. Old v1 replay must use frozen
+v1 source; supplying a v1 config to the corrected engine is rejected explicitly.
+
 ## Round 2 evidence matrix
 
 The authoritative source for this matrix is the [Rio Grande Games Basic Game

@@ -1,5 +1,9 @@
 # Test matrix
 
+P0/P1 ruleset v2: `tests/rules/test_hacienda_quarry_v2.py` covers Hacienda use/pass,
+Settler privilege, occupied/unoccupied Construction Hut, Quarry exhaustion and
+0/1/2 island spaces; v1 config rejection prevents mislabeled corrected replays.
+
 ## Round 2 remediation evidence
 
 | Contract / rule | Evidence | Status |

@@ -37,7 +37,7 @@ class GameConfig:
 
     player_count: int = FOUR_PLAYER_SETUP.player_count
     player_names: tuple[str, ...] = ("Player 1", "Player 2", "Player 3", "Player 4")
-    ruleset_version: str = "basic-4p-v1"
+    ruleset_version: str = "basic-4p-v2"
     engine_version: str = "0.1.0"
     action_schema_version: int = 3
     observation_schema_version: int = 2
@@ -45,6 +45,8 @@ class GameConfig:
     def validate(self) -> None:
         """Validate the supported configuration boundary."""
 
+        if self.ruleset_version != "basic-4p-v2":
+            raise ConfigurationError("This engine requires basic-4p-v2; use frozen source for v1")
         if self.player_count != FOUR_PLAYER_SETUP.player_count:
             raise ConfigurationError("Only the standard four-player Basic Game is supported")
         if len(self.player_names) != self.player_count:
