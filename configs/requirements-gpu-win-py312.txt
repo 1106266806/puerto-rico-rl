@@ -1,0 +1,28 @@
+# Verified Windows x64 environment, Python 3.12.15, 2026-10-31.
+# Recreate using uv with --torch-backend cu130; see docs/local-gpu-environment.md.
+# Exact installed versions; this is not a wheel-hash or OS/driver lock.
+ast-serialize==0.13.1
+colorama==0.4.6
+filelock==4.2.4
+fsspec==2026.9.0
+hypothesis==6.170.14
+iniconfig==2.3.1
+jinja2==3.1.6
+librt==0.16.0
+markupsafe==3.0.3
+mpmath==1.3.0
+mypy==2.4.1
+mypy-extensions==1.1.0
+networkx==3.7
+numpy==2.5.4
+packaging==26.3
+pathspec==1.1.1
+pluggy==1.7.0
+pygments==2.21.0
+pytest==9.2.0
+ruff==0.17.3
+setuptools==78.1.0
+sortedcontainers==2.4.0
+sympy==1.14.0
+torch==2.9.1+cu130
+typing-extensions==4.16.0

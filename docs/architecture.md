@@ -1,5 +1,12 @@
 # Architecture
 
+## Proposed next-generation policy work
+
+The [local expert-pool plan](next-generation-expert-pool-local-plan.md) describes
+a proposed F21 M / Evolver population, controlled network comparisons, public
+history and bounded search. It is not an implemented replacement for the
+contracts below. Its environment setup does not authorize training or promotion.
+
 ## Versioned boundary contracts
 
 The core state is authoritative for semantic actions, event history, terminal
