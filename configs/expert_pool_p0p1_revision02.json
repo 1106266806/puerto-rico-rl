@@ -1,0 +1,27 @@
+{
+  "protocol": "EXPERT_POOL_P0P1_01",
+  "revision": 2,
+  "parent_plan_sha256": "1bce5239e735220d9adc140d9dee1470605e9c5fd6f7fa8eecf3f327b670f6d9",
+  "scientific_source_commit": "5d7f3d31d4cca36b2351a05eb85baf644eb141a5",
+  "scientific_source_changes": [],
+  "runtime_overlay": "runs/toolchains/expert_pool_legacy_monitor",
+  "optional_dependency": {
+    "name": "psutil",
+    "version": "7.2.2",
+    "wheel_tag": "cp37-abi3-win_amd64",
+    "files_manifest_sha256": "f67867e3045704cd0ea262c42d664c6fa56da307a748d21dc7ec758682b16de2"
+  },
+  "old_global_environment_modified": false,
+  "inherit_committed": {
+    "random": 1000,
+    "baseline": 1344,
+    "fixed": 2
+  },
+  "rerun_stages": [
+    "performance"
+  ],
+  "deadline_extended": false,
+  "root_cause_id": "dispatch_transport",
+  "attempts_for_this_root_including_revision": 1,
+  "qualification_sha256": "fea5347351d5ce17bffffa5097d24248ac1115ff85f8cb1edefd3d525bf399b9"
+}
