@@ -42,6 +42,7 @@ def main() -> None:
             "update-resume",
             "fault",
             "night",
+            "bridge-restore",
         ),
     )
     parser.add_argument("kind", choices=("A", "B"))
@@ -228,6 +229,8 @@ def main() -> None:
             args.fault_case,
             args.session,
         ]
+    elif args.phase == "bridge-restore":
+        command = [sys.executable, "scripts/qualify_p2_repair_bridge.py", "restore"]
     elif "-" in args.phase:
         location, phase = args.phase.split("-")
         command = [

@@ -7,6 +7,7 @@ import os
 import subprocess
 import time
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +37,22 @@ class WindowBudget:
             raise TimeoutError("P2 absolute or monotonic budget exhausted")
 
 
+def complete_population(job: Any, check: Callable[[], None], retries: list[int]) -> list[int]:
+    """Only accept a complete native snapshot, with at most ten bounded rereads."""
+    for attempt in range(10):
+        try:
+            return job.pids()
+        except Refused as error:
+            if str(error) != "incomplete native Job population":
+                raise
+            retries[0] += 1
+            check()
+            if attempt == 9:
+                raise
+            time.sleep(0.01)
+    raise AssertionError("unreachable population retry exit")
+
+
 def run(
     command: list[str], cwd: Path, root: Path, cutoff: float, maximum: float = 900
 ) -> dict[str, Any]:
@@ -47,6 +64,7 @@ def run(
     job = Job()
     child = None
     population = {}
+    population_retries = [0]
     code, error = None, None
     env = {k: v for k, v in os.environ.items() if k != "OPS_REGISTER_ROOT"}
     env.update(
@@ -81,7 +99,7 @@ def run(
             )
             job.resume(child)
             while True:
-                for pid in job.pids():
+                for pid in complete_population(job, lease.check, population_retries):
                     item = process.identity(pid)
                     if item is not None:
                         key = (item.pid, item.created_ticks)
@@ -109,6 +127,7 @@ def run(
                 "exit_code": code,
                 "error": repr(error) if error else None,
                 "population": list(population.values()),
+                "native_population_snapshot_retries": population_retries[0],
             },
         )
     result = {
