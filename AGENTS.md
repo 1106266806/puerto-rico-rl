@@ -891,6 +891,15 @@ python scripts/benchmark_env.py
 
 `AGENTS.md` 必须始终保留在仓库根目录，不得归档或移动。阶段性任务 Prompt 与任务产出的 Report 则统一归档，避免根目录长期堆积历史文件。
 
+2026-10-31 用户更新：新文件使用 `promptNN_<DESCRIPTIVE_NAME>.md` 和
+`reportNN_<DESCRIPTIVE_NAME>.md`，前缀小写。沿用此前多层神经网络等任务的现有编号，
+不因 P2、新架构或阶段切换从01重新计数，不批量重命名或重编号历史归档。
+两位是最小宽度（01、02……99、100……），超过99自然扩展，不截断或复用编号。
+Prompt 与 Report 仍是两套独立递增序列，不要求同号。
+求下一编号时须同时识别历史 `NN_...` 与新 `promptNN_...` / `reportNN_...`，
+按对应目录内两种格式的最大编号加一；历史文件路径与引用保持有效。
+本次切换时，下一Prompt编号为134，下一Report编号为173；若已有实际占号则继续递增。
+
 ### 目录自动创建
 
 每次任务开始时检查：
@@ -921,17 +930,17 @@ prompts/
 命名格式：
 
 ```text
-NN_<DESCRIPTIVE_NAME>_PROMPT.md
+promptNN_<DESCRIPTIVE_NAME>.md
 ```
 
 例如：
 
 ```text
 prompts/
-├── 01_DEVELOPMENT_PROMPT.md
-├── 02_OPTIONALITY_AUDIT_FIX_PROMPT.md
-├── 03_ACCEPTANCE_VALIDATION_PROMPT.md
-└── 04_P0_REMEDIATION_PROMPT.md
+├── prompt01_DEVELOPMENT.md
+├── prompt02_OPTIONALITY_AUDIT_FIX.md
+├── prompt03_ACCEPTANCE_VALIDATION.md
+└── prompt04_P0_REMEDIATION.md
 ```
 
 规则：
@@ -958,17 +967,17 @@ reports/
 Report 自己使用一套**独立于 Prompt 的编号序列**，同样从 `01` 开始：
 
 ```text
-NN_<DESCRIPTIVE_NAME>_REPORT.md
+reportNN_<DESCRIPTIVE_NAME>.md
 ```
 
 例如：
 
 ```text
 reports/
-├── 01_OPTIONALITY_AUDIT_REPORT.md
-├── 02_ACCEPTANCE_REPORT_ROUND1.md
-├── 03_P0_REMEDIATION_REPORT.md
-└── 04_ACCEPTANCE_REPORT_ROUND2.md
+├── report01_OPTIONALITY_AUDIT.md
+├── report02_ACCEPTANCE_ROUND1.md
+├── report03_P0_REMEDIATION.md
+└── report04_ACCEPTANCE_ROUND2.md
 ```
 
 规则：
