@@ -21,6 +21,7 @@ from experiment_ops.core import checked, publish, publish_bytes, read  # noqa: E
 from experiment_ops.native import register  # noqa: E402
 
 from scripts.p2_native import WindowBudget, run  # noqa: E402
+from scripts.p2_startup import calibrated_requirement  # noqa: E402
 
 ENTRY_SOURCE = Path(__file__).read_bytes()
 
@@ -86,8 +87,8 @@ def main() -> None:
     register(directory)
     publish_bytes(directory / "entry_source.py", ENTRY_SOURCE)
     # Hold one monotonic budget across all resource waits. Account for the
-    # Calibrated startup allowances (A 3.6 GiB, B 4.5 GiB) in addition
-    # to the unchanged 6 GiB system reserve. Live checks remain authoritative.
+    # The largest accepted full-Job initialization/update/cold-restore peak
+    # plus explicit headroom is added to the unchanged 6 GiB system reserve.
     # Waiting is read-only and does not count as a new repair attempt.
     command_limit = (
         max(1, cutoff - time.time())
@@ -99,7 +100,7 @@ def main() -> None:
     eligibility = WindowBudget(cutoff - (720 if args.phase == "night" else command_limit + 120))
     healthy = 0
     waits = 0
-    startup_free = int((10.5 if args.kind == "B" else 9.6) * 2**30)
+    startup_free = calibrated_requirement(control, ROOT)
     if args.night_role == "qualify_eval":
         startup_free = 8 * 2**30
     needs_startup = args.phase not in {"contracts", "fault", "night"} or (
@@ -200,6 +201,7 @@ def main() -> None:
             "tests/training/test_p2_transaction_identity.py",
             "tests/training/test_p2_emergency_memory.py",
             "tests/training/test_p2_window_budget.py",
+            "tests/training/test_p2_startup.py",
             "-q",
             "--basetemp=" + str(directory / "tmp"),
             "--junitxml=" + str(directory / "junit.xml"),
