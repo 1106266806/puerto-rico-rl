@@ -1,0 +1,27 @@
+{
+  "authorization": "prompts/prompt139_EXPERT_POOL_P2_TYPED_STATE_CONTINUATION.md",
+  "authorization_sha256": "8bec879b5f940b7e38bfd539b75430d9f2907f380149c816ea6f8fc559ef3768",
+  "expert_state_codec": "p2-expert-typed-v1",
+  "implementation_corrections": [
+    "global scheduler",
+    "focal notifications",
+    "partial barriers and pre-update replay",
+    "verified transactions",
+    "read-only validation",
+    "resource and deadline instrumentation",
+    "lossless raw VM typed state; no legacy JSON or Ref.set",
+    "engineering seed identity separate from attempt storage"
+  ],
+  "inherited_history_sha256": "36e9514bddf7d5bd783289f9d40b90d7b7c9b216bf15a00cd40f65a539302e46",
+  "input_contract": "expert-pool-p2-observation-v1",
+  "manifest_sha256": "385a92786c2b6ddc46fd61bdce5b1a2f3f3ca8473d92df3642db84e611e684c5",
+  "parent_commit": "8bcd3a9",
+  "pilot_or_formal_started": false,
+  "review": "reports/report178_SOL_ASTRA_ESCALATION_BOUNDARY.md",
+  "review_sha256": "aa684caf2de7ef98ed4b3531fd70853eb16e68c9d8fe7b37b4a02cbc602ac3d0",
+  "revision": "P2_01_REVISION03",
+  "scientific_changes": [
+    "only San Juan feature capacity 1000000000 to 79; original engine and P1 unchanged"
+  ],
+  "training_contract": "expert-pool-p2-training-v3"
+}

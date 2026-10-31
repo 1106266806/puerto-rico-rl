@@ -25,13 +25,45 @@ from scripts.night_recovery import RecoveryBlocked, exclusive  # noqa: E402
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "case", choices=("worker-exit", "ipc-timeout", "partial-start", "owner-exit", "clock-lock")
+        "case",
+        choices=(
+            "worker-exit",
+            "ipc-timeout",
+            "partial-start",
+            "owner-exit",
+            "clock-lock",
+            "native-cutoff",
+        ),
     )
     parser.add_argument("session")
     args = parser.parse_args()
-    m = context()
-    directory = CONTROL / "revision02/process_faults" / args.session
+    m = context("qualification")
+    directory = CONTROL / "revision03/process_faults" / args.session
     directory.mkdir(parents=True, exist_ok=True)
+    if args.case == "native-cutoff":
+        from experiment_ops.core import Refused, read
+        from experiment_ops.native import run
+
+        started = time.monotonic()
+        try:
+            run(
+                [sys.executable, "-c", "import time;time.sleep(30)"],
+                ROOT,
+                directory / "cutoff",
+                time.time() + 1,
+                1,
+            )
+        except Refused:
+            pass
+        else:
+            raise AssertionError("real native timeout not reached")
+        closures = list((directory / "cutoff").glob("command_*/closed.json"))
+        assert len(closures) == 1
+        closed = read(closures[0])
+        assert closed["all_job_processes_exited"] and "TimeoutError" in closed["error"]
+        assert time.monotonic() - started < 15
+        publish(directory / "native-cutoff.json", {"status": "PASS", "closed": str(closures[0])})
+        return
     if args.case == "clock-lock":
         from experiment_ops import core
 
@@ -47,6 +79,15 @@ def main() -> None:
                 pass
             else:
                 raise AssertionError("clock rollback returned unit budget")
+            clock.update(wall=100.0, mono=0.0)
+            forward = Deadline(110.0, 10)
+            clock.update(wall=111.0, mono=1.0)
+            try:
+                forward.check()
+            except TimeoutError:
+                pass
+            else:
+                raise AssertionError("clock jump exceeded absolute deadline")
         finally:
             core.time = original
         with exclusive(directory / "scope.lock"):

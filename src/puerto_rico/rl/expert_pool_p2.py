@@ -6,7 +6,6 @@ import hashlib
 import itertools
 import json
 import pickle
-import zlib
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +16,7 @@ from puerto_rico.bots.expert_pool.policies import FrozenExpert
 from puerto_rico.bots.strategic_heuristic_bot import StrategicHeuristicBot
 from puerto_rico.core.engine import apply_action, new_game
 from puerto_rico.core.replay import action_from_dict, action_to_dict, state_hash
+from puerto_rico.rl import expert_pool_p2_state as expert_state
 from puerto_rico.rl.env import PuertoRicoEnv
 from puerto_rico.rl.expert_pool_p2_observation import CONTRACT as INPUT_CONTRACT
 from puerto_rico.rl.expert_pool_p2_observation import encode
@@ -24,7 +24,7 @@ from puerto_rico.rl.rewards import terminal_rank
 
 M = ("s0M", "s1M", "s2M")
 E = ("E6", "E1973", "E1996", "E1910")
-CONTRACT = "expert-pool-p2-training-v2"
+CONTRACT = "expert-pool-p2-training-v3"
 
 
 def seed(*parts: Any) -> int:
@@ -149,6 +149,8 @@ class Lane:
                 seat=self.seat,
             )
         )
+        if self.focal is not None:
+            expert_state.compact(self.focal)
         self.advance()
 
     def _make_bots(self) -> None:
@@ -170,6 +172,8 @@ class Lane:
                     seat=seat,
                 )
             )
+            if isinstance(self.bots[seat], FrozenExpert):
+                expert_state.compact(self.bots[seat])
 
     def notify(self) -> None:
         for bot in [*self.bots.values(), getattr(self, "focal", None)]:
@@ -257,23 +261,21 @@ class Lane:
             "actions": self.actions,
             "micro_actions": self.micro_actions,
             "expert_actions": self.expert_actions,
-            "expert_state_codec": "zlib-pickle-v1",
+            "expert_state_codec": expert_state.CODEC,
             "bots": {
-                seat: zlib.compress(pickle.dumps(bot.snapshot(), protocol=5), level=1)
+                seat: expert_state.dumps(bot)
                 for seat, bot in self.bots.items()
                 if isinstance(bot, FrozenExpert)
             },
-            "focal": (
-                zlib.compress(pickle.dumps(self.focal.snapshot(), protocol=5), level=1)
-                if getattr(self, "focal", None)
-                else None
-            ),
+            "focal": (expert_state.dumps(self.focal) if getattr(self, "focal", None) else None),
         }
 
     @classmethod
     def restore(cls, assets: Path, value: dict[str, Any]) -> Lane:
         if value.get("input_contract") != INPUT_CONTRACT:
             raise ValueError("lane input contract mismatch")
+        if value.get("expert_state_codec") != expert_state.CODEC:
+            raise ValueError("legacy/lossy expert checkpoint refused")
         lane = cls.__new__(cls)
         lane.assets, lane.spec = assets, value["spec"]
         lane.seat = lane.spec["seat"]
@@ -283,8 +285,8 @@ class Lane:
         lane.bots = {}
         lane._make_bots()
         focal = value.get("focal")
-        if isinstance(focal, bytes):
-            focal = pickle.loads(zlib.decompress(focal))
+        if focal is not None:
+            focal = expert_state.loads(focal)
         lane.focal = (
             None
             if focal is None
@@ -295,9 +297,10 @@ class Lane:
             )
         )
         if focal is not None:
-            lane.focal.restore(focal)
+            expert_state.compact(lane.focal)
+            expert_state.restore(lane.focal, focal)
+        if set(value["bots"]) != {s for s, b in lane.bots.items() if isinstance(b, FrozenExpert)}:
+            raise ValueError("expert seat set mismatch")
         for seat, snapshot in value["bots"].items():
-            if isinstance(snapshot, bytes):
-                snapshot = pickle.loads(zlib.decompress(snapshot))
-            lane.bots[seat].restore(snapshot)
+            expert_state.restore(lane.bots[seat], expert_state.loads(snapshot))
         return lane

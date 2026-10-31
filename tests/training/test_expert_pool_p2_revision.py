@@ -52,7 +52,7 @@ def test_focal_present_before_first_advance(monkeypatch):
 
     class Expert:
         def __init__(self, *args, **kwargs):
-            pass
+            self.entry = {"row": None}
 
     monkeypatch.setattr(module, "FrozenExpert", Expert)
     monkeypatch.setattr(Lane, "advance", lambda self: observations.append(self.focal))

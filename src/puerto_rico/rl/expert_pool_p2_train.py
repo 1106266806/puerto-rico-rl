@@ -114,22 +114,32 @@ class Workers:
     def __init__(self, assets: Path, run_seed: int, saved: Any = None) -> None:
         ctx = mp.get_context("spawn")
         self.pipes, self.processes = [], []
-        for index in range(2):
-            parent, child = ctx.Pipe()
-            process = ctx.Process(
-                target=worker,
-                args=(
-                    child,
-                    str(assets),
-                    [index * 2, index * 2 + 1],
-                    run_seed,
-                    None if saved is None else saved[index],
-                ),
-            )
-            process.start()
-            child.close()
-            self.pipes.append(parent)
-            self.processes.append(process)
+        try:
+            for index in range(2):
+                parent, child = ctx.Pipe()
+                try:
+                    process = ctx.Process(
+                        target=worker,
+                        args=(
+                            child,
+                            str(assets),
+                            [index * 2, index * 2 + 1],
+                            run_seed,
+                            None if saved is None else saved[index],
+                        ),
+                    )
+                    process.start()
+                except BaseException:
+                    parent.close()
+                    raise
+                finally:
+                    child.close()
+                self.pipes.append(parent)
+                self.processes.append(process)
+        except BaseException:
+            self.broken = True
+            self.close()
+            raise
 
     def exchange(self, command: str, arguments: Any = None, timeout: float = 120) -> list[Any]:
         results: list[Any] = [None, None]

@@ -35,8 +35,9 @@ def main() -> None:
     parser.add_argument("kind", choices=("A", "B"))
     parser.add_argument("session")
     parser.add_argument("location", choices=("collection", "optimization"))
+    parser.add_argument("--seed-session", default="rev02_full03")
     args = parser.parse_args()
-    m = context()
+    m = context("qualification")
     base = {
         **m,
         "primary": str(Path(m["primary"]) / "qualification" / args.session),
@@ -54,7 +55,7 @@ def main() -> None:
     state = load(base if args.phase == "stop" else interrupted, source, backup=True)
     trainer = Trainer(
         args.kind,
-        seed("engineering", args.session, args.kind),
+        seed("engineering", args.seed_session, args.kind),
         Path(m["expert_backup"]),
         saved=state,
     )

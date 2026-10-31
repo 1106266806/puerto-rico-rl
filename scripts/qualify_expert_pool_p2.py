@@ -72,10 +72,11 @@ def main() -> None:
     p.add_argument("phase", choices=("probe", "base", "cold"))
     p.add_argument("kind", choices=("A", "B"))
     p.add_argument("session")
+    p.add_argument("--seed-session", default="rev02_full03")
     args = p.parse_args()
-    m = context()
+    m = context("qualification")
     os.environ["P2_SCOPE_PID"] = str(os.getpid())
-    run_seed = seed("engineering", args.session, args.kind)
+    run_seed = seed("engineering", args.seed_session, args.kind)
     mq = {
         **m,
         "domain_namespace": "qualification/" + args.session,

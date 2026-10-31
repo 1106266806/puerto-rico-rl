@@ -34,6 +34,7 @@ from puerto_rico.rl.expert_pool_p2 import (
 )
 from puerto_rico.rl.expert_pool_p2_train import Resources, Trainer, configure
 from scripts.night_resume import consume_resume
+from scripts.p2_transactions import fingerprint as payload_fingerprint
 
 CONTROL = ROOT / "runs/engineering_validation/expert_pool_p2_01"
 MANIFEST_SHA = "385a92786c2b6ddc46fd61bdce5b1a2f3f3ca8473d92df3642db84e611e684c5"
@@ -42,27 +43,36 @@ MANIFEST_SHA = "385a92786c2b6ddc46fd61bdce5b1a2f3f3ca8473d92df3642db84e611e684c5
 def context(operation: str = "compute") -> dict[str, Any]:
     checked(CONTROL / "manifest.json", MANIFEST_SHA)
     m = read(CONTROL / "manifest.json")
-    deadline = {"compute": "compute_end", "write": "writer_end", "read": "hard_end"}[operation]
+    deadline = {
+        "compute": "compute_end",
+        "qualification": "compute_end",
+        "write": "writer_end",
+        "read": "hard_end",
+    }[operation]
     if time.time() >= m["window"][deadline]:
         raise TimeoutError("P2 computation cutoff reached")
     ticket = CONTROL / "revision02/scientific_review_required02.json"
-    if operation == "compute" and ticket.exists():
-        resolution_file = CONTROL / "revision02/scientific_review_resolution02.json"
-        if not resolution_file.exists():
-            raise RuntimeError("P2 expert state type recovery: NEEDS_ASTRA; computation stopped")
-        resolution = read(resolution_file)
-        checked(ticket, resolution["review_ticket_sha256"])
-        if resolution.get("status") != "REVIEWED_REQUALIFICATION_ALLOWED":
-            raise RuntimeError("P2 expert state type review is unresolved")
+    if operation in {"compute", "qualification"} and ticket.exists():
+        registration = read(CONTROL / "revision03/engineering_authorization.json")
+        checked(ticket, registration["parent_ticket_sha256"])
+        for name in ("authorization", "review", "history"):
+            checked(ROOT / registration[name], registration[name + "_sha256"])
+        if registration.get("status") != "ENGINEERING_REQUALIFICATION_AUTHORIZED":
+            raise RuntimeError("P2 engineering requalification is not authorized")
+        if operation == "compute" and not (CONTROL / "production_admission.json").exists():
+            raise RuntimeError("P2 production is not qualified")
     for disk, reserve in (("C:/", 15), ("D:/", 30)):
         if shutil.disk_usage(disk).free < reserve * 2**30:
             raise OSError("disk reserve not available")
-    revision = read(ROOT / "configs/expert_pool_p2_revision02.json")
+    revision_file = ROOT / "configs/expert_pool_p2_revision03.json"
+    revision = read(revision_file)
     checked(ROOT / revision["authorization"], revision["authorization_sha256"])
     checked(ROOT / revision["review"], revision["review_sha256"])
     if revision["manifest_sha256"] != MANIFEST_SHA or revision["input_contract"] != INPUT_CONTRACT:
         raise ValueError("P2 reviewed revision mismatch")
-    m["revision_sha256"] = sha(ROOT / "configs/expert_pool_p2_revision02.json")
+    if revision["training_contract"] != CONTRACT:
+        raise ValueError("P2 training contract mismatch")
+    m["revision_sha256"] = sha(revision_file)
     return m
 
 
@@ -84,7 +94,7 @@ def put(m: dict[str, Any], relative: str, value: Any) -> None:
     if sha(roots(m)[0] / relative) != sha(roots(m)[1] / relative):
         raise ValueError("dual receipt publication differs")
     publish(
-        CONTROL / "revision02/domain_state" / m.get("domain_namespace", "production") / relative,
+        CONTROL / "revision03/domain_state" / m.get("domain_namespace", "production") / relative,
         {"sha256": sha(roots(m)[0] / relative)},
     )
 
@@ -143,6 +153,7 @@ def save(
 ) -> dict[str, Any]:
     old = latest(m, run)
     update = payload["updates"]
+    payload_sha256 = payload_fingerprint(payload)
     if old is not None and update != old["updates"] + (0 if progress else 1):
         raise ValueError("nonconsecutive update commit")
     if old is None and update != 0:
@@ -175,6 +186,7 @@ def save(
         "samples": update * 2048,
         "checkpoint": relative,
         "checkpoint_sha256": sha(target),
+        "payload_sha256": payload_sha256,
         "previous_receipt_sha256": None
         if old is None
         else sha(roots(m)[0] / f"runs/{run}/receipts/{old['updates']:04}.json"),
@@ -202,7 +214,37 @@ def save(
                 if path.exists():
                     checked(path, receipt["checkpoint_sha256"])
                     path.unlink()
+        # Retain failed attempts and milestone rollout evidence. Successful old
+        # pre-update payloads are redundant only after a newer dual commit.
+        for file in (roots(m)[0] / f"runs/{run}/progress").glob("*.json"):
+            row = read(file)
+            if (
+                row["updates"] >= update - 1
+                or row["updates"] % 16 == 0
+                or row["metrics"]["progress_reason"] == "INTERRUPTED"
+            ):
+                continue
+            mirrors = [root / f"runs/{run}/progress/{file.name}" for root in roots(m)]
+            if not all(p.exists() for p in mirrors) or sha(mirrors[0]) != sha(mirrors[1]):
+                raise ValueError("cannot retire split progress evidence")
+            for root in roots(m):
+                path = root / row["checkpoint"]
+                if not path.resolve().is_relative_to((root / f"runs/{run}/checkpoints").resolve()):
+                    raise ValueError("progress retirement escapes run")
+                if path.exists():
+                    checked(path, row["checkpoint_sha256"])
+                    path.unlink()
     return row
+
+
+def commit_once(m: dict[str, Any], run: str, payload: Any, metrics: Any) -> dict[str, Any]:
+    """Idempotent dispatch boundary; the strict save() API still rejects repeated counts."""
+    old = latest(m, run)
+    if old is not None and payload["updates"] == old["updates"]:
+        if old.get("payload_sha256") != payload_fingerprint(payload):
+            raise ValueError("conflicting payload for already committed update")
+        return old
+    return save(m, run, payload, metrics)
 
 
 def repair_duplicate(m: dict[str, Any], relative: str, expected: str) -> None:
@@ -250,9 +292,9 @@ def progress_latest(m: dict[str, Any], run: str) -> dict[str, Any] | None:
     committed = latest(m, run)
     candidates = []
     for file in files:
-        row = get(m, f"runs/{run}/progress/{file.name}")
+        row = read(file)
         if committed is not None and row["updates"] == committed["updates"]:
-            candidates.append(row)
+            candidates.append(get(m, f"runs/{run}/progress/{file.name}"))
     return max(candidates, key=lambda v: v["at"]) if candidates else None
 
 
@@ -349,7 +391,7 @@ def training(m: dict[str, Any], run: str, units: int) -> None:
             started = time.perf_counter()
             metrics = trainer.unit(lease, progress=progress)
             snapshot = trainer.snapshot()
-            receipt = save(m, run, snapshot, metrics)
+            receipt = commit_once(m, run, snapshot, metrics)
             elapsed = time.perf_counter() - started
             put(
                 m,
@@ -470,11 +512,17 @@ def budget(m: dict[str, Any]) -> dict[str, Any]:
 
 
 def summary(m: dict[str, Any]) -> dict[str, Any]:
+    from scripts.p2_domain_audit import audit_stage
+
+    audit_stage("pilot", lambda key: get(m, key), lambda run: latest(m, run))
     outcome = get(m, "control/budget_gate.json")
     if outcome is None:
         raise ValueError("missing pilot budget decision")
     if not outcome["enter_formal"]:
         return {"scientific": "FORMAL_NOT_STARTED", "budget_gate": outcome}
+    complete_evaluation = audit_stage(
+        "summary", lambda key: get(m, key), lambda run: latest(m, run)
+    )
     models = [(a, i) for a in "AB" for i in range(3)]
     data = {}
     for arm, repeat in models:
@@ -563,6 +611,7 @@ def summary(m: dict[str, Any]) -> dict[str, Any]:
             }
             for a, r in models
         },
+        "complete_evaluation": complete_evaluation,
     }
 
 
@@ -654,9 +703,16 @@ def restore(m: dict[str, Any]) -> dict[str, Any]:
         receipt = latest(m, run)
         cursors[run] = {"updates": receipt["updates"] if receipt else 0}
         if receipt is not None:
-            # Copy the bound pointer only, not another live mutable checkpoint tree.
-            pointer = CONTROL / f"domain_state/restore_{run}_{receipt['updates']:04}.json"
-            publish(pointer, receipt)
+            pointer = (
+                CONTROL
+                / "revision03/domain_state"
+                / m.get("domain_namespace", "production")
+                / f"runs/{run}/receipts/{receipt['updates']:04}.json"
+            )
+            if read(pointer)["sha256"] != sha(
+                roots(m)[0] / f"runs/{run}/receipts/{receipt['updates']:04}.json"
+            ):
+                raise ValueError("committed local index mismatch")
             artifacts[pointer.relative_to(ROOT).as_posix()] = sha(pointer)
     return {"artifacts": artifacts, "cursor": cursors}
 
@@ -673,7 +729,7 @@ def main() -> None:
         "stage": os.environ["NIGHT_STAGE"],
     }
     if args.role == "task":
-        admission = read(CONTROL / "revision02/production_admission.json")
+        admission = read(CONTROL / "production_admission.json")
         checked(CONTROL / "execution.json", admission["execution_sha256"])
         if (
             admission.get("status") != "PASS"
@@ -685,11 +741,17 @@ def main() -> None:
         row["status"] = "COMPLETE"
     elif args.role in ("restore", "validate"):
         row["resume"] = restore(m)
-        evidence = read(CONTROL / "revision02/production_admission.json")
+        evidence = read(CONTROL / "production_admission.json")
         checked(CONTROL / "execution.json", evidence["execution_sha256"])
         row["checks"] = domain_checks(m, row["resume"], evidence)
         if args.role == "validate":
+            from scripts.p2_domain_audit import audit_stage
+
             stage = os.environ["NIGHT_STAGE"]
+            if stage in {"pilot", "formal", "test", "summary"}:
+                row["domain_audit"] = audit_stage(
+                    stage, lambda key: get(m, key), lambda run: latest(m, run)
+                )
             if stage == "pilot" and any(
                 latest(m, f"{arm}_pilot_0")["updates"] != 64 for arm in "AB"
             ):
