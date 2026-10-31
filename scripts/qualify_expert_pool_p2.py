@@ -26,7 +26,15 @@ from experiment_ops.core import Deadline, publish, read  # noqa: E402
 
 from puerto_rico.rl.expert_pool_p2 import seed  # noqa: E402
 from puerto_rico.rl.expert_pool_p2_train import Trainer  # noqa: E402
-from scripts.expert_pool_p2 import CONTROL, context, latest, load, save, save_progress  # noqa: E402
+from scripts.expert_pool_p2 import (  # noqa: E402
+    CONTROL,
+    context,
+    latest,
+    load,
+    progress_latest,
+    save,
+    save_progress,
+)
 
 
 def equal(left: Any, right: Any, path: str = "state") -> None:
@@ -73,6 +81,7 @@ def main() -> None:
     p.add_argument("kind", choices=("A", "B"))
     p.add_argument("session")
     p.add_argument("--seed-session", default="rev02_full03")
+    p.add_argument("--resume", action="store_true")
     args = p.parse_args()
     m = context("qualification")
     os.environ["P2_SCOPE_PID"] = str(os.getpid())
@@ -80,6 +89,7 @@ def main() -> None:
     mq = {
         **m,
         "domain_namespace": "qualification/" + args.session,
+        "retain_all_qualification": True,
         "primary": str(Path(m["primary"]) / "qualification" / args.session),
         "backup": str(Path(m["backup"]) / "qualification" / args.session),
     }
@@ -87,7 +97,11 @@ def main() -> None:
     directory.mkdir(parents=True, exist_ok=True)
     run = args.kind
     if args.phase == "cold":
-        original = read(Path(mq["backup"]) / f"runs/{run}/receipts/0001.json")
+        endpoint = latest(mq, run)["updates"]
+        if endpoint < 2:
+            raise ValueError("two consecutive complete qualification units not available")
+        previous = endpoint - 1
+        original = read(Path(mq["backup"]) / f"runs/{run}/receipts/{previous:04}.json")
         saved = load(mq, original, backup=True)
         trainer = Trainer(args.kind, run_seed, Path(m["expert_backup"]), saved=saved)
         del saved
@@ -102,7 +116,7 @@ def main() -> None:
             reference = next(
                 p
                 for p in candidates
-                if p["updates"] == 1 and p["metrics"]["progress_reason"] == "ROLLOUT_READY"
+                if p["updates"] == previous and p["metrics"]["progress_reason"] == "ROLLOUT_READY"
             )
             expected_rollout = load(mq, reference, backup=True)
             equal(payload["partial"], expected_rollout["partial"], "next_batch")
@@ -112,9 +126,11 @@ def main() -> None:
                 Deadline(m["window"]["compute_end"] - 120, 600), progress=compare_rollout
             )
             current = trainer.snapshot()
-            expected = load(mq, read(Path(mq["primary"]) / f"runs/{run}/receipts/0002.json"))
+            expected = load(
+                mq, read(Path(mq["primary"]) / f"runs/{run}/receipts/{endpoint:04}.json")
+            )
             equal(current, expected)
-            baseline = read(directory / f"{args.kind}_base_1.json")["metrics"]
+            baseline = read(directory / f"{args.kind}_base_{endpoint - 1}.json")["metrics"]
             assert metrics["trace_sha256"] == baseline["trace_sha256"]
             publish(
                 directory / f"{args.kind}_cold.json",
@@ -124,15 +140,22 @@ def main() -> None:
                     "all_state_and_next_update_equivalent": True,
                     "trace_sha256": metrics["trace_sha256"],
                     "backup_source_sha256": original["checkpoint_sha256"],
+                    "from_update": previous,
+                    "to_update": endpoint,
                 },
             )
         finally:
             trainer.close()
     else:
         existing = latest(mq, run) if args.phase == "base" else None
-        if existing is not None and existing["updates"] != 0:
+        if existing is not None and existing["updates"] != 0 and not args.resume:
             raise ValueError("base qualification already contains updates; do not redispatch")
-        initial = None if existing is None else load(mq, existing)
+        source = existing
+        if args.resume:
+            pending = progress_latest(mq, run)
+            if pending is not None:
+                source = pending
+        initial = None if source is None else load(mq, source, backup=args.resume)
         trainer = Trainer(args.kind, run_seed, Path(m["experts"]), saved=initial)
         del initial
         gc.collect()
@@ -141,9 +164,14 @@ def main() -> None:
                 metrics = trainer.unit(Deadline(m["window"]["compute_end"] - 120, 120), steps=8)
                 print(json.dumps(metrics), flush=True)
             else:
+                start_update = trainer.updates
+                has_partial = bool(trainer.partial)
+                # Finish an inherited partial unit, then prove two fresh, full
+                # collection/update/save units consecutively in this process.
+                target = start_update + (3 if has_partial else 2)
                 if existing is None:
                     save(mq, run, trainer.snapshot(), {"initialization": True})
-                for index in range(2):
+                for index in range(start_update, target):
                     start = time.perf_counter()
                     metrics = trainer.unit(
                         Deadline(m["window"]["compute_end"] - 120, 600),
@@ -160,6 +188,19 @@ def main() -> None:
                         json.dumps({"kind": args.kind, "unit": index, "seconds": seconds}),
                         flush=True,
                     )
+                publish(
+                    directory / f"{args.kind}_series_{start_update}_{target}.json",
+                    {
+                        "status": "PASS",
+                        "start_update": start_update,
+                        "end_update": target,
+                        "inherited_partial_finished": has_partial,
+                        "consecutive_full_updates": [target - 1, target],
+                        "run_seed": run_seed,
+                        "seed_session": args.seed_session,
+                        "source_checkpoint_sha256": source["checkpoint_sha256"] if source else None,
+                    },
+                )
         finally:
             trainer.close()
 

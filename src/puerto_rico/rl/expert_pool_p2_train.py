@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import copy
+import gc
 import hashlib
 import json
 import multiprocessing as mp
 import os
 import random
+import sys
 import threading
 import time
 import traceback
@@ -195,9 +197,16 @@ class Resources:
         self.maximum: dict[str, int] = {}
         self.minimum: dict[str, int] = {}
         if device == "cuda":
+            initial_peak = torch.cuda.max_memory_allocated()
+            self.maximum["cuda_peak_allocated"] = initial_peak
+            if initial_peak > 4 * 2**30:
+                raise MemoryError("GPU initialization allocation exceeded envelope")
             torch.cuda.reset_peak_memory_stats()
 
     def check(self) -> dict[str, Any]:
+        signal = os.environ.get("P2_RESOURCE_SIGNAL")
+        if signal and Path(signal).exists():
+            raise MemoryError("independent native monitor reported a resource trip")
         root = psutil.Process(
             int(os.environ.get("P2_JOB_ROOT_PID", os.environ.get("P2_SCOPE_PID", os.getpid())))
         )
@@ -286,9 +295,10 @@ class Trainer:
 
             return collect
 
+        self.hooks = []
         for name, module in self.model.named_modules():
             if isinstance(module, torch.nn.Linear):
-                module.register_forward_hook(activation_hook(name))
+                self.hooks.append(module.register_forward_hook(activation_hook(name)))
         self.optimizer = torch.optim.Adam(
             self.model.parameters(), lr=3e-4, betas=(0.9, 0.999), eps=1e-5, weight_decay=0
         )
@@ -326,7 +336,12 @@ class Trainer:
             torch.set_rng_state(saved["torch"].cpu())
             if device == "cuda":
                 torch.cuda.set_rng_state_all([v.cpu() for v in saved["cuda"]])
-        self.resources = Resources(device)
+        try:
+            self.resources = Resources(device)
+            self.resources.check()
+        except BaseException:
+            self.close()
+            raise
 
     def tensors(self, frames: list[dict[str, Any]]) -> tuple[torch.Tensor, ...]:
         return tuple(
@@ -363,15 +378,39 @@ class Trainer:
         self, lease: Any, steps: int = 512, progress: Any = None, interrupt: Any = None
     ) -> dict[str, Any]:
         self.progress, self.interrupt = progress, interrupt
+        self.optimizer_step_calls = self.optimizer_steps_completed = 0
         try:
             return self._unit(lease, steps)
-        except BaseException:
+        except BaseException as error:
+            print(
+                json.dumps(
+                    {
+                        "event": "P2_UNIT_INTERRUPTED",
+                        "exception": type(error).__name__,
+                        "policy_updates_completed": self.updates,
+                        "partial_barriers": len(self.partial),
+                        "optimizer_step_calls": self.optimizer_step_calls,
+                        "optimizer_steps_completed": self.optimizer_steps_completed,
+                        "phase": self.phase,
+                    }
+                ),
+                file=sys.stderr,
+                flush=True,
+            )
             if self.pre_update is not None:
                 self.model.load_state_dict(self.pre_update["model"])
                 self.optimizer.load_state_dict(self.pre_update["optimizer"])
                 self.restore_rng(self.pre_update["rng"])
                 self.pre_update = None
                 self.phase = "ROLLOUT_READY"
+            if isinstance(error, (MemoryError, TimeoutError)):
+                # Unwound _unit frames otherwise retain the large working tensors
+                # while we construct an emergency checkpoint. The required rollout
+                # and pre-update model/Adam/RNG are already owned by self above.
+                traceback.clear_frames(error.__traceback__)
+                gc.collect()
+                if self.device == "cuda":
+                    torch.cuda.empty_cache()
             if (
                 progress is not None
                 and self.consistent
@@ -495,7 +534,9 @@ class Trainer:
                 norm = torch.nn.utils.clip_grad_norm_(
                     self.model.parameters(), 0.5, error_if_nonfinite=True
                 )
+                self.optimizer_step_calls += 1
                 self.optimizer.step()
+                self.optimizer_steps_completed += 1
                 if not all(torch.isfinite(p).all() for p in self.model.parameters()):
                     raise FloatingPointError("nonfinite updated parameters")
                 post_norm = torch.linalg.vector_norm(
@@ -587,3 +628,6 @@ class Trainer:
 
     def close(self) -> None:
         self.workers.close()
+        for hook in self.hooks:
+            hook.remove()
+        self.hooks.clear()

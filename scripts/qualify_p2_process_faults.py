@@ -42,7 +42,8 @@ def main() -> None:
     directory.mkdir(parents=True, exist_ok=True)
     if args.case == "native-cutoff":
         from experiment_ops.core import Refused, read
-        from experiment_ops.native import run
+
+        from scripts.p2_native import run
 
         started = time.monotonic()
         try:

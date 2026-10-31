@@ -25,7 +25,7 @@ from scripts.expert_pool_p2 import (  # noqa: E402
 from scripts.qualify_expert_pool_p2 import equal  # noqa: E402
 
 
-class ControlledStop(RuntimeError):
+class ControlledStop(MemoryError):
     """Known fixture stop at an exact consistent barrier or optimizer step."""
 
 

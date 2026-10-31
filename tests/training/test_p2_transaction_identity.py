@@ -19,6 +19,35 @@ def test_exact_fingerprint_detects_small_parameter_changes():
     assert fingerprint(0) != fingerprint(False)
 
 
+def test_engineering_seed_override_cannot_enter_production():
+    with pytest.raises(ValueError, match="forbidden in production"):
+        domain.training({"domain_namespace": "production"}, "A_pilot_0", 1, run_seed_override=0)
+
+
+@pytest.mark.parametrize("defect", ("missing", "hash", "overrun", "valid"))
+def test_evaluation_requires_bound_complete_timing(tmp_path, monkeypatch, defect):
+    monkeypatch.setattr(domain, "CONTROL", tmp_path / "control")
+    m = {"primary": str(tmp_path / "a"), "backup": str(tmp_path / "b")}
+    key = "eval/A/pressure/00.json"
+    domain.put(m, key, {"games": []})
+    if defect != "missing":
+        domain.put(
+            m,
+            "eval_timing/A/pressure/00.json",
+            {
+                "evaluation_sha256": "wrong"
+                if defect == "hash"
+                else domain.sha(tmp_path / "a" / key),
+                "seconds_with_startup_amortization": 301 if defect == "overrun" else 15,
+            },
+        )
+    if defect == "valid":
+        assert domain.evaluated(m, key) == {"games": []}
+    else:
+        with pytest.raises(ValueError, match="timing receipt"):
+            domain.evaluated(m, key)
+
+
 def test_duplicate_commit_and_old_progress_retirement(tmp_path, monkeypatch):
     monkeypatch.setattr(domain, "CONTROL", tmp_path / "control")
     m = {"primary": str(tmp_path / "a"), "backup": str(tmp_path / "b"), "revision_sha256": "a" * 64}

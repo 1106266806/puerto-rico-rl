@@ -132,8 +132,10 @@ def restore(bot: FrozenExpert, value: dict[str, Any]) -> None:
         "queue_decision",
         "vm",
     }
-    if set(value) != keys or value["codec"] != CODEC:
+    if type(value) is not dict or set(value) != keys or value["codec"] != CODEC:
         raise ValueError("unsupported expert checkpoint codec/schema")
+    if type(value["seat"]) is not int or not 0 <= value["seat"] < 4:
+        raise ValueError("expert checkpoint seat type mismatch")
     if (value["policy_id"], value["seat"], value["asset_manifest_sha256"]) != (
         bot.policy_id,
         bot.seat,
@@ -143,6 +145,13 @@ def restore(bot: FrozenExpert, value: dict[str, Any]) -> None:
     for name in ("boundary", "queue_decision"):
         if value[name] is not None and type(value[name]) is not tuple:
             raise ValueError("expert boundary type mismatch")
+        if value[name] is not None:
+            parts = value[name]
+            expected = (int, int, int) if name == "boundary" else (int, int, str, int)
+            if len(parts) != len(expected) or any(
+                type(v) is not t for v, t in zip(parts, expected, strict=True)
+            ):
+                raise ValueError("expert boundary field type mismatch")
     vm = value["vm"]
     if bot.entry["row"] is None:
         if vm is not None:

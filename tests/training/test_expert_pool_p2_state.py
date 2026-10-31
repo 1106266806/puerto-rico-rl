@@ -53,7 +53,9 @@ def test_raw_types_not_assignment_types_and_no_legacy_export(monkeypatch):
     assert type(restored.policy.engine.globals["blngame_over"].value) is bool
 
 
-@pytest.mark.parametrize("damage", ["tag", "missing", "kind", "array", "identity", "codec"])
+@pytest.mark.parametrize(
+    "damage", ["tag", "missing", "kind", "array", "identity", "seat_type", "codec"]
+)
 def test_bad_typed_state_rejected_before_mutation(damage):
     expert = FrozenExpert(ASSETS, "E6", 17, 0)
     before = codec.capture(expert)
@@ -69,6 +71,8 @@ def test_bad_typed_state_rejected_before_mutation(damage):
         row["data"].pop()
     elif damage == "identity":
         bad["policy_id"] = "E1973"
+    elif damage == "seat_type":
+        bad["seat"] = False
     else:
         bad["codec"] = "zlib-pickle-v1"
     with pytest.raises(ValueError):

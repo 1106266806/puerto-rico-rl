@@ -4,6 +4,7 @@ from __future__ import annotations
 
 # ruff: noqa: E402
 import argparse
+import gc
 import gzip
 import json
 import os
@@ -34,6 +35,7 @@ from puerto_rico.rl.expert_pool_p2 import (
 )
 from puerto_rico.rl.expert_pool_p2_train import Resources, Trainer, configure
 from scripts.night_resume import consume_resume
+from scripts.p2_native import WindowBudget
 from scripts.p2_transactions import fingerprint as payload_fingerprint
 
 CONTROL = ROOT / "runs/engineering_validation/expert_pool_p2_01"
@@ -148,6 +150,20 @@ def latest(m: dict[str, Any], run: str) -> dict[str, Any] | None:
     return last
 
 
+def evaluated(m: dict[str, Any], key: str) -> dict[str, Any] | None:
+    """A four-seat block counts only after its bound, on-time dual save marker exists."""
+    row = get(m, key)
+    if row is not None and key.startswith("eval/"):
+        timing = get(m, key.replace("eval/", "eval_timing/", 1))
+        if (
+            timing is None
+            or timing.get("evaluation_sha256") != sha(roots(m)[0] / key)
+            or not 0 <= timing["seconds_with_startup_amortization"] <= 300
+        ):
+            raise ValueError("evaluation block has missing/invalid complete timing receipt")
+    return row
+
+
 def save(
     m: dict[str, Any], run: str, payload: Any, metrics: Any, progress: bool = False
 ) -> dict[str, Any]:
@@ -203,7 +219,10 @@ def save(
     )
     put(m, f"runs/{run}/{destination}", row)
     # Only this experiment's redundant rolling checkpoints are eligible; receipts remain.
-    if update >= 3 and not progress:
+    keep_qualification = m.get("retain_all_qualification", False)
+    if keep_qualification and not m.get("domain_namespace", "").startswith("qualification/"):
+        raise ValueError("qualification retention cannot change production retention")
+    if update >= 3 and not progress and not keep_qualification:
         retired = update - 2
         if retired % 16:
             receipt = read(roots(m)[0] / f"runs/{run}/receipts/{retired:04}.json")
@@ -358,16 +377,27 @@ def load(m: dict[str, Any], receipt: dict[str, Any], backup: bool = False) -> An
     return payload["state"]
 
 
-def training(m: dict[str, Any], run: str, units: int) -> None:
+def training(m: dict[str, Any], run: str, units: int, run_seed_override: int | None = None) -> None:
+    startup = time.perf_counter()
     kind = run[0]
     run_seed = seed("initialization", "pilot" if "pilot" in run else "formal", run.split("_")[-1])
+    if run_seed_override is not None:
+        if not m.get("domain_namespace", "").startswith("qualification/"):
+            raise ValueError("engineering seed override is forbidden in production")
+        run_seed = run_seed_override
     receipt = latest(m, run)
-    saved = None if receipt is None else load(m, receipt)
+    if receipt is not None and receipt["updates"] == units:
+        return
+    saved = (
+        None if receipt is None else load(m, receipt, backup=m.get("prefer_backup_resume", False))
+    )
     pending = progress_latest(m, run)
     if pending is not None and (receipt is None or pending["updates"] >= receipt["updates"]):
-        saved = load(m, pending)
-    trainer = Trainer(kind, run_seed, Path(m["experts"]), saved=saved)
+        saved = load(m, pending, backup=m.get("prefer_backup_resume", False))
+    assets = m["expert_backup"] if m.get("prefer_backup_resume", False) else m["experts"]
+    trainer = Trainer(kind, run_seed, Path(assets), saved=saved)
     del saved
+    gc.collect()
 
     def progress(payload: Any, reason: str) -> None:
         save_progress(m, run, payload, reason)
@@ -383,11 +413,29 @@ def training(m: dict[str, Any], run: str, units: int) -> None:
                     "parameters": sum(p.numel() for p in trainer.model.parameters()),
                 },
             )
+        startup_seconds = time.perf_counter() - startup
+        put(
+            m,
+            f"runs/{run}/lifecycle/startup_{uuid.uuid4().hex}.json",
+            {
+                "seconds": startup_seconds,
+                "resumed_updates": trainer.updates,
+                "initialization_amortization_units": units,
+            },
+        )
         while trainer.updates < units:
-            context()
-            if time.time() + 720 >= m["window"]["compute_end"]:
+            context(
+                "qualification"
+                if m.get("domain_namespace", "").startswith("qualification/")
+                else "compute"
+            )
+            cutoff = min(
+                m["window"]["compute_end"],
+                float(os.environ.get("NIGHT_DEADLINE", m["window"]["compute_end"])),
+            )
+            if time.time() + 720 >= cutoff:
                 raise TimeoutError("training unit plus reclaim margin cannot fit")
-            lease = Deadline(m["window"]["compute_end"] - 120, 600)
+            lease = Deadline(cutoff - 120, 600)
             started = time.perf_counter()
             metrics = trainer.unit(lease, progress=progress)
             snapshot = trainer.snapshot()
@@ -398,6 +446,7 @@ def training(m: dict[str, Any], run: str, units: int) -> None:
                 f"runs/{run}/timing/{trainer.updates:04}.json",
                 {
                     "seconds": elapsed,
+                    "seconds_with_startup_amortization": elapsed + startup_seconds / units,
                     "receipt_sha256": sha(
                         roots(m)[0] / f"runs/{run}/receipts/{trainer.updates:04}.json"
                     ),
@@ -419,9 +468,16 @@ def training(m: dict[str, Any], run: str, units: int) -> None:
             )
     finally:
         trainer.close()
+        gc.collect()
 
 
 def evaluate(m: dict[str, Any], run: str, split: str, checkpoint_run: str | None = None) -> None:
+    evaluation_start = time.perf_counter()
+    qualification_tables = m.get("qualification_evaluation_tables")
+    if qualification_tables is not None and (
+        not m.get("domain_namespace", "").startswith("qualification/") or split != "qualification"
+    ):
+        raise ValueError("qualification evaluation subset is forbidden in production")
     configure()
     model = None
     if checkpoint_run is not None:
@@ -431,18 +487,27 @@ def evaluate(m: dict[str, Any], run: str, split: str, checkpoint_run: str | None
         payload = load(m, receipt)
         model = ActorCritic(checkpoint_run[0]).to("cuda").eval()
         model.load_state_dict(payload["model"], strict=True)
+        del payload
+        gc.collect()
     count = 12 if split == "dev" else 24
     tables = [f"T{i}" for i in range(1, 7)] + ([] if split == "dev" else ["pressure"])
+    if qualification_tables is not None:
+        tables, count = qualification_tables, 1
+    startup_seconds = time.perf_counter() - evaluation_start
     resources = Resources("cuda" if model is not None else "cpu")
     for table in tables:
         for index in range(count):
             key = f"eval/{run}/{table}/{index:02}.json"
-            if get(m, key) is not None:
+            if evaluated(m, key) is not None:
                 continue
-            context()
-            if time.time() + 420 >= m["window"]["compute_end"]:
+            context("qualification" if qualification_tables is not None else "compute")
+            cutoff = min(
+                m["window"]["compute_end"],
+                float(os.environ.get("NIGHT_DEADLINE", m["window"]["compute_end"])),
+            )
+            if time.time() + 420 >= cutoff:
                 raise TimeoutError("evaluation seed block plus reclaim cannot fit")
-            lease = Deadline(m["window"]["compute_end"] - 120, 300)
+            lease = Deadline(cutoff - 120, 300)
             games = []
             start = time.perf_counter()
             for seat in range(4):
@@ -476,10 +541,25 @@ def evaluate(m: dict[str, Any], run: str, split: str, checkpoint_run: str | None
                 "index": index,
                 "games": games,
                 "seconds": time.perf_counter() - start,
+                "seconds_with_startup_amortization": time.perf_counter()
+                - start
+                + startup_seconds / (len(tables) * count),
                 "resources": resources.check(),
             }
             put(m, key, row)
-            put(m, key.replace("eval/", "eval_timing/"), {"seconds": time.perf_counter() - start})
+            elapsed = time.perf_counter() - start
+            if elapsed + startup_seconds / (len(tables) * count) > 300:
+                raise TimeoutError("evaluation block with startup and save exceeds 300 seconds")
+            put(
+                m,
+                key.replace("eval/", "eval_timing/"),
+                {
+                    "seconds": elapsed,
+                    "seconds_with_startup_amortization": elapsed
+                    + startup_seconds / (len(tables) * count),
+                    "evaluation_sha256": sha(roots(m)[0] / key),
+                },
+            )
             lease.check()
             print(json.dumps({"eval": key, "seconds": row["seconds"]}), flush=True)
 
@@ -491,13 +571,17 @@ def budget(m: dict[str, Any]) -> dict[str, Any]:
         if receipt is None or receipt["updates"] != 64:
             raise ValueError("pilot endpoint incomplete")
         values = [read(p) for p in (roots(m)[0] / f"runs/{run}/timing").glob("*.json")]
-        unit_times.append(max(v["seconds"] for v in values))
+        unit_times.append(max(v["seconds_with_startup_amortization"] for v in values))
     evaluation = []
     for run in ("A_pilot_0", "B_pilot_0"):
         rows = list((roots(m)[0] / f"eval_timing/{run}").rglob("*.json"))
         if len(rows) != 72:
             raise ValueError("pilot DEV not complete")
-        evaluation.extend(read(p)["seconds"] for p in rows)
+        evaluation.extend(read(p)["seconds_with_startup_amortization"] for p in rows)
+    qualification_times = Path(m["primary"]) / "qualification/rev03_full02/eval_timing"
+    evaluation.extend(
+        read(p)["seconds_with_startup_amortization"] for p in qualification_times.rglob("*.json")
+    )
     # Conservative: evaluation uses the slowest observed four-seat block.
     expected = 768 * max(unit_times) + 1680 * max(evaluation)
     available = m["window"]["compute_end"] - time.time()
@@ -514,14 +598,14 @@ def budget(m: dict[str, Any]) -> dict[str, Any]:
 def summary(m: dict[str, Any]) -> dict[str, Any]:
     from scripts.p2_domain_audit import audit_stage
 
-    audit_stage("pilot", lambda key: get(m, key), lambda run: latest(m, run))
+    audit_stage("pilot", lambda key: evaluated(m, key), lambda run: latest(m, run))
     outcome = get(m, "control/budget_gate.json")
     if outcome is None:
         raise ValueError("missing pilot budget decision")
     if not outcome["enter_formal"]:
         return {"scientific": "FORMAL_NOT_STARTED", "budget_gate": outcome}
     complete_evaluation = audit_stage(
-        "summary", lambda key: get(m, key), lambda run: latest(m, run)
+        "summary", lambda key: evaluated(m, key), lambda run: latest(m, run)
     )
     models = [(a, i) for a in "AB" for i in range(3)]
     data = {}
@@ -617,7 +701,7 @@ def summary(m: dict[str, Any]) -> dict[str, Any]:
 
 def task(m: dict[str, Any], stage: str) -> None:
     if stage == "heartbeat":
-        wait = Deadline(m["window"]["network_end"])
+        wait = WindowBudget(m["window"]["network_end"])
         while not (CONTROL / "heartbeat_trigger.json").exists():
             wait.check()
             time.sleep(1)
@@ -654,6 +738,12 @@ def task(m: dict[str, Any], stage: str) -> None:
             "B_formal_2",
         ):
             training(m, run, 128)
+    elif stage == "budget":
+        from scripts.p2_domain_audit import audit_stage
+
+        audit_stage("pilot", lambda key: evaluated(m, key), lambda run: latest(m, run))
+        if get(m, "control/budget_gate.json") is None:
+            put(m, "control/budget_gate.json", budget(m))
     elif stage == "test":
         gate = get(m, "control/budget_gate.json")
         if gate is None:
@@ -719,16 +809,89 @@ def restore(m: dict[str, Any]) -> dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("role", choices=("task", "restore", "validate", "diagnose", "repair"))
+    parser.add_argument(
+        "role",
+        choices=("task", "restore", "validate", "diagnose", "repair", "qualify", "qualify_eval"),
+    )
     args = parser.parse_args()
-    m = context("compute" if args.role == "task" else "write")
+    m = context(
+        "qualification"
+        if args.role in {"qualify", "qualify_eval"}
+        else "compute"
+        if args.role == "task"
+        else "write"
+    )
     os.environ["P2_SCOPE_PID"] = str(os.getpid())
     row = {
         "plan_sha256": os.environ["NIGHT_PLAN_SHA256"],
         "token": os.environ["NIGHT_TOKEN"],
         "stage": os.environ["NIGHT_STAGE"],
     }
-    if args.role == "task":
+    if args.role == "qualify_eval":
+        name = os.environ["NIGHT_STAGE"]
+        if name not in {"qualification_eval_a", "qualification_eval_b", "qualification_eval_e6"}:
+            raise ValueError("unknown evaluation qualification fixture")
+        run = name.split("_")[-1].upper()
+        mq = {
+            **m,
+            "domain_namespace": "qualification/rev03_full02",
+            "primary": str(Path(m["primary"]) / "qualification/rev03_full02"),
+            "backup": str(Path(m["backup"]) / "qualification/rev03_full02"),
+            "qualification_evaluation_tables": ["pressure", "T6"],
+        }
+        evaluate(mq, run, "qualification", run if run in {"A", "B"} else None)
+        blocks = [evaluated(mq, f"eval/{run}/{t}/00.json") for t in ("pressure", "T6")]
+        if not all(
+            len(b["games"]) == 4 and all(g["replay_verified"] for g in b["games"]) for b in blocks
+        ):
+            raise ValueError("evaluation qualification incomplete")
+        row.update(status="COMPLETE", qualification_only=True, run=run, games=8)
+    elif args.role == "qualify":
+        stage = os.environ["NIGHT_STAGE"]
+        if stage not in {f"qualification_{a}_{s}" for a in "ab" for s in ("base", "cold")}:
+            raise ValueError("unknown final-entry engineering fixture")
+        kind = stage.split("_")[1].upper()
+        cold = stage.endswith("_cold")
+        mq = {
+            **m,
+            "domain_namespace": "qualification/final_entry03",
+            "primary": str(Path(m["primary"]) / "qualification/final_entry03"),
+            "backup": str(Path(m["backup"]) / "qualification/final_entry03"),
+            "retain_all_qualification": True,
+            "prefer_backup_resume": cold,
+        }
+        training(
+            mq,
+            f"{kind}_qualification_0",
+            2 if cold else 1,
+            run_seed_override=seed("engineering", "rev02_full03", kind),
+        )
+        receipt = latest(mq, f"{kind}_qualification_0")
+        if receipt["updates"] != (2 if cold else 1):
+            raise ValueError("final-entry engineering cursor mismatch")
+        if cold:
+            from scripts.qualify_expert_pool_p2 import equal
+
+            reference = {
+                **m,
+                "primary": str(Path(m["primary"]) / "qualification/rev03_full02"),
+                "backup": str(Path(m["backup"]) / "qualification/rev03_full02"),
+            }
+            expected = load(
+                reference,
+                read(Path(reference["backup"]) / f"runs/{kind}/receipts/0002.json"),
+                backup=True,
+            )
+            equal(load(mq, receipt, backup=True), expected)
+        row.update(
+            status="COMPLETE",
+            qualification_only=True,
+            run=f"{kind}_qualification_0",
+            updates=receipt["updates"],
+            checkpoint_sha256=receipt["checkpoint_sha256"],
+            full_state_matches_reference=cold,
+        )
+    elif args.role == "task":
         admission = read(CONTROL / "production_admission.json")
         checked(CONTROL / "execution.json", admission["execution_sha256"])
         if (
@@ -750,7 +913,7 @@ def main() -> None:
             stage = os.environ["NIGHT_STAGE"]
             if stage in {"pilot", "formal", "test", "summary"}:
                 row["domain_audit"] = audit_stage(
-                    stage, lambda key: get(m, key), lambda run: latest(m, run)
+                    stage, lambda key: evaluated(m, key), lambda run: latest(m, run)
                 )
             if stage == "pilot" and any(
                 latest(m, f"{arm}_pilot_0")["updates"] != 64 for arm in "AB"
@@ -758,10 +921,14 @@ def main() -> None:
                 raise ValueError("incomplete pilot")
             if stage == "summary" and get(m, "control/scientific_summary.json") is None:
                 raise ValueError("missing scientific summary")
+            if stage == "budget" and get(m, "control/budget_gate.json") is None:
+                raise ValueError("missing formal budget gate")
     else:
+        if time.time() >= m["window"]["network_end"]:
+            raise TimeoutError("P2 new repair/request cutoff reached")
         directory = CONTROL / "agent_requests" / row["token"]
         publish(directory / "request.json", {**row, "role": args.role, "at": time.time()})
-        wait = Deadline(m["window"]["network_end"])
+        wait = WindowBudget(m["window"]["network_end"])
         while not (directory / "response.json").exists():
             wait.check()
             time.sleep(1)
