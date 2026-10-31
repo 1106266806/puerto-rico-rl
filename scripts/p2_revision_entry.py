@@ -22,6 +22,7 @@ from experiment_ops.native import register  # noqa: E402
 
 from scripts.p2_native import WindowBudget, run  # noqa: E402
 from scripts.p2_startup import calibrated_requirement  # noqa: E402
+from scripts.p2_timing import formal_enabled, training_times  # noqa: E402
 
 ENTRY_SOURCE = Path(__file__).read_bytes()
 
@@ -113,6 +114,15 @@ def main() -> None:
             )
         )
     )
+    asset_roots = (Path(m["primary"]), Path(m["backup"]))
+    if args.phase == "night" and args.night_role == "task":
+        stage = os.environ["NIGHT_STAGE"]
+        if stage == "formal" and not formal_enabled(asset_roots):
+            needs_startup = False
+        if stage == "budget":
+            # Budget decisions cannot rely on incomplete or unbound timing files.
+            for kind in "AB":
+                training_times(asset_roots, f"{kind}_pilot_0", 64)
     if needs_startup:
         while healthy < 2:
             eligibility.check()
@@ -202,6 +212,7 @@ def main() -> None:
             "tests/training/test_p2_emergency_memory.py",
             "tests/training/test_p2_window_budget.py",
             "tests/training/test_p2_startup.py",
+            "tests/training/test_p2_timing.py",
             "-q",
             "--basetemp=" + str(directory / "tmp"),
             "--junitxml=" + str(directory / "junit.xml"),
@@ -240,6 +251,30 @@ def main() -> None:
     try:
         result = run(command, ROOT, directory, cutoff, command_limit)
         publish(directory / "result.json", result)
+        if result["exit_code"] == 0 and args.phase == "night":
+            checks = []
+            stage = os.environ["NIGHT_STAGE"]
+            if args.night_role == "qualify":
+                kind = stage.split("_")[1].upper()
+                checks.append(
+                    training_times(
+                        tuple(p / "qualification/final_entry03" for p in asset_roots),
+                        f"{kind}_qualification_0",
+                        2 if stage.endswith("cold") else 1,
+                    )
+                )
+            elif args.night_role == "task" and stage == "pilot":
+                checks.extend(training_times(asset_roots, f"{kind}_pilot_0", 64) for kind in "AB")
+            elif args.night_role == "task" and stage == "formal" and formal_enabled(asset_roots):
+                checks.extend(
+                    training_times(asset_roots, f"{kind}_formal_{repeat}", 128)
+                    for kind in "AB"
+                    for repeat in range(3)
+                )
+            if checks:
+                publish(
+                    directory / "complete_unit_timings.json", {"status": "PASS", "checks": checks}
+                )
         print(json.dumps(result), flush=True)
     finally:
         stop.set()
