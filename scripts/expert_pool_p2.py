@@ -45,6 +45,15 @@ def context(operation: str = "compute") -> dict[str, Any]:
     deadline = {"compute": "compute_end", "write": "writer_end", "read": "hard_end"}[operation]
     if time.time() >= m["window"][deadline]:
         raise TimeoutError("P2 computation cutoff reached")
+    ticket = CONTROL / "revision02/scientific_review_required02.json"
+    if operation == "compute" and ticket.exists():
+        resolution_file = CONTROL / "revision02/scientific_review_resolution02.json"
+        if not resolution_file.exists():
+            raise RuntimeError("P2 expert state type recovery: NEEDS_ASTRA; computation stopped")
+        resolution = read(resolution_file)
+        checked(ticket, resolution["review_ticket_sha256"])
+        if resolution.get("status") != "REVIEWED_REQUALIFICATION_ALLOWED":
+            raise RuntimeError("P2 expert state type review is unresolved")
     for disk, reserve in (("C:/", 15), ("D:/", 30)):
         if shutil.disk_usage(disk).free < reserve * 2**30:
             raise OSError("disk reserve not available")

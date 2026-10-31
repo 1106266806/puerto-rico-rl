@@ -20,7 +20,19 @@ from experiment_ops.native import run  # noqa: E402
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("phase", choices=("contracts", "base", "cold", "probe"))
+    parser.add_argument(
+        "phase",
+        choices=(
+            "contracts",
+            "base",
+            "cold",
+            "probe",
+            "collect-stop",
+            "collect-resume",
+            "update-stop",
+            "update-resume",
+        ),
+    )
     parser.add_argument("kind", choices=("A", "B"))
     parser.add_argument("session")
     parser.add_argument("--attempt", default="attempt01")
@@ -63,9 +75,20 @@ def main() -> None:
             "pytest",
             "tests/training/test_expert_pool_p2.py",
             "tests/training/test_expert_pool_p2_revision.py",
+            "tests/training/test_p2_domain_audit.py",
             "-q",
             "--basetemp=" + str(directory / "tmp"),
             "--junitxml=" + str(directory / "junit.xml"),
+        ]
+    elif "-" in args.phase:
+        location, phase = args.phase.split("-")
+        command = [
+            sys.executable,
+            "scripts/qualify_p2_interruptions.py",
+            phase,
+            args.kind,
+            args.session,
+            "collection" if location == "collect" else "optimization",
         ]
     else:
         command = [
