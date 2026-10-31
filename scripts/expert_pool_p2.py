@@ -24,8 +24,9 @@ import torch
 from experiment_ops.core import Deadline, checked, copy_verified, publish, read, sha
 
 from puerto_rico.bots.expert_pool.assets import verify
-from puerto_rico.bots.expert_pool.policies import FrozenExpert
 from puerto_rico.rl.expert_pool_p2 import (
+    CONTRACT,
+    INPUT_CONTRACT,
     ActorCritic,
     Lane,
     evaluation_episode,
@@ -38,14 +39,21 @@ CONTROL = ROOT / "runs/engineering_validation/expert_pool_p2_01"
 MANIFEST_SHA = "385a92786c2b6ddc46fd61bdce5b1a2f3f3ca8473d92df3642db84e611e684c5"
 
 
-def context() -> dict[str, Any]:
+def context(operation: str = "compute") -> dict[str, Any]:
     checked(CONTROL / "manifest.json", MANIFEST_SHA)
     m = read(CONTROL / "manifest.json")
-    if time.time() >= m["window"]["compute_end"]:
+    deadline = {"compute": "compute_end", "write": "writer_end", "read": "hard_end"}[operation]
+    if time.time() >= m["window"][deadline]:
         raise TimeoutError("P2 computation cutoff reached")
     for disk, reserve in (("C:/", 15), ("D:/", 30)):
         if shutil.disk_usage(disk).free < reserve * 2**30:
             raise OSError("disk reserve not available")
+    revision = read(ROOT / "configs/expert_pool_p2_revision02.json")
+    checked(ROOT / revision["authorization"], revision["authorization_sha256"])
+    checked(ROOT / revision["review"], revision["review_sha256"])
+    if revision["manifest_sha256"] != MANIFEST_SHA or revision["input_contract"] != INPUT_CONTRACT:
+        raise ValueError("P2 reviewed revision mismatch")
+    m["revision_sha256"] = sha(ROOT / "configs/expert_pool_p2_revision02.json")
     return m
 
 
@@ -53,12 +61,23 @@ def roots(m: dict[str, Any]) -> list[Path]:
     return [Path(m["primary"]), Path(m["backup"])]
 
 
+def fault(m: dict[str, Any], point: str) -> None:
+    """Injected writer failure only in an explicit independent qualification fixture."""
+    callback = m.get("_fault")
+    if callback is not None:
+        callback(point)
+
+
 def put(m: dict[str, Any], relative: str, value: Any) -> None:
-    for root in roots(m):
+    for index, root in enumerate(roots(m)):
         publish(root / relative, value)
+        fault(m, f"receipt_{index}")
     if sha(roots(m)[0] / relative) != sha(roots(m)[1] / relative):
         raise ValueError("dual receipt publication differs")
-    publish(CONTROL / "domain_state" / relative, {"sha256": sha(roots(m)[0] / relative)})
+    publish(
+        CONTROL / "revision02/domain_state" / m.get("domain_namespace", "production") / relative,
+        {"sha256": sha(roots(m)[0] / relative)},
+    )
 
 
 def get(m: dict[str, Any], relative: str) -> dict[str, Any] | None:
@@ -68,8 +87,8 @@ def get(m: dict[str, Any], relative: str) -> dict[str, Any] | None:
     found = a if a.exists() else b
     value = read(found)
     # Complete only a missing duplicate of the exact same immutable receipt.
-    for p in (a, b):
-        publish(p, value)
+    if not a.exists() or not b.exists():
+        raise ValueError("missing duplicate receipt: explicit repair required")
     if sha(a) != sha(b):
         raise ValueError("different dual metadata")
     if "checkpoint" in value:
@@ -91,10 +110,16 @@ def latest(m: dict[str, Any], run: str) -> dict[str, Any] | None:
         paths = [root / f"runs/{run}/receipts/{name}" for root in roots(m)]
         found = next(p for p in paths if p.exists())
         value = read(found)
-        if value["previous_receipt_sha256"] != previous or value["updates"] != index:
+        if (
+            value["previous_receipt_sha256"] != previous
+            or value["updates"] != index
+            or value["samples"] != index * 2048
+            or value["run"] != run
+            or value.get("input_contract") != INPUT_CONTRACT
+        ):
             raise ValueError("checkpoint chain/counter mismatch")
-        for path in paths:
-            publish(path, value)
+        if not all(path.exists() for path in paths):
+            raise ValueError("missing checkpoint receipt duplicate")
         if sha(paths[0]) != sha(paths[1]):
             raise ValueError("checkpoint receipt split")
         previous, last = sha(paths[0]), value
@@ -104,22 +129,37 @@ def latest(m: dict[str, Any], run: str) -> dict[str, Any] | None:
     return last
 
 
-def save(m: dict[str, Any], run: str, payload: Any, metrics: Any) -> dict[str, Any]:
+def save(
+    m: dict[str, Any], run: str, payload: Any, metrics: Any, progress: bool = False
+) -> dict[str, Any]:
     old = latest(m, run)
     update = payload["updates"]
-    if old is not None and update != old["updates"] + 1:
+    if old is not None and update != old["updates"] + (0 if progress else 1):
         raise ValueError("nonconsecutive update commit")
     if old is None and update != 0:
         raise ValueError("initial state missing")
     relative = f"runs/{run}/checkpoints/{update:04}_{uuid.uuid4().hex}.pt.gz"
     target = roots(m)[0] / relative
     target.parent.mkdir(parents=True, exist_ok=True)
-    with (
-        target.open("xb") as stream,
-        gzip.GzipFile(fileobj=stream, mode="wb", mtime=0, compresslevel=1) as compressed,
-    ):
-        torch.save({"manifest_sha256": MANIFEST_SHA, "state": payload}, compressed)
+    temporary = target.with_suffix(target.suffix + ".pending")
+    with temporary.open("xb") as stream:
+        with gzip.GzipFile(fileobj=stream, mode="wb", mtime=0, compresslevel=1) as compressed:
+            torch.save(
+                {
+                    "manifest_sha256": MANIFEST_SHA,
+                    "revision_sha256": m["revision_sha256"],
+                    "state": payload,
+                },
+                compressed,
+            )
+        fault(m, "checkpoint_written")
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.link(temporary, target)
+    temporary.unlink()
+    fault(m, "primary_published")
     copy_verified(target, roots(m)[1] / relative)
+    fault(m, "backup_published")
     row = {
         "run": run,
         "updates": update,
@@ -132,10 +172,17 @@ def save(m: dict[str, Any], run: str, payload: Any, metrics: Any) -> dict[str, A
         "metrics": metrics,
         "at": time.time(),
         "manifest_sha256": MANIFEST_SHA,
+        "input_contract": INPUT_CONTRACT,
+        "revision_sha256": m["revision_sha256"],
     }
-    put(m, f"runs/{run}/receipts/{update:04}.json", row)
+    destination = (
+        f"progress/{update:04}_{uuid.uuid4().hex}.json"
+        if progress
+        else f"receipts/{update:04}.json"
+    )
+    put(m, f"runs/{run}/{destination}", row)
     # Only this experiment's redundant rolling checkpoints are eligible; receipts remain.
-    if update >= 3:
+    if update >= 3 and not progress:
         retired = update - 2
         if retired % 16:
             receipt = read(roots(m)[0] / f"runs/{run}/receipts/{retired:04}.json")
@@ -149,12 +196,113 @@ def save(m: dict[str, Any], run: str, payload: Any, metrics: Any) -> dict[str, A
     return row
 
 
+def repair_duplicate(m: dict[str, Any], relative: str, expected: str) -> None:
+    """Restore one known SHA from its independent duplicate; retain the bad file."""
+    from experiment_ops.core import io, within
+
+    paths = [within(root, relative) for root in roots(m)]
+    valid = [p for p in paths if p.is_file() and sha(p) == expected]
+    if not valid:
+        raise ValueError("no verified duplicate available")
+    for path in paths:
+        if path in valid:
+            continue
+        if path.exists():
+            quarantine = path.with_name(path.name + ".damaged_" + sha(path))
+            if io(quarantine).exists():
+                raise ValueError("unresolved duplicate quarantine conflict")
+            os.rename(io(path), io(quarantine))
+        copy_verified(valid[0], path)
+    put(
+        m,
+        "control/duplicate_repairs/" + expected + ".json",
+        {
+            "relative": relative,
+            "sha256": expected,
+            "source": str(valid[0]),
+            "status": "PASS",
+            "manifest_sha256": MANIFEST_SHA,
+        },
+    )
+
+
+def save_progress(m: dict[str, Any], run: str, payload: Any, reason: str) -> None:
+    save(
+        m,
+        run,
+        payload,
+        {"progress_reason": reason, "partial_steps": len(payload["partial"])},
+        progress=True,
+    )
+
+
+def progress_latest(m: dict[str, Any], run: str) -> dict[str, Any] | None:
+    files = list((roots(m)[0] / f"runs/{run}/progress").glob("*.json"))
+    committed = latest(m, run)
+    candidates = []
+    for file in files:
+        row = get(m, f"runs/{run}/progress/{file.name}")
+        if committed is not None and row["updates"] == committed["updates"]:
+            candidates.append(row)
+    return max(candidates, key=lambda v: v["at"]) if candidates else None
+
+
+def domain_checks(m: dict[str, Any], resume: dict[str, Any], evidence: Any) -> dict[str, bool]:
+    """Validate bound evidence and deserialize every active resume state; never fill constants."""
+
+    for name, fingerprint in evidence["qualification_files"].items():
+        checked(ROOT / name, fingerprint)
+        if read(ROOT / name).get("status") != "PASS":
+            raise ValueError("qualification result not PASS")
+    complete = True
+    for run, cursor in resume["cursor"].items():
+        receipt = latest(m, run)
+        if receipt is not None:
+            state = load(m, receipt)
+            complete &= (
+                state["updates"] == cursor["updates"] == receipt["updates"]
+                and len(state["workers"]) == 2
+                and state["next_episode"] >= 4
+                and all(k in state for k in ("random", "numpy", "torch", "cuda"))
+            )
+            for worker_state in state["workers"]:
+                if len(worker_state["lanes"]) != 2:
+                    raise ValueError("missing active environments")
+                for lane in worker_state["lanes"]:
+                    recovered = Lane.restore(Path(m["expert_backup"]), lane)
+                    if recovered.frame()["input_contract"] != INPUT_CONTRACT:
+                        raise ValueError("recovered observation identity mismatch")
+            del state
+    # Native scope for previous task commands is supplied by the controller, not guessed.
+    closed = [read(ROOT / p) for p in evidence["closed_receipts"]]
+    stopped = bool(closed) and all(v.get("all_job_processes_exited") is True for v in closed)
+    checks = {
+        "inputs_verified": verify(Path(m["experts"])) is not None,
+        "complete_state_verified": bool(complete),
+        "source_compatible": evidence["revision_sha256"] == m["revision_sha256"],
+        "counters_verified": all(v["updates"] >= 0 for v in resume["cursor"].values()),
+        "no_duplicate_work": bool(complete),
+        "processes_stopped": stopped,
+        "regression": bool(evidence["qualification_files"]),
+        "full_required_checks": evidence.get("status") == "PASS" and bool(complete),
+        "scientific_semantics_unchanged": evidence["input_contract"] == INPUT_CONTRACT,
+    }
+    if not all(checks.values()):
+        raise ValueError(f"domain restoration checks failed: {checks}")
+    return checks
+
+
 def load(m: dict[str, Any], receipt: dict[str, Any], backup: bool = False) -> Any:
     root = roots(m)[int(backup)]
     checked(root / receipt["checkpoint"], receipt["checkpoint_sha256"])
     with gzip.open(root / receipt["checkpoint"], "rb") as stream:
         payload = torch.load(stream, map_location="cpu", weights_only=False)
-    if payload["manifest_sha256"] != MANIFEST_SHA:
+    if (
+        payload["manifest_sha256"] != MANIFEST_SHA
+        or payload.get("revision_sha256") != m["revision_sha256"]
+        or payload["state"].get("input_contract") != INPUT_CONTRACT
+        or payload["state"].get("contract") != CONTRACT
+    ):
         raise ValueError("checkpoint belongs to different protocol")
     return payload["state"]
 
@@ -164,7 +312,15 @@ def training(m: dict[str, Any], run: str, units: int) -> None:
     run_seed = seed("initialization", "pilot" if "pilot" in run else "formal", run.split("_")[-1])
     receipt = latest(m, run)
     saved = None if receipt is None else load(m, receipt)
+    pending = progress_latest(m, run)
+    if pending is not None and (receipt is None or pending["updates"] >= receipt["updates"]):
+        saved = load(m, pending)
     trainer = Trainer(kind, run_seed, Path(m["experts"]), saved=saved)
+    del saved
+
+    def progress(payload: Any, reason: str) -> None:
+        save_progress(m, run, payload, reason)
+
     try:
         if receipt is None:
             receipt = save(
@@ -182,10 +338,21 @@ def training(m: dict[str, Any], run: str, units: int) -> None:
                 raise TimeoutError("training unit plus reclaim margin cannot fit")
             lease = Deadline(m["window"]["compute_end"] - 120, 600)
             started = time.perf_counter()
-            metrics = trainer.unit(lease)
+            metrics = trainer.unit(lease, progress=progress)
             snapshot = trainer.snapshot()
             receipt = save(m, run, snapshot, metrics)
             elapsed = time.perf_counter() - started
+            put(
+                m,
+                f"runs/{run}/timing/{trainer.updates:04}.json",
+                {
+                    "seconds": elapsed,
+                    "receipt_sha256": sha(
+                        roots(m)[0] / f"runs/{run}/receipts/{trainer.updates:04}.json"
+                    ),
+                },
+            )
+            del snapshot
             lease.check()
             print(
                 json.dumps(
@@ -229,17 +396,8 @@ def evaluate(m: dict[str, Any], run: str, split: str, checkpoint_run: str | None
             start = time.perf_counter()
             for seat in range(4):
                 specification = evaluation_episode(split, table, index, seat)
-                lane = Lane(Path(m["experts"]), specification)
-                focal = (
-                    None
-                    if model is not None
-                    else FrozenExpert(
-                        Path(m["experts"]),
-                        run,
-                        seed=seed("evaluation-focal", split, table, index, seat),
-                        seat=seat,
-                    )
-                )
+                lane = Lane(Path(m["experts"]), specification, run if model is None else None)
+                focal = lane.focal
                 while not lane.env.done:
                     lease.check()
                     if lane.micro_actions % 32 == 0:
@@ -270,6 +428,7 @@ def evaluate(m: dict[str, Any], run: str, split: str, checkpoint_run: str | None
                 "resources": resources.check(),
             }
             put(m, key, row)
+            put(m, key.replace("eval/", "eval_timing/"), {"seconds": time.perf_counter() - start})
             lease.check()
             print(json.dumps({"eval": key, "seconds": row["seconds"]}), flush=True)
 
@@ -280,15 +439,11 @@ def budget(m: dict[str, Any]) -> dict[str, Any]:
         receipt = latest(m, run)
         if receipt is None or receipt["updates"] != 64:
             raise ValueError("pilot endpoint incomplete")
-        values = [
-            read(p)["metrics"]
-            for p in (roots(m)[0] / f"runs/{run}/receipts").glob("*.json")
-            if p.stem != "0000"
-        ]
+        values = [read(p) for p in (roots(m)[0] / f"runs/{run}/timing").glob("*.json")]
         unit_times.append(max(v["seconds"] for v in values))
     evaluation = []
     for run in ("A_pilot_0", "B_pilot_0"):
-        rows = list((roots(m)[0] / f"eval/{run}").rglob("*.json"))
+        rows = list((roots(m)[0] / f"eval_timing/{run}").rglob("*.json"))
         if len(rows) != 72:
             raise ValueError("pilot DEV not complete")
         evaluation.extend(read(p)["seconds"] for p in rows)
@@ -404,8 +559,9 @@ def summary(m: dict[str, Any]) -> dict[str, Any]:
 
 def task(m: dict[str, Any], stage: str) -> None:
     if stage == "heartbeat":
+        wait = Deadline(m["window"]["network_end"])
         while not (CONTROL / "heartbeat_trigger.json").exists():
-            Deadline(m["window"]["network_end"]).check()
+            wait.check()
             time.sleep(1)
         row = read(CONTROL / "heartbeat_trigger.json")
         for k, v in {
@@ -500,7 +656,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("role", choices=("task", "restore", "validate", "diagnose", "repair"))
     args = parser.parse_args()
-    m = context()
+    m = context("compute" if args.role == "task" else "write")
     os.environ["P2_SCOPE_PID"] = str(os.getpid())
     row = {
         "plan_sha256": os.environ["NIGHT_PLAN_SHA256"],
@@ -508,29 +664,21 @@ def main() -> None:
         "stage": os.environ["NIGHT_STAGE"],
     }
     if args.role == "task":
-        if (CONTROL / "scientific_review_required.json").exists():
-            raise RuntimeError(
-                "P2 scientific revision requires explicit Astra review before dispatch"
-            )
+        admission = read(CONTROL / "revision02/production_admission.json")
+        checked(CONTROL / "execution.json", admission["execution_sha256"])
+        if (
+            admission.get("status") != "PASS"
+            or admission["revision_sha256"] != m["revision_sha256"]
+        ):
+            raise RuntimeError("P2 production admission not verified")
         row["restored_from"], _ = consume_resume(ROOT)
         task(m, os.environ["NIGHT_STAGE"])
         row["status"] = "COMPLETE"
     elif args.role in ("restore", "validate"):
         row["resume"] = restore(m)
-        row["checks"] = dict.fromkeys(
-            (
-                "inputs_verified",
-                "complete_state_verified",
-                "source_compatible",
-                "counters_verified",
-                "no_duplicate_work",
-                "processes_stopped",
-                "regression",
-                "full_required_checks",
-                "scientific_semantics_unchanged",
-            ),
-            True,
-        )
+        evidence = read(CONTROL / "revision02/production_admission.json")
+        checked(CONTROL / "execution.json", evidence["execution_sha256"])
+        row["checks"] = domain_checks(m, row["resume"], evidence)
         if args.role == "validate":
             stage = os.environ["NIGHT_STAGE"]
             if stage == "pilot" and any(
@@ -542,8 +690,9 @@ def main() -> None:
     else:
         directory = CONTROL / "agent_requests" / row["token"]
         publish(directory / "request.json", {**row, "role": args.role, "at": time.time()})
+        wait = Deadline(m["window"]["network_end"])
         while not (directory / "response.json").exists():
-            Deadline(m["window"]["network_end"]).check()
+            wait.check()
             time.sleep(1)
         row.update(read(directory / "response.json"))
     publish(Path(os.environ["NIGHT_RECEIPT"]), row)

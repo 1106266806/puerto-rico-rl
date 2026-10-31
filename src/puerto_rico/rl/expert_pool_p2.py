@@ -6,23 +6,25 @@ import hashlib
 import itertools
 import json
 import pickle
+import zlib
 from pathlib import Path
 from typing import Any
 
 import torch
 from torch import nn
 
-from puerto_rico.bots.expert_pool.observation import encode
 from puerto_rico.bots.expert_pool.policies import FrozenExpert
 from puerto_rico.bots.strategic_heuristic_bot import StrategicHeuristicBot
 from puerto_rico.core.engine import apply_action, new_game
 from puerto_rico.core.replay import action_from_dict, action_to_dict, state_hash
 from puerto_rico.rl.env import PuertoRicoEnv
+from puerto_rico.rl.expert_pool_p2_observation import CONTRACT as INPUT_CONTRACT
+from puerto_rico.rl.expert_pool_p2_observation import encode
 from puerto_rico.rl.rewards import terminal_rank
 
 M = ("s0M", "s1M", "s2M")
 E = ("E6", "E1973", "E1996", "E1910")
-CONTRACT = "expert-pool-p2-training-v1"
+CONTRACT = "expert-pool-p2-training-v2"
 
 
 def seed(*parts: Any) -> int:
@@ -118,7 +120,9 @@ class ActorCritic(nn.Module):
 class Lane:
     """A game with exactly one learner; snapshots contain no live vendor object."""
 
-    def __init__(self, assets: Path, specification: dict[str, Any]) -> None:
+    def __init__(
+        self, assets: Path, specification: dict[str, Any], focal_id: str | None = None
+    ) -> None:
         self.assets = assets
         self.spec = specification
         self.env = PuertoRicoEnv()
@@ -129,6 +133,22 @@ class Lane:
         self.expert_actions = 0
         self.bots: dict[int, Any] = {}
         self._make_bots()
+        self.focal = (
+            None
+            if focal_id is None
+            else FrozenExpert(
+                assets,
+                focal_id,
+                seed=seed(
+                    "evaluation-focal",
+                    specification["stream"],
+                    specification["table"],
+                    specification["episode"],
+                    self.seat,
+                ),
+                seat=self.seat,
+            )
+        )
         self.advance()
 
     def _make_bots(self) -> None:
@@ -152,7 +172,7 @@ class Lane:
             )
 
     def notify(self) -> None:
-        for bot in self.bots.values():
+        for bot in [*self.bots.values(), getattr(self, "focal", None)]:
             if isinstance(bot, FrozenExpert):
                 bot.notify(self.env.state)
 
@@ -190,6 +210,7 @@ class Lane:
         encoded = encode(self.env, self.seat)
         micro = self.env._micro
         return {
+            "input_contract": INPUT_CONTRACT,
             "entities": encoded.entities,
             "padding": encoded.padding,
             "mask": encoded.action_mask,
@@ -230,20 +251,29 @@ class Lane:
 
     def snapshot(self) -> dict[str, Any]:
         return {
+            "input_contract": INPUT_CONTRACT,
             "spec": self.spec,
             "env": pickle.dumps(self.env, protocol=5),
             "actions": self.actions,
             "micro_actions": self.micro_actions,
             "expert_actions": self.expert_actions,
+            "expert_state_codec": "zlib-pickle-v1",
             "bots": {
-                seat: bot.snapshot()
+                seat: zlib.compress(pickle.dumps(bot.snapshot(), protocol=5), level=1)
                 for seat, bot in self.bots.items()
                 if isinstance(bot, FrozenExpert)
             },
+            "focal": (
+                zlib.compress(pickle.dumps(self.focal.snapshot(), protocol=5), level=1)
+                if getattr(self, "focal", None)
+                else None
+            ),
         }
 
     @classmethod
     def restore(cls, assets: Path, value: dict[str, Any]) -> Lane:
+        if value.get("input_contract") != INPUT_CONTRACT:
+            raise ValueError("lane input contract mismatch")
         lane = cls.__new__(cls)
         lane.assets, lane.spec = assets, value["spec"]
         lane.seat = lane.spec["seat"]
@@ -252,6 +282,22 @@ class Lane:
         lane.expert_actions = value["expert_actions"]
         lane.bots = {}
         lane._make_bots()
+        focal = value.get("focal")
+        if isinstance(focal, bytes):
+            focal = pickle.loads(zlib.decompress(focal))
+        lane.focal = (
+            None
+            if focal is None
+            else FrozenExpert(
+                assets,
+                focal["policy_id"],
+                seat=lane.seat,
+            )
+        )
+        if focal is not None:
+            lane.focal.restore(focal)
         for seat, snapshot in value["bots"].items():
+            if isinstance(snapshot, bytes):
+                snapshot = pickle.loads(zlib.decompress(snapshot))
             lane.bots[seat].restore(snapshot)
         return lane

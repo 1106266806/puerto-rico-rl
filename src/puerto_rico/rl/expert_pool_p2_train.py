@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 import multiprocessing as mp
 import os
 import random
+import threading
 import time
 import traceback
 from pathlib import Path
@@ -15,7 +18,13 @@ import numpy as np
 import psutil
 import torch
 
-from puerto_rico.rl.expert_pool_p2 import CONTRACT, ActorCritic, Lane, training_episode
+from puerto_rico.rl.expert_pool_p2 import (
+    CONTRACT,
+    INPUT_CONTRACT,
+    ActorCritic,
+    Lane,
+    training_episode,
+)
 from puerto_rico.rl.ppo import compute_gae
 
 
@@ -30,12 +39,24 @@ def configure() -> None:
 
 def worker(connection: Any, assets: str, identities: list[int], run_seed: int, saved: Any) -> None:
     configure()
-    generation = [0, 0] if saved is None else list(saved["generation"])
+    from puerto_rico.bots.expert_pool.policies import FrozenExpert
+    from puerto_rico.rl.expert_pool_p2 import M, seed
+
+    worker_seed = seed("worker-rng", run_seed, identities)
+    random.seed(worker_seed)
+    np.random.seed(worker_seed)
+    torch.manual_seed(worker_seed)
+    for policy_id in M:
+        FrozenExpert(Path(assets), policy_id)
     lanes = (
         [Lane(Path(assets), training_episode(i, run_seed)) for i in identities]
         if saved is None
         else [Lane.restore(Path(assets), item) for item in saved["lanes"]]
     )
+    if saved is not None:
+        random.setstate(saved["random"])
+        np.random.set_state(saved["numpy"])
+        torch.set_rng_state(saved["torch"])
     try:
         while True:
             command, argument = connection.recv()
@@ -43,7 +64,7 @@ def worker(connection: Any, assets: str, identities: list[int], run_seed: int, s
                 connection.send([lane.frame() for lane in lanes])
             elif command == "act":
                 rows = []
-                for local, (lane, action) in enumerate(zip(lanes, argument, strict=True)):
+                for lane, action in zip(lanes, argument, strict=True):
                     before = lane.expert_actions
                     reward, done = lane.transition(int(action))
                     row = {
@@ -52,19 +73,29 @@ def worker(connection: Any, assets: str, identities: list[int], run_seed: int, s
                         "expert_actions": lane.expert_actions - before,
                         "game": lane.result() if done else None,
                     }
-                    if done:
-                        generation[local] += 1
-                        lanes[local] = Lane(
-                            Path(assets),
-                            training_episode(identities[local] + 4 * generation[local], run_seed),
-                        )
-                        row["expert_actions"] += lanes[local].expert_actions
-                    row["next"] = lanes[local].frame()
+                    row["next"] = None if done else lane.frame()
                     rows.append(row)
                 connection.send(rows)
+            elif command == "reset":
+                for local, specification in argument.items():
+                    lanes[int(local)] = Lane(Path(assets), specification)
+                connection.send(
+                    {
+                        int(local): {
+                            "frame": lanes[int(local)].frame(),
+                            "expert_actions": lanes[int(local)].expert_actions,
+                        }
+                        for local in argument
+                    }
+                )
             elif command == "snapshot":
                 connection.send(
-                    {"generation": generation, "lanes": [lane.snapshot() for lane in lanes]}
+                    {
+                        "lanes": [lane.snapshot() for lane in lanes],
+                        "random": random.getstate(),
+                        "numpy": np.random.get_state(),
+                        "torch": torch.get_rng_state(),
+                    }
                 )
             elif command == "close":
                 connection.send(True)
@@ -101,22 +132,38 @@ class Workers:
             self.processes.append(process)
 
     def exchange(self, command: str, arguments: Any = None, timeout: float = 120) -> list[Any]:
-        for index, pipe in enumerate(self.pipes):
-            pipe.send((command, None if arguments is None else arguments[index]))
+        results: list[Any] = [None, None]
+        errors: list[BaseException] = []
+
+        def communicate(index: int) -> None:
+            try:
+                pipe = self.pipes[index]
+                pipe.send((command, None if arguments is None else arguments[index]))
+                results[index] = pipe.recv()
+            except BaseException as error:
+                errors.append(error)
+
+        threads = [threading.Thread(target=communicate, args=(i,), daemon=True) for i in range(2)]
         end = time.monotonic() + timeout
-        values = []
-        for process, pipe in zip(self.processes, self.pipes, strict=True):
-            while not pipe.poll(0.05):
-                if not process.is_alive() or time.monotonic() >= end:
-                    raise RuntimeError("worker exited or IPC barrier timed out")
-            value = pipe.recv()
+        for thread in threads:
+            thread.start()
+        while any(thread.is_alive() for thread in threads):
+            if errors or not all(p.is_alive() for p in self.processes) or time.monotonic() >= end:
+                self.broken = True
+                raise RuntimeError("worker exited or bounded IPC failed")
+            for thread in threads:
+                thread.join(timeout=0.02)
+        if errors:
+            self.broken = True
+            raise RuntimeError("worker IPC error") from errors[0]
+        for value in results:
             if isinstance(value, dict) and "worker_error" in value:
+                self.broken = True
                 raise RuntimeError(value["worker_error"])
-            values.append(value)
-        return values
+        return results
 
     def close(self) -> None:
-        for pipe in self.pipes:
+        for pipe in [] if getattr(self, "broken", False) else self.pipes:
             try:
                 pipe.send(("close", None))
             except (BrokenPipeError, EOFError, OSError):
@@ -141,7 +188,9 @@ class Resources:
             torch.cuda.reset_peak_memory_stats()
 
     def check(self) -> dict[str, Any]:
-        root = psutil.Process(int(os.environ.get("P2_SCOPE_PID", os.getpid())))
+        root = psutil.Process(
+            int(os.environ.get("P2_JOB_ROOT_PID", os.environ.get("P2_SCOPE_PID", os.getpid())))
+        )
         rss = root.memory_info().rss
         for child in root.children(recursive=True):
             try:
@@ -181,6 +230,30 @@ def cpu_state(value: Any) -> Any:
     return copy.deepcopy(value)
 
 
+def transition_trace(rows: list[dict[str, Any]]) -> str:
+    """Canonical values, independent of pickle memo/alias representation."""
+    digest = hashlib.sha256()
+
+    def feed(value: Any) -> None:
+        if isinstance(value, np.ndarray):
+            digest.update(json.dumps([str(value.dtype), value.shape]).encode() + b";")
+            digest.update(value.tobytes(order="C"))
+        elif isinstance(value, dict):
+            for key in sorted(value):
+                digest.update(str(key).encode() + b":")
+                feed(value[key])
+        elif isinstance(value, (list, tuple)):
+            digest.update(str(len(value)).encode() + b"[")
+            for item in value:
+                feed(item)
+        else:
+            digest.update(json.dumps(value, sort_keys=True, separators=(",", ":")).encode() + b";")
+
+    for row in rows:
+        feed({k: v for k, v in row.items() if k not in ("log_probs", "values")})
+    return digest.hexdigest()
+
+
 class Trainer:
     def __init__(
         self, kind: str, run_seed: int, assets: Path, device: str = "cuda", saved: Any = None
@@ -191,22 +264,52 @@ class Trainer:
         np.random.seed(run_seed)
         torch.manual_seed(run_seed)
         self.model = ActorCritic(kind).to(device)
+        self.activation_max: dict[str, float] = {}
+        self.gradient_max: dict[str, float] = {}
+
+        def activation_hook(name: str) -> Any:
+            def collect(_module: Any, _inputs: Any, output: Any) -> None:
+                maximum = float(output.detach().abs().max())
+                if not np.isfinite(maximum):
+                    raise FloatingPointError("nonfinite activation: " + name)
+                self.activation_max[name] = max(self.activation_max.get(name, 0.0), maximum)
+
+            return collect
+
+        for name, module in self.model.named_modules():
+            if isinstance(module, torch.nn.Linear):
+                module.register_forward_hook(activation_hook(name))
         self.optimizer = torch.optim.Adam(
             self.model.parameters(), lr=3e-4, betas=(0.9, 0.999), eps=1e-5, weight_decay=0
         )
         self.updates = 0
+        self.next_episode = 4
+        self.phase = "COLLECTING"
+        self.pre_update = None
+        self.consistent = True
         self.partial: list[dict[str, Any]] = []
         if saved is not None:
-            if saved["contract"] != CONTRACT or (saved["kind"], saved["run_seed"]) != (
-                kind,
-                run_seed,
+            if (
+                saved.get("input_contract") != INPUT_CONTRACT
+                or saved["contract"] != CONTRACT
+                or (saved["kind"], saved["run_seed"])
+                != (
+                    kind,
+                    run_seed,
+                )
             ):
                 raise ValueError("checkpoint training identity mismatch")
             self.model.load_state_dict(saved["model"], strict=True)
             self.optimizer.load_state_dict(saved["optimizer"])
             self.updates, self.partial = saved["updates"], saved["partial"]
+            self.next_episode = saved["next_episode"]
+            self.phase = saved["phase"]
         self.workers = Workers(assets, run_seed, None if saved is None else saved["workers"])
-        self.frames = sum(self.workers.exchange("frame"), [])
+        try:
+            self.frames = sum(self.workers.exchange("frame"), [])
+        except BaseException:
+            self.workers.close()
+            raise
         if saved is not None:
             random.setstate(saved["random"])
             np.random.set_state(saved["numpy"])
@@ -221,10 +324,59 @@ class Trainer:
             for key in ("entities", "padding", "mask")
         )
 
-    def unit(self, lease: Any, steps: int = 512) -> dict[str, Any]:
+    def assign_episodes(self, following: list[dict[str, Any]]) -> list[dict[int, Any]]:
+        assignments: list[dict[int, Any]] = [{}, {}]
+        for environment, row in enumerate(following):
+            if row["done"]:
+                assignments[environment // 2][environment % 2] = training_episode(
+                    self.next_episode, self.run_seed
+                )
+                self.next_episode += 1
+        return assignments
+
+    def rng(self) -> dict[str, Any]:
+        return {
+            "random": random.getstate(),
+            "numpy": np.random.get_state(),
+            "torch": torch.get_rng_state(),
+            "cuda": torch.cuda.get_rng_state_all() if self.device == "cuda" else [],
+        }
+
+    def restore_rng(self, state: dict[str, Any]) -> None:
+        random.setstate(state["random"])
+        np.random.set_state(state["numpy"])
+        torch.set_rng_state(state["torch"].cpu())
+        if self.device == "cuda":
+            torch.cuda.set_rng_state_all([v.cpu() for v in state["cuda"]])
+
+    def unit(
+        self, lease: Any, steps: int = 512, progress: Any = None, interrupt: Any = None
+    ) -> dict[str, Any]:
+        self.progress, self.interrupt = progress, interrupt
+        try:
+            return self._unit(lease, steps)
+        except BaseException:
+            if self.pre_update is not None:
+                self.model.load_state_dict(self.pre_update["model"])
+                self.optimizer.load_state_dict(self.pre_update["optimizer"])
+                self.restore_rng(self.pre_update["rng"])
+                self.pre_update = None
+                self.phase = "ROLLOUT_READY"
+            if (
+                progress is not None
+                and self.consistent
+                and not getattr(self.workers, "broken", False)
+            ):
+                progress(self.snapshot(), "INTERRUPTED")
+            raise
+
+    def _unit(self, lease: Any, steps: int = 512) -> dict[str, Any]:
         if len(self.partial) > steps:
             raise ValueError("partial rollout exceeds fixed length")
         start = time.perf_counter()
+        self.activation_max, self.gradient_max = {}, {}
+        if len(self.partial) < steps:
+            self.phase = "COLLECTING"
         for index in range(len(self.partial), steps):
             lease.check()
             if index % 16 == 0:
@@ -238,10 +390,20 @@ class Trainer:
                 actions = distribution.sample()
                 log_prob = distribution.log_prob(actions)
             chosen = actions.cpu().tolist()
+            self.consistent = False
             following = sum(self.workers.exchange("act", [chosen[:2], chosen[2:]]), [])
+            assignments = self.assign_episodes(following)
+            if any(assignments):
+                resets = self.workers.exchange("reset", assignments)
+                for environment, row in enumerate(following):
+                    replacement = resets[environment // 2].get(environment % 2)
+                    if replacement is not None:
+                        row["next"] = replacement["frame"]
+                        row["expert_actions"] += replacement["expert_actions"]
             self.partial.append(
                 {
                     "frames": self.frames,
+                    "policy_version": self.updates,
                     "actions": chosen,
                     "log_probs": log_prob.cpu().numpy(),
                     "values": values.cpu().numpy(),
@@ -252,6 +414,9 @@ class Trainer:
                 }
             )
             self.frames = [v["next"] for v in following]
+            self.consistent = True
+            if self.interrupt is not None:
+                self.interrupt("collection", index + 1)
         lease.check()
         collection_seconds = time.perf_counter() - start
         rows = self.partial
@@ -282,6 +447,15 @@ class Trainer:
                     logits=logits.masked_fill(~mask[begin : begin + 256], -torch.inf)
                 ).log_prob(actions[begin : begin + 256])
                 torch.testing.assert_close(log, old_log[begin : begin + 256], atol=1e-5, rtol=1e-5)
+        self.phase = "ROLLOUT_READY"
+        if self.progress is not None:
+            self.progress(self.snapshot(), "ROLLOUT_READY")
+        self.pre_update = {
+            "model": cpu_state(self.model.state_dict()),
+            "optimizer": cpu_state(self.optimizer.state_dict()),
+            "rng": self.rng(),
+        }
+        self.phase = "UPDATING"
         update_start = time.perf_counter()
         metrics = []
         for _ in range(4):
@@ -304,16 +478,61 @@ class Trainer:
                     raise FloatingPointError("nonfinite PPO loss")
                 self.optimizer.zero_grad(set_to_none=True)
                 loss.backward()
+                for name, parameter in self.model.named_parameters():
+                    if parameter.grad is not None:
+                        magnitude = float(torch.linalg.vector_norm(parameter.grad))
+                        self.gradient_max[name] = max(self.gradient_max.get(name, 0.0), magnitude)
                 norm = torch.nn.utils.clip_grad_norm_(
                     self.model.parameters(), 0.5, error_if_nonfinite=True
                 )
                 self.optimizer.step()
                 if not all(torch.isfinite(p).all() for p in self.model.parameters()):
                     raise FloatingPointError("nonfinite updated parameters")
-                metrics.append((float(loss.detach()), float(norm), float(entropy.detach())))
+                post_norm = torch.linalg.vector_norm(
+                    torch.stack(
+                        [
+                            torch.linalg.vector_norm(p.grad)
+                            for p in self.model.parameters()
+                            if p.grad is not None
+                        ]
+                    )
+                )
+                if not torch.isfinite(post_norm) or post_norm > 0.50001:
+                    raise FloatingPointError("gradient clipping contract violated")
+                if not all(
+                    torch.isfinite(v).all()
+                    for state in self.optimizer.state.values()
+                    for v in state.values()
+                    if isinstance(v, torch.Tensor)
+                ):
+                    raise FloatingPointError("nonfinite Adam state")
+                metrics.append(
+                    (
+                        float(loss.detach()),
+                        float(norm),
+                        float(entropy.detach()),
+                        float(policy.detach()),
+                        float(value_loss.detach()),
+                        float(post_norm),
+                        float(((ratio - 1) - ratio.log()).mean().detach()),
+                        float(((ratio - 1).abs() > 0.2).float().mean().detach()),
+                        float(ratio.detach().min()),
+                        float(ratio.detach().max()),
+                    )
+                )
+                if self.interrupt is not None:
+                    self.interrupt("optimization", len(metrics))
                 self.resources.check()
+        resource_result = self.resources.check()
+        trace_digest = transition_trace(rows)
+        parameter_change = max(
+            float((p.detach().cpu() - self.pre_update["model"][name]).abs().max())
+            for name, p in self.model.named_parameters()
+        )
         self.updates += 1
         self.partial = []
+        self.pre_update = None
+        self.phase = "COMMIT_READY"
         return {
             "updates": self.updates,
             "max_abs_input": float(entities.abs().max()),
@@ -326,7 +545,13 @@ class Trainer:
             "expert_actions": sum(r["expert_actions"] for r in rows),
             "games": [g for r in rows for g in r["games"]],
             "metrics_mean": np.mean(metrics, axis=0).tolist(),
-            "resources": self.resources.check(),
+            "metrics_min": np.min(metrics, axis=0).tolist(),
+            "metrics_max": np.max(metrics, axis=0).tolist(),
+            "trace_sha256": trace_digest,
+            "max_parameter_change": parameter_change,
+            "activation_max": dict(self.activation_max),
+            "parameter_gradient_max": dict(self.gradient_max),
+            "resources": resource_result,
             "optimizer_steps": len(metrics),
             "policy_version": self.updates - 1,
         }
@@ -334,6 +559,9 @@ class Trainer:
     def snapshot(self) -> dict[str, Any]:
         return {
             "contract": CONTRACT,
+            "input_contract": INPUT_CONTRACT,
+            "phase": self.phase,
+            "next_episode": self.next_episode,
             "kind": self.kind,
             "run_seed": self.run_seed,
             "model": cpu_state(self.model.state_dict()),

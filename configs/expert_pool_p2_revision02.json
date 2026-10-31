@@ -1,0 +1,24 @@
+{
+  "authorization": "prompts/prompt137_EXPERT_POOL_P2_CONTINUITY_REVISION.md",
+  "authorization_sha256": "e779f5d86d15ec7c67a25e27d3665d873561b2abc8bd8d8ee93725e43ba53753",
+  "implementation_corrections": [
+    "global scheduler",
+    "focal notifications",
+    "partial barriers and pre-update replay",
+    "verified transactions",
+    "read-only validation",
+    "resource and deadline instrumentation"
+  ],
+  "inherited_history_sha256": "aa7b23a5b324ef6e403639285dcc0c42aa7355d50300f2c3fb19d5e52fa655a4",
+  "input_contract": "expert-pool-p2-observation-v1",
+  "manifest_sha256": "385a92786c2b6ddc46fd61bdce5b1a2f3f3ca8473d92df3642db84e611e684c5",
+  "parent_commit": "fdd68e5ca06bec4b46b00a9d6f9a7642ba6dff4c",
+  "pilot_or_formal_started": false,
+  "review": "reports/report175_EXPERT_POOL_P2_ASTRA_REVIEW.md",
+  "review_sha256": "f47db1e2c78c4331a0f5c935ecfb9e69a1ba7a2852f945536f3112e2b3b8f276",
+  "revision": "P2_01_REVISION02",
+  "scientific_changes": [
+    "only San Juan feature capacity 1000000000 to 79; original engine and P1 unchanged"
+  ],
+  "training_contract": "expert-pool-p2-training-v2"
+}

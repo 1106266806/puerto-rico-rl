@@ -90,3 +90,29 @@ CPU worker仅2，不启4worker；所有归属进程纳入原生Job及精确PID/t
 不重编号历史。两位最小宽度，超99自然扩展。已更新AGENTS.md，因此该治理文件
 不再声称与P0/P1的旧源码快照逐字节一致；旧科学源码/资产/终态保持历史原件。
 本轮Prompt为prompt134；Report从report173起，以实际占号为准。
+
+## 已授权修订02（2026-10-31）
+
+用户通过 `prompts/prompt137_EXPERT_POOL_P2_CONTINUITY_REVISION.md` 明确授权实施
+报告175的全部修订与资格。冲突处以此节和该Prompt为准；原manifest、审查阻断、
+旧probe/full01及账本保持原件。修订配置为 `configs/expert_pool_p2_revision02.json`。
+
+P2输入合同改为 `expert-pool-p2-observation-v1`，训练状态为
+`expert-pool-p2-training-v2`。仅将San Juan容量字段从10**9表示为catalog推导的79，
+不改引擎、P1编码、专家或动作mask。全局日程由主进程在barrier按env ID顺序分配，
+焦点专家在第一次推进前注册角色边界通知。
+
+采样中断保存一致barrier的partial；优化中断恢复完整rollout和更新前model/Adam/RNG，
+重做未提交优化阶段。checkpoint含新合同、phase、全局episode游标和原完整状态。
+提交前完成fsync和双副本校验；读取路径只读，单副本修复显式登记并保留损坏原件。
+旧审查阻断由新修订准入收据解释，禁止删除旧阻断文件。
+
+G0登记、G1输入/行为、G2事务/恢复、G3两臂全长更新/冷恢复、G4真实故障/截止、
+G5提交冻结和首次真实Sol心跳全部通过后才能pilot；随后按原含保存预算门槛进入正式。
+资格和失败尝试独立记账，不混入科学样本。数值异常必须升级，不以finite代替审查。
+
+完整作业树从原生入口监测，覆盖初始化、保存、压缩、冷恢复；资源与截止门槛不变。
+普通工程问题由Sol/xhigh按schema2自行诊断、隔离修订、验收提交恢复，继承次数耗时。
+生产中不修改冻结计算依赖；需要修改、或存在科学/身份/数值/停机异常则升级Astra。
+只复用已证明适用的历史资格和已提交事务，不重启历史driver。生产入口仍以真实
+G0–G5证据和绑定执行SHA的新准入收据为门槛；文档和审查结论本身不构成生产资格。
