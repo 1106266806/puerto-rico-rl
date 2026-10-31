@@ -1,5 +1,11 @@
 # EXPERT_POOL_P2_01 执行协议
 
+2026-10-31 最新用户授权：升级权限按 [Sol/Astra 边界](sol-astra-escalation-boundary.md)
+执行，覆盖下文及 prompt137 中笼统“无法证明恢复即升级”的流程要求。report177 的
+P2 专用类型保真修复可由 Sol/xhigh 独立实施和重新资格，不必反复等待 Astra。
+已有审查/失败/manifest 不改；新工程修订和真实验收收据解释后续状态。本授权不是
+恢复或生产 PASS，不解除 G0–G5、资源、科学配置及 2026-11-02 原绝对截止。
+
 授权为 prompts/prompt134_EXPERT_POOL_P2_IMPLEMENTATION.md 中的已批准P2方案。
 2026-10-31起实施，单主代理gpt-6.1-sol/xhigh，service tier缺省仅作默认。
 主控制清单 runs/engineering_validation/expert_pool_p2_01/manifest.json，

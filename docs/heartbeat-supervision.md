@@ -42,6 +42,11 @@
 
 ## 3. 每次唤醒的处理顺序
 
+2026-10-31 补充：故障分工按 [Sol/Astra 升级边界](sol-astra-escalation-boundary.md)。
+Sol 对可严格验证的工程问题自行诊断、修复和重验，不因一次恢复/类型检查失败
+就反复请求 Astra。既有 NEEDS_ASTRA 原件保留；明确的新用户授权可通过新修订接续，
+心跳必须核新授权和真实准入，不能只读旧状态文本永远等待，也不能自行标记 PASS。
+
 1. 核当前时间和授权窗口，再读真实模型配置、manifest/claim、最新磁盘事件及精确PID/ticks。
    ticks使用整数或字符串，不能经JavaScript浮点数转写。
 2. 实际扫描request目录，以同目录缺少有效response的请求识别pending；不能只读agent_status。

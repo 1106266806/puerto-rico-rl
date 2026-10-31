@@ -3,6 +3,12 @@
 2026-10-27用户授权更新。适用于后续新授权作业，不重新打开OPS01、F55或其他历史终态。
 实现：`scripts/night_recovery.py`与`scripts/night_recovery_v2.py`。
 
+2026-10-31 最新授权优先采用 [Sol/Astra 升级边界](sol-astra-escalation-boundary.md)。
+Sol 可自主修复可严格验证的恢复/序列化和生产前协议实现缺陷；检查失败先诊断，
+不凭 NUMERICAL/INTEGRITY 标签或“尚未通过恢复”直接判定需要 Astra。确定的科学
+改变、可信生产状态丢失、重大安全/身份异常仍必须升级。下文历史分类的冲突部分
+由新规范取代；旧执行计划和脚本不会因本文更新自动迁移，接入须新修订及真实验收。
+
 ## 目的与角色
 
 默认执行代理为GPT-6.1 Sol / xhigh / Standard，单主代理；启动时读取真实配置，
