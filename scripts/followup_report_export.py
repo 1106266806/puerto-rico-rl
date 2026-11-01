@@ -76,7 +76,7 @@ def export() -> dict[str, Any]:
         for table in tables["C0M_64_argmax"]:
             for i in range(4):
                 seconds["F1"].append(
-                    get(f"eval/F1/{mode}/{table}/{i:02}.json")["seconds_with_save"]
+                    get(f"eval/F1/C1M_64_{mode}/{table}/{i:02}.json")["seconds_with_save"]
                 )
     training = {}
     for group in ("C0M", "C1M"):
