@@ -1,0 +1,931 @@
+{
+  "auditor_sha256": "acfab4b5ffc37d17b2cd156b883144a3b1c230facfbd86aee5339859fdb6b86e",
+  "consumed_sha256": {
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0001.json": "0e0d5cb50937d31fb875a1cdda7c3e67d2b691c32781299692411b700e10e2c9",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0002.json": "c2cec57206479cebab132d886c707158fa4931f94274e8fb11873e705fb86d55",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0003.json": "246e23fabb734e0f9d58e8b7aadc3598397d3ab55eace93324d3e3312c4ae335",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0004.json": "5413a2c67356363015d57bac39c596632655e23735b7ab6bb7404f04f5982c5d",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0005.json": "d4dd0efaaa486fdcbd76087afeea8c59b5a772254ffc4fe6b77056f51cce3273",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0006.json": "64e9db961fe43a26b158f115de4214c1a30ddd465f48882b7a22d8d3e882cab5",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0007.json": "cbbb4ec05593344aa36f6e59270474812541bdf26a55bde390193d089e78bd36",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0008.json": "21c2174fa6592ab4c4dbfc7f82c68fad4ecf2b07bea3e993a670cba5d72ac363",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0009.json": "f171cd7330420c799b07006916f5961161a2b342621050ecf1421d498bb65823",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0010.json": "d9f1364adc58ef4a0a74c987116b5e972255bb93237b0eef51d3895331e717ad",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0011.json": "50448ff17d8997dd7aa9e9de1a397e8bde25a5a06ecf3eb9f7b9ca7bc45501e4",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0012.json": "3ebf97c2845036c4d361015a6e5e079b0f321b363b8d3c83d9ba43e0832ee07c",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0013.json": "df57c9b3ca999ce1fc6ded7597eff905b84ced1af00be36fac5f86d26e9d053b",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0014.json": "a6a4d18fe4e6f6022033b8d7df2c5e155dc7092e76f68e3e874aa7ba467fffad",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0015.json": "6d0c2d6fb663aedb57d7f14e4693f3f7c88915b9124b2bb9120abd1975280e04",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0016.json": "2ccc11c764860ad24f6b95b92160fa851352e4c31c8093c36b8ed7293c8c1d6a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0017.json": "42d99512defa863319e5d76b85fae163df6ef6efef0b66f6f12b0b8c000487d1",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0018.json": "aeb27797f49c47d0701ac57d6ff62c7e3ad48a9b8181cd75e2c72cd6c61b3289",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0019.json": "07cc5f9103e4f1bc97599bb73a615e9a9d1d8dd47fc82e549fa212d479e313cd",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0020.json": "284a5c82901f409ef886df42cccd2eaaf2969cb637931529b327b53aaf6d3e76",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0021.json": "d7b0fb4d8e39135e894241f8e92de8660e0893c46e189acd8ff58647a181325e",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0022.json": "b0269b260d735971dfcddbdebfaeb12ceeea6754e64c033e339bbc8d3ee3b88e",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0023.json": "34be0a599eb75d6d60695f0becf65770c90d702ab8a3cb0f893dc0f4dabaa182",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0024.json": "738bbb429eeddcfac31f6f521b1244088269012d0af4b64f910281110882628c",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0025.json": "5cdaf1ca05801cb4e002cb5eb0d34a51fef1bb07a80607a0144aa98d80e1d661",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0026.json": "2d30f617d0551fe0172781f6470267db00d8668abee80445900b53669b25284d",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0027.json": "8157164fb7f21b9b7358b0c3e11c6be71cb14745b899b90929cdab5e753289c6",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0028.json": "971f164c80848c083c4bc00df51764eb7e69b401d45ff1886fd6af966dfc45d9",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0029.json": "188f039e3464ad7e726e2935f6d198b4631be4e528cedde8915bf679022fb8b1",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0030.json": "a89cf971c43afbe9a20ab32dedeee313ccb679271ec9b6992e330a67b0f9cee4",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0031.json": "19554d706dbab7147b63e92be4bf7700cec68b80a5be1984c9e76b0ca7b3034d",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0032.json": "9cca8405fbaf48e0fbee503323804f2ce7c932a4fe938bf7a4438445ea5e5361",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0033.json": "b15596f4b9683753c7b7e3ca7912f661494800ab6e6df638b99c9add3b098c3b",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0034.json": "81810351abfe22938f9464dba572955a79d24803c085abac116e72004d1e96cf",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0035.json": "93db7a176e4179d76feb60f505db7a93a45a05ce57779fa284a1b6a48bfa628a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0036.json": "3f60a7daabf575dcdbd74f66a6942d20aa6de94a833db0e7e1bb4606f6a4aaca",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0037.json": "665dedb12fcc75e6fd09af3c0e981c79aa00ed6463d1a6d08e5a5931e38ddefe",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0038.json": "126025104345ad8861c5f312c5d8b3a0b407fbde35722a0fff07b2dcf0bb33ec",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0039.json": "cdb37a5ca21865874f84a983437f9633962a0ae31ceece403ab7b2e62388d922",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0040.json": "ebb7035caefdeb0ac15081add9bebbb07811ccfffa9f25fb030390a82bd16e39",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0041.json": "2774191b457fa8a1769ee038cefc53b19fd1655f7643a38ba3ea2e8b290f6055",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0042.json": "281f3c04cbd99366c19ac8a40a4a9d1e67ef3cec833abb5f236450ba22ead223",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0043.json": "912780579e5d94e6cae6aac0812905604df91af04a9a209f5dc6407646da208f",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0044.json": "341f9a379ba1eab713490d1cecebf65a556128d3daaf099a9a0f07782a34a7d5",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0045.json": "3e3e69f61daa07dbed44aff7b0e4860fd1f9811f00da6c53b483126ebdd26fbd",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0046.json": "c03b656b8e9840176d40026757e9ce6ac8fd40ad15bbef2155da4c337a12bb03",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0047.json": "60cafd472cf1da028a1b674a7116408a403b051a92c97e2bb06ef0ae9205da0c",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0048.json": "d228e58720ff458072bd199f966f7768ff1cd8275164b7f448a0dc5cc1e79c8b",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0049.json": "b7ade011f3477e17539283edb8f528941ef770f04ef1bb29ed6ebf11376e97a0",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0050.json": "feba459a92e117b1f0247f7c2153360fc7b3efe3c03a34ebca9b176bc76c82d7",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0051.json": "77e3062fe7f1ab513135867132a866821a8503881994e0f3e3bf99a75f995998",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0052.json": "ee0a9396d36df1a64c673eee9635f1d8abf184db9656ede1977678454aab999a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0053.json": "c6907e5143856f8a73cd41ee754c0ec23d42943068d2d43245b79b2f0d2af4ea",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0054.json": "c7b4674a69c14506ca24992827f1f26c53a63366fc6a767aabf06300b1865736",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0055.json": "5f99241c3879925eabc454d5f2ceb3253828351bdc6cd927b30ee709853c487d",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0056.json": "d17cb3575bddc329f90fb61f384039c986831d9887fcbe61a7eba38c12b9277a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0057.json": "b0e27b41c9416538dc9320201e7e4c6b120deb37d00e3dc564e39cfda2de84f3",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0058.json": "8af51fbed4b5d634381371006ff0377c273eb2f693238c09478193df626d8a39",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0059.json": "0a5787b7fefb857511689b800cd6604ad0e3b0c7d7ec1ede8d3e5484a6bbb3be",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0060.json": "a3a3d5b5c354dc55cc7f67b47278f36400c5415ad07042246e9f51be290c85f3",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0061.json": "6392f05b38e6dbd3f6224c87ec5f9eb061179439e9710059293331737955af85",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0062.json": "179bd5db2a3a5402391e2a49867b35ff7a748a9538d23e8cb00a261a51c031af",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0063.json": "e7f25ad35e6306a78eb235da4f9849457b294b72bf4c8c028390ea6f74daa1df",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\A_pilot_0\\receipts\\0064.json": "ed425ebbcf2f79e1d2099bfbeb231b3f5f1cdc889bbf235127a3eff5a3d1142f",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0001.json": "6b1bbc2dfd5692fe6a9f834af6a392cde7c9d8270f5d822fa84083b1d5d4d87f",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0002.json": "a5a693cd6b41811c0035a0eff5915cda989a4dacc010dccaab253ec3e38b0cb3",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0003.json": "a4cdc42882a64c9be5a22bc0e04a188ac69415e616cecfb6cc9f70b6a750a363",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0004.json": "d903165b6ecf05f07af4dd0ac790dd3814792accd87d178dbf70d93ea92f1ae7",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0005.json": "9948e6a8ab550478753427e22432da2b83fc14b6b511ce770f686eda022e172b",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0006.json": "0da5be992dced8250cb93ad9e88544af2ba8cbb08930aae35408265775dc18f9",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0007.json": "3493af96765285071e361b370281bd8570ec4bb69b56e980555809f11ef86794",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0008.json": "afb7a4a90ace1df6b46b0671b098992b4433209857cecfbc8f8ddee196289409",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0009.json": "ff41beda88205b2abf64070ac76c5664be9224638958d82f1b17a51b1fa09568",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0010.json": "3c707d316a9a4676f89b5cb732ec722aee272c9669b1e8e52ad56560f77548dc",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0011.json": "1dee5053c3846dbee030742dbd11e44ab7c74b5234cb220a1facb51ff6678ba7",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0012.json": "fb1fe9681d4e9bff134259e7d9a9d0e1eb9a29fd4eab4d554b064dbe3438c216",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0013.json": "089cad966a54043f68f329dda3be9193dd18edf3f63d714cf75336f0f249442d",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0014.json": "a209ab4192eb3c452163c90dbe5c307b27891a3d095124d0c1dbc8658dc67ab7",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0015.json": "a25aa867633bd905af2fbe979034bb69df45bad62bb83feae0713db13a7668db",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0016.json": "5eaf2df875644d5b26fb5f2b6b11b2dbe3aa6d890e422d228b698d7750b34a02",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0017.json": "0643a3e7a6f2952a37966daecdc06a8be63189d0a10b3030e6e3a67637b42973",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0018.json": "00dba38fc5132e3902feb9200a2ce3c60aa9d3b4c7d6deb1ae239329589c60a1",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0019.json": "8bc979a718d7bb2ec05e66d5cc8af4827ae62dd1b34e4f5bac1310953261945d",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0020.json": "e89df66c4f9aada49d2e3be9ded07cb9d68d7234f7bb102c70d3d01be959bce1",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0021.json": "fc001bcbadf5d4526e6ac83b001379c08f917cc9a3695d5ff3008b461772221e",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0022.json": "3a9eedd76926478dce403dce079f66ded8cdabdf564bd223219d840a31c5ffa3",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0023.json": "009fbe1f8d53f0f4f94d7ed12f0657e71e2883267393000fa636d53773744663",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0024.json": "f21e4b6787d1d88ca765ae20d8f246160936cfaa8f6895cb6a8a3757fa961aca",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0025.json": "8fbb578f7064a7d915caf9bca88f680b8ea115a9bc4c06ff2c210232c2e2b396",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0026.json": "baa5adb886bf512248f1230b5970aac246dca25f38a45ae494d8975b8caa3cf6",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0027.json": "b4fc6c780a9221e47cd214d8eef1b60217996c65d2abf3d5d6cc5018df6bfd45",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0028.json": "e9c096eca2a85731a2bc3a1dc5d1c63f0894502dec79555671cf4e2ed156693e",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0029.json": "194342b9a409ebd7001e979e4970f6e018b2137adad8377efe05bc895dd98a56",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0030.json": "f91a223ee001139dd525ea9ad2ad53002e7e406633fac0d7bcee7dd33279861a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0031.json": "37133d9e7d27285d6dabfc9c6776c0cb33ad8aac862d3cda52b38f3b444abfa6",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0032.json": "a359139e21b72f7399c48f767652206baf361d8ed1bca4e678c39ee2ce8ceb87",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0033.json": "f0f3e4e95752ca8b1189f9a3c6a784c2d88b68a0719ef104ad0cc78d9d882be9",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0034.json": "7f53d41cfc02399d9d4655f68dbf3adf1e6a297d32bff57af081bc3b961250c7",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0035.json": "03e2d2386ef133faa81a3f419b4b8b4e92abcdf1c087b7b1666d50e67fe5f6ee",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0036.json": "a45553b6f7d31d8a3b6699fcd838dbe6cf8e3becf7f4a2d29c39c9231e8f20d4",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0037.json": "0b40890d35dec8f6669b7a3833fa7ef20fbf83e731d4855f84a43d4f1df91352",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0038.json": "a2c38424f34365b27fb225d472fc072d5dc42ec37b123242bb45de8984d7573e",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0039.json": "e41ce5f2da06cc448fb386b8351767f9c9a9c044755011388e63ab32699db160",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0040.json": "7b57704c4a6cd8b5d86630acaa0f2ad0e32593f4c1f8bc3b3051d97233c46c74",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0041.json": "27b0efa77eb0188fb93cdfe9b0f1f217bfe2a709c33ef38d2948c2a7380903f3",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0042.json": "a35e94b9f20939bd24a2946b9a4a479e71b9ee72caf14ebafb93409f899bc640",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0043.json": "2a83abaa63c3d08e904da82194b84e08511682967e68e1fc4b2ac4e09171dfa6",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0044.json": "b5a544626b27e940d47fa95cd655ecea78d175e730d7941f9bb655d978d1a6d6",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0045.json": "89ad4f780515a32864d72755cdf887c2aad02b18d8c9401d69ae6cf7466ff87b",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0046.json": "4cbad6aca517542723507fafffcb402f5da93da47bac69e684d68400af47cada",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0047.json": "0b5eeb61f02a5edc1c180938a932071f8ffd73c02b2b744f2e044cf4a5784d1f",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0048.json": "4729a7dece3ee2eaa2eee698d61e5759d58dc906085dec7bf891877c97ab599b",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0049.json": "bf5ff3e9a258071ed35d0ac139734d651a168a9ddc7a154ffb263dff71647da2",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0050.json": "baf482949188b47a82c9d936b87382573131d42723b9c833f4b1aaa07b21f85e",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0051.json": "10e4bcb079ddcf5ced253f96f72d8a3db7da535840e84ec255653509e28bf8ea",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0052.json": "3743f8c024bedda0aa97ff60c287d2821eadfe6c2a70603bc5ceb51c2e2f74b0",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0053.json": "6888db750429d9f5307748192e358ac7c0d0b4effb50ee8e02f693a998cd889a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0054.json": "fdbc6f1717a81ad775953a873d184aa2d3227d90920775f7730d72280d19b191",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0055.json": "858c8f7bf2c7d9d138b2ad3fd48c74a5b70c950240fc818d437ddf452ab5973b",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0056.json": "d2a555c695c3216f8b247d2ec7927b503b07a04a267bb429b006c396a64fb80e",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0057.json": "385bc6ef54a8b6698b463aa466cb6001c6a15e7883b25be7ba7702f6b3d31b41",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0058.json": "fdc5788c1d1b27da38054397fb9785c98af3945e56574d5e9890f5edf7d53ddd",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0059.json": "580b7abe1495beb8a329fe9b88a91af96f383ceb86c358e6adc89a05a04e415b",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0060.json": "2d269baaf6a405fa970b840233b6d42f082d719052470745180109157a4821d7",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0061.json": "19301a60266dae8cdc584bc54ec5eec2c5e1fc0c61bd50c5cbf5048e8f3a765b",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0062.json": "b3c595385a11d1735f58f62520c28adea72ca5b675f5a230e336eb35b8b1a089",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0063.json": "a26d5534bf4f7129fed84c8b25356ee280d22f532715d7ce77b401157578cda3",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_01\\runs\\B_pilot_0\\receipts\\0064.json": "fc8757081d0d5418cdc479256ca22b9ad552fc0beea1950c6f593be3d9107a22",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T1\\00_ecc605f8246546519548ee5d8e28e683.json": "da3000be90ee85d91021cf39880e9fd006fc52dc873e9b7386bc4b689584f44a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T1\\01_f3bd0db8ffa24581a27e639840abc33a.json": "f46b604ef4df09e12b90026c75742a98e18a2af1542089e42d185cc7f0a2faac",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T1\\02_ea7802d0120043fdad7de95bad6bf563.json": "e46450f6fe3c32540ca3c340177716bf7bae6c7cc4b165990aa52e43b61bfda7",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T1\\03_1e5933f6496a4381af2e1ced9f38ac30.json": "cdac1809f64a05310d90cffb15da6b97c8990cd9651743653277c51bc89774bd",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T2\\00_614f3cc0bc9e4035bb6a79d719f3b770.json": "bd40ba842fa837227742da22553e9324c573408b61e9410bc8d41936e1077f66",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T2\\01_54f98bb258b048bd881df32618132a98.json": "52993723c7e19763424ac989b11048c0fb2d64399af15e6297563225b72cbec1",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T2\\02_529de97d020449b4aa0814fb5008e84f.json": "6199f2886ccde5d35f5fe3f371adc4a8bbea6990939948ddfda3c7b983c7c13c",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T2\\03_90088dae929e48e4b4e098d1ab74b702.json": "0af55f0989dc722aa8a1369e88daff6b0996575f44880713cc398e5cf40d1d33",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T3\\00_5c420a19ea584ee4b7ca451945cad037.json": "29f21a7afca6fec6874d05d059bb436e18de8d980d8701768c7955478d5a1c91",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T3\\01_36e708144faa47e487c018ba2d171931.json": "ac7408d15dcc6529d29d71440d1930b1567375fb173d5c4cf2a44bd9a86f2422",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T3\\02_a81c73b772da4375951ed2e8b2ecbcb0.json": "e128f69d615a9acf57c6cdaaa8b7a38b5d4a0bc45e3c45cd2e290c89a4eac21a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T3\\03_34084e79e8fc402faf68ece659b096dc.json": "290b10650f52fa315056b06274dc1c7cfa6668f94d9f93fa965d9fad4da10b9e",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T4\\00_a53d9ef8eef04b0a866078535e407794.json": "ec01602fe851bac6aafb8d0ff457df1f69eec72385a9780cd9afe6ee7704f79c",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T4\\01_ce6f21273b2d4702bca711e3bc64320a.json": "d362c6957797809d7a25e06bad53e4e267ff9c5e0b34142810010cba2593c76a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T4\\02_5dbfa3499ff24514876af1bb795ef8ae.json": "3f57a450bb3cc17d78a9c182458776cded7f51ee5d68cc9fc3cd3c2ba9e04c9a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T4\\03_ae8baffd3d82444082d0ed0361763ebc.json": "43b75e3efe43bf527e5d6c0e0cba4956d9f8bbe60bf6d91c7f38f446903b548a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T5\\00_104cf8df263f49ccbe54d6738dc6e092.json": "ba27bf581d059b4bca2dd39ad663d456a5fc68d800449147be0bdace1226f72a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T5\\01_f98863e70c9e4921bde00bdb1c7e4d4d.json": "0e7aa5081e2c537e10d58abb1ca585bd5e104ec184875429a46e79edf678fb79",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T5\\02_7e0ae8e1c0b5491ab8553cb82396535d.json": "4652b0e0cdde2f23817d2b3210acf26e0157b8599b341280b8d4f58e99e647a1",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T5\\03_0f750522f5aa4fe1aca7e5047209a561.json": "4d8187f5a073269ae0ba6246fa5356389b1d6b44a4b450db75ce466952eabe3e",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T6\\00_b44e2abf1b084c6dac4f7e52f424dd51.json": "2342cf316bd12919a391e566fa7980ab04b0ee48e53f3a498f8b6f75cd4d196f",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T6\\01_a57fa08af21f4b5fb82c208a15ce9bd4.json": "e331cdb188794ded0b10757a1e2e2eaeb74d9c01e0291b690c4f9425cc526f09",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T6\\02_ee7a681e7baf40d680ab54d6c1c5700b.json": "6c8f7acc6e6e7244ef7e252ccd4dbf40d8935c48bbeaaae1b4f19aad73272ca2",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\attempts\\eval\\A_final_sample\\T6\\03_3d10dd347fb8449f910331bd2ddee440.json": "64e7748a5c0eb6bb3ea2fc01dd3c73c4b3778dba46a03d7a0840cd4bfd0dd36e",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T1\\00.receipt.json": "d2e12ac95bc8f8d637248910c7ba323ecb87354f39317dbf729a71bc48a55ded",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T1\\01.receipt.json": "d9b9433b49ea1acab392fce7cc321805a6964e9491b8e88d836e82f1dc281dea",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T1\\02.receipt.json": "75be64ced78f54495ee8a9f7018abe9b6975ab1eaee1340bc8c6ca6775881dcc",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T1\\03.receipt.json": "6ec507921f9dd16d7242660188650bbed73bf635831d5a7a8d11a03319e75bc4",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T2\\00.receipt.json": "fb6ee98cd117149bc5a985dac9b82b7ac7040bc0a2226effcca937f30f9b32ba",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T2\\01.receipt.json": "6a7f30d11757d1fb0cfafa58f186544bbdb12d34bc9f267812f50ee281975655",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T2\\02.receipt.json": "d08b13862aab63233dfb3b979338a55fc5c5eaa0067bf6da015c4931c838868b",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T2\\03.receipt.json": "79ae0ae1a7a9d57f21f1e5967ece2265d03270826b17dfdc95efb96dd1211f1a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T3\\00.receipt.json": "af8244f89accd28fc0469e694f191f9d829c191079a83990e27fdd670c8a791f",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T3\\01.receipt.json": "b5cfe02520f2e95ac25c7a0cfd1b747086a1ac32af9f79aaad6c9e7d43a021f0",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T3\\02.receipt.json": "802c33fe438368d1814768f27cec1b20c96cee4aa60c8ad67aab5ee23c8ed8c7",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T3\\03.receipt.json": "55f4284fd50d9a763118265788585ef6ff9fc003976209ce381f9f3d7a264306",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T4\\00.receipt.json": "05225332bc4efefa25e58a7ba2ffc4de6125bf21fb59d8668a97ea3baeec0fd3",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T4\\01.receipt.json": "eef4f9790258410952069e3a2b1472fda3578016407b2ac5d5b276b4180fc28e",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T4\\02.receipt.json": "af06387fd43f8eeba32943aca965ae092a36822f25d008edad57b72d335c522c",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T4\\03.receipt.json": "f316c63de1e291faacd42d4329e3422b40db586bd447da95e68b3deb6af30c55",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T5\\00.receipt.json": "0885aa0dfcadae4439c2fa639d318f36f35b0bff112c449164f22d49e417ac9b",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T5\\01.receipt.json": "97b472cedd0e5fccca8ecb5bc45665acefd72b22b0177c24923b69ea6b9f43a4",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T5\\02.receipt.json": "2757ba1640c11e31892ee591702fd827370ad78f8129761447986e432f1ba217",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T5\\03.receipt.json": "155736c3e96f8e8004baa0fdf7aedc8c750b253b42c7d9e2a2b8f8ae6cbbc2c9",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T6\\00.receipt.json": "90f8b2d61fd167a944dae693e69d6474878dd9cd3c34a45c1bfaddf49bf6c456",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T6\\01.receipt.json": "633d7b7f2a8e5067e71d95107836bf89b442024aa15d2887e3518b8ea7ac5e10",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T6\\02.receipt.json": "6e0d5357e8d7981100bae277422b44b664cbe68454471aa9450d8770c10420ad",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\eval\\A_final_sample\\T6\\03.receipt.json": "dc58054e80849be43214725a971ca312c741c1ebf1261587f579790ab88869ce",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T1\\00_ffb05781420c40b484727ea0ad7ff484.json": "5a252edfd5d165c1512ce03f2a2ce6b372bdfc16ef40771d8e7e1f134acec64a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T1\\01_c525f39ae7434d1e801a4a54e0d9ab8f.json": "a431abee6a64e74448feff3e87ef0c6b44d1867769b3196d6d304b832cf9009d",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T1\\02_b1e24c901bca41db9d02193486a4f304.json": "6cf338f7a7699bf7152648e7b7ac51eeb571b4867aa04325c384d44669b2c512",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T1\\03_4f2350471d73418e91f3ca5505af666c.json": "15112bf93b49efffeec0bbfcfea318f81727168be77b3d5b307d2fbf97f83aa2",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T2\\00_a66418d22c1b427c983872524c6e3a7f.json": "97bc9b07a844e65e8914c9faa76f830fc2b208869c538f1f77c067d0eac37ec5",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T2\\01_93617747279e44749c73e4cb31941481.json": "eb377ad195672dbec95eea50d2b78d97fcad34b19d3138b7ae6202dec5060dfb",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T2\\02_4551069911dd415aa29a0dc1d463fb16.json": "72bf9b4def8f66cc9e94739c59f6a4d3a1a2fe762a1c86aa25d3c13df4d5999e",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T2\\03_bc81e2f176cf4909b832084c772ef4cb.json": "f06f6deae3f4c352c94afcbdfdabc87776912d55b1c5ec994d861ef88992f636",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T3\\00_9c49be4553204474936c2afc6e49da7b.json": "1d68fa3a1db6ba2d4b2d0558030ba0996751592d027d8c529434bc52f6259a04",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T3\\01_ceb6a315289947c0ad6555a94dbcdf6e.json": "078072fb850afa5fb040b162a3165939d9d3e3072ba3936fa97076681d189008",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T3\\02_b9737d4578a64085a5a6e32b85d41288.json": "5ace017b8e83ee9ae15e649a0df037a6c59722e84bebef0b90a0f025de181e34",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T3\\03_9617667211e542cd99e268fa91dcf528.json": "bca2df8ca3ef5f5a038168e66ea08cac85b815b51d62a65a2b0546711d4f5f36",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T4\\00_2ade2d6a015f4c34b1af6150a464f732.json": "33b1f880db4d0ec9a2500a732c7e51dd9212269c715e3b897a8b9202a0016b61",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T4\\01_23719229c8e04845a1ea7f74fe031cce.json": "65f2a02a0c85f873d9027fdded40846141e35b0bc71f83a9c0f2483ab29b0cd6",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T4\\02_5247020cbe5045ecb1ad0cdea318dab3.json": "a579628791400dedfd42b5f96759bb6064e9c0279a8f0df288fc9370f4638555",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T4\\03_887b4c7d79d44b6a813d16c34082e386.json": "487f78c53ec24905db43331517415c9bf89b0a678ac3a98bf70a2309083a0039",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T5\\00_b55960bd877644748fb70034a988b388.json": "062a41edeb35a977cc5d2bf8cdc6569edf2167f92867bcd0bdf383ac69a9ac06",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T5\\01_d6144702724a489c9ad54ee00d3fad99.json": "45571cbeb23042d6825b8e881352b9c84327bc4c95edbff34a48457b8030347e",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T5\\02_01def962c8784a68acf7b7f0e061891f.json": "938c29f35342ea5dbec2f490d0ac40860d112ce191730cd77c34a4afb5ec5dd4",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T5\\03_9d19773e812f4d6896fb90c99c0096e4.json": "d519301fc683c9824dfcb0bf8fd0eedc216483a777431125d10f781e9fb7c263",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T6\\00_2f0bb6eb34b74b1897a4934e739527ab.json": "18b4c967d74ec0e374a426b0217e08eb68e5a32c040708803d9dedab2ab7edb2",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T6\\01_c446fe761e9f4716a24af063a1a16ac5.json": "30d614dd8fe0a28dd6bfbebef99d22f78b7e2744971d087eac0f110440db9f51",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T6\\02_7aa76395861f4af79c4d491731e072a2.json": "a4131337d9e2fb0617530794c274c132cc1eed7668a7dc12a855433d47437854",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\attempts\\eval\\B_final_sample\\T6\\03_b3445630f72541819785eb857c43e750.json": "b26246d3cd0827d95d4aebf9b90387e600d86dcc45f90de025f255de539ecc8d",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T1\\00.receipt.json": "2a8c53b4bf1dc779c0767f590484c64c22ad407e3b9264e0ca7197c1e7c7b566",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T1\\01.receipt.json": "4996436ad2241666b35760159a100cf4e006577c7dad3a1d462e3fc40b2ab8e2",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T1\\02.receipt.json": "6820de246cbe0e89c188f1a02bba51bd05f6c5cc82d4d93bdc736b468da8fd4a",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T1\\03.receipt.json": "9e5843d445bfab3a7f74e6f26270ee2cb4514fb27a0c61f3ead7f063b0ecb853",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T2\\00.receipt.json": "e3121cb418e5c14966ab766dbdb948c41ff9ef3b543bf565ef74862c1a713937",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T2\\01.receipt.json": "3b5b50e0c4d263dd53b3113eab89c3ec13eee8aa073d5723d8f623bd82d13ed7",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T2\\02.receipt.json": "04d3bd24af80e08baf1d4bc5f8b36b84c6d3d0bd1c5035af927873d70b6da4e2",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T2\\03.receipt.json": "58d36fe55a8e9ff91415c26c987a0d6a25f2c9ff08768b1a2c32023f3699d4ac",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T3\\00.receipt.json": "3bba03558f25ce630792708c587855c16d9f3b49e8a5c3cc491653b94e6b51fa",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T3\\01.receipt.json": "a904ed4c792f12b2cceb39d25f5a405110f2571f28b15d992658c034f9dd796e",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T3\\02.receipt.json": "98858705b2a05cd9844f8b6c6f809d77816f97bd8902ba30b0ae9a0700605954",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T3\\03.receipt.json": "b045215df343a16965606a27ac366898487699dc0f11a102c1f152937fdd79df",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T4\\00.receipt.json": "8cc3d9b0f444de57143bd992fab85dd8b1f64c004e27fdab77fb478c03369efb",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T4\\01.receipt.json": "3f59b07b411185e0ac81938d9bd7dd19686257439979fe8a3d349ddacd17f9fd",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T4\\02.receipt.json": "6934aecc9eb56bc780b9ae58bde3179d8ab2fe0a3a1a3ab35b74f9e2b346c8cd",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T4\\03.receipt.json": "3efa17bbcf916f115dd446694bf6cee79e4876683e65f3b9c85d5f4fbf2c6e99",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T5\\00.receipt.json": "fc8375c0168353966e843290a996295ae5de79bb79397c015d45001f9c6d50f1",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T5\\01.receipt.json": "792bf8fae60b8f4c47fb868ff1edafc170cbaa354f4564effcc7147123d3f9a3",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T5\\02.receipt.json": "d4825cef71936e0e8ff633da77fd41ad0c71491cf13dde92596dfe6cf127cd70",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T5\\03.receipt.json": "779e7ec3495297c04e27cc5859af7be8f9d11a78a22c3131b5fa413410c71c0b",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T6\\00.receipt.json": "1d6b1b1cd9f34d27f0b34e3210e0acec65f5436f71b91e9274451726fcec0eee",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T6\\01.receipt.json": "6dc80f01ce8c443b936c86059f8ad9eb07a4a55572711573ef42717c03aa87ef",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T6\\02.receipt.json": "1b58d1a4ab68bd6b806cb5b35d5caa8ddb643606245a7b91387abf7ef1612e04",
+    "D:\\PuertoRicoArtifacts\\EXPERT_POOL_P2_DIAG_01\\revisions\\storage_int_v2\\eval\\B_final_sample\\T6\\03.receipt.json": "3d419d431dacebac5486b4f29ecb58552ea0001efeb31cf8ca601ba302fad4a6",
+    "D:\\spark\\编程练习\\波多黎各\\reports\\report195_EXPERT_POOL_P2_DIAGNOSTIC_DELIVERY.md": "f35e1d99654103dda09ff1720dd7fa796a73bafea9399503cb7b7abd80637690",
+    "D:\\spark\\编程练习\\波多黎各\\scripts\\p2_diag_storage_eval.py": "293de5e457ccde26e843c19952a4cfa60a342e4e9dfd182b5a7a66705715c3d5",
+    "D:\\spark\\编程练习\\波多黎各\\src\\puerto_rico\\rl\\action_codec.py": "afdca16d2a27582cfa0d41a242eaaefc11a8c6588cc9d67fa6cef51892bd0f9d",
+    "D:\\spark\\编程练习\\波多黎各\\src\\puerto_rico\\rl\\env.py": "8c6d54fb75192fa170ba2e13f7e9362669a5c226e1642be334cacab497b1ec00",
+    "D:\\spark\\编程练习\\波多黎各\\src\\puerto_rico\\rl\\expert_pool_p2.py": "94676a46eeafcbe6fba8706d5bcd1673fe1978af5c94c5c690e724b122c627c6",
+    "D:\\spark\\编程练习\\波多黎各\\src\\puerto_rico\\rl\\expert_pool_p2_train.py": "43360f84f3bacd167f51bc2ffc38a9062399df137f95ffbdc81baa39e80c5102",
+    "D:\\spark\\编程练习\\波多黎各\\src\\puerto_rico\\rl\\ppo.py": "5d54ea9288e4de0829209db6180ec8642a1aaff9d248ea974394c70fecc2fa02",
+    "D:\\spark\\编程练习\\波多黎各\\src\\puerto_rico\\rl\\rewards.py": "64e11a21503c77c60ca7e5eef99af1a9f780012341c2c8d560cea18024398134"
+  },
+  "frozen_final_sample": {
+    "A_final_sample": {
+      "decisions_seen": {
+        "choose_building_or_pass": 750,
+        "choose_craftsman_bonus_good": 79,
+        "choose_craftsman_production": 539,
+        "choose_good_or_pass": 152,
+        "choose_plantation_or_quarry": 789,
+        "choose_role": 1553,
+        "choose_shipment": 411,
+        "colonist_allocation": 13814,
+        "hacienda_option": 437,
+        "hospice_option": 14,
+        "storage_plan": 534
+      },
+      "forced": {
+        "count": 96,
+        "mean": 119.34375,
+        "total": 11457
+      },
+      "mayor_nonforced": {
+        "count": 96,
+        "mean": 31.822916666666668,
+        "total": 3055
+      },
+      "micro_start_discount": {
+        "count": 96,
+        "mean": 0.14606057941667164,
+        "total": 14.021815624000476
+      },
+      "micro_terminal_trace": {
+        "count": 96,
+        "mean": 4.503702527087066e-05,
+        "total": 0.004323554426003583
+      },
+      "nonforced": {
+        "count": 96,
+        "mean": 79.32291666666667,
+        "total": 7615
+      },
+      "semantic_decisions": {
+        "count": 96,
+        "mean": 62.46875,
+        "total": 5997
+      },
+      "semantic_start_discount": {
+        "count": 96,
+        "mean": 0.5406480316490575,
+        "total": 51.90221103830952
+      },
+      "semantic_terminal_trace": {
+        "count": 96,
+        "mean": 0.025434798459745694,
+        "total": 2.4417406521355867
+      },
+      "steps": {
+        "count": 96,
+        "mean": 198.66666666666666,
+        "total": 19072
+      }
+    },
+    "B_final_sample": {
+      "decisions_seen": {
+        "choose_building_or_pass": 730,
+        "choose_craftsman_bonus_good": 4,
+        "choose_craftsman_production": 384,
+        "choose_good_or_pass": 59,
+        "choose_plantation_or_quarry": 774,
+        "choose_role": 1464,
+        "choose_shipment": 190,
+        "colonist_allocation": 15362,
+        "hacienda_option": 323,
+        "hospice_option": 73,
+        "storage_plan": 282
+      },
+      "forced": {
+        "count": 96,
+        "mean": 131.66666666666666,
+        "total": 12640
+      },
+      "mayor_nonforced": {
+        "count": 96,
+        "mean": 32.229166666666664,
+        "total": 3094
+      },
+      "micro_start_discount": {
+        "count": 96,
+        "mean": 0.13589686724465203,
+        "total": 13.046099255486595
+      },
+      "micro_terminal_trace": {
+        "count": 96,
+        "mean": 1.887960495569445e-05,
+        "total": 0.001812442075746667
+      },
+      "nonforced": {
+        "count": 96,
+        "mean": 72.96875,
+        "total": 7005
+      },
+      "semantic_decisions": {
+        "count": 96,
+        "mean": 54.760416666666664,
+        "total": 5257
+      },
+      "semantic_start_discount": {
+        "count": 96,
+        "mean": 0.5838308609584333,
+        "total": 56.047762652009595
+      },
+      "semantic_terminal_trace": {
+        "count": 96,
+        "mean": 0.04005066298343391,
+        "total": 3.8448636464096557
+      },
+      "steps": {
+        "count": 96,
+        "mean": 204.63541666666666,
+        "total": 19645
+      }
+    }
+  },
+  "kernel_examples": {
+    "100": {
+      "gae": 0.002167105172095432,
+      "gamma": 0.3660323412732292
+    },
+    "12": {
+      "gae": 0.47896700698336286,
+      "gamma": 0.8863848717161292
+    },
+    "200": {
+      "gae": 4.696344826922772e-06,
+      "gamma": 0.13397967485796172
+    },
+    "50": {
+      "gae": 0.04655217687815933,
+      "gamma": 0.6050060671375364
+    }
+  },
+  "proposed_schedule_checks": {
+    "T1": {
+      "each_combo_permutation_seat_once": true,
+      "joint_cycle": 24,
+      "twelve_72_episode_seat_blocks_balanced": true
+    },
+    "T2": {
+      "each_combo_permutation_seat_once": true,
+      "joint_cycle": 96,
+      "twelve_72_episode_seat_blocks_balanced": true
+    },
+    "T3": {
+      "each_combo_permutation_seat_once": true,
+      "joint_cycle": 288,
+      "twelve_72_episode_seat_blocks_balanced": true
+    },
+    "T4": {
+      "each_combo_permutation_seat_once": true,
+      "joint_cycle": 432,
+      "twelve_72_episode_seat_blocks_balanced": true
+    }
+  },
+  "schedule_1728": {
+    "T1": {
+      "all_combinations": 1,
+      "combinations_by_seat": {
+        "0": [
+          [
+            "s0M",
+            "s1M",
+            "s2M"
+          ]
+        ],
+        "1": [
+          [
+            "s0M",
+            "s1M",
+            "s2M"
+          ]
+        ],
+        "2": [
+          [
+            "s0M",
+            "s1M",
+            "s2M"
+          ]
+        ],
+        "3": [
+          [
+            "s0M",
+            "s1M",
+            "s2M"
+          ]
+        ]
+      },
+      "distinct_ordered_by_seat": {
+        "0": 3,
+        "1": 3,
+        "2": 3,
+        "3": 3
+      },
+      "episodes": 432,
+      "marginal_seats": {
+        "0": 108,
+        "1": 108,
+        "2": 108,
+        "3": 108
+      }
+    },
+    "T2": {
+      "all_combinations": 4,
+      "combinations_by_seat": {
+        "0": [
+          [
+            "E1910",
+            "E1973",
+            "E1996"
+          ]
+        ],
+        "1": [
+          [
+            "E1910",
+            "E1973",
+            "E6"
+          ]
+        ],
+        "2": [
+          [
+            "E1973",
+            "E1996",
+            "E6"
+          ]
+        ],
+        "3": [
+          [
+            "E1910",
+            "E1996",
+            "E6"
+          ]
+        ]
+      },
+      "distinct_ordered_by_seat": {
+        "0": 6,
+        "1": 6,
+        "2": 6,
+        "3": 6
+      },
+      "episodes": 432,
+      "marginal_seats": {
+        "0": 108,
+        "1": 108,
+        "2": 108,
+        "3": 108
+      }
+    },
+    "T3": {
+      "all_combinations": 12,
+      "combinations_by_seat": {
+        "0": [
+          [
+            "E1910",
+            "s0M",
+            "s1M"
+          ],
+          [
+            "E1910",
+            "s0M",
+            "s2M"
+          ],
+          [
+            "E1910",
+            "s1M",
+            "s2M"
+          ]
+        ],
+        "1": [
+          [
+            "E1973",
+            "s0M",
+            "s1M"
+          ],
+          [
+            "E1973",
+            "s0M",
+            "s2M"
+          ],
+          [
+            "E1973",
+            "s1M",
+            "s2M"
+          ]
+        ],
+        "2": [
+          [
+            "E1996",
+            "s0M",
+            "s1M"
+          ],
+          [
+            "E1996",
+            "s0M",
+            "s2M"
+          ],
+          [
+            "E1996",
+            "s1M",
+            "s2M"
+          ]
+        ],
+        "3": [
+          [
+            "E6",
+            "s0M",
+            "s1M"
+          ],
+          [
+            "E6",
+            "s0M",
+            "s2M"
+          ],
+          [
+            "E6",
+            "s1M",
+            "s2M"
+          ]
+        ]
+      },
+      "distinct_ordered_by_seat": {
+        "0": 18,
+        "1": 18,
+        "2": 18,
+        "3": 18
+      },
+      "episodes": 432,
+      "marginal_seats": {
+        "0": 108,
+        "1": 108,
+        "2": 108,
+        "3": 108
+      }
+    },
+    "T4": {
+      "all_combinations": 18,
+      "combinations_by_seat": {
+        "0": [
+          [
+            "E1910",
+            "E1973",
+            "s0M"
+          ],
+          [
+            "E1910",
+            "E1973",
+            "s1M"
+          ],
+          [
+            "E1910",
+            "E1973",
+            "s2M"
+          ],
+          [
+            "E1910",
+            "E1996",
+            "s0M"
+          ],
+          [
+            "E1910",
+            "E1996",
+            "s1M"
+          ],
+          [
+            "E1910",
+            "E1996",
+            "s2M"
+          ],
+          [
+            "E1973",
+            "E6",
+            "s0M"
+          ],
+          [
+            "E1973",
+            "E6",
+            "s1M"
+          ],
+          [
+            "E1973",
+            "E6",
+            "s2M"
+          ]
+        ],
+        "1": [
+          [
+            "E1910",
+            "E6",
+            "s0M"
+          ],
+          [
+            "E1910",
+            "E6",
+            "s1M"
+          ],
+          [
+            "E1910",
+            "E6",
+            "s2M"
+          ],
+          [
+            "E1973",
+            "E1996",
+            "s0M"
+          ],
+          [
+            "E1973",
+            "E1996",
+            "s1M"
+          ],
+          [
+            "E1973",
+            "E1996",
+            "s2M"
+          ],
+          [
+            "E1996",
+            "E6",
+            "s0M"
+          ],
+          [
+            "E1996",
+            "E6",
+            "s1M"
+          ],
+          [
+            "E1996",
+            "E6",
+            "s2M"
+          ]
+        ],
+        "2": [
+          [
+            "E1910",
+            "E1973",
+            "s0M"
+          ],
+          [
+            "E1910",
+            "E1973",
+            "s1M"
+          ],
+          [
+            "E1910",
+            "E1973",
+            "s2M"
+          ],
+          [
+            "E1910",
+            "E1996",
+            "s0M"
+          ],
+          [
+            "E1910",
+            "E1996",
+            "s1M"
+          ],
+          [
+            "E1910",
+            "E1996",
+            "s2M"
+          ],
+          [
+            "E1973",
+            "E6",
+            "s0M"
+          ],
+          [
+            "E1973",
+            "E6",
+            "s1M"
+          ],
+          [
+            "E1973",
+            "E6",
+            "s2M"
+          ]
+        ],
+        "3": [
+          [
+            "E1910",
+            "E6",
+            "s0M"
+          ],
+          [
+            "E1910",
+            "E6",
+            "s1M"
+          ],
+          [
+            "E1910",
+            "E6",
+            "s2M"
+          ],
+          [
+            "E1973",
+            "E1996",
+            "s0M"
+          ],
+          [
+            "E1973",
+            "E1996",
+            "s1M"
+          ],
+          [
+            "E1973",
+            "E1996",
+            "s2M"
+          ],
+          [
+            "E1996",
+            "E6",
+            "s0M"
+          ],
+          [
+            "E1996",
+            "E6",
+            "s1M"
+          ],
+          [
+            "E1996",
+            "E6",
+            "s2M"
+          ]
+        ]
+      },
+      "distinct_ordered_by_seat": {
+        "0": 27,
+        "1": 27,
+        "2": 27,
+        "3": 27
+      },
+      "episodes": 432,
+      "marginal_seats": {
+        "0": 108,
+        "1": 108,
+        "2": 108,
+        "3": 108
+      }
+    }
+  },
+  "scope": "JSON/AST audit only; no inference, game sampling, replay or optimizer",
+  "source_sha256": "94676a46eeafcbe6fba8706d5bcd1673fe1978af5c94c5c690e724b122c627c6",
+  "training_all_128_receipts": {
+    "A": {
+      "games": 668,
+      "tables": {
+        "T1": {
+          "completed_learner_steps": 30160,
+          "games": 168,
+          "mean_learner_steps": 179.52380952380952,
+          "mean_rank": 3.1607142857142856,
+          "ranks": {
+            "1": 12,
+            "2": 28,
+            "3": 49,
+            "4": 79
+          },
+          "rewards": {
+            "-0.33333333": 46,
+            "-1.0": 82,
+            "0.0": 2,
+            "0.33333333": 26,
+            "1.0": 12
+          }
+        },
+        "T2": {
+          "completed_learner_steps": 35656,
+          "games": 167,
+          "mean_learner_steps": 213.50898203592814,
+          "mean_rank": 3.874251497005988,
+          "ranks": {
+            "2": 3,
+            "3": 15,
+            "4": 149
+          },
+          "rewards": {
+            "-0.33333333": 15,
+            "-1.0": 149,
+            "0.33333333": 3
+          }
+        },
+        "T3": {
+          "completed_learner_steps": 32415,
+          "games": 167,
+          "mean_learner_steps": 194.10179640718562,
+          "mean_rank": 3.838323353293413,
+          "ranks": {
+            "2": 6,
+            "3": 15,
+            "4": 146
+          },
+          "rewards": {
+            "-0.33333333": 15,
+            "-1.0": 146,
+            "0.33333333": 6
+          }
+        },
+        "T4": {
+          "completed_learner_steps": 32479,
+          "games": 166,
+          "mean_learner_steps": 195.65662650602408,
+          "mean_rank": 3.9698795180722892,
+          "ranks": {
+            "2": 1,
+            "3": 3,
+            "4": 162
+          },
+          "rewards": {
+            "-0.33333333": 3,
+            "-1.0": 162,
+            "0.33333333": 1
+          }
+        }
+      }
+    },
+    "B": {
+      "games": 649,
+      "tables": {
+        "T1": {
+          "completed_learner_steps": 31104,
+          "games": 163,
+          "mean_learner_steps": 190.82208588957056,
+          "mean_rank": 3.3435582822085887,
+          "ranks": {
+            "1": 11,
+            "2": 22,
+            "3": 30,
+            "4": 100
+          },
+          "rewards": {
+            "-0.33333333": 27,
+            "-1.0": 103,
+            "0.0": 2,
+            "0.33333333": 20,
+            "1.0": 11
+          }
+        },
+        "T2": {
+          "completed_learner_steps": 34663,
+          "games": 162,
+          "mean_learner_steps": 213.96913580246914,
+          "mean_rank": 3.9444444444444446,
+          "ranks": {
+            "2": 1,
+            "3": 7,
+            "4": 154
+          },
+          "rewards": {
+            "-0.33333333": 7,
+            "-1.0": 154,
+            "0.33333333": 1
+          }
+        },
+        "T3": {
+          "completed_learner_steps": 31999,
+          "games": 162,
+          "mean_learner_steps": 197.52469135802468,
+          "mean_rank": 3.9691358024691357,
+          "ranks": {
+            "1": 1,
+            "3": 2,
+            "4": 159
+          },
+          "rewards": {
+            "-0.33333333": 2,
+            "-1.0": 159,
+            "1.0": 1
+          }
+        },
+        "T4": {
+          "completed_learner_steps": 32883,
+          "games": 162,
+          "mean_learner_steps": 202.9814814814815,
+          "mean_rank": 3.993827160493827,
+          "ranks": {
+            "3": 1,
+            "4": 161
+          },
+          "rewards": {
+            "-0.33333333": 1,
+            "-1.0": 161
+          }
+        }
+      }
+    }
+  }
+}
