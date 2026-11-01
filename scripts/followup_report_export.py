@@ -81,9 +81,10 @@ def export() -> dict[str, Any]:
     training = {}
     for group in ("C0M", "C1M"):
         timing = [get(f"timing/{group}/{u:04}.json") for u in range(65, 129)]
-        for t in timing:
-            gpu_allocated.append(t["resources"]["maximum"]["cuda_peak_allocated"])
-            gpu_free.append(t["resources"]["minimum"]["cuda_free"])
+        for u in range(65, 129):
+            r = get(f"runs/{group}/receipts/{u:04}.json")["metrics"]["resources"]
+            gpu_allocated.append(r["maximum"]["cuda_peak_allocated"])
+            gpu_free.append(r["minimum"]["cuda_free"])
         values = [t["seconds_with_save"] for t in timing]
         training[group] = dict(
             units=64,
