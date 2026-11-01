@@ -68,7 +68,7 @@ def inventory() -> dict[str, Any]:
     roots = [Path(m[k]) for k in ("primary", "backup")]
     a, b = [original.files(r) for r in roots]
     expected_equal(set(a), set(b))
-    entries = []
+    entries: list[dict[str, Any]] = []
     budget = WindowBudget(m["window"]["writer_end"] - 120)
     for name in sorted(a):
         if name in LATE or name.startswith(LATE_PREFIX):

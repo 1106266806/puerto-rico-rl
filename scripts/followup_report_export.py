@@ -134,14 +134,6 @@ def plot() -> None:
             axes[0].plot(
                 [131072, 262144], y, style, marker="o", color=colors[group], label=f"{group} {mode}"
             )
-            for x, v in zip([131072, 262144], y, strict=True):
-                axes[0].annotate(
-                    f"{v:.3f}",
-                    (x, v),
-                    xytext=(4, 5 if mode == "argmax" else -15),
-                    textcoords="offset points",
-                    fontsize=8,
-                )
     axes[0].set(
         title="Main six tables: paired learning curve",
         ylabel="Mean competition rank (lower is better)",
@@ -149,7 +141,7 @@ def plot() -> None:
         xticks=[131072, 262144],
         ylim=[3.4, 4.04],
     )
-    axes[0].legend(loc="lower left", fontsize=9)
+    axes[0].legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2, fontsize=9)
     positions = np.arange(4)
     for j, group in enumerate(colors):
         y = [d["changes"][f"{group}_sample"][t]["G"] for t in ("T2", "T3", "T4", "T5")]
