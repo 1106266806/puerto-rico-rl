@@ -21,7 +21,8 @@ from typing import Any
 BOOT = time.perf_counter()
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
-getattr(sys.stdout, "reconfigure")(encoding="utf-8")
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 import numpy as np
 import torch
 from experiment_ops.core import Deadline, checked, copy_verified, io, read, sha
