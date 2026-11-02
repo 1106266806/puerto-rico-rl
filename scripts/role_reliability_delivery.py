@@ -319,7 +319,9 @@ def closeout() -> None:
         gzip.compress(encoded(dict(files=files)), mtime=0),
         raw=True,
     )
-    report = ops.PRIMARY / "delivery" / REPORT
+    report_entry = ops.get("control/report_final_pointer.json")
+    report = ops.PRIMARY / report_entry["path"]
+    checked(report, report_entry["sha256"])
     ops.put(
         "control/delivery_seal.json",
         dict(
