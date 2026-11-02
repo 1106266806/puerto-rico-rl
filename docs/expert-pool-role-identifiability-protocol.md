@@ -34,3 +34,16 @@ role_ident_work.py extract/statistics/audit。完整授权提示先归档；所�
 
 遵守sol-astra-escalation-boundary；普通工程严格修复，科学语义不改；原本地提交
 备份启动门槛，push最多重试一次/PUSH_PENDING独立。main/Tag受保护。
+
+## 实际统计接续与最终事实源
+
+全部192回放事务完成后，首次统计复现发现3状态因原浮点并列细节与精确最小ID
+选择不同而失败。原FAILED、原freeze和units完整保留；没有热改回放或原统计源码。
+新scripts/role_ident_revision.py读取既有事务，按原实际浮点值重现候选，精确排名组
+奖励保留为并列诊断。独立整数六分之一核验原精确指标，再独立核原浮点候选和八块。
+入口为revision.py freeze/outer/exit；禁止重启原FAILED outer。累计同根因3轮。
+最终事实源analysis/revision02/summary.json、validation.json；原训练未准入保持。
+规范JSONL位于delivery/exports；原始导出的额外空行保留，独立维护导出删空行并逐条
+核JSON/行数，不改数值。交付源码ZIP包括两次freeze及已核验核心依赖。
+基础33项加浮点兼容案例1项通过。定时守护配置与实际触发证据分开记录；提前完成
+不为等待心跳延迟收尾，未取得触发回执时明确标为未验证，不能签实际触发PASS。
