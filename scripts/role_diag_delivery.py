@@ -138,6 +138,14 @@ def report() -> None:
         "## 最终C1M混合执行",
         "",
     ]
+    largest_c1 = details["C1M_128"].get(",".join(largest))
+    if largest_c1:
+        lines.insert(
+            lines.index("## 最终C1M混合执行") - 1,
+            f"最大相同合法集合分层含{largest_c1['n']}状态，最终C1M的Captain概率范围"
+            f"{largest_c1['minimum']:.6f}–{largest_c1['maximum']:.6f}。"
+            "概率随局面变化，但Captain合法时greedy始终选择Captain。",
+        )
     if b:
         lines += [
             "192局新评测全部完成，另有32局资格执行；继承argmax/sample各96局。"
@@ -156,15 +164,18 @@ def report() -> None:
             "|差值|均值|四块原值|双侧95%区间|定位筛查|",
             "|---|---|---|---|---|",
         ]
-        for label, row in b["effects"].items():
+        for label in ("argmax-H_role", "argmax-H_other", "H_other-sample", "H_role-sample"):
+            row = b["effects"][label]
+            screen = str(row["localization_screen"]) if label.startswith("argmax-") else "不适用"
             lines.append(
                 f"|{label}|{row['mean']:+.6f}|"
                 + " / ".join(f"{x:+.6f}" for x in row["blocks"])
-                + f"|[{row['ci95'][0]:+.6f}, {row['ci95'][1]:+.6f}]|{row['localization_screen']}|"
+                + f"|[{row['ci95'][0]:+.6f}, {row['ci95'][1]:+.6f}]|{screen}|"
             )
         lines += [
             "",
-            "仅前两项应用均值≥.10且至少3/4块正的预登记定位门槛；后两项的screen字段不作准入解释。"
+            "仅argmax-H_role与argmax-H_other应用均值≥.10且至少3/4块正的预登记定位门槛；"
+            "后两项的原始screen字段不作准入解释。"
             "四项效果不可相加。本轮复用已观察F3场景，属于探索性定位，不是独立泛化确认。",
             "",
             "### T5：保留DEV Evolver",
@@ -262,7 +273,9 @@ def report() -> None:
         "",
         "交付全量主备清单见`control/final_inventory.json.gz`；最终Git备份、原生退出及封存状态分别见"
         "`control/git_final.json`、`control/external_exit.json`、`control/delivery_seal.json`。"
-        "这些晚写管理文件独立核验，不递归哈希自身。",
+        "这些晚写管理文件独立核验，不递归哈希自身。"
+        "首次报告导出保留于delivery根目录；修正表格排序与筛查标签后的本报告，"
+        "最终副本位于`delivery/report_export02/`，不改动原始统计。",
         "",
         "分支`codex/night-auto-recovery`；初始实现`e89505d`、JSON键工程修复`3c80e03`、"
         "独立维护`41c74ce`；报告和独立维护的实际最终提交及推送"
@@ -274,7 +287,7 @@ def report() -> None:
     ]
     REPORT.write_text("\n".join(lines), encoding="utf-8")
     for key in ("primary", "backup"):
-        copy_verified(REPORT, Path(m[key]) / "delivery" / REPORT.name)
+        copy_verified(REPORT, Path(m[key]) / "delivery/report_export02" / REPORT.name)
 
 
 def inventory() -> None:
