@@ -40,6 +40,24 @@ def report() -> None:
     budget = get("control/budget_gate.json")
     complete_b = get("control/compute_status.json")["status"] == "COMPUTE_COMPLETE"
     b = get("analysis/B_summary.json") if complete_b else None
+    production_cost = None
+    if complete_b:
+        receipts = [
+            get(f"receipts/production/{mode}/{table}/{i:02}.json")
+            for mode in ("H_role", "H_other")
+            for table in ("T1", "T2", "T3", "T4", "T5", "T6")
+            for i in range(4)
+        ]
+        production_cost = dict(
+            blocks=len(receipts),
+            total_seconds=sum(r["seconds_with_save"] for r in receipts),
+            max_block_seconds=max(r["seconds_with_save"] for r in receipts),
+            cuda_peak_allocated=max(
+                r["resources"]["maximum"]["cuda_peak_allocated"] for r in receipts
+            ),
+            cuda_minimum_free=min(r["resources"]["minimum"]["cuda_free"] for r in receipts),
+        )
+        put("analysis/production_cost.json", production_cost)
     bank = get("analysis/state_bank.json")
     details = {}
     masks = sorted(
@@ -211,6 +229,15 @@ def report() -> None:
     ]
     for c, s in m["sources"].items():
         lines.append(f"|{c}|`{s['sha256']}`|")
+    if production_cost:
+        lines += [
+            "",
+            f"48正式块完整保存计时合计{production_cost['total_seconds']:.3f}秒，"
+            f"最慢{production_cost['max_block_seconds']:.3f}秒。"
+            f"B内部CUDA peak最大{production_cost['cuda_peak_allocated'] / 2**30:.4f}GiB，"
+            f"显存最小空闲{production_cost['cuda_minimum_free'] / 2**30:.4f}GiB。"
+            "该合计不包含资格、A、失败诊断和最终维护；原始字段保存在production_cost。",
+        ]
     lines += [
         "",
         "旧封存SHA与模型资产通过原loader及主备SHA验证；本轮无模型写回。"
@@ -237,7 +264,8 @@ def report() -> None:
         "`control/git_final.json`、`control/external_exit.json`、`control/delivery_seal.json`。"
         "这些晚写管理文件独立核验，不递归哈希自身。",
         "",
-        "分支`codex/night-auto-recovery`；实现提交`e89505d`；报告和独立维护的实际最终提交及推送"
+        "分支`codex/night-auto-recovery`；初始实现`e89505d`、JSON键工程修复`3c80e03`、"
+        "独立维护`41c74ce`；报告和独立维护的实际最终提交及推送"
         "结果见git_final收据。保留用户原33个未跟踪文件；未合并main，未创建或修改Tag。Merge由用户决定。",
         "",
         "全部截止保持：10:40实现/修复，11:20计算，11:40报告/主备，11:45写入/Git，"
@@ -252,6 +280,26 @@ def report() -> None:
 def inventory() -> None:
     register(CONTROL / "maintenance/inventory_writer")
     m = manifest()
+    from experiment_ops.core import publish_bytes
+
+    original_source = subprocess.check_output(
+        [
+            "git",
+            "archive",
+            "--format=tar.gz",
+            "e89505d",
+            "--",
+            "scripts/role_diag_ops.py",
+            "scripts/role_diag_work.py",
+            "scripts/role_diag_control.py",
+            "scripts/role_diag_analysis.py",
+            "tests/training/test_role_diag.py",
+            "prompts/prompt150_EXPERT_POOL_ROLE_DIAGNOSTIC_NOON.md",
+        ],
+        cwd=ROOT,
+    )
+    for key in ("primary", "backup"):
+        publish_bytes(Path(m[key]) / "delivery/source_e89505d.tar.gz", original_source)
     # Preserve all failed revision assets and their raw control evidence without recursion.
     for p in io(CONTROL.parent).rglob("*"):
         if p.is_file() and not p.is_relative_to(io(CONTROL)):
@@ -277,6 +325,8 @@ def inventory() -> None:
         "scripts/role_diag_delivery.py",
         "prompts/prompt150_EXPERT_POOL_ROLE_DIAGNOSTIC_NOON.md",
         "tests/training/test_role_diag.py",
+        "tests/training/test_followup_contract.py",
+        "pyproject.toml",
     ):
         for key in ("primary", "backup"):
             copy_verified(ROOT / name, Path(m[key]) / "delivery/source" / name)
@@ -295,8 +345,6 @@ def inventory() -> None:
     data = gzip.compress(
         encoded(dict(files=rows, count=len(rows), bytes=sum(r["bytes"] for r in rows))), mtime=0
     )
-    from experiment_ops.core import publish_bytes
-
     for key in ("primary", "backup"):
         publish_bytes(Path(m[key]) / "control/final_inventory.json.gz", data)
     put(
