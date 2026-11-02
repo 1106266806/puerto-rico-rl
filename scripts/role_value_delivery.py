@@ -19,17 +19,23 @@ from experiment_ops.native import register, verify_exit
 
 from scripts.role_value_ops import CONTROL, exists, get, manifest, put, write_bytes
 
-REPORT = ROOT / "reports/report209_EXPERT_POOL_ROLE_VALUE_FINAL_REPORT.md"
+REPORT = ROOT / "reports/report210_EXPERT_POOL_ROLE_VALUE_FINAL_REPORT.md"
 
 
 def report() -> None:
     register(CONTROL / "maintenance/report")
     m = manifest()
-    q = get("control/qualification.json") if exists("control/qualification.json") else None
+    q = (
+        get("control/revision02/qualification.json")
+        if exists("control/revision02/qualification.json")
+        else None
+    )
     a = get("analysis/A_summary.json") if exists("analysis/A_summary.json") else None
     c = get("analysis/C_summary.json") if exists("analysis/C_summary.json") else None
     status = (
-        get("control/status_production.json") if exists("control/status_production.json") else None
+        get("control/production02/status.json")
+        if exists("control/production02/status.json")
+        else None
     )
     lines = [
         "# 基础策略选角价值诊断与有限修正实验",
@@ -38,6 +44,10 @@ def report() -> None:
         "真实执行上下文为GPT-6.1 Sol/xhigh，单主代理；原PPO新增训练步/更新均为0。",
         f"生产状态：`{status['status'] if status else 'NOT_ADMITTED_OR_INCOMPLETE'}`。",
         f"工程资格：`{q['status'] if q else 'NOT_COMPLETE'}`。",
+        "原资格Context的JSON浮点列表导致double/FP32不匹配，原FAILED保留。revision02"
+        "在数据边界精确恢复原FP32，两臂重新拟合并冷恢复；没有改变精度、标签或科学定义。",
+        "生产保障02按各桌最慢受验单元预算并随实测只上调，A首次预算包含条件B/C；"
+        "1.5系数、1200秒维护、3600秒恢复及单元硬截止不变。详见operation02。",
         "",
     ]
     if a:
@@ -99,8 +109,9 @@ def report() -> None:
         "",
         f"母体模型SHA `{m['source']['sha256']}`；旧模型、专家及封存原件不改写。",
         f"主资产：`{m['primary']}`；独立备份：`{m['backup']}`。",
-        "入口：control/manifest.json、control/execution.json、control/qualification.json、"
-        "control/budget_A.json、control/budget_BC.json（准入时）、analysis/A_summary.json、"
+        "入口：control/manifest.json、control/execution.json、control/revision02/qualification.json、"
+        "control/production02/budget_A_and_conditional_BC.json、control/production02/budget_BC.json"
+        "（准入时）、analysis/A_summary.json、"
         "analysis/C_summary.json（完成时）。每事务主备字节SHA及独立文件身份校验。",
         "工程失败、根因次数及原证据见control/preflight_history.json、control/inherited_history.json"
         "及本轮故障/修订收据；不改名清零。",
