@@ -19,7 +19,7 @@ from scripts.credit_supervisor import wait_resources
 from scripts.p2_diag_monitor import audit
 from scripts.p2_diag_monitor import run as monitored
 from scripts.p2_native import WindowBudget
-from scripts.role_diag_ops import CONTROL, TABLES, check_freeze, cutoff, put
+from scripts.role_diag_ops import CONTROL, TABLES, check_freeze, cutoff, get, put
 
 
 def dispatch(label: str, arguments: list[str], maximum: float) -> float:
@@ -48,31 +48,10 @@ def controller() -> None:
         own = register(CONTROL / "controller")
         try:
             check_freeze()
-            times = []
-            for mode in ("argmax", "sample", "H_role", "H_other"):
-                for table in ("T2", "T5"):
-                    if time.time() >= cutoff("10:40"):
-                        raise TimeoutError("qualification did not finish before engineering cutoff")
-                    seconds = dispatch(
-                        f"qualification_{mode}_{table}",
-                        ["scripts/role_diag_work.py", "block", mode, table, "0", "qualification"],
-                        300,
-                    )
-                    if mode.startswith("H_"):
-                        times.append(seconds)
-            if time.time() >= cutoff("10:40"):
-                raise TimeoutError("qualification finished late")
-            put(
-                "control/qualification.json",
-                dict(
-                    status="PASS",
-                    games=32,
-                    mixed_block_seconds=times,
-                    at=time.time(),
-                    optimizer_updates=0,
-                    new_training_steps=0,
-                ),
-            )
+            qualification = get("control/qualification.json")
+            if qualification["status"] != "PASS" or qualification["games"] != 32:
+                raise ValueError("inherited qualification incomplete")
+            times = qualification["mixed_block_seconds"]
             dispatch("state_bank", ["scripts/role_diag_work.py", "bank"], 900)
             required = 1.5 * (48 * max(times) + 600) + 120
             available = cutoff("11:20") - time.time()

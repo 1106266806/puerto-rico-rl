@@ -60,6 +60,20 @@ def test_fingerprint_accounts_for_mask_and_dtype():
     assert a != diag.frame_fingerprint({**f, "mask": ~f["mask"]})
 
 
+def test_terminal_wire_equality_preserves_score_validation():
+    a = dict(
+        actions=[dict(action_type="choose_role", role="mayor")],
+        state_hash="abc",
+        scores={0: 20, 1: 30},
+        ranking_groups=[[1], [0]],
+    )
+    b = {**a, "scores": {"0": 20, "1": 30}}
+    assert diag.same_terminal(a, b)
+    assert not diag.same_terminal(a, {**b, "scores": {"0": 21, "1": 30}})
+    assert not diag.same_terminal(a, {**b, "state_hash": "wrong"})
+    assert not diag.same_terminal(a, {**b, "scores": {"0": True, "1": 30}})
+
+
 def test_bad_source_sha_missing_source_and_deadline(tmp_path):
     path = tmp_path / "model.bin"
     path.write_bytes(b"model")

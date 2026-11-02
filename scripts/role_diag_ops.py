@@ -16,7 +16,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from experiment_ops.core import checked, encoded, io, publish, publish_bytes, read, sha
 
 ID = "EXPERT_POOL_ROLE_DIAG_01"
-CONTROL = ROOT / "runs/engineering_validation/expert_pool_role_diag_01"
+CONTROL = ROOT / "runs/engineering_validation/expert_pool_role_diag_01/rev02"
 OLD = ROOT / "runs/engineering_validation/expert_pool_credit_followup_01"
 TABLES = tuple(f"T{i}" for i in range(1, 7))
 CONDITIONS = ("C0M_64", "C0M_128", "C1M_64", "C1M_128")

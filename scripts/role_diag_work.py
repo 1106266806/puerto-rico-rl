@@ -152,6 +152,14 @@ def frame_fingerprint(f: Any) -> str:
     return h.hexdigest()
 
 
+def same_terminal(result: Any, recorded: Any) -> bool:
+    """Compare canonical wire values, including JSON's string conversion of score keys."""
+    return all(
+        encoded(dict(v=result[k])) == encoded(dict(v=recorded[k]))
+        for k in ("actions", "state_hash", "scores", "ranking_groups")
+    )
+
+
 def state_bank() -> None:
     check_freeze()
     work.original.configure()
@@ -227,9 +235,7 @@ def state_bank() -> None:
             if done != (j == len(recorded["diagnostics"]["records"]) - 1):
                 raise ValueError("inherited terminal cursor differs")
         result = lane.result()
-        if any(
-            result[k] != recorded[k] for k in ("actions", "state_hash", "scores", "ranking_groups")
-        ):
+        if not same_terminal(result, recorded):
             raise ValueError("reconstructed full trajectory differs")
         resources.check()
         print(f"BANK {number + 1}/96", flush=True)
