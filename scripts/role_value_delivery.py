@@ -19,7 +19,7 @@ from experiment_ops.native import register, verify_exit
 
 from scripts.role_value_ops import CONTROL, exists, get, manifest, put, write_bytes
 
-REPORT = ROOT / "reports/report210_EXPERT_POOL_ROLE_VALUE_FINAL_REPORT.md"
+REPORT = ROOT / "reports/report211_EXPERT_POOL_ROLE_VALUE_FINAL_REPORT.md"
 
 
 def report() -> None:
@@ -33,8 +33,8 @@ def report() -> None:
     a = get("analysis/A_summary.json") if exists("analysis/A_summary.json") else None
     c = get("analysis/C_summary.json") if exists("analysis/C_summary.json") else None
     status = (
-        get("control/production02/status.json")
-        if exists("control/production02/status.json")
+        get("control/production03/status.json")
+        if exists("control/production03/status.json")
         else None
     )
     lines = [
@@ -48,6 +48,9 @@ def report() -> None:
         "在数据边界精确恢复原FP32，两臂重新拟合并冷恢复；没有改变精度、标签或科学定义。",
         "生产保障02按各桌最慢受验单元预算并随实测只上调，A首次预算包含条件B/C；"
         "1.5系数、1200秒维护、3600秒恢复及单元硬截止不变。详见operation02。",
+        "原生产02在进程人口快照检查处FAILED；生产03复用有界完整重读适配器，"
+        "已提交112源局与2432接续先独立复核再继承，不改旧失败、不重复科学事务。"
+        "原人口计数未落盘，不能断言是特定瞬时竞争；原生退出已独立核验。",
         "",
     ]
     if a:
