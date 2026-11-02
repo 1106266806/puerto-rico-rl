@@ -32,6 +32,15 @@ def report() -> None:
     )
     a = get("analysis/A_summary.json") if exists("analysis/A_summary.json") else None
     c = get("analysis/C_summary.json") if exists("analysis/C_summary.json") else None
+    final = get("analysis/final_validation.json")
+    cold = get("control/final_cold_restore.json")
+    validation = get("control/final_validation_receipt.json")
+    if (
+        final["status"] != "PASS"
+        or cold["status"] != "PASS"
+        or validation["result"]["exit_code"] != 0
+    ):
+        raise ValueError("final independent validation/cold restoration not passed")
     status = (
         get("control/production03/status.json")
         if exists("control/production03/status.json")
@@ -44,6 +53,7 @@ def report() -> None:
         "真实执行上下文为GPT-6.1 Sol/xhigh，单主代理；原PPO新增训练步/更新均为0。",
         f"生产状态：`{status['status'] if status else 'NOT_ADMITTED_OR_INCOMPLETE'}`。",
         f"工程资格：`{q['status'] if q else 'NOT_COMPLETE'}`。",
+        "**完整诊断未获得足够的选角修正依据，按原门槛停止；生产监督训练、PPO更新和C评测均为0。**",
         "原资格Context的JSON浮点列表导致double/FP32不匹配，原FAILED保留。revision02"
         "在数据边界精确恢复原FP32，两臂重新拟合并冷恢复；没有改变精度、标签或科学定义。",
         "生产保障02按各桌最慢受验单元预算并随实测只上调，A首次预算包含条件B/C；"
@@ -60,20 +70,29 @@ def report() -> None:
             "",
             f"完成{a['source_games']}新源局、{a['continuations']}条终局接续；每源局一个状态，"
             "全部合法角色各四次。前两重复选候选、后两重复估计名次改善。",
+            "4168=所有192状态合法角色数之和1042×4，覆盖完整，没有从5376上限缩量。",
             f"非T5五桌等权改善{e['mean']:+.6f}，正块{e['positive_blocks']}/8，"
             f"95%配对场景块区间[{e['ci95'][0]:+.6f}, {e['ci95'][1]:+.6f}]；"
             f"条件训练筛选={a['training_screen']}。",
             "八块原值：" + " / ".join(f"{v:+.6f}" for v in e["blocks"]),
             "",
-            "|桌型|候选相对greedy名次改善|",
-            "|---|---:|",
+            "|桌型|状态数|原greedy角色接续名次|候选接续名次|改善|改善/持平/变差状态|",
+            "|---|---:|---:|---:|---:|---|",
         ]
         for table, row in a["tables"].items():
-            lines.append(f"|{table}|{row['mean']:+.6f}|")
+            detail = final["tables"][table]
+            lines.append(
+                f"|{table}|{detail['n']}|{detail['greedy_rank']:.6f}|"
+                f"{detail['candidate_rank']:.6f}|{row['mean']:+.6f}|"
+                f"{detail['positive']}/{detail['zero']}/{detail['negative']}|"
+            )
         lines += [
             "",
+            "每状态只固定一次原greedy角色或候选，后续统一H_role；这些均值不是从开局部署的完整策略评测。",
             "T5不参与拟合、归一化、调参或训练准入；单独保留诊断。",
-            "若筛选未通过，本设计未获得足够修正依据，不能据此断言选角没有问题。",
+            "T5的32个状态在原greedy与候选确认接续中平均名次均为4，未看到名次突破。",
+            "改善至少0.10且至少6/8块正才准入训练；实际+0.01875、4/8，不满足两个条件。",
+            "区间跨0且包含有意义正效果，本设计未获得足够修正依据，不能据此断言选角没有问题。",
             "",
         ]
     if c:
@@ -102,20 +121,42 @@ def report() -> None:
             "",
         ]
     else:
-        lines += ["B/C未完整完成，不发布完整模块有效性或1728局结果；不得将工程样本计生产。", ""]
+        lines += [
+            "B/C按A筛选结果未准入，六个生产模块、3000生产监督更新和1728局C评测均未启动；"
+            "不发布模块有效性或完整策略强度结论。两臂资格/冷恢复累计600次工程监督更新独立记账，"
+            "其中原混精度Bias工程200次保留弃用，新FP32两臂400次；工程权重不晋级。",
+            "",
+        ]
+    lines += [
+        "## 最终核验",
+        "",
+        "第二独立计算路径重算逐状态候选、八块改善及10000次bootstrap，与原分析差值≤1e-12。"
+        "原独立分析逐条语义回放并核对全部终局hash、计分、排名与并列胜率。",
+        "原母体完整主备检查点通过原loader冷加载并比对全状态；从独立备份实际恢复T1/T5的"
+        "typed专家与环境快照，原始观测指纹、128维表示和角色logits一致，没有新增动作或优化。",
+        "四阶段全部资源日志重新审计，RAM/系统可用、监控序列与时间间隙通过；CUDA原始数据"
+        "在每单元resources字段，不能把单次冷恢复的显存值当全部生产上界。",
+        f"重新核验{final['inputs_verified']}个专家源输入的独立主备SHA；科学冻结源码完整归档为"
+        "delivery/frozen_sources.zip。实测成本与资源汇总见analysis/final_cost.json。",
+        "",
+        "后续最值得区分的是连续多次选角干预与后续建设/生产决策的配合限制。本轮只检验一次"
+        "局部改选后接原H_role，尚不能判定其他动作、长期规划、表示或信用分配谁是根因。"
+        "当前没有自动开启下一实验。",
+        "",
+    ]
     lines += [
         "## 解释边界与可核验资产",
         "",
         "反事实只代表当前真实隐藏实现及冻结H_role后续策略下的结果，不是完整信息集最优Q。"
-        "Context−Bias检验原表示上的额外情境修正；失败不能单独证明输入信息不足。"
+        "本轮未进行生产Context/Bias训练，不能判断现有表示能否支持选角修正。"
         "所有筛选只建议后续确认，不证明稳定强度，不单凭本轮认定value梯度冲突为根因。",
         "",
         f"母体模型SHA `{m['source']['sha256']}`；旧模型、专家及封存原件不改写。",
         f"主资产：`{m['primary']}`；独立备份：`{m['backup']}`。",
         "入口：control/manifest.json、control/execution.json、control/revision02/qualification.json、"
-        "control/production02/budget_A_and_conditional_BC.json、control/production02/budget_BC.json"
-        "（准入时）、analysis/A_summary.json、"
-        "analysis/C_summary.json（完成时）。每事务主备字节SHA及独立文件身份校验。",
+        "control/production02/budget_A_and_conditional_BC.json、control/production03/plan.json、"
+        "control/production03/status.json、analysis/A_summary.json、analysis/final_validation.json。"
+        "每事务主备字节SHA及独立文件身份校验。",
         "工程失败、根因次数及原证据见control/preflight_history.json、control/inherited_history.json"
         "及本轮故障/修订收据；不改名清零。",
         "",
