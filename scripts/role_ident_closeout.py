@@ -6,6 +6,7 @@ from __future__ import annotations
 import gzip
 import io
 import json
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -93,11 +94,20 @@ def deliver() -> None:
     }
     paths["scripts/role_ident_closeout.py"] = sha(ROOT / "scripts/role_ident_closeout.py")
     out = io.BytesIO()
+    provenance = []
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as z:
         for name, digest in paths.items():
-            if sha(ROOT / name) != digest:
-                raise ValueError("delivery frozen source changed")
-            z.writestr(name, (ROOT / name).read_bytes())
+            data = (ROOT / name).read_bytes()
+            origin = "verified_working_bytes"
+            if ops.digest(data) != digest:
+                commit = ops.get("control/freeze.json")["commit"]
+                data = subprocess.check_output(["git", "show", f"{commit}:{name}"], cwd=ROOT)
+                if ops.digest(data) != digest:
+                    raise ValueError("frozen bytes not recoverable from original commit")
+                origin = commit
+            provenance.append(dict(path=name, sha256=digest, origin=origin))
+            z.writestr(name, data)
+    ops.put("delivery/frozen_source_provenance.json", dict(files=provenance))
     ops.put("delivery/frozen_sources.zip", out.getvalue(), raw=True)
     report = ROOT / "reports" / REPORT
     text = report.read_text(encoding="utf8")
