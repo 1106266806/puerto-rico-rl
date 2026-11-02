@@ -38,6 +38,21 @@ def test_fixed_sample_and_seed_domains():
     assert len(set(seeds)) == len(seeds)
 
 
+def test_result_json_boundary_preserves_values_and_source():
+    original = {
+        "scores": {0: 21, 1: 30, 2: 10, 3: 0},
+        "ranking_groups": [[1], [0], [2], [3]],
+        "terminal_rank": 1 / 3,
+        "actions": [{"quantity": 3}],
+    }
+    canonical = ops.canonical_game(original)
+    assert canonical["scores"] == {"0": 21, "1": 30, "2": 10, "3": 0}
+    assert original["scores"][0] == 21
+    assert canonical["ranking_groups"] == original["ranking_groups"]
+    assert canonical["terminal_rank"] == original["terminal_rank"]
+    assert canonical["actions"] == original["actions"]
+
+
 def test_exact_candidate_and_integer_margin():
     root = dict(legal=[0, 1, 6], greedy=0, seat=0)
     c = ops.candidates(root, records())

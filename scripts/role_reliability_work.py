@@ -63,7 +63,7 @@ def branch(domain: str, table: str, index: int, seat: int) -> None:
             raise ValueError("root representation changed")
         choose(logits, torch.as_tensor(frame["mask"], device="cuda"), "H_role", "choose_role", rng)
         lane.transition(action)
-        result = old.play(lane, m, "H_role", rng, lease, resource)
+        result = ops.canonical_game(old.play(lane, m, "H_role", rng, lease, resource))
         # A separate engine path checks every saved semantic action and terminal outcome.
         replay(result, root, action, lease.check)
         return result

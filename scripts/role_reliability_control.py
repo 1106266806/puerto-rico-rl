@@ -161,6 +161,14 @@ def prepare() -> None:
 
 
 def freeze() -> None:
+    if ops.REVISION:
+        authorization = ops.get("control/authorization.json")
+        checked(ops.PRIMARY / "control/freeze.json", authorization["parent_freeze_sha256"])
+        checked(
+            ops.PRIMARY / "control/failed_attempt01.json", authorization["parent_failure_sha256"]
+        )
+        if authorization["science_changed"] or authorization["exit"]["status"] != "PASS":
+            raise ValueError("engineering revision lacks safe parent closure")
     files = [
         *ROOT.glob("scripts/role_reliability_*.py"),
         ROOT / "tests/training/test_role_reliability.py",
@@ -249,7 +257,7 @@ def probes() -> None:
 def budget(profile: Any, remaining: list[tuple[str, int, int]]) -> bool:
     required = 1.5 * (sum(profile[t] for t, _, _ in remaining) + 1200) + 3600
     available = ops.cutoff("07:30") - time.time()
-    sequence = len(list((ops.PRIMARY / "control/budgets").glob("*.json")))
+    sequence = len(list((ops.PRIMARY / ops.admin_path("control/budgets")).glob("*.json")))
     ops.put(
         f"control/budgets/{sequence:04}.json",
         dict(

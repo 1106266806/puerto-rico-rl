@@ -21,7 +21,11 @@ from scripts import role_ident_ops as source
 from scripts.role_ident_stats import exact_records, reward
 
 ID = "EXPERT_POOL_ROLE_RELIABILITY_01"
-CONTROL = ROOT / "runs/engineering_validation/expert_pool_role_reliability_01"
+BASE_CONTROL = ROOT / "runs/engineering_validation/expert_pool_role_reliability_01"
+REVISION = os.environ.get("ROLE_RELIABILITY_REVISION", "")
+if REVISION not in ("", "revision02"):
+    raise ValueError("unregistered engineering revision")
+CONTROL = BASE_CONTROL / REVISION
 PRIMARY = Path("D:/PuertoRicoArtifacts") / ID
 BACKUP = Path("C:/Users/Lenovo/PuertoRicoArtifactBackup") / ID
 TABLES = tuple(f"T{i}" for i in range(1, 7))
@@ -32,12 +36,39 @@ digest = source.digest
 __all__ = ["source"]
 
 
+def admin_path(relative: str) -> str:
+    fixed = {
+        "manifest.json",
+        "candidates.json",
+        "seeds.json",
+        "historical_profile.json",
+        "input_inventory.json",
+        "contracts.json",
+        "qualification_inheritance.json",
+        "inherited_history.json",
+        "preflight_history.json",
+    }
+    if (
+        REVISION
+        and relative.startswith("control/")
+        and relative.removeprefix("control/") not in fixed
+    ):
+        return "control/" + REVISION + "/" + relative.removeprefix("control/")
+    return relative
+
+
+def canonical_game(game: Any) -> Any:
+    """Use the existing archive wire format only after an episode has completed."""
+    return json.loads(encoded(game))
+
+
 def seed(*labels: Any) -> int:
     data = json.dumps([ID, 9800000, *labels], separators=(",", ":")).encode()
     return int.from_bytes(hashlib.sha256(data).digest()[:4], "big") & 0x7FFFFFFF
 
 
 def put(relative: str, value: Any, raw: bool = False) -> str:
+    relative = admin_path(relative)
     import time
 
     if time.time() >= cutoff("08:10"):
@@ -52,6 +83,7 @@ def put(relative: str, value: Any, raw: bool = False) -> str:
 
 
 def get(relative: str) -> Any:
+    relative = admin_path(relative)
     checked(BACKUP / relative, sha(PRIMARY / relative))
     return read(PRIMARY / relative)
 
