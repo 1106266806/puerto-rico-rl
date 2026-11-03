@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 import numpy as np
 from experiment_ops.core import checked, encoded, io, sha
-from experiment_ops.native import register
+from experiment_ops.native import register, verify_exit
 
 from scripts import role_economy_ops as ops
 
@@ -95,6 +95,13 @@ def audit() -> None:
     draws = np.random.default_rng(ops.seed("bootstrap")).integers(0, 8, (10000, 8))
     maximum = 0.0
     checks = 0
+    costs = [
+        ops.get("receipts/" + ops.relative("P", t, i) + ".json")["seconds"]
+        for t, i in ops.schedule()
+    ]
+    native_costs = [
+        ops.get(f"control/commands/P_{t}_{i}.json")["seconds"] for t, i in ops.schedule()
+    ]
     for group, published in summary["groups"].items():
         tables = published["tables"]
         raw = {
@@ -164,6 +171,9 @@ def audit() -> None:
             replaced=replaced,
             different=different,
             new_policy_calls=0,
+            worker_transaction_seconds=sum(costs),
+            native_command_seconds=sum(native_costs),
+            longest_native_command_seconds=max(native_costs),
             implementation_sha256=sha(Path(__file__)),
             independent_test_sha256=sha(ROOT / "tests/training/test_role_economy_delivery.py"),
         ),
@@ -338,6 +348,20 @@ def report() -> None:
         "Prompt：prompts/prompt154_EXPERT_POOL_ROLE_ECONOMY_PROBE_IMPLEMENTATION.md；Report：reports/report214_EXPERT_POOL_ROLE_ECONOMY_PROBE_FINAL_REPORT.md。",
         "",
     ]
+    if s["status"] == "COMPLETE":
+        lines += [
+            "",
+            f"正式接续策略推理{audit_result['continuation_policy_inferences']}次；共同前缀推理{audit_result['prefix_policy_inferences']}次。工程推理与冷恢复独立，不把240条接续等同于推理次数。",
+            f"正式事务worker计时合计{audit_result['worker_transaction_seconds']:.3f}秒；含原生命令启动的合计{audit_result['native_command_seconds']:.3f}秒，最长命令{audit_result['longest_native_command_seconds']:.3f}秒。不含资格、准备及最终维护。",
+        ]
+    if (ops.PRIMARY / "control/outer.json").exists():
+        outer = ops.get("control/outer.json")["resources"]
+        lines += [
+            "",
+            f"外层作业树已记录RSS峰值{outer['maximum_tree_rss'] / 2**30:.4f}GiB，"
+            f"系统最小可用{outer['minimum_system_free'] / 2**30:.4f}GiB。"
+            "逐事务CUDA原值与峰值保留，不能把单次值当全部运行上界。",
+        ]
     text = "\n".join(lines)
     if ops.REPORT.exists():
         raise ValueError("report archive occupied")
@@ -365,7 +389,121 @@ def inventory() -> None:
     print("INVENTORY", len(rows), flush=True)
 
 
+def io_child(crash: bool) -> None:
+    """Exercise the actual publisher, only in an isolated engineering namespace."""
+    name = "control/fault_q/payload.json"
+    if crash:
+        import os
+
+        original = vars(ops)["publish_bytes"]
+
+        def at_boundary(path: Path, data: bytes) -> None:
+            original(path, data)
+            if path == ops.PRIMARY / name:
+                os._exit(17)
+
+        vars(ops)["publish_bytes"] = at_boundary
+    digest = ops.put(name, dict(kind="engineering-only", values=[0, False, 3]))
+    ops.put("control/fault_q/receipt.json", dict(payload=name, sha256=digest))
+
+
+def fault_test() -> None:
+    from f21_mixed_repair_continuation import native_bound
+
+    register(ops.CONTROL / "delivery")
+    result = native_bound.run(
+        [sys.executable, "-X", "utf8", __file__, "io_crash"],
+        ROOT,
+        ops.CONTROL / "maintenance/io_crash",
+        ops.cutoff("11:25") - 120,
+        30,
+    )
+    name = "control/fault_q/payload.json"
+    receipt = "control/fault_q/receipt.json"
+    if (
+        result["exit_code"] != 17
+        or not (ops.PRIMARY / name).exists()
+        or (ops.BACKUP / name).exists()
+    ):
+        raise ValueError("did not hit the real dual-publication interruption")
+    if any((base / receipt).exists() for base in (ops.PRIMARY, ops.BACKUP)):
+        raise ValueError("uncommitted payload acquired a success receipt")
+    recovered = native_bound.run(
+        [sys.executable, "-X", "utf8", __file__, "io_resume"],
+        ROOT,
+        ops.CONTROL / "maintenance/io_resume",
+        ops.cutoff("11:25") - 120,
+        30,
+    )
+    if recovered["exit_code"] != 0:
+        raise ValueError("actual dual publication did not resume")
+    r = ops.get(receipt)
+    for base in (ops.PRIMARY, ops.BACKUP):
+        checked(base / name, r["sha256"])
+    ops.put(
+        "control/fault_q/validation.json",
+        dict(
+            status="PASS",
+            initial=result,
+            resumed=recovered,
+            publication_scope=(
+                "actual publisher and native jobs; isolated fixture, not model continuation"
+            ),
+            scientific_games=0,
+            policy_inferences=0,
+            at=time.time(),
+        ),
+    )
+    print("REAL PUBLICATION INTERRUPTION PASS", flush=True)
+
+
+def close() -> None:
+    """External witness: host return, not this writer, certifies its own exit."""
+    if time.time() >= ops.cutoff("11:50"):
+        raise TimeoutError("external receipt cutoff")
+    roots = [ops.CONTROL]
+    roots += [
+        ROOT / "runs/engineering_validation" / n
+        for n in ("role_economy_tests02", "role_economy_tests03")
+    ]
+    locks = [
+        dict(path=str(p), sha256=sha(p)) for base in roots for p in base.rglob("controller.lock")
+    ]
+    proof = verify_exit(roots, locks)
+    if proof["status"] != "PASS":
+        raise ValueError("owned process population is not fully exited")
+    ops.put("control/external_exit.json", proof)
+    inventory_sha = sha(ops.PRIMARY / "control/final_inventory.json.gz")
+    late = {
+        "control/final_inventory.json.gz": inventory_sha,
+        "control/external_exit.json": sha(ops.PRIMARY / "control/external_exit.json"),
+    }
+    ops.put(
+        "control/delivery_seal.json",
+        dict(
+            status="SEALED",
+            scientific_status=ops.get("analysis/summary.json")["status"],
+            inventory_sha256=inventory_sha,
+            late_metadata_sha256=late,
+            final_git=ops.get("control/git_final.json"),
+            heartbeat=ops.get("control/heartbeat_closed.json"),
+            external_proof="control/external_exit.json",
+            host_success_return_required=True,
+            at=time.time(),
+        ),
+    )
+    print("SEALED; host successful return required", flush=True)
+
+
 if __name__ == "__main__":
-    {"audit": audit, "preflight": preflight, "report": report, "inventory": inventory}[
-        sys.argv[1]
-    ]()
+    if sys.argv[1] in ("io_crash", "io_resume"):
+        io_child(sys.argv[1] == "io_crash")
+        sys.exit(0)
+    {
+        "audit": audit,
+        "preflight": preflight,
+        "report": report,
+        "inventory": inventory,
+        "close": close,
+        "fault_test": fault_test,
+    }[sys.argv[1]]()
