@@ -144,6 +144,7 @@ def freeze() -> None:
     )
     if ops.REVISION:
         names.add("prompts/prompt159_ROLE_ECONOMY_LEARNING_CONTINUATION.md")
+        names.add("prompts/prompt160_ROLE_ECONOMY_ACTIVE_SUPERVISION_START.md")
     tracked = set(confirm.git("ls-files").splitlines())
     if (
         not names <= tracked
@@ -171,6 +172,8 @@ def freeze() -> None:
                             "control/continuation.json",
                             "control/qualification.json",
                             "control/continuation_engineering_history.json",
+                            "control/active_supervision_start.json",
+                            "control/active_start_acceptance.json",
                         ]
                         if ops.REVISION
                         else []

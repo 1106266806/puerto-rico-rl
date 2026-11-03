@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import math
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -69,7 +70,10 @@ def inherited_history(value: Any) -> Any:
 def prepare() -> None:
     ops.freeze_check()
     ops.input_check()
-    directory = ops.CONTROL / "night01"
+    night_name = os.environ.get("ROLE_LEARN_NIGHT_NAME", "night01")
+    if night_name not in ("night01", "night02"):
+        raise ValueError("unregistered night execution")
+    directory = ops.CONTROL / night_name
     if directory.exists():
         raise ValueError("night identity already used; preserve terminal evidence")
     directory.mkdir()
@@ -90,7 +94,7 @@ def prepare() -> None:
         repair_end=ops.parent.cutoff("07:00"),
     )
     publish(directory / "window.json", window)
-    freeze = ops.get("control/freeze01.json")
+    freeze = ops.get(os.environ.get("ROLE_LEARN_FREEZE", "control/freeze01.json"))
     protected = dict(freeze["files"])
     required = [
         "scripts/role_learn_night.py",
@@ -132,9 +136,11 @@ def prepare() -> None:
         workload="TRAINING",
         phase="PREPRODUCTION",
         night_id="role_economy_learning_20261103_20261105_0830_01"
-        + ("_rev" + ops.REVISION if ops.REVISION else ""),
+        + ("_rev" + ops.REVISION if ops.REVISION else "")
+        + "_"
+        + night_name,
         repository=str(ROOT),
-        evidence=(ops.CONTROL / "night01_evidence").relative_to(ROOT).as_posix(),
+        evidence=(ops.CONTROL / (night_name + "_evidence")).relative_to(ROOT).as_posix(),
         branch="codex/next-generation-ai",
         origin="https://github.com/1106266806/puerto-rico-rl.git",
         baseline_commit=ops.parent.git("rev-parse", "HEAD"),
@@ -164,7 +170,7 @@ def prepare() -> None:
     publish(path, plan)
     load_plan(path)
     ops.put(
-        "control/night01_plan.json",
+        "control/" + night_name + "_plan.json",
         dict(
             path=str(path),
             sha256=sha(path),

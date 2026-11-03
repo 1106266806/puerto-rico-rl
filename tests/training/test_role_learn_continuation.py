@@ -118,3 +118,20 @@ def test_launcher_rejects_manual_or_old_supervision_receipt(
     p.write_text("{}")
     with pytest.raises(ValueError, match="identity mismatch"):
         launch.verify_trigger(dict(origin=origin, automation_id=automation, at=101))
+
+
+@pytest.mark.parametrize(
+    "origin,age", [("scheduled_heartbeat", 1), ("active_user_supervision", 901)]
+)
+def test_active_start_requires_distinct_fresh_supervision(tmp_path, monkeypatch, origin, age):
+    from scripts import role_learn_launch as launch
+
+    monkeypatch.setattr(ops, "PRIMARY", tmp_path)
+    p = tmp_path / "control/manifest.json"
+    p.parent.mkdir()
+    p.write_text("{}")
+    monkeypatch.setattr(launch.time, "time", lambda: 2000)
+    with pytest.raises(ValueError, match="stale or invalid"):
+        launch.verify_active_supervision(
+            dict(origin=origin, manifest_sha256=launch.sha(p), at=2000 - age)
+        )
