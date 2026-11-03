@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import random
 import sys
 import time
@@ -39,12 +40,35 @@ def setup(maximum: int = 300) -> tuple[Any, float]:
     register(ops.CONTROL)
     ops.freeze_check()
     ops.input_check()
+    if os.environ.get("NIGHT_WORKLOAD") == "TRAINING":
+        from scripts.night_resume import read_resume_receipt, verify_resume
+
+        digest, resume = read_resume_receipt()
+        if os.environ.get("ROLE_LEARN_RESUME_SHA") != digest:
+            raise ValueError("worker did not inherit the consumed night restore point")
+        verify_resume(ROOT, resume)
     configure()
     return Deadline(confirm.cutoff("07:30") - 120, maximum), time.perf_counter()
 
 
+def production_admission(data_only: bool = False) -> None:
+    if os.environ.get("NIGHT_WORKLOAD") != "TRAINING" or not os.environ.get(
+        "ROLE_LEARN_RESUME_SHA"
+    ):
+        raise ValueError(
+            "production requires the qualified night adapter and consumed restore binding"
+        )
+    if ops.get("control/qualification.json")["status"] != "PASS":
+        raise ValueError("real learning qualification not passed")
+    name = "initial" if data_only else "full_dataset"
+    if ops.get(f"control/budgets/{name}.json")["admitted"] is not True:
+        raise ValueError("complete fixed production budget not admitted")
+
+
 def demo(domain: str, index: int) -> None:
     lease, start = setup()
+    if domain != "Q":
+        production_admission(data_only=True)
     lane: Any = EvaluationLane(Path(ops.manifest()["experts"]), ops.data_spec(domain, index))  # type: ignore[no-untyped-call]
     bot = StrategicHeuristicBot(cross_round_enabled=True)
     resource = Resources("cpu")
@@ -187,6 +211,47 @@ def load_state(row: Any) -> Any:
     state = envelope["state"]
     if fingerprint(state) != row["state_fingerprint"]:
         raise ValueError("checkpoint full-state fingerprint mismatch")
+    arm, seed_label = row["run"].split("/")
+    if arm not in ops.manifest()["arms"] or seed_label not in ("s0", "s1", "s2"):
+        raise ValueError("unregistered checkpoint run")
+    if row["stage"] == "bc":
+        if (state["arm"], state["seed_index"], state["update"]) != (
+            arm,
+            int(seed_label[1:]),
+            row["update"],
+        ):
+            raise ValueError("BC state run/counter mismatch")
+    elif row["stage"] == "ppo":
+        if (state["kind"], state["group"], state["run_seed"], state["updates"]) != (
+            "A",
+            "C1M",
+            ops.run_seed(int(seed_label[1:])),
+            row["update"],
+        ):
+            raise ValueError("PPO state identity or counter mismatch")
+    else:
+        raise ValueError("unknown checkpoint stage")
+    if os.environ.get("ROLE_LEARN_RESUME_SHA"):
+        from scripts.night_resume import read_resume_receipt
+
+        digest, resume = read_resume_receipt()
+        if digest != os.environ["ROLE_LEARN_RESUME_SHA"]:
+            raise ValueError("changed runtime admission")
+        admitted = resume["cursor"].get(row["run"] + "/" + row["stage"])
+        if admitted is not None:
+            base = admitted["bc_updates"] if row["stage"] == "bc" else admitted["updates"]
+            chain = {r["update"]: r for r in ops.chain(row["run"], row["stage"])}
+            if (
+                base > row["update"]
+                or base not in chain
+                or chain[base]["sha256"] != admitted["checkpoint_sha256"]
+            ):
+                raise ValueError("worker checkpoint does not descend from admitted cursor")
+        elif (
+            resume["cursor"].get("fresh_factory", {}).get("checkpoint_sha256")
+            != ops.manifest()["source"]["sha256"]
+        ):
+            raise ValueError("fresh child run is not bound to the admitted mother")
     return state
 
 
@@ -291,6 +356,7 @@ def bc_step(m: Any, optimizer: Any, rng: Any, samples: Any, arm: str) -> Any:
 
 def bc(arm: str, seed_index: int) -> None:
     lease, start = setup(600)
+    production_admission()
     if arm not in ops.manifest()["arms"]:
         raise ValueError("BC route not admitted")
     run = f"{arm}/s{seed_index}"
@@ -402,6 +468,7 @@ def validate_bc(arm: str, seed_index: int) -> None:
 
 def ppo(arm: str, seed_index: int) -> None:
     lease, start = setup(600)
+    production_admission()
     if arm not in ops.manifest()["arms"]:
         raise ValueError("PPO route not admitted")
     run = f"{arm}/s{seed_index}"
@@ -473,6 +540,8 @@ def evaluate(
     qualification: bool = False,
 ) -> None:
     lease, start = setup()
+    if not qualification:
+        production_admission()
     if condition not in [*ops.manifest()["conditions"], "Strategic"] or mode not in ops.MODES:
         raise ValueError("unregistered evaluation condition")
     if condition == "Strategic" and mode != "argmax":

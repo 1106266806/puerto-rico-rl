@@ -21,6 +21,10 @@ from scripts import role_confirm_runtime as confirm
 from scripts import role_learn_ops as ops
 
 
+class BudgetNotAdmitted(RuntimeError):
+    """A preregistered no-learning branch, not an engineering failure."""
+
+
 def prepare() -> None:
     from scripts.role_window_control import actual_context
 
@@ -133,6 +137,7 @@ def freeze() -> None:
     names = set(original["files"])
     names.update(p.relative_to(ROOT).as_posix() for p in (ROOT / "scripts").glob("role_learn_*.py"))
     names.add("tests/training/test_role_learn_components.py")
+    names.add("tests/training/test_role_learn_night.py")
     tracked = set(confirm.git("ls-files").splitlines())
     if (
         not names <= tracked
@@ -149,7 +154,13 @@ def freeze() -> None:
             commit=confirm.git("rev-parse", "HEAD"),
             files={n: sha(ROOT / n) for n in sorted(names)},
             inputs={
-                n: sha(ops.PRIMARY / n) for n in ("control/manifest.json", "control/seeds.json")
+                n: sha(ops.PRIMARY / n)
+                for n in (
+                    "control/manifest.json",
+                    "control/seeds.json",
+                    "control/component_acceptance.json",
+                    "control/preproduction_history.json",
+                )
             },
         ),
     )
@@ -235,7 +246,7 @@ def estimate_budget(final: bool = False) -> Any:
     if (ops.PRIMARY / existing).exists():
         saved = ops.get(existing)
         if not saved["admitted"]:
-            raise ValueError("original full budget not admitted")
+            raise BudgetNotAdmitted("original full budget not admitted")
         return saved
     m, q = ops.manifest(), ops.get("control/qualification.json")
     costs = q["costs"]
@@ -279,11 +290,14 @@ def estimate_budget(final: bool = False) -> Any:
     )
     ops.put(f"control/budgets/{'full_dataset' if final else 'initial'}.json", result)
     if not result["admitted"]:
-        raise ValueError("full fixed learning matrix does not fit new window; do not shrink")
+        raise BudgetNotAdmitted("full fixed learning matrix does not fit new window; do not shrink")
     return result
 
 
 def pipeline() -> None:
+    if (ops.PRIMARY / "control/budget_stop.json").exists():
+        ops.get("control/budget_stop.json")
+        return
     m = ops.manifest()
     qualify()
     estimate_budget()
@@ -383,6 +397,18 @@ def controller() -> None:
     with controller_lock(ops.CONTROL):
         try:
             pipeline()
+        except BudgetNotAdmitted as error:
+            ops.put(
+                "control/budget_stop.json",
+                dict(
+                    status="NOT_RUN_BUDGET",
+                    reason=str(error),
+                    scientific_complete=False,
+                    automatic_scale_reduction=False,
+                    at=time.time(),
+                ),
+            )
+            return
         except BaseException as error:
             ops.put(
                 "control/failures/" + uuid.uuid4().hex + ".json",
@@ -391,9 +417,9 @@ def controller() -> None:
             raise
 
 
-def outer() -> None:
+def outer(phase: str = "run") -> None:
     result = p2_diag_monitor.run(  # type: ignore[no-untyped-call]
-        [sys.executable, "scripts/role_learn_control.py", "run"],
+        [sys.executable, "scripts/role_learn_control.py", phase],
         ops.CONTROL / ("outer_" + uuid.uuid4().hex[:8]),
         confirm.cutoff("07:30"),
         confirm.cutoff("07:30") - time.time(),
