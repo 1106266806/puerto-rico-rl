@@ -77,6 +77,9 @@ def prepare() -> None:
         dict(
             parent=ops.get("control/inherited_history.json"),
             current=ops.get("control/preproduction_history.json"),
+            continuation=ops.get("control/continuation_engineering_history.json")
+            if ops.REVISION
+            else {},
         )
     )
     publish(directory / "history.json", inherited)
@@ -128,7 +131,8 @@ def prepare() -> None:
         schema=2,
         workload="TRAINING",
         phase="PREPRODUCTION",
-        night_id="role_economy_learning_20261103_20261105_0830_01",
+        night_id="role_economy_learning_20261103_20261105_0830_01"
+        + ("_rev" + ops.REVISION if ops.REVISION else ""),
         repository=str(ROOT),
         evidence=(ops.CONTROL / "night01_evidence").relative_to(ROOT).as_posix(),
         branch="codex/next-generation-ai",

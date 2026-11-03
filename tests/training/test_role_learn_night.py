@@ -131,12 +131,8 @@ def test_unproven_revision_never_bypasses_gate(tmp_path, monkeypatch):
         obj.adapter("diagnose")
 
 
-@pytest.mark.parametrize(
-    "night,qualification,budget", [(False, True, True), (True, False, True), (True, True, False)]
-)
-def test_production_rejects_missing_night_qualification_or_full_budget(
-    monkeypatch, night, qualification, budget
-):
+@pytest.mark.parametrize("night,qualification", [(False, True), (True, False)])
+def test_production_rejects_missing_night_or_qualification(monkeypatch, night, qualification):
     from scripts import role_learn_ops as learning_ops
     from scripts.role_learn_work import production_admission
 
@@ -148,7 +144,7 @@ def test_production_rejects_missing_night_qualification_or_full_budget(
         lambda name: (
             dict(status="PASS" if qualification else "FAIL")
             if "qualification" in name
-            else dict(admitted=budget)
+            else dict(admitted=False)
         ),
     )
     with pytest.raises(ValueError):

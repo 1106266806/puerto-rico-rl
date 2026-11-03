@@ -21,8 +21,8 @@ from scripts import role_confirm_runtime as confirm
 from scripts import role_learn_ops as ops
 
 
-class BudgetNotAdmitted(RuntimeError):
-    """A preregistered no-learning branch, not an engineering failure."""
+class DispatchWindowClosed(RuntimeError):
+    """The next bounded unit and its recovery no longer fit before compute cutoff."""
 
 
 def prepare() -> None:
@@ -138,6 +138,12 @@ def freeze() -> None:
     names.update(p.relative_to(ROOT).as_posix() for p in (ROOT / "scripts").glob("role_learn_*.py"))
     names.add("tests/training/test_role_learn_components.py")
     names.add("tests/training/test_role_learn_night.py")
+    names.update(
+        p.relative_to(ROOT).as_posix()
+        for p in (ROOT / "tests/training").glob("test_role_learn_*.py")
+    )
+    if ops.REVISION:
+        names.add("prompts/prompt159_ROLE_ECONOMY_LEARNING_CONTINUATION.md")
     tracked = set(confirm.git("ls-files").splitlines())
     if (
         not names <= tracked
@@ -160,6 +166,15 @@ def freeze() -> None:
                     "control/seeds.json",
                     "control/component_acceptance.json",
                     "control/preproduction_history.json",
+                    *(
+                        [
+                            "control/continuation.json",
+                            "control/qualification.json",
+                            "control/continuation_engineering_history.json",
+                        ]
+                        if ops.REVISION
+                        else []
+                    ),
                 )
             },
         ),
@@ -169,8 +184,8 @@ def freeze() -> None:
 
 def dispatch(label: str, args: list[str], maximum: int = 300) -> float:
     ops.freeze_check()
-    if time.time() + maximum + 120 + 600 >= confirm.cutoff("07:30"):
-        raise TimeoutError("insufficient complete-unit, recovery and audit reserve")
+    if time.time() + maximum + 120 >= confirm.cutoff("07:30"):
+        raise DispatchWindowClosed("next bounded unit and recovery exceed compute cutoff")
     directory = ops.CONTROL / "commands" / (label + "_" + uuid.uuid4().hex[:8])
     begin = time.perf_counter()
     result = p2_native.run(
@@ -244,10 +259,7 @@ def qualify() -> None:
 def estimate_budget(final: bool = False) -> Any:
     existing = f"control/budgets/{'full_dataset' if final else 'initial'}.json"
     if (ops.PRIMARY / existing).exists():
-        saved = ops.get(existing)
-        if not saved["admitted"]:
-            raise BudgetNotAdmitted("original full budget not admitted")
-        return saved
+        return ops.get(existing)
     m, q = ops.manifest(), ops.get("control/qualification.json")
     costs = q["costs"]
     bc_costs = []
@@ -274,7 +286,8 @@ def estimate_budget(final: bool = False) -> Any:
     required = 1.5 * raw + 7200
     remaining = confirm.cutoff("07:30") - time.time()
     result = dict(
-        admitted=required < remaining,
+        advisory_only=True,
+        would_fit_complete_matrix=required < remaining,
         final=final,
         required_seconds=required,
         available_seconds=remaining,
@@ -289,15 +302,12 @@ def estimate_budget(final: bool = False) -> Any:
         at=time.time(),
     )
     ops.put(f"control/budgets/{'full_dataset' if final else 'initial'}.json", result)
-    if not result["admitted"]:
-        raise BudgetNotAdmitted("full fixed learning matrix does not fit new window; do not shrink")
     return result
 
 
 def pipeline() -> None:
-    if (ops.PRIMARY / "control/budget_stop.json").exists():
-        ops.get("control/budget_stop.json")
-        return
+    if (ops.PRIMARY / "control/window_delivery_seal.json").exists():
+        raise ValueError("sealed execution cannot restart; use authorized continuation")
     m = ops.manifest()
     qualify()
     estimate_budget()
@@ -397,11 +407,11 @@ def controller() -> None:
     with controller_lock(ops.CONTROL):
         try:
             pipeline()
-        except BudgetNotAdmitted as error:
+        except DispatchWindowClosed as error:
             ops.put(
-                "control/budget_stop.json",
+                "control/status.json",
                 dict(
-                    status="NOT_RUN_BUDGET",
+                    status="PARTIAL_TIME_LIMIT",
                     reason=str(error),
                     scientific_complete=False,
                     automatic_scale_reduction=False,

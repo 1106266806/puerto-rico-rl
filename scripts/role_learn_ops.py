@@ -23,9 +23,21 @@ from scripts import role_confirm_runtime as _parent
 parent = _parent
 
 ID = "EXPERT_POOL_ROLE_ECONOMY_LEARN_01"
-PRIMARY = Path("D:/PuertoRicoArtifacts") / ID
-BACKUP = Path("C:/Users/Lenovo/PuertoRicoArtifactBackup") / ID
-CONTROL = parent.CONTROL / "learning"
+
+
+def execution_paths(revision: str) -> tuple[Path, Path, Path]:
+    if revision not in ("", "02"):
+        raise ValueError("unregistered learning execution revision")
+    storage = ID + ("_REV" + revision if revision else "")
+    return (
+        Path("D:/PuertoRicoArtifacts") / storage,
+        Path("C:/Users/Lenovo/PuertoRicoArtifactBackup") / storage,
+        parent.CONTROL / ("learning_revision" + revision if revision else "learning"),
+    )
+
+
+REVISION = os.environ.get("ROLE_LEARN_REVISION", "")
+PRIMARY, BACKUP, CONTROL = execution_paths(REVISION)
 WINDOW = parent.WINDOW
 MODES = ("H_role", "argmax", "sample")
 
@@ -36,6 +48,8 @@ def seed(*labels: Any) -> int:
 
 
 def put(name: str, value: Any, raw: bool = False) -> str:
+    if (PRIMARY / "control/window_delivery_seal.json").exists():
+        raise ValueError("sealed learning execution is immutable; use a new authorized revision")
     if time.time() >= parent.cutoff("08:10"):
         raise TimeoutError("learning writer cutoff")
     data = value if raw else encoded(value)
@@ -95,6 +109,25 @@ def input_check() -> None:
     checked(parent.PRIMARY / "analysis/summary.json", manifest()["confirmation_sha256"])
     if parent.get("analysis/summary.json")["independent_full_audit"]["status"] != "PASS":
         raise ValueError("confirmation audit not passed")
+    continuation_check()
+
+
+def continuation_check() -> None:
+    """Storage revision changes neither the scientific ID nor any seed domain."""
+    if not REVISION:
+        return
+    row = get("control/continuation.json")
+    if (row["revision"], row["task"], row["window"]) != (REVISION, ID, WINDOW):
+        raise ValueError("continuation identity mismatch")
+    for field, path in (("primary", PRIMARY), ("backup", BACKUP), ("control", CONTROL)):
+        if Path(row[field]).resolve() != path.resolve():
+            raise ValueError("continuation storage mismatch")
+    checked(ROOT / row["authorization"], row["authorization_sha256"])
+    checked(Path(row["parent_seal"]), row["parent_seal_sha256"])
+    checked(Path(row["parent_qualification"]), row["parent_qualification_sha256"])
+    checked(PRIMARY / "control/qualification.json", row["parent_qualification_sha256"])
+    checked(PRIMARY / "control/manifest.json", row["manifest_sha256"])
+    checked(PRIMARY / "control/seeds.json", row["seeds_sha256"])
 
 
 def freeze_check() -> None:

@@ -60,9 +60,7 @@ def production_admission(data_only: bool = False) -> None:
         )
     if ops.get("control/qualification.json")["status"] != "PASS":
         raise ValueError("real learning qualification not passed")
-    name = "initial" if data_only else "full_dataset"
-    if ops.get(f"control/budgets/{name}.json")["admitted"] is not True:
-        raise ValueError("complete fixed production budget not admitted")
+    ops.continuation_check()
 
 
 def demo(domain: str, index: int) -> None:

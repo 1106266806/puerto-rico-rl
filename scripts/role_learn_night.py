@@ -195,8 +195,8 @@ def task() -> None:
         status="COMPLETE",
         restored_from=restored_from,
         resume=resume,
-        scientific_status="NOT_RUN_BUDGET"
-        if (ops.PRIMARY / "control/budget_stop.json").exists()
+        scientific_status=ops.get("control/status.json")["status"]
+        if (ops.PRIMARY / "control/status.json").exists()
         else "STAGE_COMPLETE",
     )
 
