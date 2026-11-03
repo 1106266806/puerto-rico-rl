@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "task": "EXPERT_POOL_ROLE_ECONOMY_CONFIRM_01",
+  "scope": "specification_only",
+  "runtime_enabled": false,
+  "window": null,
+  "samples_per_table": 32,
+  "arms": [
+    "B",
+    "S",
+    "R",
+    "E",
+    "J"
+  ],
+  "seed_base": 10000000,
+  "bootstrap_repetitions": 10000,
+  "dev_combinations": {
+    "T1": [
+      [
+        "s0M",
+        "s1M",
+        "s2M"
+      ]
+    ],
+    "T2": [
+      [
+        "E1973",
+        "E1996",
+        "E1910"
+      ],
+      [
+        "E6",
+        "E1973",
+        "E1910"
+      ],
+      [
+        "E6",
+        "E1973",
+        "E1996"
+      ],
+      [
+        "E6",
+        "E1996",
+        "E1910"
+      ]
+    ],
+    "T3": [
+      [
+        "s0M",
+        "s1M",
+        "E1910"
+      ],
+      [
+        "s0M",
+        "s1M",
+        "E1973"
+      ],
+      [
+        "s0M",
+        "s1M",
+        "E1996"
+      ],
+      [
+        "s0M",
+        "s1M",
+        "E6"
+      ],
+      [
+        "s0M",
+        "s2M",
+        "E1910"
+      ],
+      [
+        "s0M",
+        "s2M",
+        "E1973"
+      ],
+      [
+        "s0M",
+        "s2M",
+        "E1996"
+      ],
+      [
+        "s0M",
+        "s2M",
+        "E6"
+      ],
+      [
+        "s1M",
+        "s2M",
+        "E1910"
+      ],
+      [
+        "s1M",
+        "s2M",
+        "E1973"
+      ],
+      [
+        "s1M",
+        "s2M",
+        "E1996"
+      ],
+      [
+        "s1M",
+        "s2M",
+        "E6"
+      ]
+    ],
+    "T4": [
+      [
+        "s0M",
+        "E1973",
+        "E1910"
+      ],
+      [
+        "s0M",
+        "E1973",
+        "E1996"
+      ],
+      [
+        "s0M",
+        "E1996",
+        "E1910"
+      ],
+      [
+        "s0M",
+        "E6",
+        "E1910"
+      ],
+      [
+        "s0M",
+        "E6",
+        "E1973"
+      ],
+      [
+        "s0M",
+        "E6",
+        "E1996"
+      ],
+      [
+        "s1M",
+        "E1973",
+        "E1910"
+      ],
+      [
+        "s1M",
+        "E1973",
+        "E1996"
+      ],
+      [
+        "s1M",
+        "E1996",
+        "E1910"
+      ],
+      [
+        "s1M",
+        "E6",
+        "E1910"
+      ],
+      [
+        "s1M",
+        "E6",
+        "E1973"
+      ],
+      [
+        "s1M",
+        "E6",
+        "E1996"
+      ],
+      [
+        "s2M",
+        "E1973",
+        "E1910"
+      ],
+      [
+        "s2M",
+        "E1973",
+        "E1996"
+      ],
+      [
+        "s2M",
+        "E1996",
+        "E1910"
+      ],
+      [
+        "s2M",
+        "E6",
+        "E1910"
+      ],
+      [
+        "s2M",
+        "E6",
+        "E1973"
+      ],
+      [
+        "s2M",
+        "E6",
+        "E1996"
+      ]
+    ],
+    "T5": [
+      [
+        "E59",
+        "E469",
+        "E469"
+      ],
+      [
+        "E59",
+        "E59",
+        "E469"
+      ]
+    ],
+    "T6": [
+      [
+        "Strategic",
+        "Strategic",
+        "Strategic"
+      ]
+    ]
+  },
+  "baseline": {
+    "task": "EXPERT_POOL_ROLE_ECONOMY_PROBE_01",
+    "source_sha256": "daf4a65e0ee20095045dd8ac44d5e830cbe8c1f25cb0c1aa1188102b047d2460",
+    "source_commit": "d504ecb5bdd4a81f9695403bdca940f0c1bbcb41",
+    "freeze_path": "D:\\PuertoRicoArtifacts\\EXPERT_POOL_ROLE_ECONOMY_PROBE_01\\control\\freeze02.json",
+    "freeze_sha256": "df7bc047272c4f33e453e26d89d1d70154dbbe1b622be9f0a1960f18603f0df3",
+    "scenarios_path": "D:\\PuertoRicoArtifacts\\EXPERT_POOL_ROLE_ECONOMY_PROBE_01\\control\\scenarios.json",
+    "scenarios_sha256": "cac14ccc980f7c90b7a3c9b046e2c113a0f97cfcbd33aa4cfab10af73fc710f5",
+    "source_files": {
+      "scripts/role_economy_work.py": "e79af100fb5f5cd77bd2d72cb311c837f5bcd7b1fceb3e0153bb1bfd816392a8",
+      "scripts/followup_work.py": "1eb8b38bdbc669fb745e11c902cdbff72e6ad7d2c1044d605b15b304469623a3",
+      "scripts/credit_evaluation.py": "fa867ce26c63340982312ffe82b193682635d158733b966f1c19b5fa6fead1c8",
+      "scripts/role_ident_replay.py": "68581fa78b7f71fee3b690543e3401ee11dc9fe57b9014f99179ef7276d112c9",
+      "scripts/role_value_work.py": "d3c2051ba7f1aaac9ce36f492738010d5f8699bb75a8358e2ce088dbca714c6d",
+      "src/puerto_rico/rl/expert_pool_credit.py": "4c7efdcb65d1066628e39ff3c4e6659c0f3e887a6b5998c1fa05e7dd380d4c3a",
+      "src/puerto_rico/rl/expert_pool_p2.py": "94676a46eeafcbe6fba8706d5bcd1673fe1978af5c94c5c690e724b122c627c6",
+      "src/puerto_rico/rl/expert_pool_storage_v2.py": "17bc34e984d3edb662d9002af0e0c248ef5ebcf9cc158ed9eb3929ea41b831ca",
+      "src/puerto_rico/bots/strategic_heuristic_bot.py": "cee4f900ffb248e7f20eeded36145e71e2107684d3bc567635adea10acc29acc"
+    }
+  },
+  "assets": {
+    "primary": "D:/PuertoRicoArtifacts/EXPERT_POOL_ROLE_ECONOMY_CONFIRM_01",
+    "backup": "C:/Users/Lenovo/PuertoRicoArtifactBackup/EXPERT_POOL_ROLE_ECONOMY_CONFIRM_01"
+  },
+  "qualification": {
+    "roots": 6,
+    "five_arm_continuations": 30,
+    "extra_J": 6,
+    "extra_B_equivalence": 6,
+    "status": "NOT_RUN"
+  },
+  "supervised_updates": 0,
+  "ppo_updates": 0,
+  "training_admitted": false
+}
