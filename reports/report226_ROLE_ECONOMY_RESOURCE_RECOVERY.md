@@ -24,6 +24,8 @@ P/R/J各三个种子均已提交128次PPO更新，合计1152次；R/J六个模�
 
 16项定向资源/备份检查通过；新增模块Ruff和定向mypy通过。首次受限权限运行有14项通过、2项硬链接权限失败，原tests01.xml保留；同一组检查在真实Windows权限下tests02.xml全部通过，不修改断言或发布实现。sandbox_hardlink_permission从5继承为6。初次定向mypy缺psutil类型桩，通过局部标明该外部依赖未提供类型声明解决，原静态失败另记1次；未安装新依赖或绕过其他检查。
 
+首次运维计划准备因新增类型桩根因未加入issues注册而被原load_plan拒绝；该计划尚未启动任何监督器。night04/plan.json与history04.json原件保留，后继plan02.json/history05.json补全显式注册并继承qualification_namespace_binding从8到9，不移除原验证器或重置计数。
+
 证据：learning_revision02/resource_contracts04/tests01.xml、tests02.xml；主备control/resource_incident04.json、resource04_exit_verified.json、resource_recovery04.json；新night04与resource_resume04目录。
 
 本报告在启动前冻结。实际F盘完整冷恢复、控制器启动与后续评测增长分别以night04_evidence、resource_resume04和agent_handoff.json为准；准备或等待状态不能冒充评测已恢复。
