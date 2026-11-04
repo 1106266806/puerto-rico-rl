@@ -84,6 +84,8 @@ def pack(root: Path, archive: Path, manifest: Path) -> dict[str, Any]:
             with path.open("rb") as source:
                 reader = DigestReader(source)
                 tar.addfile(info, reader)
+            # Streaming writes need no in-memory index of hundreds of thousands of headers.
+            tar.members.clear()
             after = path.stat()
             if (before.st_size, before.st_mtime_ns, before.st_ino) != (
                 after.st_size,
@@ -142,6 +144,8 @@ def verify_archive(archive: Path, manifest: Path) -> dict[str, Any]:
                 raise ValueError("missing archive entry")
             with stream:
                 digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            # Iteration advances through file offsets; retain no completed header cache.
+            tar.members.clear()
             if digest != row["sha256"]:
                 raise ValueError("archive entry SHA mismatch: " + item.name)
             count += 1
@@ -152,28 +156,37 @@ def verify_archive(archive: Path, manifest: Path) -> dict[str, Any]:
 
 
 def archive() -> None:
-    own = register(SCOPE / "archive_writer")
+    attempt = os.environ.get("ROLE_LEARN_ARCHIVE_ATTEMPT", "01")
+    if attempt not in ("01", "02"):
+        raise ValueError("unregistered archive preservation attempt")
+    suffix = "" if attempt == "01" else attempt
+    own = register(SCOPE / ("archive_writer" + suffix))
+    execution_commit = ops.parent.git("rev-parse", "HEAD")
     guard()
     ops.freeze_check()
     ops.input_check()
-    evidence = SCOPE / "window_control_evidence.tar.gz"
-    manifest = SCOPE / "window_control_manifest.jsonl.gz"
+    evidence = SCOPE / ("window_control_evidence" + suffix + ".tar.gz")
+    manifest = SCOPE / ("window_control_manifest" + suffix + ".jsonl.gz")
+    evidence_name = "window_control_evidence.tar.gz"
+    manifest_name = "window_control_manifest.jsonl.gz"
     result = pack(ops.parent.CONTROL, evidence, manifest)
-    for path in (evidence, manifest):
+    for path, name in ((evidence, evidence_name), (manifest, manifest_name)):
         for base in (ops.PRIMARY, ops.BACKUP):
-            copy_verified(path, base / "delivery" / path.name)
+            copy_verified(path, base / "delivery" / name)
     actual = verify_archive(
-        ops.BACKUP / "delivery" / evidence.name, ops.BACKUP / "delivery" / manifest.name
+        ops.BACKUP / "delivery" / evidence_name, ops.BACKUP / "delivery" / manifest_name
     )
     if actual["files"] != result["files"] or actual["bytes"] != result["bytes"]:
         raise ValueError("physical F archive differs")
     row = dict(
         status="PASS",
+        archive_attempt=attempt,
+        execution_commit=execution_commit,
         identity=own,
         source=str(ops.parent.CONTROL),
-        archive="delivery/" + evidence.name,
+        archive="delivery/" + evidence_name,
         archive_sha256=sha(evidence),
-        manifest="delivery/" + manifest.name,
+        manifest="delivery/" + manifest_name,
         manifest_sha256=sha(manifest),
         physical_backup=str(ops.BACKUP.resolve()),
         scope="all stopped window control, including old failures and unfinished restore",
@@ -184,7 +197,7 @@ def archive() -> None:
         at=time.time(),
     )
     ops.put("control/final_control_archive.json", row)
-    publish(SCOPE / "archive_complete.json", row)
+    publish(SCOPE / ("archive_complete" + suffix + ".json"), row)
     print("ARCHIVE_COMPLETE", json.dumps(row), flush=True)
 
 
