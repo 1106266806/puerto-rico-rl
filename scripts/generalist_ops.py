@@ -322,6 +322,9 @@ def freeze() -> None:
                     PRIMARY / "control/registry.json",
                     PRIMARY / "control/input_inventory.json",
                     PRIMARY / "control/seeds.json",
+                    PRIMARY / "control/component_acceptance.json",
+                    PRIMARY / "control/preproduction_history.json",
+                    PRIMARY / "control/qualification.json",
                 ]
                 if p.exists()
             },

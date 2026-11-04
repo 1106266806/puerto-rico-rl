@@ -39,6 +39,15 @@ def dispatch(
 
 
 def qualify() -> None:
+    if ops.get("control/input_inventory.json")["status"] != "PASS":
+        raise ValueError("verified inputs missing")
+    component = ops.get("control/component_acceptance.json")
+    if component["status"] != "PASS":
+        raise ValueError("component acceptance missing")
+    from experiment_ops.core import checked
+
+    for item in component["files"]:
+        checked(ROOT / item["path"], item["sha256"])
     for arm in spec.ARMS:
         path = f"qualification/{arm}/result.json"
         if not (ops.PRIMARY / path).exists():

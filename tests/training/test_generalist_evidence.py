@@ -98,6 +98,9 @@ def test_competition_rank_and_fractional_tie_win():
 def test_hierarchical_analysis_and_selection_require_actual_strength(monkeypatch):
     published = {}
     monkeypatch.setattr(ops, "freeze_check", lambda: None)
+    monkeypatch.setattr(
+        analysis, "crossplay_summary", lambda: dict(games=192, diagnostic_only=True)
+    )
     monkeypatch.setattr(ops, "put", lambda name, value: published.__setitem__(name, value))
     ranks = {"MF": 3.75, "MS": 3.5, "TF": 3.25, "TS": 2.25, "P": 3.0, "E6": 1.25, "Strategic": 2.75}
 

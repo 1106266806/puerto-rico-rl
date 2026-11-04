@@ -86,8 +86,39 @@ def interval(point: float, draws: np.ndarray, alpha: float = 0.05) -> dict[str, 
     )
 
 
+def crossplay_summary() -> dict[str, Any]:
+    totals = {arm: dict(games=0, rank=0.0, win=0.0, score=0.0) for arm in spec.ARMS}
+    for s in range(3):
+        for index in range(16):
+            row = ops.get(f"crossplay/s{s}/{index:03}.json")
+            games = ops.load(row["payload"], row["sha256"])
+            if len(games) != 4:
+                raise ValueError("incomplete crossplay seat block")
+            for game in games:
+                metrics(game)
+                if sorted(game["arms"]) != sorted(spec.ARMS) or game["spec"]["seed"] != spec.seed(
+                    "cross-game", s, index
+                ):
+                    raise ValueError("crossplay pairing differs")
+                for seat, arm in enumerate(game["arms"]):
+                    pos = next(i for i, g in enumerate(game["ranking_groups"]) if seat in g)
+                    totals[arm]["games"] += 1
+                    totals[arm]["rank"] += 1 + sum(len(g) for g in game["ranking_groups"][:pos])
+                    totals[arm]["win"] += 1 / len(game["ranking_groups"][0]) if pos == 0 else 0
+                    totals[arm]["score"] += game["scores"][str(seat)]
+    return dict(
+        games=192,
+        diagnostic_only=True,
+        arms={
+            a: {k: (v if k == "games" else v / 192) for k, v in row.items()}
+            for a, row in totals.items()
+        },
+    )
+
+
 def analyze() -> None:
     ops.freeze_check()
+    crossplay = crossplay_summary()
     conditions = (
         [f"{a}_s{s}" for a in spec.ARMS for s in range(3)] + list(spec.P) + ["E6", "Strategic"]
     )
@@ -275,6 +306,7 @@ def analyze() -> None:
             independent_arithmetic="PASS",
             promotion=False,
             shared_anchors=True,
+            crossplay=crossplay,
         ),
     )
     ops.put(

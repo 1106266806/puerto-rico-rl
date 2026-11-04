@@ -316,6 +316,7 @@ def test_analysis() -> None:
     rng = np.random.default_rng(spec.seed("bootstrap", "test"))
     seed_draw = rng.integers(0, 3, (10000, 3))
     estimates = {}
+    win_estimate = None
     for t in ("X1", "X2", "X3"):
         draws = rng.integers(0, spec.scenarios(t), (10000, spec.scenarios(t)))
         matrix = np.stack(
@@ -335,6 +336,10 @@ def test_analysis() -> None:
             per_seed=per_seed,
             draws=matrix,
         )
+        if t == "X1":
+            wins = np.stack([data[f"{arm}_s{s}"][t]["win"][draws].mean(1) for s in range(3)], 1)
+            point = sum(float(data[f"{arm}_s{s}"][t]["win"].mean()) for s in range(3)) / 3
+            win_estimate = interval(point, np.take_along_axis(wins, seed_draw, axis=1).mean(1))
     matrix = sum(estimates[t]["draws"] for t in estimates) / 3
     per_seed = [sum(estimates[t]["per_seed"][s] for t in estimates) / 3 for s in range(3)]
     total = interval(sum(per_seed) / 3, np.take_along_axis(matrix, seed_draw, axis=1).mean(1))
@@ -366,6 +371,13 @@ def test_analysis() -> None:
             tables=estimates,
             win_gain=win_gain,
             promotion=False,
+            absolute_evolver_win=win_estimate,
+            competitive=bool(win_estimate is not None and win_estimate["interval"][0] > 0.25),
+            stable_victory=bool(win_estimate is not None and win_estimate["interval"][0] > 0.5),
+            mean={
+                c: {t: {k: float(v.mean()) for k, v in cols.items()} for t, cols in tables.items()}
+                for c, tables in data.items()
+            },
         ),
     )
 

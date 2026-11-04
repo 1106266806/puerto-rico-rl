@@ -32,10 +32,12 @@ def response(**value: Any) -> None:
 
 
 def inspect(materialize: bool = True) -> dict[str, Any]:
+    from puerto_rico.rl.expert_pool_credit_train import configure
     from puerto_rico.rl.generalist_runtime import Neural, Trainer
     from scripts.qualify_expert_pool_p2 import equal
 
     ops.configure()
+    configure()
     ops.freeze_check()
     with controller_lock(ops.CONTROL / "controller"):
         scopes = [p for p in (ops.CONTROL / "commands", ops.CONTROL / "workers") if p.exists()]
@@ -219,6 +221,8 @@ def validate() -> None:
     checks = ops.get("control/component_acceptance.json")
     if checks["status"] != "PASS":
         raise ValueError("component qualification failed")
+    for item in checks["files"]:
+        checked(ROOT / item["path"], item["sha256"])
     response(
         status="PASS",
         checks=dict(

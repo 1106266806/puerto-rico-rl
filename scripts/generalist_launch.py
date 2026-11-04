@@ -24,7 +24,12 @@ def prepare() -> None:
     ops.freeze_check()
     directory = ops.CONTROL / "night01"
     directory.mkdir(exist_ok=False)
-    history = inherited_history(ops.get("control/inherited_history.json"))
+    history = inherited_history(
+        dict(
+            parent=ops.get("control/inherited_history.json"),
+            current=ops.get("control/preproduction_history.json"),
+        )
+    )
     publish(directory / "history.json", history)
     publish(
         directory / "window.json",
