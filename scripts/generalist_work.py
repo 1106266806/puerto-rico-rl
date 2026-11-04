@@ -37,6 +37,12 @@ def setup(domain: str, maximum: int) -> Any:
     if domain == "train":
         if ops.get("control/qualification.json")["status"] != "PASS":
             raise ValueError("production qualification missing")
+        if os.environ.get("NIGHT_WORKLOAD") != "TRAINING":
+            raise ValueError("production requires admitted schema-2 task")
+        from scripts.night_resume import read_resume_receipt, verify_resume
+
+        _, resume = read_resume_receipt()
+        verify_resume(ROOT, resume)
     return Deadline(ops.cutoff("07:30") - 120, maximum)
 
 
@@ -54,9 +60,37 @@ def train(arm: str, s: int, domain: str = "train") -> None:
         return
     trainer = Trainer(arm, s, Path(ops.get("control/manifest.json")["experts"]), saved, domain)
     try:
+        if domain == "train":
+            from scripts.night_resume import read_resume_receipt
+
+            _, resume = read_resume_receipt()
+            admitted = resume["cursor"][f"{arm}/s{s}"]
+            if trainer.updates < admitted["updates"]:
+                raise ValueError("worker cursor precedes admitted restore")
+            if admitted.get("fresh_factory") and previous is None:
+                if fingerprint(trainer.model.state_dict()) != admitted["initial_model_fingerprint"]:
+                    raise ValueError("worker factory differs from admitted initialization")
+            if previous is not None:
+                if fingerprint(saved) != previous["state_fingerprint"]:
+                    raise ValueError("worker full-state fingerprint mismatch")
+                if not admitted.get("fresh_factory"):
+                    anchor = ops.get(ops.receipt(arm, s, admitted["updates"]))
+                    from experiment_ops.core import sha
+
+                    if (
+                        sha(ops.BACKUP / ops.receipt(arm, s, anchor["update"]))
+                        != admitted["receipt_sha256"]
+                    ):
+                        raise ValueError("worker receipt ancestry differs from restore")
         if previous is None:
             state = trainer.snapshot()
-            ops.commit_state(arm, s, state, dict(initial=True), domain)
+            ops.commit_state(
+                arm,
+                s,
+                state,
+                dict(initial=True, parameters=sum(p.numel() for p in trainer.model.parameters())),
+                domain,
+            )
             weight(arm, s, state, domain)
         trainer.generations = spec.pool(
             arm, trainer.updates, ops.snapshots(arm, s, domain), s, domain
@@ -158,11 +192,20 @@ def endpoint(name: str) -> dict[str, Any] | str:
         return name
     arm, s = name.split("_")
     row = ops.get(f"train/{arm}/{s}/policies/0096.json")
-    ops.latest(arm, int(s[1:]))
+    final = ops.latest(arm, int(s[1:]))
+    if final["update"] != 96 or (
+        row["arm"],
+        row["seed"],
+        row["domain"],
+        row["update"],
+        row["kind"],
+    ) != (arm, int(s[1:]), "train", 96, spec.kind(arm)):
+        raise ValueError("fixed endpoint reference identity differs")
     return cast(dict[str, Any], row)
 
 
 def evaluate(condition: str, mode: str, table: str, index: int) -> None:
+    started = time.perf_counter()
     engineering = os.environ.get("GENERALIST_ENGINEERING") == "Q-evaluation"
     lease = setup("Q-evaluation" if engineering else "train", 300)
     if engineering and table.startswith("X"):
@@ -266,6 +309,7 @@ def evaluate(condition: str, mode: str, table: str, index: int) -> None:
             table=table,
             index=index,
             resources=resource.check(),
+            seconds=time.perf_counter() - started,
         ),
     )
 

@@ -73,6 +73,8 @@ def evaluation_tasks() -> list[tuple[str, str, str, int]]:
             for i in range(4):
                 for name in sensitivity:
                     tasks.append((name, mode, table, i))
+    if len(tasks) * 4 + 192 != ops.get("control/manifest.json")["dev_games"]:
+        raise ValueError("fixed development count differs from approved manifest")
     return tasks
 
 

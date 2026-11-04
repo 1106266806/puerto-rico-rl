@@ -198,6 +198,11 @@ def freeze_check() -> None:
         checked(ROOT / name, digest)
     if git("branch", "--show-current") != "codex/next-generation-ai":
         raise ValueError("factorial development branch changed")
+    inventory = PRIMARY / "control/input_inventory.json"
+    if inventory.exists():
+        for item in get("control/input_inventory.json")["files"]:
+            for name in item["paths"]:
+                checked(Path(name), item["sha256"])
 
 
 def prepare() -> None:

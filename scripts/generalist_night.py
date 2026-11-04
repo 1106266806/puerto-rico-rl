@@ -51,6 +51,8 @@ def inspect(materialize: bool = True) -> dict[str, Any]:
         target = ops.CONTROL / "resume_views" / (digest + ".bin")
         if materialize:
             copy_verified(path, target)
+        elif not target.exists():
+            return str(path)
         checked(target, digest)
         key = target.relative_to(ROOT).as_posix()
         artifacts[key] = digest
@@ -69,6 +71,26 @@ def inspect(materialize: bool = True) -> dict[str, Any]:
         for s in range(3):
             row = ops.latest(arm, s)
             if not row:
+                import torch
+
+                from puerto_rico.rl.expert_pool_credit import ActorCritic
+                from scripts.p2_transactions import fingerprint
+
+                run_seed = spec.seed("train", "run", s)
+                with torch.random.fork_rng(devices=[]):
+                    torch.manual_seed(spec.seed("initialization", run_seed))
+                    model = ActorCritic(spec.kind(arm))
+                if not all(t.isfinite().all() for t in model.state_dict().values()):
+                    raise ValueError("fresh factory nonfinite")
+                cursors[f"{arm}/s{s}"] = dict(
+                    updates=0,
+                    added_samples=0,
+                    fresh_factory=True,
+                    kind=spec.kind(arm),
+                    run_seed=run_seed,
+                    initial_model_fingerprint=fingerprint(model.state_dict()),
+                )
+                del model
                 continue
             state = ops.load(row["payload"], row["sha256"])
             trainer = Trainer(
@@ -87,6 +109,7 @@ def inspect(materialize: bool = True) -> dict[str, Any]:
                 checkpoint=name,
                 checkpoint_sha256=row["sha256"],
                 state_fingerprint=row["state_fingerprint"],
+                receipt_sha256=sha(ops.BACKUP / ops.receipt(arm, s, row["update"])),
             )
     window = Path(os.environ["NIGHT_PLAN"]).parent / "window.json"
     artifacts[window.relative_to(ROOT).as_posix()] = sha(window)

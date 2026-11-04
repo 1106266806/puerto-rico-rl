@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 import numpy as np
 import torch
-from experiment_ops.core import encoded
+from experiment_ops.core import encoded, publish, read
 from experiment_ops.native import controller_lock, verify_exit
 
 from puerto_rico.core.replay import state_hash
@@ -77,6 +77,7 @@ def interfaces() -> None:
     from scripts import p2_native
 
     timeout_root = ops.CONTROL / "qualification_timeout"
+    previous_commands = set(timeout_root.glob("command_*"))
     try:
         p2_native.run(
             [str(ops.PYTHON), "-c", "import time;time.sleep(30)"],
@@ -89,29 +90,47 @@ def interfaces() -> None:
         pass
     else:
         raise ValueError("native timeout did not fire")
-    proof = verify_exit([timeout_root], [])
+    new_commands = set(timeout_root.glob("command_*")) - previous_commands
+    if len(new_commands) != 1:
+        raise ValueError("timeout command identity ambiguous")
+    closed = read(next(iter(new_commands)) / "closed.json")
+    if not closed["population"]:
+        raise ValueError("timeout has no registered child population")
+    for identity in closed["population"]:
+        publish(
+            timeout_root
+            / "child_population/native"
+            / f"{identity['pid']}_{identity['created_ticks']}.json",
+            identity,
+        )
+    proof = verify_exit([timeout_root / "child_population"], [])
     if proof["status"] != "PASS":
         raise ValueError("native timeout population remains live")
     with controller_lock(ops.CONTROL / "qualification_lock"):
-        code = (
-            __import__("subprocess")
-            .run(
-                [
-                    str(ops.PYTHON),
-                    "-c",
-                    "from pathlib import Path;"
-                    "from experiment_ops.native import controller_lock;\n"
-                    "with controller_lock(Path(r'"
-                    + str(ops.CONTROL / "qualification_lock")
-                    + "')):pass",
-                ],
-                cwd=ROOT,
-                capture_output=True,
-            )
-            .returncode
+        result = __import__("subprocess").run(
+            [
+                str(ops.PYTHON),
+                "-c",
+                "from pathlib import Path;"
+                "from experiment_ops.native import controller_lock;\n"
+                "with controller_lock(Path(r'"
+                + str(ops.CONTROL / "qualification_lock")
+                + "')):pass",
+            ],
+            cwd=ROOT,
+            capture_output=True,
         )
-        if code == 0:
+        if (
+            result.returncode == 0
+            or b"another revision controller owns the lock" not in result.stderr
+        ):
             raise ValueError("duplicate controller admitted")
+        ops.put(
+            "qualification/duplicate_controller.json",
+            dict(
+                returncode=result.returncode, stderr=result.stderr.decode("utf8", errors="replace")
+            ),
+        )
     # The paired initialization test uses its own domain and makes no optimizer updates.
     for left, right in (("MF", "MS"), ("TF", "TS")):
         baseline = None

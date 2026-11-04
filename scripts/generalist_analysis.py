@@ -125,6 +125,20 @@ def analyze() -> None:
             / 3
             for family in spec.FAMILIES
         ]
+        result["family_intervals"] = []
+        for j, family in enumerate(spec.FAMILIES):
+            values = np.stack(
+                [
+                    sum(boot[b][t]["rank"] - boot[a][t]["rank"] for t in family) / len(family)
+                    for a, b in pairs
+                ],
+                1,
+            )
+            result["family_intervals"].append(
+                interval(
+                    result["family_gain"][j], np.take_along_axis(values, seed_draw, axis=1).mean(1)
+                )["interval"]
+            )
         return result
 
     mechanisms = {
@@ -136,20 +150,51 @@ def analyze() -> None:
             row["mean"] >= 0.10 and row["interval"][0] > 0 and row["positive_seeds"] == 3
         )
     practical = {a: comparison(a, "P", 0.05 / 4) for a in spec.ARMS}
+    interaction_matrix = np.stack(
+        [
+            (macro(boot[f"TF_s{s}"]) - macro(boot[f"TS_s{s}"]))
+            - (macro(boot[f"MF_s{s}"]) - macro(boot[f"MS_s{s}"]))
+            for s in range(3)
+        ],
+        1,
+    )
+    interaction_point = mechanisms["TS_vs_TF"]["mean"] - mechanisms["MS_vs_MF"]["mean"]
+    interaction = interval(
+        interaction_point, np.take_along_axis(interaction_matrix, seed_draw, axis=1).mean(1)
+    )
+    interaction["exploratory"] = True
+    focus_rng = np.random.default_rng(spec.seed("bootstrap", "sensitivity"))
+    focus_draw = {t: focus_rng.integers(0, 4, (10000, 4)) for t in ("D1", "D2", "D3", "D7")}
     sensitivity: dict[str, Any] = {}
     for a in spec.ARMS:
         sensitivity[a] = {}
         for mode in ("sample", "argmax"):
             deltas = []
             d2 = []
+            focus_matrix = np.zeros((10000, 3))
+            d2_matrix = np.zeros((10000, 3))
             for s in range(3):
                 for t in ("D1", "D2", "D3", "D7"):
-                    new = blocks(f"{a}_s{s}", mode, t)["rank"].mean()
-                    old = blocks(f"P{s}", mode, t)["rank"].mean()
+                    new_values = blocks(f"{a}_s{s}", mode, t)["rank"]
+                    old_values = blocks(f"P{s}", mode, t)["rank"]
+                    new = new_values.mean()
+                    old = old_values.mean()
+                    boot_difference = (old_values - new_values)[focus_draw[t]].mean(1)
+                    focus_matrix[:, s] += boot_difference / 4
                     deltas.append(float(old - new))
                     if t == "D2":
                         d2.append(float(old - new))
-            sensitivity[a][mode] = dict(mean_gain=sum(deltas) / 12, d2_gain=sum(d2) / 3)
+                        d2_matrix[:, s] = boot_difference
+            sensitivity[a][mode] = dict(
+                mean_gain=sum(deltas) / 12,
+                d2_gain=sum(d2) / 3,
+                mean_interval=interval(
+                    sum(deltas) / 12, np.take_along_axis(focus_matrix, seed_draw, axis=1).mean(1)
+                )["interval"],
+                d2_interval=interval(
+                    sum(d2) / 3, np.take_along_axis(d2_matrix, seed_draw, axis=1).mean(1)
+                )["interval"],
+            )
         r = practical[a]
         r["eligible"] = bool(
             r["mean"] >= 0.10
@@ -182,6 +227,7 @@ def analyze() -> None:
             mechanisms=mechanisms,
             practical=practical,
             sensitivity=sensitivity,
+            interaction=interaction,
             bootstrap_repetitions=10000,
             independent_arithmetic="PASS",
             promotion=False,
