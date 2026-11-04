@@ -51,9 +51,16 @@ def qualify() -> None:
     extra = ops.get("qualification/interfaces.json")
     if extra["status"] != "PASS":
         raise ValueError("interface/generation/native qualification missing")
+    if not (ops.PRIMARY / "qualification/micro/result.json").exists():
+        dispatch([], 600, "scripts/generalist_micro_qual.py")
+    micro = ops.get("qualification/micro/result.json")
+    if micro["status"] != "PASS":
+        raise ValueError("real Mayor/storage micro recovery missing")
     ops.put(
         "control/qualification.json",
-        dict(status="PASS", arms=list(spec.ARMS), interfaces=extra, production_samples=0),
+        dict(
+            status="PASS", arms=list(spec.ARMS), interfaces=extra, micro=micro, production_samples=0
+        ),
     )
 
 

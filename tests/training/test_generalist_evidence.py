@@ -80,8 +80,14 @@ def test_competition_rank_and_fractional_tie_win():
             win=win,
             state_hash="abc",
             trajectory=dict(
-                terminal=dict(rank=rank, score=(40, 40, 32, 20)[seat], state_hash="abc")
+                terminal=dict(
+                    rank=rank,
+                    score=(40, 40, 32, 20)[seat],
+                    state_hash="abc",
+                    tie_resources=[0, 0, 0, 0],
+                )
             ),
+            terminal_rank=(1.0, 1.0, 0.0, -1.0)[seat],
         )
         assert analysis.metrics(game)["rank"] == rank
         game["rank"] = 99

@@ -16,6 +16,8 @@ from scripts import generalist_ops as ops
 
 
 def metrics(game: dict[str, Any]) -> dict[str, float]:
+    from scripts.role_economy_delivery import outcome
+
     seat = game["spec"]["seat"]
     groups = game["ranking_groups"]
     position = next(i for i, g in enumerate(groups) if seat in g)
@@ -33,7 +35,7 @@ def metrics(game: dict[str, Any]) -> dict[str, float]:
         or terminal["state_hash"] != game["state_hash"]
     ):
         raise ValueError("independent terminal mismatch")
-    return dict(
+    result = dict(
         rank=float(rank),
         win=win,
         score=float(own),
@@ -41,6 +43,10 @@ def metrics(game: dict[str, Any]) -> dict[str, float]:
         margin_best=own - max(other),
         margin_lowest=own - min(other),
     )
+    independent = outcome(dict(game=game, trajectory=game["trajectory"]))
+    if any(abs(result[k] - float(independent[k])) > 1e-12 for k in result):
+        raise ValueError("independent raw score/tiebreak reconstruction differs")
+    return result
 
 
 def blocks(condition: str, mode: str, table: str) -> dict[str, np.ndarray]:

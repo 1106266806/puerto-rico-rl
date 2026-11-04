@@ -197,6 +197,10 @@ def qualification(arm: str) -> None:
 
 
 def endpoint(name: str) -> dict[str, Any] | str:
+    if name == "QTransformer" and os.environ.get("GENERALIST_ENGINEERING") == "Q-evaluation":
+        attempt = ops.get("qualification/interfaces.json")["attempt"]
+        state = ops.load(f"qualification/dynamic/{attempt}/base.pkl.gz")
+        return cast(dict[str, Any], state["generalist"]["pool"]["current"])
     if name in spec.P:
         return cast(dict[str, Any], registry()["parents"][name])
     if name in ("E6", "Strategic"):
