@@ -1,0 +1,203 @@
+"""Paired seed/seat-block factorial analysis with preregistered intervals."""
+
+# ruff: noqa: E402
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "src")]
+import numpy as np
+
+from puerto_rico.rl import generalist_spec as spec
+from scripts import generalist_ops as ops
+
+
+def metrics(game: dict[str, Any]) -> dict[str, float]:
+    seat = game["spec"]["seat"]
+    groups = game["ranking_groups"]
+    position = next(i for i, g in enumerate(groups) if seat in g)
+    rank = 1 + sum(len(g) for g in groups[:position])
+    win = 1 / len(groups[0]) if position == 0 else 0.0
+    scores = {int(k): v for k, v in game["scores"].items()}
+    own = scores[seat]
+    other = [v for k, v in scores.items() if k != seat]
+    if rank != game["rank"] or abs(win - game["win"]) > 1e-12:
+        raise ValueError("independent rank arithmetic mismatch")
+    terminal = game["trajectory"]["terminal"]
+    if (
+        terminal["rank"] != rank
+        or terminal["score"] != own
+        or terminal["state_hash"] != game["state_hash"]
+    ):
+        raise ValueError("independent terminal mismatch")
+    return dict(
+        rank=float(rank),
+        win=win,
+        score=float(own),
+        margin_mean=own - sum(other) / 3,
+        margin_best=own - max(other),
+        margin_lowest=own - min(other),
+    )
+
+
+def blocks(condition: str, mode: str, table: str) -> dict[str, np.ndarray]:
+    values = {
+        k: [] for k in ("rank", "win", "score", "margin_mean", "margin_best", "margin_lowest")
+    }
+    for i in range(spec.scenarios(table, mode)):
+        name = f"evaluation/{condition}/{mode}/{table}/{i:03}"
+        row = ops.get(name + ".json")
+        games = ops.load(row["payload"], row["sha256"])
+        if len(games) != 4 or [g["spec"]["seat"] for g in games] != list(range(4)):
+            raise ValueError("complete four-seat block required")
+        expected = spec.evaluation(table, i, 0, mode)
+        if any(
+            g["spec"]["seed"] != expected["seed"] or g["spec"]["opponents"] != expected["opponents"]
+            for g in games
+        ):
+            raise ValueError("scenario pairing mismatch")
+        raw = [metrics(g) for g in games]
+        for key in values:
+            values[key].append(sum(v[key] for v in raw) / 4)
+    return {k: np.array(v, dtype=np.float64) for k, v in values.items()}
+
+
+def macro(values: dict[str, Any], metric: str = "rank") -> Any:
+    return sum(sum(values[t][metric] for t in family) / len(family) for family in spec.FAMILIES) / 3
+
+
+def interval(point: float, draws: np.ndarray, alpha: float = 0.05) -> dict[str, Any]:
+    return dict(
+        mean=float(point),
+        interval=[
+            float(x) for x in np.quantile(draws, [alpha / 2, 1 - alpha / 2], method="linear")
+        ],
+        alpha=alpha,
+    )
+
+
+def analyze() -> None:
+    ops.freeze_check()
+    conditions = (
+        [f"{a}_s{s}" for a in spec.ARMS for s in range(3)] + list(spec.P) + ["E6", "Strategic"]
+    )
+    raw = {c: {f"D{i}": blocks(c, "H_role", f"D{i}") for i in range(1, 9)} for c in conditions}
+    rng = np.random.default_rng(spec.seed("bootstrap", "dev"))
+    draws = {
+        f"D{i}": rng.integers(0, spec.scenarios(f"D{i}"), (10000, spec.scenarios(f"D{i}")))
+        for i in range(1, 9)
+    }
+    seed_draw = rng.integers(0, 3, (10000, 3))
+    boot = {
+        c: {t: {m: arr[draws[t]].mean(1) for m, arr in cols.items()} for t, cols in tables.items()}
+        for c, tables in raw.items()
+    }
+    mean = {
+        c: {t: {m: float(arr.mean()) for m, arr in cols.items()} for t, cols in tables.items()}
+        for c, tables in raw.items()
+    }
+
+    def comparison(front: str, back: str, alpha: float) -> dict[str, Any]:
+        pairs = [
+            (f"{front}_s{s}", f"{back}_s{s}" if back in spec.ARMS else f"P{s}") for s in range(3)
+        ]
+        seed_effect = [float(macro(mean[b]) - macro(mean[a])) for a, b in pairs]
+        matrix = np.stack([macro(boot[b]) - macro(boot[a]) for a, b in pairs], 1)
+        samples = np.take_along_axis(matrix, seed_draw, axis=1).mean(1)
+        result = interval(sum(seed_effect) / 3, samples, alpha)
+        result["per_seed"] = seed_effect
+        result["positive_seeds"] = sum(v > 0 for v in seed_effect)
+        result["d2_rank_gain"] = (
+            sum(mean[b]["D2"]["rank"] - mean[a]["D2"]["rank"] for a, b in pairs) / 3
+        )
+        result["d2_per_seed"] = [mean[b]["D2"]["rank"] - mean[a]["D2"]["rank"] for a, b in pairs]
+        result["d2_win_gain"] = (
+            sum(mean[a]["D2"]["win"] - mean[b]["D2"]["win"] for a, b in pairs) / 3
+        )
+        result["family_gain"] = [
+            sum(
+                sum(mean[b][t]["rank"] - mean[a][t]["rank"] for t in family) / len(family)
+                for a, b in pairs
+            )
+            / 3
+            for family in spec.FAMILIES
+        ]
+        return result
+
+    mechanisms = {
+        f"{a}_vs_{b}": comparison(a, b, 0.05 / 3)
+        for a, b in (("TF", "MF"), ("MS", "MF"), ("TS", "TF"))
+    }
+    for row in mechanisms.values():
+        row["supported"] = bool(
+            row["mean"] >= 0.10 and row["interval"][0] > 0 and row["positive_seeds"] == 3
+        )
+    practical = {a: comparison(a, "P", 0.05 / 4) for a in spec.ARMS}
+    sensitivity = {}
+    for a in spec.ARMS:
+        sensitivity[a] = {}
+        for mode in ("sample", "argmax"):
+            deltas = []
+            d2 = []
+            for s in range(3):
+                for t in ("D1", "D2", "D3", "D7"):
+                    new = blocks(f"{a}_s{s}", mode, t)["rank"].mean()
+                    old = blocks(f"P{s}", mode, t)["rank"].mean()
+                    deltas.append(float(old - new))
+                    if t == "D2":
+                        d2.append(float(old - new))
+            sensitivity[a][mode] = dict(mean_gain=sum(deltas) / 12, d2_gain=sum(d2) / 3)
+        r = practical[a]
+        r["eligible"] = bool(
+            r["mean"] >= 0.10
+            and r["interval"][0] > 0
+            and r["positive_seeds"] == 3
+            and r["d2_rank_gain"] >= 0.20
+            and min(r["d2_per_seed"]) > 0
+            and r["d2_win_gain"] >= 0.05
+            and min(r["family_gain"]) >= -0.10
+            and all(
+                v["mean_gain"] >= -0.10 and v["d2_gain"] >= -0.10 for v in sensitivity[a].values()
+            )
+        )
+    eligible = [a for a in spec.ARMS if practical[a]["eligible"]]
+
+    def ordering(a: str) -> tuple[float, float, int]:
+        family_ranks = [
+            sum(sum(mean[f"{a}_s{s}"][t]["rank"] for t in family) / len(family) for s in range(3))
+            / 3
+            for family in spec.FAMILIES
+        ]
+        return (round(max(family_ranks), 12), round(sum(family_ranks) / 3, 12), spec.ARMS.index(a))
+
+    chosen = min(eligible, key=ordering) if eligible else None
+    ops.put(
+        "analysis/summary.json",
+        dict(
+            status="COMPLETE",
+            mean=mean,
+            mechanisms=mechanisms,
+            practical=practical,
+            sensitivity=sensitivity,
+            bootstrap_repetitions=10000,
+            independent_arithmetic="PASS",
+            promotion=False,
+            shared_anchors=True,
+        ),
+    )
+    ops.put(
+        "analysis/selection.json",
+        dict(
+            eligible=chosen is not None,
+            arm=chosen,
+            all_seeds_retained=True,
+            rule="worst_family_then_macro_then_fixed_arm_order",
+        ),
+    )
+
+
+if __name__ == "__main__":
+    analyze()

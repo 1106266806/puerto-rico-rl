@@ -267,6 +267,9 @@ def freeze() -> None:
         ["git", "diff", "HEAD", "--quiet", "--", *sorted(files)], cwd=ROOT
     ).returncode:
         raise ValueError("execution dependencies uncommitted")
+    if (PRIMARY / "control/freeze.json").exists():
+        previous = get("control/freeze.json")
+        put("control/freeze_history/" + sha(PRIMARY / "control/freeze.json") + ".json", previous)
     put(
         "control/freeze.json",
         dict(commit=git("rev-parse", "HEAD"), files={n: sha(ROOT / n) for n in sorted(files)}),

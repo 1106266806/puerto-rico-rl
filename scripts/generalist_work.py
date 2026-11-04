@@ -7,6 +7,7 @@ import argparse
 import copy
 import gc
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -15,7 +16,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 import torch
-from experiment_ops.core import Deadline
+from experiment_ops.core import Deadline, encoded
 from experiment_ops.native import register
 
 from puerto_rico.rl import generalist_spec as spec
@@ -160,11 +161,16 @@ def endpoint(name: str) -> dict[str, Any] | str:
 
 
 def evaluate(condition: str, mode: str, table: str, index: int) -> None:
-    lease = setup("train", 300)
+    engineering = os.environ.get("GENERALIST_ENGINEERING") == "Q-evaluation"
+    lease = setup("Q-evaluation" if engineering else "train", 300)
+    if engineering and table.startswith("X"):
+        raise ValueError("TEST excluded from engineering evaluation")
     if table.startswith("X"):
         if ops.get("analysis/selection.json")["eligible"] is not True:
             raise ValueError("TEST not admitted")
-    root = f"evaluation/{condition}/{mode}/{table}/{index:03}"
+    root = (
+        "qualification/" if engineering else ""
+    ) + f"evaluation/{condition}/{mode}/{table}/{index:03}"
     if (ops.PRIMARY / (root + ".json")).exists():
         ops.get(root + ".json")
         return
@@ -181,6 +187,9 @@ def evaluate(condition: str, mode: str, table: str, index: int) -> None:
         ops.guard()
         resource.check()
         scenario = spec.evaluation(table, index, seat, mode)
+        if engineering:
+            scenario["seed"] = spec.seed("Q-evaluation", table, index)
+            scenario["stream"] = "Q-evaluation/" + scenario["stream"]
         lane = Lane(Path(ops.get("control/manifest.json")["experts"]), scenario)
         rng = torch.Generator(device="cuda").manual_seed(
             spec.seed("eval-focal", mode, table, index, seat)
@@ -236,6 +245,10 @@ def evaluate(condition: str, mode: str, table: str, index: int) -> None:
                     entry["actions"][str(action)] = entry["actions"].get(str(action), 0) + 1
             lane.transition(int(action))
         game = lane.result()
+        from puerto_rico.rl.rewards import terminal_rank
+
+        game["terminal_rank"] = terminal_rank(game["ranking_groups"], seat)
+        game = json.loads(encoded(game))
         trajectory = replay(game, None, None, lease.check)
         game["trajectory"] = trajectory
         game["diagnostics"] = diagnostics
