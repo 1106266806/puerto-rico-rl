@@ -35,6 +35,8 @@ def setup(domain: str, maximum: int) -> Any:
     configure()
     ops.guard()
     if domain == "train":
+        if ops.get("control/input_inventory.json")["status"] != "PASS":
+            raise ValueError("production required input inventory missing")
         if ops.get("control/qualification.json")["status"] != "PASS":
             raise ValueError("production qualification missing")
         if os.environ.get("NIGHT_WORKLOAD") != "TRAINING":
@@ -256,7 +258,7 @@ def evaluate(condition: str, mode: str, table: str, index: int) -> None:
             "E6" if reference == "E6" else None,
         )
         rng = torch.Generator(device="cuda").manual_seed(
-            spec.seed("eval-focal", mode, table, index, seat)
+            spec.seed("Q-eval-focal" if engineering else "eval-focal", mode, table, index, seat)
         )
         focal: Any = None
         if model is None:

@@ -99,7 +99,7 @@ def test_hierarchical_analysis_and_selection_require_actual_strength(monkeypatch
     published = {}
     monkeypatch.setattr(ops, "freeze_check", lambda: None)
     monkeypatch.setattr(ops, "put", lambda name, value: published.__setitem__(name, value))
-    ranks = {"MF": 3.8, "MS": 3.5, "TF": 3.2, "TS": 2.4, "P": 3.0, "E6": 1.3, "Strategic": 2.8}
+    ranks = {"MF": 3.75, "MS": 3.5, "TF": 3.25, "TS": 2.25, "P": 3.0, "E6": 1.25, "Strategic": 2.75}
 
     def blocks(condition, mode, table):
         arm = "P" if condition in ("P0", "P1", "P2") else condition.split("_")[0]

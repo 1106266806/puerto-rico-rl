@@ -10,6 +10,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 import numpy as np
+from numpy.typing import NDArray
 
 from puerto_rico.rl import generalist_spec as spec
 from scripts import generalist_ops as ops
@@ -105,6 +106,21 @@ def analyze() -> None:
         c: {t: {m: float(arr.mean()) for m, arr in cols.items()} for t, cols in tables.items()}
         for c, tables in raw.items()
     }
+    # Independent four-seat integer arithmetic and linear-quantile interpolation.
+    exact_point = {}
+    exact_boot = {}
+    for c, tables in raw.items():
+        point = 0
+        vector: NDArray[np.int64] = np.zeros(10000, dtype=np.int64)
+        for t, values in tables.items():
+            counts = np.rint(values["rank"] * 4).astype(np.int64)
+            if np.max(np.abs(values["rank"] * 4 - counts)) > 1e-12:
+                raise ValueError("nonintegral four-seat rank sum")
+            multiplier = 1 if t == "D2" else 4 if t in ("D1", "D3", "D4") else 2
+            point += int(counts.sum()) * multiplier
+            vector += counts[draws[t]].sum(1) * multiplier
+        exact_point[c] = point
+        exact_boot[c] = vector
 
     def comparison(front: str, back: str, alpha: float) -> dict[str, Any]:
         pairs = [
@@ -114,6 +130,27 @@ def analyze() -> None:
         matrix = np.stack([macro(boot[b]) - macro(boot[a]) for a, b in pairs], 1)
         samples = np.take_along_axis(matrix, seed_draw, axis=1).mean(1)
         result = interval(sum(seed_effect) / 3, samples, alpha)
+        exact_samples = np.take_along_axis(
+            np.stack([exact_boot[b] - exact_boot[a] for a, b in pairs], 1), seed_draw, axis=1
+        ).sum(1)
+        ordered = np.sort(exact_samples)
+        limits = []
+        for q in (alpha / 2, 1 - alpha / 2):
+            position = q * 9999
+            lower = int(position)
+            upper = min(lower + 1, 9999)
+            limits.append(
+                float(
+                    (ordered[lower] + (ordered[upper] - ordered[lower]) * (position - lower)) / 2304
+                )
+            )
+        exact_mean = sum(exact_point[b] - exact_point[a] for a, b in pairs) / 2304
+        if (
+            abs(exact_mean - result["mean"]) > 1e-12
+            or max(abs(x - y) for x, y in zip(limits, result["interval"], strict=True)) > 1e-12
+        ):
+            raise ValueError("independent integer paired statistics differ")
+        result["independent_integer_pairing"] = "PASS"
         result["per_seed"] = seed_effect
         result["positive_seeds"] = sum(v > 0 for v in seed_effect)
         result["d2_rank_gain"] = (

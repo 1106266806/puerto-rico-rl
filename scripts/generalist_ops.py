@@ -197,6 +197,9 @@ def snapshots(arm: str, s: int, domain: str) -> dict[str, Any]:
 
 def freeze_check() -> None:
     row = get("control/freeze.json")
+    for name, digest in row.get("inputs", {}).items():
+        checked(PRIMARY / name, digest)
+        checked(BACKUP / name, digest)
     for name, digest in row["files"].items():
         checked(ROOT / name, digest)
     if git("branch", "--show-current") != "codex/next-generation-ai":
@@ -309,7 +312,20 @@ def freeze() -> None:
         put("control/freeze_history/" + authority_sha("freeze") + ".json", previous)
     put(
         "control/freeze.json",
-        dict(commit=git("rev-parse", "HEAD"), files={n: sha(ROOT / n) for n in sorted(files)}),
+        dict(
+            commit=git("rev-parse", "HEAD"),
+            files={n: sha(ROOT / n) for n in sorted(files)},
+            inputs={
+                p.relative_to(PRIMARY).as_posix(): sha(p)
+                for p in [
+                    authority_path("manifest"),
+                    PRIMARY / "control/registry.json",
+                    PRIMARY / "control/input_inventory.json",
+                    PRIMARY / "control/seeds.json",
+                ]
+                if p.exists()
+            },
+        ),
     )
 
 
