@@ -67,6 +67,7 @@ def test_pairing_and_new_random_domains():
 def test_evaluation_matrix_and_four_seat_pairing():
     assert sum(spec.scenarios(f"D{i}") * 4 for i in range(1, 9)) == 352
     assert 17 * 352 + 12 * 2 * 4 * 4 * 4 + 3 * 16 * 4 == 7712
+    assert 17 * 352 + 15 * 2 * 4 * 4 * 4 + 3 * 16 * 4 == 8096
     assert sum(spec.scenarios(f"X{i}") * 4 for i in range(1, 4)) * 7 == 3584
     for i in range(1, 9):
         for mode in ("H_role", "sample", "argmax"):

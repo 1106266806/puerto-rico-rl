@@ -11,7 +11,7 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
@@ -58,7 +58,9 @@ def train(arm: str, s: int, domain: str = "train") -> None:
             state = trainer.snapshot()
             ops.commit_state(arm, s, state, dict(initial=True), domain)
             weight(arm, s, state, domain)
-        trainer.generations = spec.pool(arm, trainer.updates, ops.snapshots(arm, s, domain))
+        trainer.generations = spec.pool(
+            arm, trainer.updates, ops.snapshots(arm, s, domain), s, domain
+        )
 
         def progress(state: Any, phase: str) -> None:
             # The last fully committed cursor remains authoritative after a failed unit.
@@ -108,7 +110,7 @@ def qualification(arm: str) -> None:
     for site in ("cold", "collection", "optimization"):
         state = ops.load(name, digest)
         trainer = Trainer(arm, 0, assets, state, domain)
-        interrupted = []
+        interrupted: list[Any] = []
         try:
             equal(state, trainer.snapshot())
             if site != "cold":
@@ -151,13 +153,13 @@ def qualification(arm: str) -> None:
 
 def endpoint(name: str) -> dict[str, Any] | str:
     if name in spec.P:
-        return registry()["parents"][name]
+        return cast(dict[str, Any], registry()["parents"][name])
     if name in ("E6", "Strategic"):
         return name
     arm, s = name.split("_")
     row = ops.get(f"train/{arm}/{s}/policies/0096.json")
     ops.latest(arm, int(s[1:]))
-    return row
+    return cast(dict[str, Any], row)
 
 
 def evaluate(condition: str, mode: str, table: str, index: int) -> None:
@@ -190,24 +192,23 @@ def evaluate(condition: str, mode: str, table: str, index: int) -> None:
         if engineering:
             scenario["seed"] = spec.seed("Q-evaluation", table, index)
             scenario["stream"] = "Q-evaluation/" + scenario["stream"]
-        lane = Lane(Path(ops.get("control/manifest.json")["experts"]), scenario)
+        lane = Lane(
+            Path(ops.get("control/manifest.json")["experts"]),
+            scenario,
+            "E6" if reference == "E6" else None,
+        )
         rng = torch.Generator(device="cuda").manual_seed(
             spec.seed("eval-focal", mode, table, index, seat)
         )
-        focal = None
+        focal: Any = None
         if model is None:
             if reference == "E6":
-                from puerto_rico.rl.expert_pool_storage_v2 import FrozenExpert, State
-
-                focal = FrozenExpert(
-                    lane.assets, "E6", seed=spec.seed("eval-expert", table, index, seat), seat=seat
-                )
-                State.compact(focal)
+                focal = lane.focal
             else:
                 from puerto_rico.bots.strategic_heuristic_bot import StrategicHeuristicBot
 
                 focal = StrategicHeuristicBot()
-        diagnostics = {}
+        diagnostics: dict[str, Any] = {}
         while not lane.env.done:
             lease.check()
             frame = lane.frame()

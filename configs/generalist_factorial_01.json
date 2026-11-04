@@ -1,0 +1,22 @@
+{
+  "task": "EXPERT_POOL_GENERALIST_FACTORIAL_01",
+  "window": "GENERALIST_20261105_20261106_0830",
+  "model": "gpt-6.1-sol",
+  "effort": "xhigh",
+  "arms": ["MF", "MS", "TF", "TS"],
+  "seeds": 3,
+  "updates_per_model": 96,
+  "learner_microsteps_per_update": 2048,
+  "production_updates": 1152,
+  "production_microsteps": 2359296,
+  "dev_games": 8096,
+  "conditional_test_games": 3584,
+  "paired_old_modes": true,
+  "generations": [32, 48, 64, 80],
+  "max_history": 4,
+  "evolver_episode_fraction": 0.25,
+  "bc_updates": 0,
+  "full_estimate_admission_gate": false,
+  "promotion": false,
+  "hard_end": "2026-11-06T08:30:00+08:00"
+}

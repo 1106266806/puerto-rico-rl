@@ -31,7 +31,13 @@ def kind(arm: str) -> str:
     return "A" if arm[0] == "M" else "B"
 
 
-def pool(arm: str, completed: int, snapshots: dict[str, Any]) -> dict[str, Any]:
+def pool(
+    arm: str,
+    completed: int,
+    snapshots: dict[str, Any],
+    s: int | None = None,
+    domain: str | None = None,
+) -> dict[str, Any]:
     kind(arm)
     if not 0 <= completed <= UPDATES:
         raise ValueError("invalid committed update")
@@ -43,6 +49,13 @@ def pool(arm: str, completed: int, snapshots: dict[str, Any]) -> dict[str, Any]:
         r = snapshots.get(str(u))
         if not r or not r.get("sha256") or r.get("committed") is not True:
             raise ValueError("uncommitted/missing generation")
+        if s is not None and (r.get("arm"), r.get("seed"), r.get("domain"), r.get("update")) != (
+            arm,
+            s,
+            domain,
+            u,
+        ):
+            raise ValueError("cross-run generation identity")
     return dict(
         current=None if current is None else snapshots[str(current)],
         history=[snapshots[str(u)] for u in historical],

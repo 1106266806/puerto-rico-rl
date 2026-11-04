@@ -10,7 +10,7 @@ import pickle
 import types
 import weakref
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import torch
 from experiment_ops.core import checked, read
@@ -24,7 +24,7 @@ _CACHE: weakref.WeakValueDictionary[str, Any] = weakref.WeakValueDictionary()
 
 
 def registry() -> dict[str, Any]:
-    return read(Path(os.environ["GENERALIST_REGISTRY"]))
+    return cast(dict[str, Any], read(Path(os.environ["GENERALIST_REGISTRY"])))
 
 
 def neural_reference(value: Any) -> dict[str, Any] | None:
@@ -90,7 +90,7 @@ class Neural:
             )
 
 
-class Lane(credit.Lane):
+class Lane(credit.Lane):  # type: ignore[misc]  # Frozen adapter excluded from scoped mypy.
     def _make_bots(self) -> None:
         self.bots = {}
         for offset, value in enumerate(self.spec["opponents"], 1):
@@ -137,7 +137,7 @@ class Lane(credit.Lane):
         value["neural_rng"] = {
             s: b.rng.get_state() for s, b in self.bots.items() if isinstance(b, Neural)
         }
-        return value
+        return cast(dict[str, Any], value)
 
     @classmethod
     def restore(cls, assets: Path, value: dict[str, Any]) -> Lane:
@@ -149,7 +149,7 @@ class Lane(credit.Lane):
             raise ValueError("neural RNG seat set mismatch")
         for seat, state in value["neural_rng"].items():
             lane.bots[seat].rng.set_state(state)
-        return lane
+        return cast(Lane, lane)
 
 
 def initial_episode(index: int, run_seed: int, distribution: str) -> dict[str, Any]:
@@ -173,7 +173,7 @@ def worker(*args: Any) -> None:
     function(*args)
 
 
-class Workers(base.Workers):
+class Workers(base.Workers):  # type: ignore[misc]  # Reused frozen worker implementation.
     def __init__(self, *args: Any, **kwargs: Any):
         function = types.FunctionType(
             base.Workers.__init__.__code__,
@@ -184,7 +184,7 @@ class Workers(base.Workers):
         function(self, *args, **kwargs)
 
 
-class Trainer(base.Trainer):
+class Trainer(base.Trainer):  # type: ignore[misc]  # PPO mathematics inherited unchanged.
     def __init__(self, arm: str, s: int, assets: Path, saved: Any = None, domain: str = "train"):
         spec.kind(arm)
         self.arm, self.s, self.domain = arm, s, domain
@@ -234,4 +234,4 @@ class Trainer(base.Trainer):
             bindings=copy.deepcopy(self.bindings),
             pool=copy.deepcopy(self.generations),
         )
-        return value
+        return cast(dict[str, Any], value)

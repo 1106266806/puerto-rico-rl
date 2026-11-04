@@ -13,7 +13,7 @@ import time
 import uuid
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
@@ -33,7 +33,7 @@ def cutoff(clock: str) -> float:
 
 
 def guard() -> None:
-    import psutil
+    import psutil  # type: ignore[import-untyped]
 
     if time.time() >= cutoff("08:10"):
         raise TimeoutError("new factorial writer cutoff")
@@ -61,14 +61,14 @@ def put(name: str, value: Any, binary: bool = False) -> str:
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temporary, pointer)
-        return digest
+        return str(digest)
     for root in (PRIMARY, BACKUP):
         publish_bytes(root / name, raw)
     digest = sha(PRIMARY / name)
     checked(BACKUP / name, digest)
     if os.path.samestat((PRIMARY / name).stat(), (BACKUP / name).stat()):
         raise ValueError("replicas alias")
-    return digest
+    return str(digest)
 
 
 def get(name: str) -> Any:
@@ -89,7 +89,7 @@ def authority_path(label: str, root: Path = PRIMARY) -> Path:
 
 
 def authority_sha(label: str) -> str:
-    return sha(authority_path(label))
+    return str(sha(authority_path(label)))
 
 
 def save(name: str, value: Any) -> str:
@@ -109,7 +109,7 @@ def git(*args: str) -> str:
 
 
 def registry() -> dict[str, Any]:
-    return get("control/registry.json")
+    return cast(dict[str, Any], get("control/registry.json"))
 
 
 def configure() -> None:
@@ -290,9 +290,7 @@ def freeze() -> None:
     files = {
         n
         for n in files
-        if n.endswith((".py", ".json"))
-        or "GENERALIST_FACTORIAL" in n
-        or "generalist-factorial" in n
+        if n.endswith((".py", ".json")) or "GENERALIST" in n or "generalist-factorial" in n
     }
     if subprocess.run(
         ["git", "diff", "HEAD", "--quiet", "--", *sorted(files)], cwd=ROOT

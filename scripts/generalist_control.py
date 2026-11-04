@@ -14,6 +14,12 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from experiment_ops.native import controller_lock, register
 
 from puerto_rico.rl import generalist_spec as spec
+
+
+class DispatchWindowClosed(RuntimeError):
+    """Expected window end; completed scientific units remain valid."""
+
+
 from scripts import generalist_ops as ops
 from scripts import p2_native
 
@@ -23,7 +29,7 @@ def dispatch(
 ) -> Any:
     ops.guard()
     if time.time() + maximum + 120 >= ops.cutoff("07:30"):
-        raise TimeoutError("next minimal safe unit cannot fit")
+        raise DispatchWindowClosed("next minimal safe unit cannot fit")
     command = [str(ops.PYTHON), script, *arguments]
     root = ops.CONTROL / "commands" / uuid.uuid4().hex
     result = p2_native.run(command, ROOT, root, ops.cutoff("07:30") - 120, maximum)
@@ -40,6 +46,8 @@ def qualify() -> None:
         if ops.get(path)["status"] != "PASS":
             raise ValueError("factorial qualification failed")
     # Additional real lane/interface/hidden-state/fault evidence is required, not inferred.
+    if not (ops.PRIMARY / "qualification/interfaces.json").exists():
+        dispatch(["interfaces"], 900, "scripts/generalist_extra.py")
     extra = ops.get("qualification/interfaces.json")
     if extra["status"] != "PASS":
         raise ValueError("interface/generation/native qualification missing")
@@ -139,7 +147,13 @@ def main() -> None:
     ops.configure()
     ops.freeze_check()
     with controller_lock(ops.CONTROL / "controller"):
-        {"qualify": qualify, "pipeline": pipeline}[sys.argv[1]]()
+        try:
+            {"qualify": qualify, "pipeline": pipeline}[sys.argv[1]]()
+        except DispatchWindowClosed as error:
+            ops.put(
+                "control/status.json",
+                dict(status="PARTIAL_DEADLINE", reason=str(error), promotion=False),
+            )
 
 
 if __name__ == "__main__":

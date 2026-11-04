@@ -19,7 +19,10 @@ from scripts import generalist_ops as ops
 from scripts import p2_diag_monitor as original
 
 
-class Journal(original.Journal):
+class Journal(original.Journal):  # type: ignore[misc]  # Frozen native monitor.
+    pending: list[dict[str, Any]]
+    previous: str | None
+
     def append(self, rss: int, free: int) -> None:
         ops.guard()
         super().append(rss, free)

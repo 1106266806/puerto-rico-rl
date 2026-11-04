@@ -47,7 +47,7 @@ def inspect(materialize: bool = True) -> dict[str, Any]:
     cursors = {}
 
     def mirror(path: Path) -> str:
-        digest = sha(path)
+        digest = str(sha(path))
         target = ops.CONTROL / "resume_views" / (digest + ".bin")
         if materialize:
             copy_verified(path, target)

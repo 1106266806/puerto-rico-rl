@@ -9,6 +9,7 @@ import json
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
@@ -20,7 +21,7 @@ from experiment_ops.native import controller_lock, verify_exit
 from puerto_rico.core.replay import state_hash
 from puerto_rico.rl import generalist_spec as spec
 from puerto_rico.rl.expert_pool_p2_observation import encode
-from puerto_rico.rl.generalist_runtime import Lane, Neural
+from puerto_rico.rl.generalist_runtime import Lane, Neural, Trainer
 from puerto_rico.rl.rewards import terminal_rank
 from scripts import generalist_ops as ops
 from scripts.generalist_work import endpoint, setup
@@ -36,6 +37,7 @@ def interfaces() -> None:
     scenario["opponents"] = ["P0", "E6", "Random"]
     lane = Lane(Path(ops.get("control/manifest.json")["expert_backup"]), scenario)
     snapshot = lane.snapshot()
+    hidden = copy.deepcopy(lane.env)
     ops.save("qualification/interface_lane.pkl.gz", snapshot)
     restored = Lane.restore(lane.assets, ops.load("qualification/interface_lane.pkl.gz"))
     for _ in range(64):
@@ -51,7 +53,6 @@ def interfaces() -> None:
         restored.transition(action)
     if state_hash(lane.env.state) != state_hash(restored.env.state):
         raise ValueError("restored continuation differs")
-    hidden = copy.deepcopy(restored.env)
     if not hidden.done:
         before = encode(hidden, hidden.agent_selection)
         for p in hidden.state.players:
@@ -111,6 +112,24 @@ def interfaces() -> None:
         )
         if code == 0:
             raise ValueError("duplicate controller admitted")
+    # The paired initialization test uses its own domain and makes no optimizer updates.
+    for left, right in (("MF", "MS"), ("TF", "TS")):
+        baseline = None
+        for arm in (left, right):
+            trainer = Trainer(arm, 0, lane.assets, domain="Q-pair")
+            try:
+                current = trainer.snapshot()
+                reduced = {
+                    k: current[k]
+                    for k in ("model", "optimizer", "random", "numpy", "torch", "cuda", "workers")
+                }
+                if baseline is None:
+                    baseline = reduced
+                else:
+                    equal(baseline, reduced)
+            finally:
+                trainer.close()
+    dynamic()
     ops.put(
         "qualification/interfaces.json",
         dict(
@@ -121,6 +140,74 @@ def interfaces() -> None:
             timeout_exit=proof,
             duplicate_controller_refused=True,
             production_samples=0,
+        ),
+    )
+
+
+def dynamic() -> None:
+    """Real Transformer opponents in an explicitly synthetic generation-32 fixture."""
+    lease = setup("Q-dynamic", 900)
+    assets = Path(ops.get("control/manifest.json")["expert_backup"])
+    trainer = Trainer("TS", 0, assets, domain="Q-dynamic")
+    state = trainer.snapshot()
+    name = "qualification/dynamic/fixture_weights.pkl.gz"
+    digest = ops.save(
+        name,
+        dict(
+            kind="B",
+            input_contract=state["input_contract"],
+            model=state["model"],
+            fixture_source_updates=0,
+        ),
+    )
+    reference = dict(
+        path=str(ops.BACKUP / name),
+        sha256=digest,
+        kind="B",
+        input_contract=state["input_contract"],
+        arm="TS",
+        seed=0,
+        domain="Q-dynamic",
+        update=32,
+        committed=True,
+        fixture_source_updates=0,
+    )
+    generations = spec.pool("TS", 32, {"32": reference}, 0, "Q-dynamic")
+    bindings = {"0": dict(table="current", opponents=[reference] * 3, pool_version=32)}
+    replacements: list[dict[int, Any]] = [{}, {}]
+    for environment in range(4):
+        replacements[environment // 2][environment % 2] = spec.episode(
+            environment, "TS", 0, "Q-dynamic", generations, bindings
+        )
+    outputs = trainer.workers.exchange("reset", replacements)
+    trainer.frames = [outputs[i // 2][i % 2]["frame"] for i in range(4)]
+    trainer.bindings = bindings
+    trainer.generations = generations
+    try:
+        saved = trainer.snapshot()
+        ops.save("qualification/dynamic/base.pkl.gz", saved)
+        metrics = trainer.unit(lease)
+        expected = trainer.snapshot()
+    finally:
+        trainer.close()
+    restored = Trainer("TS", 0, assets, ops.load("qualification/dynamic/base.pkl.gz"), "Q-dynamic")
+    try:
+        equal(saved, restored.snapshot())
+        actual = restored.unit(lease)
+        equal(expected, restored.snapshot())
+        if metrics["trace_sha256"] != actual["trace_sha256"]:
+            raise ValueError("dynamic opponent recovery diverged")
+    finally:
+        restored.close()
+    ops.put(
+        "qualification/dynamic/result.json",
+        dict(
+            status="PASS",
+            fixture_generation=32,
+            actual_starting_updates=0,
+            actual_complete_updates=2,
+            production_updates=0,
+            real_transformer_opponents=True,
         ),
     )
 
@@ -141,6 +228,8 @@ def crossplay(s: int, index: int) -> None:
         models = []
         rngs = []
         for seat, ref in enumerate(refs):
+            if not isinstance(ref, dict):
+                raise ValueError("crossplay requires network endpoints")
             temporary = Neural(ref, spec.seed("cross-model", s, index, seat), seat)
             models.append(copy.deepcopy(temporary.model).to("cuda").eval())
             rngs.append(

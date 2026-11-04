@@ -36,6 +36,9 @@ def prepare() -> None:
         ),
     )
     protected = dict(ops.get("control/freeze.json")["files"])
+    for label in ("manifest", "freeze"):
+        pointer = ops.CONTROL / ("authority_" + label + ".json")
+        protected[pointer.relative_to(ROOT).as_posix()] = sha(pointer)
     for name in ("history.json", "window.json"):
         path = directory / name
         protected[path.relative_to(ROOT).as_posix()] = sha(path)

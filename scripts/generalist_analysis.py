@@ -44,7 +44,7 @@ def metrics(game: dict[str, Any]) -> dict[str, float]:
 
 
 def blocks(condition: str, mode: str, table: str) -> dict[str, np.ndarray]:
-    values = {
+    values: dict[str, list[float]] = {
         k: [] for k in ("rank", "win", "score", "margin_mean", "margin_best", "margin_lowest")
     }
     for i in range(spec.scenarios(table, mode)):
@@ -136,7 +136,7 @@ def analyze() -> None:
             row["mean"] >= 0.10 and row["interval"][0] > 0 and row["positive_seeds"] == 3
         )
     practical = {a: comparison(a, "P", 0.05 / 4) for a in spec.ARMS}
-    sensitivity = {}
+    sensitivity: dict[str, Any] = {}
     for a in spec.ARMS:
         sensitivity[a] = {}
         for mode in ("sample", "argmax"):
