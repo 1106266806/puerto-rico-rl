@@ -96,7 +96,7 @@ def prepare() -> None:
         dict(
             automation_id="11-6-08-30",
             created_at=ops.get("control/manifest.json")["created"],
-            manifest_sha256=sha(ops.PRIMARY / "control/manifest.json"),
+            manifest_sha256=ops.authority_sha("manifest"),
         ),
     )
 
@@ -130,7 +130,7 @@ def trigger() -> dict[str, Any] | None:
         context_source=str(path),
         context_record_sha256=hashlib.sha256(context[1].encode()).hexdigest(),
         trigger_record_sha256=hashlib.sha256(line.encode()).hexdigest(),
-        manifest_sha256=sha(ops.PRIMARY / "control/manifest.json"),
+        manifest_sha256=ops.authority_sha("manifest"),
         at=time.time(),
     )
 

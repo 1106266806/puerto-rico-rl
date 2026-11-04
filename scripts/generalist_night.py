@@ -57,7 +57,11 @@ def inspect(materialize: bool = True) -> dict[str, Any]:
         return key
 
     for name in ("control/manifest.json", "control/registry.json", "control/freeze.json"):
-        mirror(ops.BACKUP / name)
+        mirror(
+            ops.authority_path(Path(name).stem, ops.BACKUP)
+            if name in ("control/manifest.json", "control/freeze.json")
+            else ops.BACKUP / name
+        )
     for p in ops.registry()["parents"].values():
         neural = Neural(p, spec.seed("restore", p["sha256"]), 0)
         del neural

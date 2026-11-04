@@ -4,11 +4,13 @@
 from __future__ import annotations
 
 import gzip
+import hashlib
 import os
 import pickle
 import subprocess
 import sys
 import time
+import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -47,6 +49,19 @@ def put(name: str, value: Any, binary: bool = False) -> str:
     if Path(name).is_absolute() or ".." in Path(name).parts:
         raise ValueError("artifact path escape")
     raw = value if binary else encoded(value)
+    if name in ("control/manifest.json", "control/freeze.json", "control/status.json"):
+        label = Path(name).stem
+        version = f"control/{label}_versions/{hashlib.sha256(raw).hexdigest()}.json"
+        digest = put(version, raw, True)
+        pointer = CONTROL / ("authority_" + label + ".json")
+        pointer.parent.mkdir(parents=True, exist_ok=True)
+        temporary = pointer.with_suffix("." + uuid.uuid4().hex + ".pending")
+        with temporary.open("xb") as stream:
+            stream.write(encoded(dict(path=version, sha256=digest)))
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, pointer)
+        return digest
     for root in (PRIMARY, BACKUP):
         publish_bytes(root / name, raw)
     digest = sha(PRIMARY / name)
@@ -57,8 +72,24 @@ def put(name: str, value: Any, binary: bool = False) -> str:
 
 
 def get(name: str) -> Any:
+    if name in ("control/manifest.json", "control/freeze.json", "control/status.json"):
+        pointer = CONTROL / ("authority_" + Path(name).stem + ".json")
+        if pointer.exists():
+            row = read(pointer)
+            checked(PRIMARY / row["path"], row["sha256"])
+            checked(BACKUP / row["path"], row["sha256"])
+            return read(BACKUP / row["path"])
     checked(BACKUP / name, sha(PRIMARY / name))
     return read(BACKUP / name)
+
+
+def authority_path(label: str, root: Path = PRIMARY) -> Path:
+    pointer = CONTROL / ("authority_" + label + ".json")
+    return root / read(pointer)["path"] if pointer.exists() else root / f"control/{label}.json"
+
+
+def authority_sha(label: str) -> str:
+    return sha(authority_path(label))
 
 
 def save(name: str, value: Any) -> str:
@@ -267,9 +298,9 @@ def freeze() -> None:
         ["git", "diff", "HEAD", "--quiet", "--", *sorted(files)], cwd=ROOT
     ).returncode:
         raise ValueError("execution dependencies uncommitted")
-    if (PRIMARY / "control/freeze.json").exists():
+    if authority_path("freeze").exists():
         previous = get("control/freeze.json")
-        put("control/freeze_history/" + sha(PRIMARY / "control/freeze.json") + ".json", previous)
+        put("control/freeze_history/" + authority_sha("freeze") + ".json", previous)
     put(
         "control/freeze.json",
         dict(commit=git("rev-parse", "HEAD"), files={n: sha(ROOT / n) for n in sorted(files)}),
