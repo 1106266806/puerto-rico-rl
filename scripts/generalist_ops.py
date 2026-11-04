@@ -49,7 +49,12 @@ def put(name: str, value: Any, binary: bool = False) -> str:
     if Path(name).is_absolute() or ".." in Path(name).parts:
         raise ValueError("artifact path escape")
     raw = value if binary else encoded(value)
-    if name in ("control/manifest.json", "control/freeze.json", "control/status.json"):
+    if name in (
+        "control/manifest.json",
+        "control/freeze.json",
+        "control/status.json",
+        "control/night_plan.json",
+    ):
         label = Path(name).stem
         version = f"control/{label}_versions/{hashlib.sha256(raw).hexdigest()}.json"
         digest = put(version, raw, True)
@@ -72,7 +77,12 @@ def put(name: str, value: Any, binary: bool = False) -> str:
 
 
 def get(name: str) -> Any:
-    if name in ("control/manifest.json", "control/freeze.json", "control/status.json"):
+    if name in (
+        "control/manifest.json",
+        "control/freeze.json",
+        "control/status.json",
+        "control/night_plan.json",
+    ):
         pointer = CONTROL / ("authority_" + Path(name).stem + ".json")
         if pointer.exists():
             row = read(pointer)

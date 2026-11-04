@@ -22,7 +22,7 @@ from scripts.role_learn_night_plan import inherited_history
 
 def prepare() -> None:
     ops.freeze_check()
-    directory = ops.CONTROL / "night01"
+    directory = ops.CONTROL / "night02"
     directory.mkdir(exist_ok=False)
     history = inherited_history(
         dict(
@@ -65,9 +65,9 @@ def prepare() -> None:
         schema=2,
         workload="TRAINING",
         phase="PREPRODUCTION",
-        night_id="generalist_factorial_20261106_0830_01",
+        night_id="generalist_factorial_20261106_0830_02",
         repository=str(ROOT),
-        evidence=(ops.CONTROL / "night01_evidence").relative_to(ROOT).as_posix(),
+        evidence=(ops.CONTROL / "night02_evidence").relative_to(ROOT).as_posix(),
         branch="codex/next-generation-ai",
         origin="https://github.com/1106266806/puerto-rico-rl.git",
         baseline_commit=ops.git("rev-parse", "HEAD"),

@@ -36,7 +36,8 @@ def scopes() -> list[Path]:
         for p in ops.CONTROL.iterdir()
         if p.is_dir()
         and (
-            p.name.startswith("qualification_")
+            (p / "native_scope").is_dir()
+            or p.name.startswith("qualification_")
             or p.name.startswith("interfaces_outer")
             or p.name.startswith("outer_")
         )
