@@ -146,7 +146,7 @@ def commit_state(arm: str, s: int, state: Any, metrics: Any, domain: str) -> Any
     old = latest(arm, s, domain)
     if u != (0 if old is None else old["update"] + 1):
         raise ValueError("nonconsecutive full update")
-    name = f"{domain}/{arm}/s{s}/checkpoints/{u:04}.pkl.gz"
+    name = f"{domain}/{arm}/s{s}/checkpoints/{u:04}_{uuid.uuid4().hex}.pkl.gz"
     digest = save(name, state)
     row = dict(
         arm=arm,
@@ -165,11 +165,13 @@ def commit_state(arm: str, s: int, state: Any, metrics: Any, domain: str) -> Any
 
 def publish_weights(arm: str, s: int, state: Any, domain: str) -> dict[str, Any]:
     u = state["updates"]
-    name = f"{domain}/{arm}/s{s}/policies/{u:04}.pkl.gz"
+    name = f"{domain}/{arm}/s{s}/policies/{u:04}_{uuid.uuid4().hex}.pkl.gz"
     value = dict(
         kind=spec.kind(arm), input_contract="expert-pool-p2-observation-v1", model=state["model"]
     )
     digest = save(name, value)
+    from scripts.p2_transactions import fingerprint
+
     return dict(
         path=str(BACKUP / name),
         sha256=digest,
@@ -180,6 +182,7 @@ def publish_weights(arm: str, s: int, state: Any, domain: str) -> dict[str, Any]
         seed=s,
         domain=domain,
         committed=True,
+        model_fingerprint=fingerprint(state["model"]),
     )
 
 

@@ -47,8 +47,17 @@ def setup(domain: str, maximum: int) -> Any:
 
 
 def weight(arm: str, s: int, state: Any, domain: str) -> None:
+    name = f"{domain}/{arm}/s{s}/policies/{state['updates']:04}.json"
+    exists = [(root / name).exists() for root in (ops.PRIMARY, ops.BACKUP)]
+    if any(exists):
+        if not all(exists):
+            raise ValueError("half-published policy receipt requires explicit repair")
+        reference = ops.get(name)
+        if reference["model_fingerprint"] != fingerprint(state["model"]):
+            raise ValueError("policy reference differs from committed model")
+        return
     reference = ops.publish_weights(arm, s, state, domain)
-    ops.put(f"{domain}/{arm}/s{s}/policies/{state['updates']:04}.json", reference)
+    ops.put(name, reference)
 
 
 def train(arm: str, s: int, domain: str = "train") -> None:
@@ -92,6 +101,8 @@ def train(arm: str, s: int, domain: str = "train") -> None:
                 domain,
             )
             weight(arm, s, state, domain)
+        elif trainer.updates % 16 == 0:
+            weight(arm, s, saved, domain)
         trainer.generations = spec.pool(
             arm, trainer.updates, ops.snapshots(arm, s, domain), s, domain
         )

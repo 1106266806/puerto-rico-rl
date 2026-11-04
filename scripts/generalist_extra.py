@@ -6,6 +6,7 @@ from __future__ import annotations
 import copy
 import itertools
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -30,6 +31,10 @@ from scripts.role_ident_replay import replay
 
 
 def interfaces() -> None:
+    attempt = os.environ.get("GENERALIST_INTERFACE_ATTEMPT", "01")
+    if attempt not in ("01", "02", "03"):
+        raise ValueError("unregistered interface qualification attempt")
+    prefix = f"qualification/interfaces/{attempt}"
     lease = setup("Q-interface", 600)
     scenario = spec.episode(
         4, "MS", 0, "Q-interface", dict(current=None, history=[], version=0), {}
@@ -38,8 +43,8 @@ def interfaces() -> None:
     lane = Lane(Path(ops.get("control/manifest.json")["expert_backup"]), scenario)
     snapshot = lane.snapshot()
     hidden = copy.deepcopy(lane.env)
-    ops.save("qualification/interface_lane.pkl.gz", snapshot)
-    restored = Lane.restore(lane.assets, ops.load("qualification/interface_lane.pkl.gz"))
+    ops.save(prefix + "/interface_lane.pkl.gz", snapshot)
+    restored = Lane.restore(lane.assets, ops.load(prefix + "/interface_lane.pkl.gz"))
     for _ in range(64):
         lease.check()
         if lane.env.done:
@@ -126,7 +131,7 @@ def interfaces() -> None:
         ):
             raise ValueError("duplicate controller admitted")
         ops.put(
-            "qualification/duplicate_controller.json",
+            prefix + "/duplicate_controller.json",
             dict(
                 returncode=result.returncode, stderr=result.stderr.decode("utf8", errors="replace")
             ),
@@ -148,7 +153,7 @@ def interfaces() -> None:
                     equal(baseline, reduced)
             finally:
                 trainer.close()
-    dynamic()
+    dynamic(attempt)
     ops.put(
         "qualification/interfaces.json",
         dict(
@@ -159,17 +164,19 @@ def interfaces() -> None:
             timeout_exit=proof,
             duplicate_controller_refused=True,
             production_samples=0,
+            attempt=attempt,
         ),
     )
 
 
-def dynamic() -> None:
+def dynamic(attempt: str = "01") -> None:
     """Real Transformer opponents in an explicitly synthetic generation-32 fixture."""
     lease = setup("Q-dynamic", 900)
     assets = Path(ops.get("control/manifest.json")["expert_backup"])
     trainer = Trainer("TS", 0, assets, domain="Q-dynamic")
     state = trainer.snapshot()
-    name = "qualification/dynamic/fixture_weights.pkl.gz"
+    prefix = f"qualification/dynamic/{attempt}"
+    name = prefix + "/fixture_weights.pkl.gz"
     digest = ops.save(
         name,
         dict(
@@ -203,13 +210,13 @@ def dynamic() -> None:
     trainer.bindings = bindings
     trainer.generations = generations
     try:
-        saved = trainer.snapshot()
-        ops.save("qualification/dynamic/base.pkl.gz", saved)
+        saved = copy.deepcopy(trainer.snapshot())
+        ops.save(prefix + "/base.pkl.gz", saved)
         metrics = trainer.unit(lease)
         expected = trainer.snapshot()
     finally:
         trainer.close()
-    restored = Trainer("TS", 0, assets, ops.load("qualification/dynamic/base.pkl.gz"), "Q-dynamic")
+    restored = Trainer("TS", 0, assets, ops.load(prefix + "/base.pkl.gz"), "Q-dynamic")
     try:
         equal(saved, restored.snapshot())
         actual = restored.unit(lease)
@@ -219,7 +226,7 @@ def dynamic() -> None:
     finally:
         restored.close()
     ops.put(
-        "qualification/dynamic/result.json",
+        prefix + "/result.json",
         dict(
             status="PASS",
             fixture_generation=32,

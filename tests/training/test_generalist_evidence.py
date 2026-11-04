@@ -1,5 +1,6 @@
 """Evidence publication, exact tie arithmetic and paired screening tests."""
 
+import copy
 import json
 
 import numpy as np
@@ -45,6 +46,28 @@ def test_monitor_stream_chain_detects_tampering(monkeypatch, tmp_path):
     path.write_text("\n".join(lines) + "\n")
     with pytest.raises(ValueError, match="chain"):
         monitor.audit(tmp_path)
+
+
+def test_orphan_checkpoint_retry_uses_receipts_and_never_overwrites(monkeypatch, tmp_path):
+    import torch
+
+    roots(monkeypatch, tmp_path)
+    original = ops.save
+
+    def interrupted(name, value):
+        original(name, value)
+        raise RuntimeError("interrupted before receipt")
+
+    monkeypatch.setattr(ops, "save", interrupted)
+    state = dict(updates=0, model=dict(weight=torch.ones(2)))
+    with pytest.raises(RuntimeError, match="before receipt"):
+        ops.commit_state("MF", 0, state, {}, "Q")
+    assert ops.latest("MF", 0, "Q") is None
+    monkeypatch.setattr(ops, "save", original)
+    row = ops.commit_state("MF", 0, copy.deepcopy(state), {}, "Q")
+    assert row["update"] == 0
+    assert len(list((ops.PRIMARY / "Q/MF/s0/checkpoints").glob("*.pkl.gz"))) == 2
+    assert ops.latest("MF", 0, "Q")["sha256"] == row["sha256"]
 
 
 def test_competition_rank_and_fractional_tie_win():

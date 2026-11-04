@@ -24,9 +24,11 @@ def prepare() -> None:
         primary = ops.PRIMARY / "inputs" / backup.name
         files.append(dict(paths=[str(primary), str(backup)], sha256=parent["sha256"]))
     a, b = Path(manifest["experts"]), Path(manifest["expert_backup"])
-    verify(a)
-    verify(b)
-    names = [p.relative_to(a) for p in (a / "inputs").rglob("*") if p.is_file()]
+    first = verify(a)
+    second = verify(b)
+    if first != second:
+        raise ValueError("expert manifests differ")
+    names = [Path(name) for name in first["files"]]
     names.append(Path("control/expert_manifest.json"))
     for relative in sorted(names):
         files.append(
