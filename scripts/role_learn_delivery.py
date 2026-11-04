@@ -14,7 +14,7 @@ import tarfile
 import time
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, BinaryIO
+from typing import Any, BinaryIO, cast
 
 ROOT = Path.cwd()
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
@@ -28,7 +28,7 @@ GIB = 2**30
 
 
 def guard() -> None:
-    import psutil
+    import psutil  # type: ignore[import-untyped]
 
     if time.time() >= ops.parent.cutoff("08:10"):
         raise TimeoutError("original writer cutoff")
@@ -85,7 +85,7 @@ def pack(root: Path, archive: Path, manifest: Path) -> dict[str, Any]:
                 reader = DigestReader(source)
                 tar.addfile(info, reader)
             # Streaming writes need no in-memory index of hundreds of thousands of headers.
-            tar.members.clear()
+            cast(list[tarfile.TarInfo], vars(tar)["members"]).clear()
             after = path.stat()
             if (before.st_size, before.st_mtime_ns, before.st_ino) != (
                 after.st_size,
@@ -143,9 +143,10 @@ def verify_archive(archive: Path, manifest: Path) -> dict[str, Any]:
             if stream is None:
                 raise ValueError("missing archive entry")
             with stream:
-                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                # ExFileObject supports readinto; the external stub narrows it to IO[bytes].
+                digest = hashlib.file_digest(cast(Any, stream), "sha256").hexdigest()
             # Iteration advances through file offsets; retain no completed header cache.
-            tar.members.clear()
+            cast(list[tarfile.TarInfo], vars(tar)["members"]).clear()
             if digest != row["sha256"]:
                 raise ValueError("archive entry SHA mismatch: " + item.name)
             count += 1
