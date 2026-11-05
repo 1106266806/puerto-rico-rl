@@ -134,6 +134,15 @@ def main() -> None:
             with controller_lock(ops.CONTROL / "controller"):
                 pass
             ops.configure()
+            ops.put(
+                "control/status.json",
+                dict(
+                    status="RECOVERING_RESOURCE",
+                    completed_updates=row["completed_updates"],
+                    promotion=False,
+                    reason="resource headroom passed; canonical cold restore",
+                ),
+            )
             publish(SCOPE / "dispatch.json", dict(at=time.time(), plan_sha256=row["plan_sha256"]))
             result = run(
                 [str(ops.PYTHON), "scripts/role_learn_supervise.py", "run", row["plan"]],
