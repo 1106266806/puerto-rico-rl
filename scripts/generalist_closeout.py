@@ -111,6 +111,7 @@ def compute() -> None:
         curves: dict[str, Any] = {}
         coverage: dict[str, Any] = {}
         sources = []
+        verified_references: set[tuple[str, str]] = set()
         for arm in spec.ARMS:
             for seed in range(3):
                 name = f"{arm}_s{seed}"
@@ -189,7 +190,10 @@ def compute() -> None:
                                 "train",
                             ):
                                 raise ValueError("cross-run opponent reference")
-                            checked(Path(opponent["path"]), opponent["sha256"])
+                            reference = (opponent["path"], opponent["sha256"])
+                            if reference not in verified_references:
+                                checked(Path(reference[0]), reference[1])
+                                verified_references.add(reference)
                             opponents[f"{arm}_s{seed}@{opponent['update']}"] += 1
                         else:
                             if opponent.startswith("E") and opponent not in spec.E:
