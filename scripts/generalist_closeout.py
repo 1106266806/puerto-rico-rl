@@ -393,8 +393,8 @@ def render() -> None:
         ASSETS / "reviewed_diagnostics.json",
         (json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n").encode("utf8"),
     )
-    for path in sorted(ASSETS.iterdir()):
-        ops.put("delivery/figures/" + path.name, path.read_bytes(), True)
+    # The monitored GPU-environment parent publishes replicas after this renderer exits.
+    # Keep its psutil-dependent disk guard out of the separate plotting environment.
     print(ASSETS, flush=True)
 
 
