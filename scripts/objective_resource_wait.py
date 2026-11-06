@@ -18,12 +18,18 @@ from scripts.objective_monitor import run
 from scripts.p2_native import WindowBudget
 from scripts.role_window_control import actual_context
 
-SCOPE = ops.CONTROL / "resource_wait01"
+
+def attempt_label(attempt: int) -> str:
+    """Keep each authorized retry's evidence separate without resetting its cause."""
+    if type(attempt) is not int or not 1 <= attempt <= 10:
+        raise ValueError("invalid resource wait attempt")
+    return f"{attempt:02}"
 
 
-def admission():
+def admission(attempt: int = 1):
+    label = attempt_label(attempt)
     actual_context()
-    row = ops.get("control/resource_recovery01.json")
+    row = ops.get(f"control/resource_recovery{label}.json")
     if row["status"] != "QUALIFIED_FOR_RESOURCE_WAIT":
         raise ValueError("resource continuation not qualified")
     if ops.git("rev-parse", "HEAD") != row["execution_commit"]:
@@ -37,7 +43,7 @@ def admission():
         raise ValueError("original pressure diagnosis changed")
     if row["minimum_start_free"] != start_headroom(failure["maximum_tree_rss"]):
         raise ValueError("original reserve plus observed peak admission changed")
-    proof = ops.get("control/resource_exit01.json")
+    proof = ops.get(f"control/resource_exit{label}.json")
     if proof["status"] != "PASS" or proof["survivors"] or proof["unknown"]:
         raise ValueError("prior execution exit not proven")
     live, _ = snapshot()
@@ -47,27 +53,33 @@ def admission():
     if (
         plan["work_deadline"] != ops.cutoff("07:30")
         or plan["hard_deadline"] != ops.cutoff("08:30")
-        or plan["inherited_attempts_by_issue"]["external_system_memory_pressure"] != 8
+        or type(row["external_pressure_counter"]) is not int
+        or not 1 <= row["external_pressure_counter"] <= 10
+        or plan["inherited_attempts_by_issue"]["external_system_memory_pressure"]
+        != row["external_pressure_counter"]
     ):
         raise ValueError("resource history/window binding changed")
     ops.freeze_check()
     return row
 
 
-def main():
-    row = admission()
-    SCOPE.mkdir(exist_ok=True)
-    with controller_lock(SCOPE):
-        if (SCOPE / "identity.json").exists():
+def main(attempt: int = 1):
+    label = attempt_label(attempt)
+    scope = ops.CONTROL / f"resource_wait{label}"
+    row = admission(attempt)
+    scope.mkdir(exist_ok=True)
+    # A shared lock also rejects concurrent owners with different attempt labels.
+    with controller_lock(ops.CONTROL / "resource_wait_owner"), controller_lock(scope):
+        if (scope / "identity.json").exists():
             raise ValueError("resource wait attempt already used; preserve it")
-        owner = register(SCOPE)
-        publish(SCOPE / "identity.json", owner)
+        owner = register(scope)
+        publish(scope / "identity.json", owner)
         try:
             # One bounded 900s cold-restore unit plus its 120s reclaim allowance.
             wait_for_resources(
-                SCOPE, WindowBudget(ops.cutoff("07:30") - 1020), row["minimum_start_free"]
+                scope, WindowBudget(ops.cutoff("07:30") - 1020), row["minimum_start_free"]
             )
-            row = admission()
+            row = admission(attempt)
             ops.configure()
             ops.put(
                 "control/status.json",
@@ -78,14 +90,14 @@ def main():
                     reason="observed peak plus original system reserve admitted; F cold restore",
                 ),
             )
-            publish(SCOPE / "dispatch.json", dict(plan_sha256=row["plan_sha256"]))
+            publish(scope / "dispatch.json", dict(plan_sha256=row["plan_sha256"]))
             result = run(
                 [str(ops.PYTHON), "scripts/role_learn_supervise.py", "run", row["plan"]],
-                ops.CONTROL / "resource_outer01",
+                ops.CONTROL / f"resource_outer{label}",
                 ops.cutoff("07:30"),
                 ops.cutoff("07:30") - __import__("time").time(),
             )
-            ops.put("control/resource_resume01_result.json", result)
+            ops.put(f"control/resource_resume{label}_result.json", result)
             if result["exit_code"]:
                 raise RuntimeError("resource continuation needs diagnosis")
         except TimeoutError:
@@ -102,10 +114,13 @@ def main():
             import uuid
 
             failure = dict(reason=repr(error), at=time.time(), plan_sha256=row["plan_sha256"])
-            publish(SCOPE / "failure.json", failure)
+            publish(scope / "failure.json", failure)
             if time.time() < ops.cutoff("07:00"):
                 publish(
-                    ops.CONTROL / "requests" / ("resource01_" + uuid.uuid4().hex) / "request.json",
+                    ops.CONTROL
+                    / "requests"
+                    / (f"resource{label}_" + uuid.uuid4().hex)
+                    / "request.json",
                     dict(
                         task="EXPERT_POOL_OBJECTIVE_REFINEMENT_01",
                         kind="STOPPED_RESOURCE_WAITER",
@@ -114,8 +129,12 @@ def main():
                 )
             raise
         finally:
-            publish(SCOPE / "closed.json", dict(owner=owner))
+            publish(scope / "closed.json", dict(owner=owner))
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--attempt", type=int, default=1)
+    main(parser.parse_args().attempt)
