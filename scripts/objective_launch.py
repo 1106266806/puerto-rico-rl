@@ -50,5 +50,33 @@ run = adapted(
 )
 
 
+def resume():
+    """Restart only a verified engineering revision, retaining the real trigger."""
+    from experiment_ops.native import controller_lock, register
+
+    from scripts.objective_monitor import run as monitored
+
+    ops.configure()
+    ops.freeze_check()
+    evidence = ops.get("control/supervision_revision03.json")
+    if evidence["status"] != "PASS" or evidence["production_updates"] != 0:
+        raise ValueError("verified zero-update engineering revision required")
+    proof = ops.get("control/heartbeat_trigger.json")
+    if proof["origin"] != "scheduled_heartbeat" or proof["automation_id"] != AUTOMATION:
+        raise ValueError("real scheduled trigger missing")
+    register(ops.CONTROL / "launcher03")
+    with controller_lock(ops.CONTROL / "launcher"):
+        plan = ops.get("control/night_plan.json")
+        result = monitored(
+            [str(ops.PYTHON), "scripts/role_learn_supervise.py", "run", plan["path"]],
+            ops.CONTROL / "launcher_outer03",
+            ops.cutoff("07:30"),
+            ops.cutoff("07:30") - __import__("time").time(),
+        )
+        ops.put("control/launcher03_result.json", result)
+        if result["exit_code"] != 0:
+            raise RuntimeError("revised objective supervision needs attention")
+
+
 if __name__ == "__main__":
-    {"prepare": prepare, "run": run}[sys.argv[1]]()
+    {"prepare": prepare, "run": run, "resume": resume}[sys.argv[1]]()
