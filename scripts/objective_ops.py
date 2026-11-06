@@ -45,6 +45,7 @@ _ops = bind(
     cutoff=cutoff,
     receipt=receipt,
 )
+_ops.authority_path.__defaults__ = (PRIMARY,)
 guard, put, get = _ops.guard, _ops.put, _ops.get
 authority_path, authority_sha = _ops.authority_path, _ops.authority_sha
 save, load, git = _ops.save, _ops.load, _ops.git
@@ -58,6 +59,27 @@ freeze = adapted(
         ('"generalist-factorial" in n', '"generalist-factorial" in n or "objective" in n.lower()'),
     ],
 )
+
+
+def failure_history():
+    return [read(p) for p in sorted((PRIMARY / "control/engineering_failures").glob("*.json"))]
+
+
+def failure(issue, reason, evidence):
+    import uuid
+
+    n = 1 + sum(r["issue"] == issue for r in failure_history())
+    put(
+        f"control/engineering_failures/{time.time_ns()}_{uuid.uuid4().hex}.json",
+        dict(
+            issue=issue,
+            reason=reason,
+            evidence=evidence,
+            attempts_by_issue={issue: n},
+            repair_seconds=0,
+            at=time.time(),
+        ),
+    )
 
 
 def prepare() -> None:

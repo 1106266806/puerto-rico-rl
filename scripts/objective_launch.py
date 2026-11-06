@@ -18,6 +18,11 @@ prepare = adapted(
     old.prepare,
     vars(_launch),
     [
+        (
+            'current=ops.get("control/preproduction_history.json")',
+            'current=dict(base=ops.get("control/preproduction_history.json"), '
+            "failures=ops.failure_history())",
+        ),
         ('"scripts/generalist_night.py"', '"scripts/objective_night.py"'),
         ('"generalist_factorial_20261106_0830_02"', '"objective_refinement_20261109_0830_01"'),
         ("command_seconds=200000", "command_seconds=300000"),

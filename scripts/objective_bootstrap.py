@@ -16,6 +16,9 @@ from scripts.objective_monitor import run
 
 
 def main():
+    import uuid
+
+    attempt = uuid.uuid4().hex
     if not ops.PRIMARY.exists():
         ops.prepare()
         ops.inventory()
@@ -37,11 +40,11 @@ def main():
         ops.freeze()
     result = run(
         [str(ops.PYTHON), "scripts/objective_control.py", "qualify"],
-        ops.CONTROL / "qualification_outer",
+        ops.CONTROL / ("qualification_outer_" + attempt),
         ops.cutoff("07:30"),
         5400,
     )
-    ops.put("control/qualification_outer_result.json", result)
+    ops.put("control/qualification_outer_results/" + attempt + ".json", result)
     print(json.dumps(result), flush=True)
     if result["exit_code"] != 0:
         raise RuntimeError("real objective qualification failed")
