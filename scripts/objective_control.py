@@ -41,13 +41,24 @@ def qualify():
         if ops.get(name)["status"] != "PASS":
             raise ValueError("objective true-update recovery failed")
     if not (ops.PRIMARY / "qualification/extra.json").exists():
-        dispatch([], 1200, "scripts/objective_qualify.py")
+        dispatch([], 900, "scripts/objective_qualify.py")
     extra = ops.get("qualification/extra.json")
     if extra["status"] != "PASS":
         raise ValueError("objective equivalence/native qualification absent")
+    if not (ops.PRIMARY / "qualification/evaluation_entry.json").exists():
+        dispatch([], 900, "scripts/objective_eval_qualify.py")
+    evaluation = ops.get("qualification/evaluation_entry.json")
+    if evaluation["status"] != "PASS":
+        raise ValueError("real objective evaluation entry qualification absent")
     ops.put(
         "control/qualification.json",
-        dict(status="PASS", arms=list(spec.ARMS), extra=extra, production_samples=0),
+        dict(
+            status="PASS",
+            arms=list(spec.ARMS),
+            extra=extra,
+            evaluation=evaluation,
+            production_samples=0,
+        ),
     )
 
 

@@ -22,7 +22,10 @@ from scripts.qualify_expert_pool_p2 import equal
 
 
 def main():
-    lease = setup("Q-equivalence", 1200)
+    import uuid
+
+    attempt = uuid.uuid4().hex
+    lease = setup("Q-equivalence", 900)
     assets = Path(ops.get("control/manifest.json")["expert_backup"])
     initial = {}
     for s in range(3):
@@ -36,9 +39,19 @@ def main():
                 if parent is not None:
                     equal(parent, state["model"])
                 parent = state["model"]
-                row = ops.commit_state(
-                    arm, s, state, dict(initial=True, parent_sha256=state["parent_sha256"]), "train"
-                )
+                row = ops.latest(arm, s)
+                if row is None:
+                    row = ops.commit_state(
+                        arm,
+                        s,
+                        state,
+                        dict(initial=True, parent_sha256=state["parent_sha256"]),
+                        "train",
+                    )
+                else:
+                    if row["update"] != 0:
+                        raise ValueError("qualification cannot touch started production")
+                    equal(state, ops.load(row["payload"], row["sha256"]))
                 weight(arm, s, state, "train")
                 initial[f"{arm}/s{s}"] = row["sha256"]
             finally:
@@ -48,7 +61,7 @@ def main():
     trainer = Trainer("A", 0, assets, domain="Q-equivalence", diagnostics=False)
     try:
         state = trainer.snapshot()
-        name = "qualification/equivalence/start.pkl.gz"
+        name = f"qualification/equivalence/{attempt}/start.pkl.gz"
         digest = ops.save(name, state)
         trainer.unit(lease)
         expected = trainer.snapshot()
@@ -73,7 +86,20 @@ def main():
     from scripts import generalist_micro_qual as micro
 
     module = bind(micro, ops=ops, spec=spec, setup=setup, Lane=Lane, Neural=Neural)
-    module.main()
+    if not (ops.PRIMARY / "qualification/micro/result.json").exists():
+        from scripts.objective_binding import adapted
+
+        micro_main = adapted(
+            micro.main,
+            vars(module),
+            [
+                (
+                    'f"qualification/micro/{kind}.pkl.gz"',
+                    f'f"qualification/micro/{attempt}/{{kind}}.pkl.gz"',
+                )
+            ],
+        )
+        micro_main()
     import copy
 
     import numpy as np

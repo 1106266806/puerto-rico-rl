@@ -66,6 +66,8 @@ def test_adapter_targets_resolve_without_mutating_original():
 
     assert objective_ops.cutoff("08:30") - generalist_ops.cutoff("08:30") == 3 * 86400
     assert objective_ops.receipt("C", 2, 128).endswith("0128.json")
+    assert objective_ops.authority_path.__defaults__ == (objective_ops.PRIMARY,)
+    assert generalist_ops.authority_path.__defaults__ == (generalist_ops.PRIMARY,)
     assert objective_runtime._objective_unit.__globals__["compute_gae"] is compute_gae
     assert "128" in repr(objective_work.train.__code__.co_consts)
     assert "96" in inspect.getsource(

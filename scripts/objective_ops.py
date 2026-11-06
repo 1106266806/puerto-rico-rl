@@ -76,7 +76,7 @@ def failure(issue, reason, evidence):
             reason=reason,
             evidence=evidence,
             attempts_by_issue={issue: n},
-            repair_seconds=0,
+            repair_duration_unknown=True,
             at=time.time(),
         ),
     )
