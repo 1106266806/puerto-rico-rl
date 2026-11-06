@@ -88,6 +88,31 @@ def main():
             ops.put("control/resource_resume01_result.json", result)
             if result["exit_code"]:
                 raise RuntimeError("resource continuation needs diagnosis")
+        except TimeoutError:
+            ops.put(
+                "control/status.json",
+                dict(
+                    status="PARTIAL_DEADLINE",
+                    completed_updates=row["completed_updates"],
+                    reason="resource wait reached next safe cold-restore cutoff",
+                ),
+            )
+        except BaseException as error:
+            import time
+            import uuid
+
+            failure = dict(reason=repr(error), at=time.time(), plan_sha256=row["plan_sha256"])
+            publish(SCOPE / "failure.json", failure)
+            if time.time() < ops.cutoff("07:00"):
+                publish(
+                    ops.CONTROL / "requests" / ("resource01_" + uuid.uuid4().hex) / "request.json",
+                    dict(
+                        task="EXPERT_POOL_OBJECTIVE_REFINEMENT_01",
+                        kind="STOPPED_RESOURCE_WAITER",
+                        **failure,
+                    ),
+                )
+            raise
         finally:
             publish(SCOPE / "closed.json", dict(owner=owner))
 
