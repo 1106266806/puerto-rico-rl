@@ -20,12 +20,15 @@ from scripts.qualify_expert_pool_p2 import equal
 
 
 def path(arm, s):
+    import uuid
+
     lease = setup("Q-" + arm, 900)
     assets = Path(ops.get("control/manifest.json")["expert_backup"])
     domain = f"Q-{arm}-{s}"
     t = Trainer(arm, s, assets, domain=domain)
     initial = t.snapshot()
-    start = f"qualification/{arm}/s{s}/initial.pkl.gz"
+    attempt = f"qualification/{arm}/s{s}/attempts/{uuid.uuid4().hex}"
+    start = attempt + "/initial.pkl.gz"
     digest = ops.save(start, initial)
     try:
         t.unit(lease)
@@ -42,7 +45,7 @@ def path(arm, s):
             arm, s, assets, ops.load(start, digest), domain, diagnostics=mode != "diagnostics_off"
         )
         try:
-            equal(initial, t.snapshot())
+            equal(ops.load(start, digest), t.snapshot())
             if mode in ("collection", "optimization"):
                 captured = []
 
@@ -64,7 +67,7 @@ def path(arm, s):
                 if len(captured) != 1:
                     raise ValueError("interruption state missing")
                 t.close()
-                name = f"qualification/{arm}/s{s}/{mode}.pkl.gz"
+                name = attempt + f"/{mode}.pkl.gz"
                 sha = ops.save(name, captured[0])
                 t = Trainer(arm, s, assets, ops.load(name, sha), domain)
             if mode == "legacy_math":
