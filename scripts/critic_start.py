@@ -116,7 +116,8 @@ def main():
                         status="QUALIFICATION_NEEDS_REPAIR",
                         outer=str(outer),
                         production_updates=0,
-                        reason="real bounded qualification failed; preserve source/state and diagnose",
+                        reason="real bounded qualification failed; "
+                        "preserve source/state and diagnose",
                     ),
                 )
                 raise RuntimeError("qualification needs Sol engineering response: " + str(outer))
