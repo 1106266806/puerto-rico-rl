@@ -190,10 +190,18 @@ def entry():
     from scripts.critic_work import evaluate, train
 
     os.environ["GENERALIST_ENGINEERING"] = "Q-evaluation"
+    stage = sys.argv[2]
     # The pipeline's exact entrypoint is exercised with a fixed smaller Q seed domain.
-    for arm in spec.ARMS:
-        for _ in range(2):
-            train(arm, 0, domain="Q-entry")
+    if stage == "train":
+        for arm in spec.ARMS:
+            while (ops.latest(arm, 0, "Q-entry") or {"update": 0})["update"] < 2:
+                train(arm, 0, domain="Q-entry")
+            row = ops.latest(arm, 0, "Q-entry")
+            if row["update"] != 2:
+                raise ValueError("Q-entry budget overshoot")
+            weight(arm, 0, ops.load(row["payload"], row["sha256"]), "Q-entry")
+        ops.put("qualification/entry_train.json", dict(status="PASS", engineering_updates=4))
+        return
     # Q endpoints point to Q updates, never to formal weights.
     import scripts.critic_work as work
 
@@ -205,18 +213,14 @@ def entry():
         arm, s = name.split("_")
         return ops.get(f"Q-entry/{arm}/{s}/policies/0002.json")
 
-    for arm in spec.ARMS:
-        row = ops.latest(arm, 0, "Q-entry")
-        weight(arm, 0, ops.load(row["payload"], row["sha256"]), "Q-entry")
     work._evaluate.__globals__["endpoint"] = endpoint
     names = ["S_s0", "D_s0", "P0", "E6", "Strategic"]
-    for table in [f"D{i}" for i in range(1, 9)]:
-        for name in names:
-            evaluate(name, "H_role", table, 0)
-    for mode in ("sample", "argmax"):
-        for table in ("D1", "D2", "D3", "D7"):
-            for name in names[:3]:
-                evaluate(name, mode, table, 0)
+    if stage == "evaluate":
+        name, mode, table = sys.argv[3:6]
+        if name not in names or table not in [f"D{i}" for i in range(1, 9)]:
+            raise ValueError("invalid Q evaluation identity")
+        evaluate(name, mode, table, 0)
+        return
     # Midpoint uses the same evaluator with a disjoint receipt namespace.
     mid = adapted(
         work.original.evaluate,
@@ -229,9 +233,14 @@ def entry():
             )
         ],
     )
-    for table in ("D1", "D2", "D3", "D7"):
-        for name in names[:2]:
-            mid(name, "sample", table, 0)
+    if stage == "midpoint":
+        name, table = sys.argv[3:5]
+        if name not in names[:2] or table not in ("D1", "D2", "D3", "D7"):
+            raise ValueError("invalid Q midpoint")
+        mid(name, "sample", table, 0)
+        return
+    if stage != "analyze":
+        raise ValueError("unknown Q-entry stage")
     from scripts.critic_closeout import calibration
     from scripts.generalist_analysis import metrics
 

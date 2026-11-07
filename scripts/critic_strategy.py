@@ -7,7 +7,7 @@ from puerto_rico.core.actions import BuildBuilding, ChooseRole, PassOptionalActi
 from puerto_rico.core.catalog import BUILDING_CATALOG, GOODS_CATALOG
 from puerto_rico.core.engine import apply_action, legal_actions, new_game
 from puerto_rico.core.enums import BuildingKind
-from puerto_rico.core.events import GoodSold, GoodsShipped
+from puerto_rico.core.events import BuildingBuilt, GoodSold, GoodsShipped, RoleBonusCollected
 from puerto_rico.core.replay import action_from_dict, state_hash
 from puerto_rico.core.scoring import large_building_bonus
 
@@ -65,13 +65,49 @@ def summarize(game):
                 ]
                 if offered and isinstance(action, PassOptionalAction):
                     sales.append(dict(round=round_, goods=sorted(set(offered))))
+        role = (
+            action.role.value
+            if isinstance(action, ChooseRole)
+            else (state.current_role.value if state.current_role is not None else "automatic")
+        )
         before_money = state.players[seat].doubloons
         before_goods = dict(state.players[seat].goods)
         before_end = set(state.triggered_end_conditions)
         transition = apply_action(state, action)
         change = state.players[seat].doubloons - before_money
-        if change > 0:
-            counts["cash_in_" + str(state.current_role)] += change
+        spend = sum(
+            e.cost_paid
+            for e in transition.events
+            if isinstance(e, BuildingBuilt) and e.player == seat
+        )
+        gross = change + spend
+        if gross < 0:
+            raise ValueError("unexplained negative gross cash")
+        cards = sum(
+            e.amount
+            for e in transition.events
+            if isinstance(e, RoleBonusCollected) and e.actor == seat
+        )
+        sale = sum(
+            e.doubloons for e in transition.events if isinstance(e, GoodSold) and e.player == seat
+        )
+        counts["cash_in_total"] += gross
+        counts["cash_in_role_cards"] += cards
+        counts["cash_in_sales"] += sale
+        remainder = gross - cards - sale
+        if remainder < 0:
+            raise ValueError("cash sources exceed gross income")
+        counts[
+            "cash_in_"
+            + (
+                "prospector"
+                if role == "prospector"
+                else "production"
+                if role == "craftsman"
+                else "unclassified"
+            )
+        ] += remainder
+        counts["cash_spent_building"] += spend
         for event in transition.events:
             if getattr(event, "player", None) == seat:
                 if isinstance(event, GoodSold):
@@ -100,6 +136,8 @@ def summarize(game):
     if state_hash(state) != game["state_hash"]:
         raise ValueError("strategy replay mismatch")
     terminal = state.players[seat]
+    if 3 + counts["cash_in_total"] - counts["cash_spent_building"] != terminal.doubloons:
+        raise ValueError("whole game cash ledger does not reconcile")
     for kind, row in large.items():
         row["terminal_occupied"] = any(b.kind == kind and b.occupied for b in terminal.buildings)
         buildings = [

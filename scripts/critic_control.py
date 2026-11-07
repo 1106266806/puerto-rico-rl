@@ -42,7 +42,26 @@ def qualify():
     if not (ops.PRIMARY / "qualification/extra.json").exists():
         dispatch(["extra"], 900, "scripts/critic_qualify.py")
     if not (ops.PRIMARY / "qualification/entry.json").exists():
-        dispatch(["entry"], 900, "scripts/critic_qualify.py")
+        if not (ops.PRIMARY / "qualification/entry_train.json").exists():
+            dispatch(["entry", "train"], 600, "scripts/critic_qualify.py")
+        names = ["S_s0", "D_s0", "P0", "E6", "Strategic"]
+        tasks = [(n, "H_role", f"D{t}") for t in range(1, 9) for n in names]
+        tasks += [
+            (n, m, t)
+            for m in ("sample", "argmax")
+            for t in ("D1", "D2", "D3", "D7")
+            for n in names[:3]
+        ]
+        for n, m, t in tasks:
+            if not (ops.PRIMARY / f"qualification/evaluation/{n}/{m}/{t}/000.json").exists():
+                dispatch(["entry", "evaluate", n, m, t], 300, "scripts/critic_qualify.py")
+        for n in names[:2]:
+            for t in ("D1", "D2", "D3", "D7"):
+                if not (
+                    ops.PRIMARY / f"qualification/entry_midpoint/{n}/sample/{t}/000.json"
+                ).exists():
+                    dispatch(["entry", "midpoint", n, t], 300, "scripts/critic_qualify.py")
+        dispatch(["entry", "analyze"], 900, "scripts/critic_qualify.py")
     ops.put(
         "control/qualification.json",
         dict(
