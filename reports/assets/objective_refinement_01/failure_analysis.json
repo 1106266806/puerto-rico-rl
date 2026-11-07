@@ -1,0 +1,2793 @@
+{
+  "source_sha256": {
+    "analysis/closeout.json": "bf63eaaa8aaea221c69a551d0572ae5b240058b790611cc386335738a46ddbdb",
+    "analysis/diagnostics.json": "df50507e0f2db4f3996aa8c6de4a22a6c2a613e7cad7d8f8ab48fc11429b845b",
+    "analysis/summary.json": "af6c2c156a5dadf2faeaa62f7f8851906bcb38706b0de0b4764360e257543d02"
+  },
+  "new_games": 0,
+  "new_updates": 0,
+  "groups": {
+    "A": {
+      "completed_games": 4346,
+      "semantic_commits": 320824,
+      "nonforced_fraction": 0.48740259806315106,
+      "decision_categories": {
+        "choose_building_or_pass/nonforced": {
+          "actor_loss": 0.015016767771174909,
+          "approx_kl": 0.005649884845550205,
+          "clip_fraction": 0.06924132947976878,
+          "entropy": 0.6497416868912003,
+          "optimization_rows": 138400,
+          "rows": 34600,
+          "semantic_commits": 34600,
+          "value_loss": 0.015456893539462266,
+          "share_all": 0.043996175130208336,
+          "share_nonforced": 0.09026659953197029
+        },
+        "choose_craftsman_bonus_good/nonforced": {
+          "actor_loss": 0.007258790515480674,
+          "approx_kl": 0.002139665691141002,
+          "clip_fraction": 0.025306242206410916,
+          "entropy": 0.19403758082544964,
+          "optimization_rows": 54532,
+          "rows": 13633,
+          "semantic_commits": 13633,
+          "value_loss": 0.01531592061945269,
+          "share_all": 0.017335255940755207,
+          "share_nonforced": 0.035566605532351185
+        },
+        "choose_craftsman_production/nonforced": {
+          "actor_loss": -0.04417245639652532,
+          "approx_kl": 0.00016019457242004429,
+          "clip_fraction": 0.0011049661143724926,
+          "entropy": 0.011102834565954163,
+          "optimization_rows": 176476,
+          "rows": 44119,
+          "semantic_commits": 44119,
+          "value_loss": 0.015597695535840317,
+          "share_all": 0.05610020955403646,
+          "share_nonforced": 0.11510034984829472
+        },
+        "choose_good_or_pass/nonforced": {
+          "actor_loss": 0.08490311377137563,
+          "approx_kl": 0.004317194991527318,
+          "clip_fraction": 0.052222516205847336,
+          "entropy": 0.3550674917773657,
+          "optimization_rows": 30236,
+          "rows": 7559,
+          "semantic_commits": 7559,
+          "value_loss": 0.01763902962926931,
+          "share_all": 0.009611765543619791,
+          "share_nonforced": 0.019720382250351543
+        },
+        "choose_plantation_or_quarry/nonforced": {
+          "actor_loss": 0.1085150751353988,
+          "approx_kl": 0.00809976292369199,
+          "clip_fraction": 0.11248208445114108,
+          "entropy": 0.9893263208463957,
+          "optimization_rows": 108844,
+          "rows": 27211,
+          "semantic_commits": 27211,
+          "value_loss": 0.015152933979195819,
+          "share_all": 0.03460057576497396,
+          "share_nonforced": 0.07098972369550414
+        },
+        "choose_role/nonforced": {
+          "actor_loss": -0.027926371546062482,
+          "approx_kl": 0.00877467943748163,
+          "clip_fraction": 0.12730878151471103,
+          "entropy": 1.3390679824393965,
+          "optimization_rows": 319216,
+          "rows": 79804,
+          "semantic_commits": 79804,
+          "value_loss": 0.015156010427298588,
+          "share_all": 0.10147603352864583,
+          "share_nonforced": 0.20819756384535715
+        },
+        "choose_shipment/forced": {
+          "actor_loss": -0.019889293816871028,
+          "approx_kl": 0.0,
+          "clip_fraction": 0.0,
+          "entropy": 0.0,
+          "optimization_rows": 105440,
+          "rows": 26360,
+          "semantic_commits": 26360,
+          "value_loss": 0.0163503787621965,
+          "share_all": 0.033518473307291664,
+          "share_nonforced": null
+        },
+        "choose_shipment/nonforced": {
+          "actor_loss": -0.08209155056201047,
+          "approx_kl": 0.003650598467028602,
+          "clip_fraction": 0.04062341611758743,
+          "entropy": 0.2652760674675909,
+          "optimization_rows": 78920,
+          "rows": 19730,
+          "semantic_commits": 19730,
+          "value_loss": 0.018256507174771515,
+          "share_all": 0.025087992350260418,
+          "share_nonforced": 0.051472832623288264
+        },
+        "colonist_allocation/forced": {
+          "actor_loss": 0.00618016478518024,
+          "approx_kl": 0.0,
+          "clip_fraction": 0.0,
+          "entropy": 0.0,
+          "optimization_rows": 1331380,
+          "rows": 332845,
+          "semantic_commits": 53632,
+          "value_loss": 0.01814727402018156,
+          "share_all": 0.4232343037923177,
+          "share_nonforced": null
+        },
+        "colonist_allocation/nonforced": {
+          "actor_loss": -0.02027079883206267,
+          "approx_kl": 0.004560628416196159,
+          "clip_fraction": 0.05164342453662842,
+          "entropy": 0.3110722857012487,
+          "optimization_rows": 566500,
+          "rows": 141625,
+          "semantic_commits": 0,
+          "value_loss": 0.01699940006562771,
+          "share_all": 0.18008550008138022,
+          "share_nonforced": 0.3694799756854131
+        },
+        "hacienda_option/nonforced": {
+          "actor_loss": -0.015964144450275757,
+          "approx_kl": 0.0019277664141377634,
+          "clip_fraction": 0.021800679501698755,
+          "entropy": 0.17964762381900118,
+          "optimization_rows": 14128,
+          "rows": 3532,
+          "semantic_commits": 3532,
+          "value_loss": 0.02115039795151736,
+          "share_all": 0.004491170247395833,
+          "share_nonforced": 0.009214497963783787
+        },
+        "hospice_option/nonforced": {
+          "actor_loss": -0.05316088022351124,
+          "approx_kl": 0.0019517937712223625,
+          "clip_fraction": 0.020113230035756855,
+          "entropy": 0.1966549232148478,
+          "optimization_rows": 6712,
+          "rows": 1678,
+          "semantic_commits": 1678,
+          "value_loss": 0.025966969042393886,
+          "share_all": 0.0021336873372395835,
+          "share_nonforced": 0.004377669191174744
+        },
+        "storage_plan/forced": {
+          "actor_loss": 0.004217232638034761,
+          "approx_kl": 0.0,
+          "clip_fraction": 0.0,
+          "entropy": 0.0,
+          "optimization_rows": 175672,
+          "rows": 43918,
+          "semantic_commits": 8954,
+          "value_loss": 0.020525521615344905,
+          "share_all": 0.055844624837239586,
+          "share_nonforced": null
+        },
+        "storage_plan/nonforced": {
+          "actor_loss": 0.021023548401559698,
+          "approx_kl": 0.0044430516874840115,
+          "clip_fraction": 0.04436059555374261,
+          "entropy": 0.23196307966097213,
+          "optimization_rows": 39224,
+          "rows": 9806,
+          "semantic_commits": 0,
+          "value_loss": 0.02115743981217585,
+          "share_all": 0.012468973795572916,
+          "share_nonforced": 0.025582493497413313
+        },
+        "university_option/nonforced": {
+          "actor_loss": -0.2753013263766964,
+          "approx_kl": 0.0047506698368482425,
+          "clip_fraction": 0.0625,
+          "entropy": 0.2754467250779271,
+          "optimization_rows": 48,
+          "rows": 12,
+          "semantic_commits": 12,
+          "value_loss": 0.018981342406813113,
+          "share_all": 1.52587890625e-05,
+          "share_nonforced": 3.1306335097793164e-05
+        }
+      },
+      "gradients": {
+        "count": 12,
+        "negative_cosine": 9,
+        "value_larger": 8,
+        "median_value_actor_ratio": 1.3765822743372464,
+        "negative_actor_dot_combined": 3
+      },
+      "windows": {
+        "all128/strong": {
+          "games": 545,
+          "floor": 290,
+          "rank_reward_sum": -313.0,
+          "objective_reward_sum": -313.0,
+          "floor_fraction": 0.5321100917431193,
+          "rank_reward_mean": -0.5743119266055046
+        },
+        "first32/strong": {
+          "games": 140,
+          "floor": 73,
+          "rank_reward_sum": -82.66666666666666,
+          "objective_reward_sum": -82.66666666666666,
+          "floor_fraction": 0.5214285714285715,
+          "rank_reward_mean": -0.5904761904761904
+        },
+        "all128/history": {
+          "games": 1088,
+          "floor": 179,
+          "rank_reward_sum": 231.66666666666674,
+          "objective_reward_sum": 231.66666666666674,
+          "floor_fraction": 0.1645220588235294,
+          "rank_reward_mean": 0.21292892156862753
+        },
+        "first32/history": {
+          "games": 264,
+          "floor": 44,
+          "rank_reward_sum": 42.66666666666667,
+          "objective_reward_sum": 42.66666666666667,
+          "floor_fraction": 0.16666666666666666,
+          "rank_reward_mean": 0.16161616161616163
+        },
+        "all128/mixed_e": {
+          "games": 544,
+          "floor": 401,
+          "rank_reward_sum": -415.33333333333303,
+          "objective_reward_sum": -415.33333333333303,
+          "floor_fraction": 0.7371323529411765,
+          "rank_reward_mean": -0.7634803921568621
+        },
+        "first32/mixed_e": {
+          "games": 133,
+          "floor": 96,
+          "rank_reward_sum": -101.66666666666666,
+          "objective_reward_sum": -101.66666666666666,
+          "floor_fraction": 0.7218045112781954,
+          "rank_reward_mean": -0.7644110275689222
+        },
+        "all128/current": {
+          "games": 1084,
+          "floor": 200,
+          "rank_reward_sum": 253.66666666666717,
+          "objective_reward_sum": 253.66666666666717,
+          "floor_fraction": 0.18450184501845018,
+          "rank_reward_mean": 0.23400984009840145
+        },
+        "first32/current": {
+          "games": 260,
+          "floor": 61,
+          "rank_reward_sum": 32.999999999999986,
+          "objective_reward_sum": 32.999999999999986,
+          "floor_fraction": 0.23461538461538461,
+          "rank_reward_mean": 0.12692307692307686
+        },
+        "all128/old_m": {
+          "games": 544,
+          "floor": 109,
+          "rank_reward_sum": 39.66666666666668,
+          "objective_reward_sum": 39.66666666666668,
+          "floor_fraction": 0.20036764705882354,
+          "rank_reward_mean": 0.07291666666666669
+        },
+        "first32/old_m": {
+          "games": 128,
+          "floor": 28,
+          "rank_reward_sum": 14.000000000000004,
+          "objective_reward_sum": 14.000000000000004,
+          "floor_fraction": 0.21875,
+          "rank_reward_mean": 0.10937500000000003
+        },
+        "all128/mixed": {
+          "games": 541,
+          "floor": 17,
+          "rank_reward_sum": -158.66666666666674,
+          "objective_reward_sum": -158.66666666666674,
+          "floor_fraction": 0.031423290203327174,
+          "rank_reward_mean": -0.2932840418977204
+        },
+        "first32/mixed": {
+          "games": 128,
+          "floor": 1,
+          "rank_reward_sum": -36.333333333333314,
+          "objective_reward_sum": -36.333333333333314,
+          "floor_fraction": 0.0078125,
+          "rank_reward_mean": -0.2838541666666665
+        },
+        "middle64/history": {
+          "games": 550,
+          "floor": 84,
+          "rank_reward_sum": 131.99999999999997,
+          "objective_reward_sum": 131.99999999999997,
+          "floor_fraction": 0.15272727272727274,
+          "rank_reward_mean": 0.23999999999999994
+        },
+        "middle64/mixed_e": {
+          "games": 275,
+          "floor": 210,
+          "rank_reward_sum": -213.66666666666663,
+          "objective_reward_sum": -213.66666666666663,
+          "floor_fraction": 0.7636363636363637,
+          "rank_reward_mean": -0.7769696969696969
+        },
+        "middle64/current": {
+          "games": 544,
+          "floor": 91,
+          "rank_reward_sum": 140.66666666666657,
+          "objective_reward_sum": 140.66666666666657,
+          "floor_fraction": 0.16727941176470587,
+          "rank_reward_mean": 0.2585784313725488
+        },
+        "middle64/old_m": {
+          "games": 280,
+          "floor": 44,
+          "rank_reward_sum": 23.33333333333334,
+          "objective_reward_sum": 23.33333333333334,
+          "floor_fraction": 0.15714285714285714,
+          "rank_reward_mean": 0.08333333333333336
+        },
+        "middle64/mixed": {
+          "games": 271,
+          "floor": 11,
+          "rank_reward_sum": -84.33333333333324,
+          "objective_reward_sum": -84.33333333333324,
+          "floor_fraction": 0.04059040590405904,
+          "rank_reward_mean": -0.311193111931119
+        },
+        "middle64/strong": {
+          "games": 268,
+          "floor": 154,
+          "rank_reward_sum": -160.6666666666666,
+          "objective_reward_sum": -160.6666666666666,
+          "floor_fraction": 0.5746268656716418,
+          "rank_reward_mean": -0.5995024875621888
+        },
+        "last32/history": {
+          "games": 274,
+          "floor": 51,
+          "rank_reward_sum": 57.00000000000001,
+          "objective_reward_sum": 57.00000000000001,
+          "floor_fraction": 0.18613138686131386,
+          "rank_reward_mean": 0.208029197080292
+        },
+        "last32/mixed": {
+          "games": 142,
+          "floor": 5,
+          "rank_reward_sum": -38.0,
+          "objective_reward_sum": -38.0,
+          "floor_fraction": 0.035211267605633804,
+          "rank_reward_mean": -0.2676056338028169
+        },
+        "last32/current": {
+          "games": 280,
+          "floor": 48,
+          "rank_reward_sum": 79.99999999999999,
+          "objective_reward_sum": 79.99999999999999,
+          "floor_fraction": 0.17142857142857143,
+          "rank_reward_mean": 0.28571428571428564
+        },
+        "last32/strong": {
+          "games": 137,
+          "floor": 63,
+          "rank_reward_sum": -69.66666666666671,
+          "objective_reward_sum": -69.66666666666671,
+          "floor_fraction": 0.45985401459854014,
+          "rank_reward_mean": -0.5085158150851585
+        },
+        "last32/mixed_e": {
+          "games": 136,
+          "floor": 95,
+          "rank_reward_sum": -99.99999999999996,
+          "objective_reward_sum": -99.99999999999996,
+          "floor_fraction": 0.6985294117647058,
+          "rank_reward_mean": -0.7352941176470585
+        },
+        "last32/old_m": {
+          "games": 136,
+          "floor": 37,
+          "rank_reward_sum": 2.3333333333333353,
+          "objective_reward_sum": 2.3333333333333353,
+          "floor_fraction": 0.27205882352941174,
+          "rank_reward_mean": 0.017156862745098055
+        }
+      },
+      "first6_opportunities": {
+        "available_builder": 19544,
+        "available_craftsman": 21154,
+        "available_mayor": 17892,
+        "available_trader": 23771,
+        "chosen_mayor": 3142,
+        "phase_captain": 18139,
+        "phase_mayor": 19376,
+        "phase_prospector": 18034,
+        "phase_settler": 9776,
+        "received_colonists": 25172,
+        "available_captain": 19824,
+        "available_settler": 21908,
+        "build_offer": 12629,
+        "build_taken": 9486,
+        "chosen_captain": 6042,
+        "phase_builder": 15621,
+        "available_prospector": 19325,
+        "chosen_prospector": 4874,
+        "chosen_trader": 2137,
+        "phase_craftsman": 16194,
+        "phase_trader": 7164,
+        "positive_cash_offer": 866,
+        "positive_cash_pass": 537,
+        "sale_offer": 1507,
+        "sale_taken": 530,
+        "chosen_craftsman": 6129,
+        "chosen_builder": 2579,
+        "chosen_settler": 1173
+      },
+      "curves": {
+        "first32": {
+          "entropy": 0.29358514642808586,
+          "approx_kl": 0.002637004673365491,
+          "clip_fraction": 0.034393310546875,
+          "value_loss": 0.01881267738387275,
+          "gradient_before_clip": 1.4846289299991138,
+          "gradient_after_clip": 0.4980015304851501
+        },
+        "last32": {
+          "entropy": 0.26839470134776394,
+          "approx_kl": 0.0023636124533273745,
+          "clip_fraction": 0.029412587483723957,
+          "value_loss": 0.016001139268306968,
+          "gradient_before_clip": 1.3938205299782567,
+          "gradient_after_clip": 0.4978228081599809
+        }
+      }
+    },
+    "B": {
+      "completed_games": 4403,
+      "semantic_commits": 321104,
+      "nonforced_fraction": 0.5440101623535156,
+      "decision_categories": {
+        "choose_building_or_pass/nonforced": {
+          "actor_loss": -0.0011570420901634104,
+          "approx_kl": 0.005092078418529252,
+          "clip_fraction": 0.06416686412342364,
+          "entropy": 0.6471092982707747,
+          "optimization_rows": 151932,
+          "rows": 37983,
+          "semantic_commits": 37983,
+          "value_loss": 0.02814933863940397,
+          "share_all": 0.048297882080078125,
+          "share_nonforced": 0.08878121296692354
+        },
+        "choose_craftsman_bonus_good/nonforced": {
+          "actor_loss": -0.0007011724018997354,
+          "approx_kl": 0.002798550654156252,
+          "clip_fraction": 0.03162055335968379,
+          "entropy": 0.2578894565189131,
+          "optimization_rows": 48576,
+          "rows": 12144,
+          "semantic_commits": 12144,
+          "value_loss": 0.025238083449400858,
+          "share_all": 0.01544189453125,
+          "share_nonforced": 0.02838530527526313
+        },
+        "choose_craftsman_production/nonforced": {
+          "actor_loss": -0.054604894123296166,
+          "approx_kl": 9.978269112358797e-05,
+          "clip_fraction": 0.0006324892476827894,
+          "entropy": 0.01124991789453525,
+          "optimization_rows": 173916,
+          "rows": 43479,
+          "semantic_commits": 43479,
+          "value_loss": 0.025044691215449544,
+          "share_all": 0.055286407470703125,
+          "share_nonforced": 0.10162752701442405
+        },
+        "choose_good_or_pass/nonforced": {
+          "actor_loss": 0.07131122941782467,
+          "approx_kl": 0.003065317885972647,
+          "clip_fraction": 0.03464934732531354,
+          "entropy": 0.30818264129846873,
+          "optimization_rows": 31256,
+          "rows": 7814,
+          "semantic_commits": 7814,
+          "value_loss": 0.02635958690592584,
+          "share_all": 0.009936014811197916,
+          "share_nonforced": 0.01826439191542376
+        },
+        "choose_plantation_or_quarry/nonforced": {
+          "actor_loss": 0.11388075811785565,
+          "approx_kl": 0.007674955633365336,
+          "clip_fraction": 0.10707784559374665,
+          "entropy": 0.9705701658841731,
+          "optimization_rows": 112068,
+          "rows": 28017,
+          "semantic_commits": 28017,
+          "value_loss": 0.0266357932056077,
+          "share_all": 0.035625457763671875,
+          "share_nonforced": 0.06548675048559348
+        },
+        "choose_role/nonforced": {
+          "actor_loss": -0.03602681902593321,
+          "approx_kl": 0.00820803533939946,
+          "clip_fraction": 0.12183808007110848,
+          "entropy": 1.323159088175556,
+          "optimization_rows": 324012,
+          "rows": 81003,
+          "semantic_commits": 81003,
+          "value_loss": 0.026706804327756448,
+          "share_all": 0.10300064086914062,
+          "share_nonforced": 0.1893358764173369
+        },
+        "choose_shipment/forced": {
+          "actor_loss": -0.009551979363739357,
+          "approx_kl": 0.0,
+          "clip_fraction": 0.0,
+          "entropy": 0.0,
+          "optimization_rows": 104840,
+          "rows": 26210,
+          "semantic_commits": 26210,
+          "value_loss": 0.024295822044441234,
+          "share_all": 0.033327738444010414,
+          "share_nonforced": null
+        },
+        "choose_shipment/nonforced": {
+          "actor_loss": -0.09071593109512832,
+          "approx_kl": 0.0026909683278716,
+          "clip_fraction": 0.030384999212143497,
+          "entropy": 0.2195766530374242,
+          "optimization_rows": 76156,
+          "rows": 19039,
+          "semantic_commits": 19039,
+          "value_loss": 0.02594746900779239,
+          "share_all": 0.024209340413411457,
+          "share_nonforced": 0.044501632669279874
+        },
+        "colonist_allocation/forced": {
+          "actor_loss": 0.011869471729580111,
+          "approx_kl": 0.0,
+          "clip_fraction": 0.0,
+          "entropy": 0.0,
+          "optimization_rows": 1156628,
+          "rows": 289157,
+          "semantic_commits": 52786,
+          "value_loss": 0.027039779088222884,
+          "share_all": 0.36768213907877606,
+          "share_nonforced": null
+        },
+        "colonist_allocation/nonforced": {
+          "actor_loss": -0.02002598072672886,
+          "approx_kl": 0.004374026569399739,
+          "clip_fraction": 0.052477811050691346,
+          "entropy": 0.32749015434591827,
+          "optimization_rows": 740008,
+          "rows": 185002,
+          "semantic_commits": 0,
+          "value_loss": 0.024972686043961963,
+          "share_all": 0.2352422078450521,
+          "share_nonforced": 0.4324224511309478
+        },
+        "hacienda_option/nonforced": {
+          "actor_loss": -0.03909723239325239,
+          "approx_kl": 0.0029991686114983866,
+          "clip_fraction": 0.03929539295392954,
+          "entropy": 0.32132051149015817,
+          "optimization_rows": 13284,
+          "rows": 3321,
+          "semantic_commits": 3321,
+          "value_loss": 0.02769084088388299,
+          "share_all": 0.004222869873046875,
+          "share_nonforced": 0.007762483433724379
+        },
+        "hospice_option/nonforced": {
+          "actor_loss": -0.12311005179780957,
+          "approx_kl": 0.0007916015042077963,
+          "clip_fraction": 0.009259259259259259,
+          "entropy": 0.09357740302254958,
+          "optimization_rows": 2052,
+          "rows": 513,
+          "semantic_commits": 513,
+          "value_loss": 0.034831109968241895,
+          "share_all": 0.000652313232421875,
+          "share_nonforced": 0.0011990828068354732
+        },
+        "storage_plan/forced": {
+          "actor_loss": 0.015146648740700151,
+          "approx_kl": 0.0,
+          "clip_fraction": 0.0,
+          "entropy": 0.0,
+          "optimization_rows": 172952,
+          "rows": 43238,
+          "semantic_commits": 8790,
+          "value_loss": 0.026492074825971306,
+          "share_all": 0.054979960123697914,
+          "share_nonforced": null
+        },
+        "storage_plan/nonforced": {
+          "actor_loss": 0.038747361176544357,
+          "approx_kl": 0.004333222527882861,
+          "clip_fraction": 0.04486168086672978,
+          "entropy": 0.2662184282171305,
+          "optimization_rows": 38028,
+          "rows": 9507,
+          "semantic_commits": 0,
+          "value_loss": 0.026808732843445326,
+          "share_all": 0.012088775634765625,
+          "share_nonforced": 0.022221598917319382
+        },
+        "university_option/nonforced": {
+          "actor_loss": -0.4565937027335167,
+          "approx_kl": 0.01700330632738769,
+          "clip_fraction": 0.3,
+          "entropy": 0.45653862655162813,
+          "optimization_rows": 20,
+          "rows": 5,
+          "semantic_commits": 5,
+          "value_loss": 0.01274381216862821,
+          "share_all": 6.357828776041667e-06,
+          "share_nonforced": 1.1686966928220986e-05
+        }
+      },
+      "gradients": {
+        "count": 12,
+        "negative_cosine": 6,
+        "value_larger": 8,
+        "median_value_actor_ratio": 2.066654335773319,
+        "negative_actor_dot_combined": 1
+      },
+      "windows": {
+        "all128/strong": {
+          "games": 558,
+          "floor": 330,
+          "rank_reward_sum": -354.66666666666634,
+          "objective_reward_sum": -354.66666666666634,
+          "floor_fraction": 0.5913978494623656,
+          "rank_reward_mean": -0.635603345280764
+        },
+        "first32/strong": {
+          "games": 140,
+          "floor": 82,
+          "rank_reward_sum": -87.3333333333333,
+          "objective_reward_sum": -87.3333333333333,
+          "floor_fraction": 0.5857142857142857,
+          "rank_reward_mean": -0.6238095238095236
+        },
+        "all128/history": {
+          "games": 1100,
+          "floor": 194,
+          "rank_reward_sum": 268.666666666667,
+          "objective_reward_sum": 268.666666666667,
+          "floor_fraction": 0.17636363636363636,
+          "rank_reward_mean": 0.24424242424242457
+        },
+        "first32/history": {
+          "games": 268,
+          "floor": 63,
+          "rank_reward_sum": 32.00000000000001,
+          "objective_reward_sum": 32.00000000000001,
+          "floor_fraction": 0.23507462686567165,
+          "rank_reward_mean": 0.11940298507462689
+        },
+        "all128/mixed_e": {
+          "games": 552,
+          "floor": 420,
+          "rank_reward_sum": -439.9999999999994,
+          "objective_reward_sum": -439.9999999999994,
+          "floor_fraction": 0.7608695652173914,
+          "rank_reward_mean": -0.7971014492753612
+        },
+        "first32/mixed_e": {
+          "games": 136,
+          "floor": 90,
+          "rank_reward_sum": -93.3333333333333,
+          "objective_reward_sum": -93.3333333333333,
+          "floor_fraction": 0.6617647058823529,
+          "rank_reward_mean": -0.6862745098039214
+        },
+        "all128/current": {
+          "games": 1097,
+          "floor": 179,
+          "rank_reward_sum": 294.66666666666674,
+          "objective_reward_sum": 294.66666666666674,
+          "floor_fraction": 0.16317228805834094,
+          "rank_reward_mean": 0.2686113643269524
+        },
+        "first32/current": {
+          "games": 261,
+          "floor": 55,
+          "rank_reward_sum": 40.66666666666664,
+          "objective_reward_sum": 40.66666666666664,
+          "floor_fraction": 0.210727969348659,
+          "rank_reward_mean": 0.1558109833971902
+        },
+        "all128/old_m": {
+          "games": 548,
+          "floor": 118,
+          "rank_reward_sum": 43.00000000000001,
+          "objective_reward_sum": 43.00000000000001,
+          "floor_fraction": 0.21532846715328466,
+          "rank_reward_mean": 0.07846715328467155
+        },
+        "first32/old_m": {
+          "games": 132,
+          "floor": 33,
+          "rank_reward_sum": 5.333333333333339,
+          "objective_reward_sum": 5.333333333333339,
+          "floor_fraction": 0.25,
+          "rank_reward_mean": 0.04040404040404045
+        },
+        "all128/mixed": {
+          "games": 548,
+          "floor": 25,
+          "rank_reward_sum": -159.66666666666686,
+          "objective_reward_sum": -159.66666666666686,
+          "floor_fraction": 0.04562043795620438,
+          "rank_reward_mean": -0.29136253041362564
+        },
+        "first32/mixed": {
+          "games": 132,
+          "floor": 3,
+          "rank_reward_sum": -35.3333333333333,
+          "objective_reward_sum": -35.3333333333333,
+          "floor_fraction": 0.022727272727272728,
+          "rank_reward_mean": -0.2676767676767674
+        },
+        "middle64/history": {
+          "games": 556,
+          "floor": 91,
+          "rank_reward_sum": 157.33333333333346,
+          "objective_reward_sum": 157.33333333333346,
+          "floor_fraction": 0.16366906474820145,
+          "rank_reward_mean": 0.28297362110311775
+        },
+        "middle64/mixed_e": {
+          "games": 276,
+          "floor": 219,
+          "rank_reward_sum": -229.33333333333346,
+          "objective_reward_sum": -229.33333333333346,
+          "floor_fraction": 0.7934782608695652,
+          "rank_reward_mean": -0.8309178743961357
+        },
+        "middle64/current": {
+          "games": 559,
+          "floor": 92,
+          "rank_reward_sum": 152.66666666666663,
+          "objective_reward_sum": 152.66666666666663,
+          "floor_fraction": 0.16457960644007155,
+          "rank_reward_mean": 0.27310673822301723
+        },
+        "middle64/old_m": {
+          "games": 280,
+          "floor": 60,
+          "rank_reward_sum": 16.666666666666664,
+          "objective_reward_sum": 16.666666666666664,
+          "floor_fraction": 0.21428571428571427,
+          "rank_reward_mean": 0.059523809523809514
+        },
+        "middle64/mixed": {
+          "games": 277,
+          "floor": 20,
+          "rank_reward_sum": -90.33333333333317,
+          "objective_reward_sum": -90.33333333333317,
+          "floor_fraction": 0.07220216606498195,
+          "rank_reward_mean": -0.3261131167268346
+        },
+        "middle64/strong": {
+          "games": 277,
+          "floor": 178,
+          "rank_reward_sum": -188.0000000000001,
+          "objective_reward_sum": -188.0000000000001,
+          "floor_fraction": 0.6425992779783394,
+          "rank_reward_mean": -0.6787003610108308
+        },
+        "last32/strong": {
+          "games": 141,
+          "floor": 70,
+          "rank_reward_sum": -79.33333333333333,
+          "objective_reward_sum": -79.33333333333333,
+          "floor_fraction": 0.49645390070921985,
+          "rank_reward_mean": -0.5626477541371158
+        },
+        "last32/history": {
+          "games": 276,
+          "floor": 40,
+          "rank_reward_sum": 79.33333333333337,
+          "objective_reward_sum": 79.33333333333337,
+          "floor_fraction": 0.14492753623188406,
+          "rank_reward_mean": 0.28743961352657016
+        },
+        "last32/mixed_e": {
+          "games": 140,
+          "floor": 111,
+          "rank_reward_sum": -117.33333333333327,
+          "objective_reward_sum": -117.33333333333327,
+          "floor_fraction": 0.7928571428571428,
+          "rank_reward_mean": -0.8380952380952377
+        },
+        "last32/current": {
+          "games": 277,
+          "floor": 32,
+          "rank_reward_sum": 101.33333333333331,
+          "objective_reward_sum": 101.33333333333331,
+          "floor_fraction": 0.11552346570397112,
+          "rank_reward_mean": 0.36582430806257515
+        },
+        "last32/old_m": {
+          "games": 136,
+          "floor": 25,
+          "rank_reward_sum": 20.999999999999996,
+          "objective_reward_sum": 20.999999999999996,
+          "floor_fraction": 0.18382352941176472,
+          "rank_reward_mean": 0.15441176470588233
+        },
+        "last32/mixed": {
+          "games": 139,
+          "floor": 2,
+          "rank_reward_sum": -33.999999999999964,
+          "objective_reward_sum": -33.999999999999964,
+          "floor_fraction": 0.014388489208633094,
+          "rank_reward_mean": -0.24460431654676235
+        }
+      },
+      "first6_opportunities": {
+        "available_builder": 19959,
+        "available_craftsman": 21361,
+        "available_mayor": 17978,
+        "available_trader": 24051,
+        "chosen_mayor": 1831,
+        "phase_captain": 18021,
+        "phase_mayor": 19178,
+        "phase_prospector": 18730,
+        "phase_settler": 9795,
+        "received_colonists": 23804,
+        "available_captain": 20221,
+        "available_settler": 22216,
+        "build_offer": 14042,
+        "build_taken": 10527,
+        "chosen_captain": 5756,
+        "phase_builder": 16784,
+        "available_prospector": 19513,
+        "chosen_prospector": 5777,
+        "chosen_trader": 2128,
+        "phase_craftsman": 15904,
+        "phase_trader": 7260,
+        "positive_cash_offer": 853,
+        "positive_cash_pass": 649,
+        "sale_offer": 1529,
+        "sale_taken": 295,
+        "chosen_craftsman": 5528,
+        "chosen_builder": 4287,
+        "chosen_settler": 1111
+      },
+      "curves": {
+        "first32": {
+          "entropy": 0.2982471562669768,
+          "approx_kl": 0.002561100646005425,
+          "clip_fraction": 0.033917744954427086,
+          "value_loss": 0.02687062909293066,
+          "gradient_before_clip": 1.9470874650481467,
+          "gradient_after_clip": 0.4985894946148619
+        },
+        "last32": {
+          "entropy": 0.3008789616918269,
+          "approx_kl": 0.002733951448243259,
+          "clip_fraction": 0.035135904947916664,
+          "value_loss": 0.026301454803615343,
+          "gradient_before_clip": 1.990548965249521,
+          "gradient_after_clip": 0.49957290835057694
+        }
+      }
+    },
+    "C": {
+      "completed_games": 4343,
+      "semantic_commits": 320820,
+      "nonforced_fraction": 0.47808583577473956,
+      "decision_categories": {
+        "choose_building_or_pass/nonforced": {
+          "actor_loss": 0.021449456013959405,
+          "approx_kl": 0.00542093359271132,
+          "clip_fraction": 0.0672511196323508,
+          "entropy": 0.590357314892567,
+          "optimization_rows": 136652,
+          "rows": 34163,
+          "semantic_commits": 34163,
+          "value_loss": 0.02841740275662095,
+          "share_all": 0.04344050089518229,
+          "share_nonforced": 0.09086339239644452
+        },
+        "choose_craftsman_bonus_good/nonforced": {
+          "actor_loss": 0.03268823617466162,
+          "approx_kl": 0.00285640176476957,
+          "clip_fraction": 0.03495507341661188,
+          "entropy": 0.23619411881680574,
+          "optimization_rows": 54756,
+          "rows": 13689,
+          "semantic_commits": 13689,
+          "value_loss": 0.026594610657626295,
+          "share_all": 0.017406463623046875,
+          "share_nonforced": 0.03640865786128059
+        },
+        "choose_craftsman_production/nonforced": {
+          "actor_loss": -0.06582758319854512,
+          "approx_kl": 0.0001453849027875216,
+          "clip_fraction": 0.0008361763328650746,
+          "entropy": 0.008195060744035552,
+          "optimization_rows": 179388,
+          "rows": 44847,
+          "semantic_commits": 44847,
+          "value_loss": 0.026658310183098992,
+          "share_all": 0.057025909423828125,
+          "share_nonforced": 0.11927964636604944
+        },
+        "choose_good_or_pass/nonforced": {
+          "actor_loss": 0.0724305957740615,
+          "approx_kl": 0.0033758677512425194,
+          "clip_fraction": 0.03984967076655485,
+          "entropy": 0.3241992506442252,
+          "optimization_rows": 32196,
+          "rows": 8049,
+          "semantic_commits": 8049,
+          "value_loss": 0.02726068551207516,
+          "share_all": 0.010234832763671875,
+          "share_nonforced": 0.02140793974179615
+        },
+        "choose_plantation_or_quarry/nonforced": {
+          "actor_loss": 0.10583352133141562,
+          "approx_kl": 0.007438242318169933,
+          "clip_fraction": 0.10109352739594163,
+          "entropy": 0.9410723110767846,
+          "optimization_rows": 103884,
+          "rows": 25971,
+          "semantic_commits": 25971,
+          "value_loss": 0.027630369376988876,
+          "share_all": 0.033023834228515625,
+          "share_nonforced": 0.06907511529807278
+        },
+        "choose_role/nonforced": {
+          "actor_loss": -0.03511542269067005,
+          "approx_kl": 0.007959626334071254,
+          "clip_fraction": 0.11629631019856612,
+          "entropy": 1.3349499454951461,
+          "optimization_rows": 319692,
+          "rows": 79923,
+          "semantic_commits": 79923,
+          "value_loss": 0.027527968214655377,
+          "share_all": 0.10162734985351562,
+          "share_nonforced": 0.21257134650063034
+        },
+        "choose_shipment/forced": {
+          "actor_loss": 0.0033611985137243575,
+          "approx_kl": 0.0,
+          "clip_fraction": 0.0,
+          "entropy": 0.0,
+          "optimization_rows": 107296,
+          "rows": 26824,
+          "semantic_commits": 26824,
+          "value_loss": 0.025898135382607303,
+          "share_all": 0.034108479817708336,
+          "share_nonforced": null
+        },
+        "choose_shipment/nonforced": {
+          "actor_loss": -0.09226319523519476,
+          "approx_kl": 0.0030633418747570934,
+          "clip_fraction": 0.03371767135411545,
+          "entropy": 0.24630419437746126,
+          "optimization_rows": 81352,
+          "rows": 20338,
+          "semantic_commits": 20338,
+          "value_loss": 0.027279103015734295,
+          "share_all": 0.025861104329427082,
+          "share_nonforced": 0.05409301509114798
+        },
+        "colonist_allocation/forced": {
+          "actor_loss": 0.0005162770416877073,
+          "approx_kl": 0.0,
+          "clip_fraction": 0.0,
+          "entropy": 0.0,
+          "optimization_rows": 1347060,
+          "rows": 336765,
+          "semantic_commits": 54406,
+          "value_loss": 0.027627321207578933,
+          "share_all": 0.4282188415527344,
+          "share_nonforced": null
+        },
+        "colonist_allocation/nonforced": {
+          "actor_loss": -0.0022871364649311183,
+          "approx_kl": 0.0042386848869491,
+          "clip_fraction": 0.04945050887014579,
+          "entropy": 0.32361619328747193,
+          "optimization_rows": 541592,
+          "rows": 135398,
+          "semantic_commits": 0,
+          "value_loss": 0.024413567473552993,
+          "share_all": 0.1721674601236979,
+          "share_nonforced": 0.36011830353580754
+        },
+        "hacienda_option/nonforced": {
+          "actor_loss": -0.019010309865470098,
+          "approx_kl": 0.0029623952391900294,
+          "clip_fraction": 0.030133146461107218,
+          "entropy": 0.322146582263003,
+          "optimization_rows": 11416,
+          "rows": 2854,
+          "semantic_commits": 2854,
+          "value_loss": 0.025414099067808178,
+          "share_all": 0.0036290486653645835,
+          "share_nonforced": 0.007590788920746206
+        },
+        "hospice_option/nonforced": {
+          "actor_loss": -0.15311677854211594,
+          "approx_kl": 0.0021018400209911687,
+          "clip_fraction": 0.02653631284916201,
+          "entropy": 0.4565988698461764,
+          "optimization_rows": 716,
+          "rows": 179,
+          "semantic_commits": 179,
+          "value_loss": 0.04304847776520295,
+          "share_all": 0.00022761027018229166,
+          "share_nonforced": 0.0004760866211680346
+        },
+        "storage_plan/forced": {
+          "actor_loss": 0.0062429012633603165,
+          "approx_kl": 0.0,
+          "clip_fraction": 0.0,
+          "entropy": 0.0,
+          "optimization_rows": 187444,
+          "rows": 46861,
+          "semantic_commits": 9571,
+          "value_loss": 0.027400278173046175,
+          "share_all": 0.05958684285481771,
+          "share_nonforced": null
+        },
+        "storage_plan/nonforced": {
+          "actor_loss": 0.028982539232541342,
+          "approx_kl": 0.0038082915635015676,
+          "clip_fraction": 0.04044013251301467,
+          "entropy": 0.2400437406200432,
+          "optimization_rows": 42260,
+          "rows": 10565,
+          "semantic_commits": 0,
+          "value_loss": 0.028534300815419456,
+          "share_all": 0.013434092203776041,
+          "share_nonforced": 0.028099749456090985
+        },
+        "university_option/nonforced": {
+          "actor_loss": 0.3584226643045743,
+          "approx_kl": 0.021246349991997704,
+          "clip_fraction": 0.16666666666666666,
+          "entropy": 0.5276804330448309,
+          "optimization_rows": 24,
+          "rows": 6,
+          "semantic_commits": 6,
+          "value_loss": 0.026812037979235964,
+          "share_all": 7.62939453125e-06,
+          "share_nonforced": 1.5958210765408983e-05
+        }
+      },
+      "gradients": {
+        "count": 12,
+        "negative_cosine": 8,
+        "value_larger": 10,
+        "median_value_actor_ratio": 3.0181541225317794,
+        "negative_actor_dot_combined": 5
+      },
+      "windows": {
+        "all128/strong": {
+          "games": 548,
+          "floor": 274,
+          "rank_reward_sum": -302.6666666666667,
+          "objective_reward_sum": -329.0357274113741,
+          "floor_fraction": 0.5,
+          "rank_reward_mean": -0.5523114355231143
+        },
+        "first32/strong": {
+          "games": 136,
+          "floor": 66,
+          "rank_reward_sum": -72.33333333333331,
+          "objective_reward_sum": -78.81584185036384,
+          "floor_fraction": 0.4852941176470588,
+          "rank_reward_mean": -0.5318627450980391
+        },
+        "all128/history": {
+          "games": 1087,
+          "floor": 165,
+          "rank_reward_sum": 292.66666666666674,
+          "objective_reward_sum": 306.3569533058184,
+          "floor_fraction": 0.15179392824287027,
+          "rank_reward_mean": 0.2692425636307882
+        },
+        "first32/history": {
+          "games": 268,
+          "floor": 48,
+          "rank_reward_sum": 31.333333333333346,
+          "objective_reward_sum": 32.580573773954825,
+          "floor_fraction": 0.1791044776119403,
+          "rank_reward_mean": 0.11691542288557219
+        },
+        "all128/mixed_e": {
+          "games": 544,
+          "floor": 387,
+          "rank_reward_sum": -397.6666666666666,
+          "objective_reward_sum": -425.64999059648693,
+          "floor_fraction": 0.7113970588235294,
+          "rank_reward_mean": -0.7310049019607842
+        },
+        "first32/mixed_e": {
+          "games": 136,
+          "floor": 93,
+          "rank_reward_sum": -91.66666666666671,
+          "objective_reward_sum": -98.2690510286251,
+          "floor_fraction": 0.6838235294117647,
+          "rank_reward_mean": -0.6740196078431376
+        },
+        "all128/current": {
+          "games": 1080,
+          "floor": 167,
+          "rank_reward_sum": 280.66666666666646,
+          "objective_reward_sum": 294.8009501494082,
+          "floor_fraction": 0.15462962962962962,
+          "rank_reward_mean": 0.25987654320987635
+        },
+        "first32/current": {
+          "games": 259,
+          "floor": 55,
+          "rank_reward_sum": 32.66666666666666,
+          "objective_reward_sum": 34.28915969333369,
+          "floor_fraction": 0.21235521235521235,
+          "rank_reward_mean": 0.1261261261261261
+        },
+        "all128/old_m": {
+          "games": 544,
+          "floor": 102,
+          "rank_reward_sum": 27.999999999999993,
+          "objective_reward_sum": 28.375788761885246,
+          "floor_fraction": 0.1875,
+          "rank_reward_mean": 0.0514705882352941
+        },
+        "first32/old_m": {
+          "games": 132,
+          "floor": 23,
+          "rank_reward_sum": 6.333333333333335,
+          "objective_reward_sum": 6.463654191321615,
+          "floor_fraction": 0.17424242424242425,
+          "rank_reward_mean": 0.04797979797979799
+        },
+        "all128/mixed": {
+          "games": 540,
+          "floor": 18,
+          "rank_reward_sum": -153.9999999999999,
+          "objective_reward_sum": -168.62380658961868,
+          "floor_fraction": 0.03333333333333333,
+          "rank_reward_mean": -0.285185185185185
+        },
+        "first32/mixed": {
+          "games": 129,
+          "floor": 4,
+          "rank_reward_sum": -37.33333333333333,
+          "objective_reward_sum": -40.78925720031617,
+          "floor_fraction": 0.031007751937984496,
+          "rank_reward_mean": -0.28940568475452194
+        },
+        "middle64/mixed": {
+          "games": 274,
+          "floor": 13,
+          "rank_reward_sum": -82.66666666666664,
+          "objective_reward_sum": -90.30210006347464,
+          "floor_fraction": 0.04744525547445255,
+          "rank_reward_mean": -0.30170316301703154
+        },
+        "middle64/current": {
+          "games": 546,
+          "floor": 75,
+          "rank_reward_sum": 153.00000000000003,
+          "objective_reward_sum": 160.56863025402652,
+          "floor_fraction": 0.13736263736263737,
+          "rank_reward_mean": 0.2802197802197803
+        },
+        "middle64/strong": {
+          "games": 272,
+          "floor": 145,
+          "rank_reward_sum": -158.66666666666669,
+          "objective_reward_sum": -172.188605319042,
+          "floor_fraction": 0.5330882352941176,
+          "rank_reward_mean": -0.5833333333333334
+        },
+        "middle64/history": {
+          "games": 548,
+          "floor": 78,
+          "rank_reward_sum": 180.66666666666666,
+          "objective_reward_sum": 188.9567512179163,
+          "floor_fraction": 0.14233576642335766,
+          "rank_reward_mean": 0.32968369829683697
+        },
+        "middle64/mixed_e": {
+          "games": 272,
+          "floor": 197,
+          "rank_reward_sum": -204.66666666666674,
+          "objective_reward_sum": -219.17727521628098,
+          "floor_fraction": 0.7242647058823529,
+          "rank_reward_mean": -0.7524509803921572
+        },
+        "middle64/old_m": {
+          "games": 276,
+          "floor": 52,
+          "rank_reward_sum": 21.66666666666667,
+          "objective_reward_sum": 22.090074492788663,
+          "floor_fraction": 0.18840579710144928,
+          "rank_reward_mean": 0.07850241545893721
+        },
+        "last32/current": {
+          "games": 275,
+          "floor": 37,
+          "rank_reward_sum": 94.99999999999991,
+          "objective_reward_sum": 99.9431602020484,
+          "floor_fraction": 0.13454545454545455,
+          "rank_reward_mean": 0.3454545454545451
+        },
+        "last32/strong": {
+          "games": 140,
+          "floor": 63,
+          "rank_reward_sum": -71.66666666666667,
+          "objective_reward_sum": -78.0312802419682,
+          "floor_fraction": 0.45,
+          "rank_reward_mean": -0.511904761904762
+        },
+        "last32/history": {
+          "games": 271,
+          "floor": 39,
+          "rank_reward_sum": 80.66666666666666,
+          "objective_reward_sum": 84.8196283139472,
+          "floor_fraction": 0.14391143911439114,
+          "rank_reward_mean": 0.29766297662976626
+        },
+        "last32/mixed_e": {
+          "games": 136,
+          "floor": 97,
+          "rank_reward_sum": -101.3333333333333,
+          "objective_reward_sum": -108.20366435158044,
+          "floor_fraction": 0.7132352941176471,
+          "rank_reward_mean": -0.7450980392156861
+        },
+        "last32/old_m": {
+          "games": 136,
+          "floor": 27,
+          "rank_reward_sum": 3.774758283725532e-15,
+          "objective_reward_sum": -0.1779399222250317,
+          "floor_fraction": 0.19852941176470587,
+          "rank_reward_mean": 2.7755575615628914e-17
+        },
+        "last32/mixed": {
+          "games": 137,
+          "floor": 1,
+          "rank_reward_sum": -33.99999999999996,
+          "objective_reward_sum": -37.532449325827706,
+          "floor_fraction": 0.0072992700729927005,
+          "rank_reward_mean": -0.24817518248175152
+        }
+      },
+      "first6_opportunities": {
+        "available_builder": 19596,
+        "available_craftsman": 21047,
+        "available_mayor": 17885,
+        "available_trader": 23725,
+        "chosen_mayor": 3157,
+        "phase_captain": 18501,
+        "phase_mayor": 19399,
+        "phase_prospector": 17870,
+        "phase_settler": 9232,
+        "received_colonists": 25203,
+        "available_captain": 19904,
+        "available_settler": 21897,
+        "build_offer": 12711,
+        "build_taken": 9786,
+        "chosen_captain": 6865,
+        "phase_builder": 15674,
+        "available_prospector": 19261,
+        "chosen_prospector": 4439,
+        "chosen_trader": 2556,
+        "phase_craftsman": 15987,
+        "phase_trader": 7569,
+        "positive_cash_offer": 977,
+        "positive_cash_pass": 757,
+        "sale_offer": 1647,
+        "sale_taken": 331,
+        "chosen_craftsman": 5753,
+        "chosen_builder": 2719,
+        "chosen_settler": 569
+      },
+      "curves": {
+        "first32": {
+          "entropy": 0.2985502278606873,
+          "approx_kl": 0.002449741813639095,
+          "clip_fraction": 0.03237024943033854,
+          "value_loss": 0.027371161222617957,
+          "gradient_before_clip": 1.9149594695772976,
+          "gradient_after_clip": 0.49874176778636564
+        },
+        "last32": {
+          "entropy": 0.25136375300886965,
+          "approx_kl": 0.0021206999837279587,
+          "clip_fraction": 0.027268727620442707,
+          "value_loss": 0.02650108755369729,
+          "gradient_before_clip": 2.0252230594245098,
+          "gradient_after_clip": 0.49894296676696587
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Training windows use completion update, not frozen-policy curves.",
+    "Gradient projection diagnostic excludes entropy, Adam and clipping.",
+    "Economic differences are descriptive, not intervention effects."
+  ],
+  "economy_d2": {
+    "P": {
+      "games": 384,
+      "economy": {
+        "build_spend": 13.036458333333334,
+        "building_points": 8.203125,
+        "buildings": 4.46875,
+        "builds": 4.46875,
+        "city_spaces": 4.486979166666667,
+        "colonists": 15.5546875,
+        "goods": 2.609375,
+        "island_spaces": 9.3359375,
+        "large_bonus": 0.044270833333333336,
+        "money": 1.7578125,
+        "occupied_buildings": 3.9192708333333335,
+        "produced": 23.588541666666668,
+        "public_vp": 15.536458333333334,
+        "sale_income": 2.0052083333333335,
+        "san_juan": 0.8098958333333334,
+        "score": 23.783854166666668,
+        "shipment_vp": 15.536458333333334,
+        "shipped": 13.369791666666666,
+        "sold": 1.2291666666666667,
+        "vp": 15.536458333333334
+      },
+      "roles": {
+        "builder": 566,
+        "captain": 1300,
+        "craftsman": 1127,
+        "mayor": 997,
+        "prospector": 1659,
+        "settler": 409,
+        "trader": 115
+      },
+      "role_shares": {
+        "builder": 0.09168961606998217,
+        "captain": 0.2105945245423619,
+        "craftsman": 0.1825692531994168,
+        "mayor": 0.16150980074518062,
+        "prospector": 0.26875101247367567,
+        "settler": 0.06625627733678924,
+        "trader": 0.018629515632593553
+      }
+    },
+    "A": {
+      "games": 384,
+      "economy": {
+        "build_spend": 11.434895833333334,
+        "building_points": 7.5234375,
+        "buildings": 4.127604166666667,
+        "builds": 4.127604166666667,
+        "city_spaces": 4.130208333333333,
+        "colonists": 14.419270833333334,
+        "goods": 2.3046875,
+        "island_spaces": 9.184895833333334,
+        "large_bonus": 0.005208333333333333,
+        "money": 1.7447916666666667,
+        "occupied_buildings": 3.5572916666666665,
+        "produced": 20.643229166666668,
+        "public_vp": 16.135416666666668,
+        "sale_income": 1.4505208333333333,
+        "san_juan": 0.6588541666666666,
+        "score": 23.6640625,
+        "shipment_vp": 16.135416666666668,
+        "shipped": 13.03125,
+        "sold": 0.7369791666666666,
+        "vp": 16.135416666666668
+      },
+      "roles": {
+        "builder": 625,
+        "captain": 1938,
+        "craftsman": 1384,
+        "mayor": 334,
+        "prospector": 1213,
+        "settler": 262,
+        "trader": 527
+      },
+      "role_shares": {
+        "builder": 0.09947477319751712,
+        "captain": 0.30845137673086104,
+        "craftsman": 0.2202769377685819,
+        "mayor": 0.05315931879675315,
+        "prospector": 0.1930606398217412,
+        "settler": 0.04169982492439917,
+        "trader": 0.08387712876014643
+      }
+    },
+    "B": {
+      "games": 384,
+      "economy": {
+        "build_spend": 12.0546875,
+        "building_points": 8.208333333333334,
+        "buildings": 4.6328125,
+        "builds": 4.6328125,
+        "city_spaces": 4.635416666666667,
+        "colonists": 14.635416666666666,
+        "goods": 2.3723958333333335,
+        "island_spaces": 9.708333333333334,
+        "large_bonus": 0.0,
+        "money": 1.8177083333333333,
+        "occupied_buildings": 3.7578125,
+        "produced": 19.901041666666668,
+        "public_vp": 14.4921875,
+        "sale_income": 1.2265625,
+        "san_juan": 0.4296875,
+        "score": 22.700520833333332,
+        "shipment_vp": 14.4921875,
+        "shipped": 12.130208333333334,
+        "sold": 0.6510416666666666,
+        "vp": 14.4921875
+      },
+      "roles": {
+        "builder": 954,
+        "captain": 1310,
+        "craftsman": 843,
+        "mayor": 436,
+        "prospector": 1719,
+        "settler": 476,
+        "trader": 467
+      },
+      "role_shares": {
+        "builder": 0.15374697824335212,
+        "captain": 0.21112006446414183,
+        "craftsman": 0.13585817888799356,
+        "mayor": 0.0702659145850121,
+        "prospector": 0.27703464947622886,
+        "settler": 0.07671232876712329,
+        "trader": 0.07526188557614827
+      }
+    },
+    "C": {
+      "games": 384,
+      "economy": {
+        "build_spend": 10.807291666666666,
+        "building_points": 6.716145833333333,
+        "buildings": 4.098958333333333,
+        "builds": 4.098958333333333,
+        "city_spaces": 4.1015625,
+        "colonists": 14.033854166666666,
+        "goods": 2.4140625,
+        "island_spaces": 9.46875,
+        "large_bonus": 0.0,
+        "money": 1.7369791666666667,
+        "occupied_buildings": 3.6510416666666665,
+        "produced": 20.575520833333332,
+        "public_vp": 16.84375,
+        "sale_income": 1.0963541666666667,
+        "san_juan": 0.4322916666666667,
+        "score": 23.559895833333332,
+        "shipment_vp": 16.84375,
+        "shipped": 13.177083333333334,
+        "sold": 0.8802083333333334,
+        "vp": 16.84375
+      },
+      "roles": {
+        "builder": 471,
+        "captain": 2289,
+        "craftsman": 1050,
+        "mayor": 618,
+        "prospector": 1462,
+        "settler": 46,
+        "trader": 353
+      },
+      "role_shares": {
+        "builder": 0.0748926697408173,
+        "captain": 0.3639688344728892,
+        "craftsman": 0.1669581809508666,
+        "mayor": 0.09826681507393863,
+        "prospector": 0.232469391000159,
+        "settler": 0.007314358403561774,
+        "trader": 0.05612975035776753
+      }
+    },
+    "E6": {
+      "games": 128,
+      "economy": {
+        "build_spend": 25.578125,
+        "building_points": 15.0078125,
+        "buildings": 6.984375,
+        "builds": 6.984375,
+        "city_spaces": 8.0078125,
+        "colonists": 15.40625,
+        "goods": 3.234375,
+        "island_spaces": 9.0703125,
+        "large_bonus": 5.1328125,
+        "money": 3.84375,
+        "occupied_buildings": 5.90625,
+        "produced": 30.4296875,
+        "public_vp": 25.375,
+        "sale_income": 10.90625,
+        "san_juan": 0.4375,
+        "score": 45.515625,
+        "shipment_vp": 25.375,
+        "shipped": 18.203125,
+        "sold": 3.8828125,
+        "vp": 25.375
+      },
+      "roles": {},
+      "role_shares": {}
+    },
+    "Strategic": {
+      "games": 128,
+      "economy": {
+        "build_spend": 15.3515625,
+        "building_points": 9.1484375,
+        "buildings": 6.234375,
+        "builds": 6.234375,
+        "city_spaces": 6.2421875,
+        "colonists": 15.9375,
+        "goods": 3.71875,
+        "island_spaces": 9.4765625,
+        "large_bonus": 0.0,
+        "money": 1.7109375,
+        "occupied_buildings": 4.71875,
+        "produced": 37.78125,
+        "public_vp": 25.46875,
+        "sale_income": 5.3984375,
+        "san_juan": 0.1640625,
+        "score": 34.6171875,
+        "shipment_vp": 25.46875,
+        "shipped": 22.0703125,
+        "sold": 3.265625,
+        "vp": 25.46875
+      },
+      "roles": {},
+      "role_shares": {}
+    }
+  },
+  "checked_training_receipts": 1152,
+  "completed_training_games": 13092,
+  "formal_results": {
+    "bootstrap_repetitions": 10000,
+    "crossplay": {
+      "diagnostic_only": true,
+      "games": 0
+    },
+    "independent_arithmetic": "PASS",
+    "interaction": {
+      "not_applicable": true
+    },
+    "mean": {
+      "A_s0": {
+        "D1": {
+          "margin_best": -25.59375,
+          "margin_lowest": 2.59375,
+          "margin_mean": -10.083333333333334,
+          "rank": 3.21875,
+          "score": 29.21875,
+          "win": 0.0
+        },
+        "D2": {
+          "margin_best": -31.296875,
+          "margin_lowest": -16.703125,
+          "margin_mean": -23.802083333333336,
+          "rank": 3.984375,
+          "score": 26.5234375,
+          "win": 0.0
+        },
+        "D3": {
+          "margin_best": -5.5,
+          "margin_lowest": 4.375,
+          "margin_mean": -0.6354166666666663,
+          "rank": 2.6875,
+          "score": 29.65625,
+          "win": 0.125
+        },
+        "D4": {
+          "margin_best": -17.3125,
+          "margin_lowest": -8.0625,
+          "margin_mean": -12.708333333333332,
+          "rank": 3.71875,
+          "score": 26.3125,
+          "win": 0.015625
+        },
+        "D5": {
+          "margin_best": -16.28125,
+          "margin_lowest": -1.15625,
+          "margin_mean": -8.09375,
+          "rank": 3.40625,
+          "score": 29.75,
+          "win": 0.03125
+        },
+        "D6": {
+          "margin_best": -23.40625,
+          "margin_lowest": -2.3125,
+          "margin_mean": -11.625,
+          "rank": 3.4375,
+          "score": 28.125,
+          "win": 0.03125
+        },
+        "D7": {
+          "margin_best": -19.15625,
+          "margin_lowest": 0.4375,
+          "margin_mean": -9.21875,
+          "rank": 3.15625,
+          "score": 31.0625,
+          "win": 0.0625
+        },
+        "D8": {
+          "margin_best": -30.53125,
+          "margin_lowest": 2.71875,
+          "margin_mean": -12.28125,
+          "rank": 3.28125,
+          "score": 28.90625,
+          "win": 0.0
+        }
+      },
+      "A_s1": {
+        "D1": {
+          "margin_best": -33.34375,
+          "margin_lowest": -5.09375,
+          "margin_mean": -17.0,
+          "rank": 3.6875,
+          "score": 23.71875,
+          "win": 0.03125
+        },
+        "D2": {
+          "margin_best": -37.7578125,
+          "margin_lowest": -23.9140625,
+          "margin_mean": -30.9453125,
+          "rank": 4.0,
+          "score": 19.5859375,
+          "win": 0.0
+        },
+        "D3": {
+          "margin_best": -3.9375,
+          "margin_lowest": 5.46875,
+          "margin_mean": 1.0625,
+          "rank": 2.1875,
+          "score": 30.0625,
+          "win": 0.359375
+        },
+        "D4": {
+          "margin_best": -21.25,
+          "margin_lowest": -10.90625,
+          "margin_mean": -16.020833333333332,
+          "rank": 3.9375,
+          "score": 23.59375,
+          "win": 0.0
+        },
+        "D5": {
+          "margin_best": -23.25,
+          "margin_lowest": -4.0625,
+          "margin_mean": -12.6875,
+          "rank": 3.5625,
+          "score": 27.5625,
+          "win": 0.03125
+        },
+        "D6": {
+          "margin_best": -29.1875,
+          "margin_lowest": -7.75,
+          "margin_mean": -16.927083333333332,
+          "rank": 3.71875,
+          "score": 23.90625,
+          "win": 0.03125
+        },
+        "D7": {
+          "margin_best": -24.90625,
+          "margin_lowest": -1.5625,
+          "margin_mean": -14.041666666666668,
+          "rank": 3.53125,
+          "score": 28.34375,
+          "win": 0.0
+        },
+        "D8": {
+          "margin_best": -35.09375,
+          "margin_lowest": -2.53125,
+          "margin_mean": -16.697916666666664,
+          "rank": 3.46875,
+          "score": 25.28125,
+          "win": 0.0
+        }
+      },
+      "A_s2": {
+        "D1": {
+          "margin_best": -29.6875,
+          "margin_lowest": 0.46875,
+          "margin_mean": -12.718749999999998,
+          "rank": 3.21875,
+          "score": 27.03125,
+          "win": 0.0
+        },
+        "D2": {
+          "margin_best": -33.109375,
+          "margin_lowest": -18.875,
+          "margin_mean": -25.8125,
+          "rank": 3.9765625,
+          "score": 24.8828125,
+          "win": 0.0
+        },
+        "D3": {
+          "margin_best": -4.0625,
+          "margin_lowest": 4.75,
+          "margin_mean": 0.32291666666666663,
+          "rank": 2.375,
+          "score": 33.28125,
+          "win": 0.28125
+        },
+        "D4": {
+          "margin_best": -16.96875,
+          "margin_lowest": -7.125,
+          "margin_mean": -12.302083333333334,
+          "rank": 3.8125,
+          "score": 26.375,
+          "win": 0.0
+        },
+        "D5": {
+          "margin_best": -14.90625,
+          "margin_lowest": -0.125,
+          "margin_mean": -7.020833333333332,
+          "rank": 3.15625,
+          "score": 29.40625,
+          "win": 0.09375
+        },
+        "D6": {
+          "margin_best": -25.0,
+          "margin_lowest": -1.78125,
+          "margin_mean": -12.46875,
+          "rank": 3.4375,
+          "score": 28.71875,
+          "win": 0.03125
+        },
+        "D7": {
+          "margin_best": -18.8125,
+          "margin_lowest": 2.625,
+          "margin_mean": -9.041666666666668,
+          "rank": 3.28125,
+          "score": 31.5,
+          "win": 0.0
+        },
+        "D8": {
+          "margin_best": -31.1875,
+          "margin_lowest": 3.34375,
+          "margin_mean": -12.104166666666668,
+          "rank": 3.0625,
+          "score": 29.0,
+          "win": 0.0
+        }
+      },
+      "B_s0": {
+        "D1": {
+          "margin_best": -26.59375,
+          "margin_lowest": 2.6875,
+          "margin_mean": -10.197916666666666,
+          "rank": 3.21875,
+          "score": 29.28125,
+          "win": 0.0
+        },
+        "D2": {
+          "margin_best": -32.375,
+          "margin_lowest": -18.8515625,
+          "margin_mean": -25.466145833333332,
+          "rank": 3.9921875,
+          "score": 24.375,
+          "win": 0.0
+        },
+        "D3": {
+          "margin_best": -3.75,
+          "margin_lowest": 8.6875,
+          "margin_mean": 2.885416666666667,
+          "rank": 2.0,
+          "score": 33.6875,
+          "win": 0.1875
+        },
+        "D4": {
+          "margin_best": -15.03125,
+          "margin_lowest": -5.09375,
+          "margin_mean": -10.114583333333332,
+          "rank": 3.65625,
+          "score": 28.46875,
+          "win": 0.03125
+        },
+        "D5": {
+          "margin_best": -20.3125,
+          "margin_lowest": -1.09375,
+          "margin_mean": -10.260416666666668,
+          "rank": 3.3125,
+          "score": 28.40625,
+          "win": 0.03125
+        },
+        "D6": {
+          "margin_best": -25.96875,
+          "margin_lowest": -1.0625,
+          "margin_mean": -12.0625,
+          "rank": 3.4375,
+          "score": 29.3125,
+          "win": 0.0
+        },
+        "D7": {
+          "margin_best": -18.28125,
+          "margin_lowest": 4.40625,
+          "margin_mean": -7.25,
+          "rank": 3.0625,
+          "score": 32.21875,
+          "win": 0.0
+        },
+        "D8": {
+          "margin_best": -30.0625,
+          "margin_lowest": 2.40625,
+          "margin_mean": -12.447916666666666,
+          "rank": 3.34375,
+          "score": 29.4375,
+          "win": 0.0
+        }
+      },
+      "B_s1": {
+        "D1": {
+          "margin_best": -30.625,
+          "margin_lowest": -1.34375,
+          "margin_mean": -14.354166666666668,
+          "rank": 3.5,
+          "score": 21.25,
+          "win": 0.0
+        },
+        "D2": {
+          "margin_best": -36.1640625,
+          "margin_lowest": -22.7109375,
+          "margin_mean": -29.338541666666668,
+          "rank": 4.0,
+          "score": 21.2734375,
+          "win": 0.0
+        },
+        "D3": {
+          "margin_best": -5.1875,
+          "margin_lowest": 5.0,
+          "margin_mean": 0.14583333333333337,
+          "rank": 2.21875,
+          "score": 21.34375,
+          "win": 0.296875
+        },
+        "D4": {
+          "margin_best": -17.0625,
+          "margin_lowest": -7.15625,
+          "margin_mean": -12.09375,
+          "rank": 3.78125,
+          "score": 27.5,
+          "win": 0.0
+        },
+        "D5": {
+          "margin_best": -16.1875,
+          "margin_lowest": -1.1875,
+          "margin_mean": -7.708333333333333,
+          "rank": 3.125,
+          "score": 24.40625,
+          "win": 0.078125
+        },
+        "D6": {
+          "margin_best": -22.71875,
+          "margin_lowest": -2.1875,
+          "margin_mean": -12.125,
+          "rank": 3.5,
+          "score": 24.9375,
+          "win": 0.0
+        },
+        "D7": {
+          "margin_best": -20.09375,
+          "margin_lowest": 2.0625,
+          "margin_mean": -9.625,
+          "rank": 3.34375,
+          "score": 28.53125,
+          "win": 0.0
+        },
+        "D8": {
+          "margin_best": -31.84375,
+          "margin_lowest": 1.75,
+          "margin_mean": -13.34375,
+          "rank": 3.21875,
+          "score": 25.03125,
+          "win": 0.0
+        }
+      },
+      "B_s2": {
+        "D1": {
+          "margin_best": -29.5,
+          "margin_lowest": -1.0625,
+          "margin_mean": -13.145833333333332,
+          "rank": 3.375,
+          "score": 23.0625,
+          "win": 0.03125
+        },
+        "D2": {
+          "margin_best": -32.8515625,
+          "margin_lowest": -19.5234375,
+          "margin_mean": -26.263020833333332,
+          "rank": 3.9921875,
+          "score": 22.453125,
+          "win": 0.0
+        },
+        "D3": {
+          "margin_best": -3.34375,
+          "margin_lowest": 5.25,
+          "margin_mean": 0.90625,
+          "rank": 2.3125,
+          "score": 21.0,
+          "win": 0.25
+        },
+        "D4": {
+          "margin_best": -16.6875,
+          "margin_lowest": -7.9375,
+          "margin_mean": -12.677083333333336,
+          "rank": 3.75,
+          "score": 25.5,
+          "win": 0.03125
+        },
+        "D5": {
+          "margin_best": -17.375,
+          "margin_lowest": -3.3125,
+          "margin_mean": -9.708333333333332,
+          "rank": 3.59375,
+          "score": 24.0,
+          "win": 0.015625
+        },
+        "D6": {
+          "margin_best": -23.0625,
+          "margin_lowest": -2.8125,
+          "margin_mean": -12.3125,
+          "rank": 3.4375,
+          "score": 24.71875,
+          "win": 0.03125
+        },
+        "D7": {
+          "margin_best": -16.625,
+          "margin_lowest": 2.65625,
+          "margin_mean": -7.822916666666666,
+          "rank": 3.28125,
+          "score": 31.21875,
+          "win": 0.0
+        },
+        "D8": {
+          "margin_best": -33.34375,
+          "margin_lowest": -0.15625,
+          "margin_mean": -14.864583333333332,
+          "rank": 3.25,
+          "score": 24.71875,
+          "win": 0.0
+        }
+      },
+      "C_s0": {
+        "D1": {
+          "margin_best": -27.21875,
+          "margin_lowest": -0.40625,
+          "margin_mean": -11.552083333333334,
+          "rank": 3.40625,
+          "score": 26.40625,
+          "win": 0.0
+        },
+        "D2": {
+          "margin_best": -32.265625,
+          "margin_lowest": -19.3046875,
+          "margin_mean": -25.671875,
+          "rank": 3.9765625,
+          "score": 24.3203125,
+          "win": 0.0
+        },
+        "D3": {
+          "margin_best": -6.0,
+          "margin_lowest": 5.40625,
+          "margin_mean": 0.03125000000000011,
+          "rank": 2.15625,
+          "score": 30.125,
+          "win": 0.28125
+        },
+        "D4": {
+          "margin_best": -17.375,
+          "margin_lowest": -8.0625,
+          "margin_mean": -12.729166666666668,
+          "rank": 3.90625,
+          "score": 26.09375,
+          "win": 0.03125
+        },
+        "D5": {
+          "margin_best": -18.375,
+          "margin_lowest": -0.90625,
+          "margin_mean": -8.895833333333332,
+          "rank": 3.4375,
+          "score": 27.1875,
+          "win": 0.0
+        },
+        "D6": {
+          "margin_best": -26.3125,
+          "margin_lowest": -2.59375,
+          "margin_mean": -13.583333333333334,
+          "rank": 3.5625,
+          "score": 26.34375,
+          "win": 0.03125
+        },
+        "D7": {
+          "margin_best": -18.53125,
+          "margin_lowest": 3.0,
+          "margin_mean": -8.854166666666666,
+          "rank": 3.3125,
+          "score": 32.4375,
+          "win": 0.0
+        },
+        "D8": {
+          "margin_best": -29.34375,
+          "margin_lowest": 3.28125,
+          "margin_mean": -11.708333333333334,
+          "rank": 3.25,
+          "score": 28.125,
+          "win": 0.0
+        }
+      },
+      "C_s1": {
+        "D1": {
+          "margin_best": -31.9375,
+          "margin_lowest": -0.625,
+          "margin_mean": -14.427083333333334,
+          "rank": 3.46875,
+          "score": 25.15625,
+          "win": 0.0
+        },
+        "D2": {
+          "margin_best": -35.5,
+          "margin_lowest": -22.3984375,
+          "margin_mean": -28.84375,
+          "rank": 4.0,
+          "score": 21.5234375,
+          "win": 0.0
+        },
+        "D3": {
+          "margin_best": -3.25,
+          "margin_lowest": 5.6875,
+          "margin_mean": 1.2500000000000004,
+          "rank": 2.09375,
+          "score": 33.25,
+          "win": 0.40625
+        },
+        "D4": {
+          "margin_best": -20.625,
+          "margin_lowest": -10.5625,
+          "margin_mean": -15.53125,
+          "rank": 3.875,
+          "score": 24.1875,
+          "win": 0.0
+        },
+        "D5": {
+          "margin_best": -21.53125,
+          "margin_lowest": -4.25,
+          "margin_mean": -12.333333333333332,
+          "rank": 3.5625,
+          "score": 26.25,
+          "win": 0.0
+        },
+        "D6": {
+          "margin_best": -26.28125,
+          "margin_lowest": -4.15625,
+          "margin_mean": -14.75,
+          "rank": 3.75,
+          "score": 24.84375,
+          "win": 0.0
+        },
+        "D7": {
+          "margin_best": -20.90625,
+          "margin_lowest": -0.25,
+          "margin_mean": -10.885416666666668,
+          "rank": 3.375,
+          "score": 30.4375,
+          "win": 0.03125
+        },
+        "D8": {
+          "margin_best": -32.71875,
+          "margin_lowest": 0.65625,
+          "margin_mean": -14.645833333333336,
+          "rank": 3.46875,
+          "score": 25.5,
+          "win": 0.0
+        }
+      },
+      "C_s2": {
+        "D1": {
+          "margin_best": -27.96875,
+          "margin_lowest": 2.09375,
+          "margin_mean": -10.822916666666666,
+          "rank": 3.21875,
+          "score": 29.25,
+          "win": 0.0
+        },
+        "D2": {
+          "margin_best": -34.203125,
+          "margin_lowest": -20.15625,
+          "margin_mean": -27.114583333333336,
+          "rank": 3.9921875,
+          "score": 24.8359375,
+          "win": 0.0
+        },
+        "D3": {
+          "margin_best": -2.40625,
+          "margin_lowest": 8.46875,
+          "margin_mean": 3.3645833333333335,
+          "rank": 1.84375,
+          "score": 30.65625,
+          "win": 0.4375
+        },
+        "D4": {
+          "margin_best": -16.78125,
+          "margin_lowest": -6.75,
+          "margin_mean": -11.71875,
+          "rank": 3.75,
+          "score": 27.0625,
+          "win": 0.03125
+        },
+        "D5": {
+          "margin_best": -17.75,
+          "margin_lowest": -0.9375,
+          "margin_mean": -8.479166666666668,
+          "rank": 3.40625,
+          "score": 27.34375,
+          "win": 0.0625
+        },
+        "D6": {
+          "margin_best": -24.1875,
+          "margin_lowest": -2.53125,
+          "margin_mean": -12.625,
+          "rank": 3.59375,
+          "score": 27.21875,
+          "win": 0.0
+        },
+        "D7": {
+          "margin_best": -20.5625,
+          "margin_lowest": 1.8125,
+          "margin_mean": -9.53125,
+          "rank": 3.1875,
+          "score": 30.9375,
+          "win": 0.0
+        },
+        "D8": {
+          "margin_best": -35.25,
+          "margin_lowest": 1.1875,
+          "margin_mean": -14.822916666666666,
+          "rank": 3.1875,
+          "score": 25.59375,
+          "win": 0.0
+        }
+      },
+      "E6": {
+        "D1": {
+          "margin_best": 7.28125,
+          "margin_lowest": 29.4375,
+          "margin_mean": 19.78125,
+          "rank": 1.3125,
+          "score": 50.5,
+          "win": 0.6875
+        },
+        "D2": {
+          "margin_best": -7.0703125,
+          "margin_lowest": 4.5078125,
+          "margin_mean": -1.3229166666666665,
+          "rank": 2.6640625,
+          "score": 45.515625,
+          "win": 0.23828125
+        },
+        "D3": {
+          "margin_best": 23.28125,
+          "margin_lowest": 31.6875,
+          "margin_mean": 27.145833333333336,
+          "rank": 1.0,
+          "score": 53.5625,
+          "win": 1.0
+        },
+        "D4": {
+          "margin_best": 10.125,
+          "margin_lowest": 19.5,
+          "margin_mean": 14.781250000000002,
+          "rank": 1.3125,
+          "score": 48.40625,
+          "win": 0.8125
+        },
+        "D5": {
+          "margin_best": 14.15625,
+          "margin_lowest": 30.5625,
+          "margin_mean": 23.135416666666668,
+          "rank": 1.1875,
+          "score": 55.4375,
+          "win": 0.8125
+        },
+        "D6": {
+          "margin_best": 11.15625,
+          "margin_lowest": 30.15625,
+          "margin_mean": 20.989583333333336,
+          "rank": 1.25,
+          "score": 55.03125,
+          "win": 0.78125
+        },
+        "D7": {
+          "margin_best": 13.96875,
+          "margin_lowest": 32.21875,
+          "margin_mean": 22.729166666666664,
+          "rank": 1.03125,
+          "score": 57.34375,
+          "win": 0.96875
+        },
+        "D8": {
+          "margin_best": 0.875,
+          "margin_lowest": 32.0,
+          "margin_mean": 18.03125,
+          "rank": 1.4375,
+          "score": 55.84375,
+          "win": 0.5625
+        }
+      },
+      "P0": {
+        "D1": {
+          "margin_best": -28.40625,
+          "margin_lowest": 0.375,
+          "margin_mean": -11.864583333333334,
+          "rank": 3.28125,
+          "score": 24.78125,
+          "win": 0.0
+        },
+        "D2": {
+          "margin_best": -32.6640625,
+          "margin_lowest": -19.7109375,
+          "margin_mean": -26.078125,
+          "rank": 3.9921875,
+          "score": 24.640625,
+          "win": 0.0
+        },
+        "D3": {
+          "margin_best": -0.34375,
+          "margin_lowest": 8.84375,
+          "margin_mean": 4.0,
+          "rank": 1.75,
+          "score": 29.65625,
+          "win": 0.53125
+        },
+        "D4": {
+          "margin_best": -17.0625,
+          "margin_lowest": -6.53125,
+          "margin_mean": -11.583333333333334,
+          "rank": 3.6875,
+          "score": 27.75,
+          "win": 0.03125
+        },
+        "D5": {
+          "margin_best": -16.8125,
+          "margin_lowest": -1.65625,
+          "margin_mean": -8.229166666666666,
+          "rank": 3.40625,
+          "score": 28.8125,
+          "win": 0.03125
+        },
+        "D6": {
+          "margin_best": -27.3125,
+          "margin_lowest": -4.53125,
+          "margin_mean": -14.927083333333334,
+          "rank": 3.71875,
+          "score": 26.625,
+          "win": 0.0
+        },
+        "D7": {
+          "margin_best": -19.1875,
+          "margin_lowest": 1.8125,
+          "margin_mean": -9.385416666666666,
+          "rank": 3.21875,
+          "score": 31.125,
+          "win": 0.0
+        },
+        "D8": {
+          "margin_best": -31.21875,
+          "margin_lowest": 3.21875,
+          "margin_mean": -12.520833333333332,
+          "rank": 3.25,
+          "score": 28.5,
+          "win": 0.0
+        }
+      },
+      "P1": {
+        "D1": {
+          "margin_best": -28.28125,
+          "margin_lowest": 0.34375,
+          "margin_mean": -12.135416666666668,
+          "rank": 3.3125,
+          "score": 24.0,
+          "win": 0.03125
+        },
+        "D2": {
+          "margin_best": -34.2421875,
+          "margin_lowest": -21.203125,
+          "margin_mean": -27.690104166666664,
+          "rank": 3.9921875,
+          "score": 21.7578125,
+          "win": 0.0
+        },
+        "D3": {
+          "margin_best": -3.96875,
+          "margin_lowest": 4.875,
+          "margin_mean": 0.5729166666666667,
+          "rank": 2.25,
+          "score": 21.34375,
+          "win": 0.234375
+        },
+        "D4": {
+          "margin_best": -20.1875,
+          "margin_lowest": -9.4375,
+          "margin_mean": -14.3125,
+          "rank": 3.84375,
+          "score": 25.3125,
+          "win": 0.0
+        },
+        "D5": {
+          "margin_best": -19.09375,
+          "margin_lowest": -4.0625,
+          "margin_mean": -11.083333333333334,
+          "rank": 3.8125,
+          "score": 23.9375,
+          "win": 0.0
+        },
+        "D6": {
+          "margin_best": -27.875,
+          "margin_lowest": -4.125,
+          "margin_mean": -14.791666666666668,
+          "rank": 3.65625,
+          "score": 22.65625,
+          "win": 0.0
+        },
+        "D7": {
+          "margin_best": -20.15625,
+          "margin_lowest": -0.4375,
+          "margin_mean": -10.739583333333332,
+          "rank": 3.5,
+          "score": 26.96875,
+          "win": 0.0
+        },
+        "D8": {
+          "margin_best": -32.875,
+          "margin_lowest": 0.03125,
+          "margin_mean": -15.0,
+          "rank": 3.53125,
+          "score": 25.03125,
+          "win": 0.0
+        }
+      },
+      "P2": {
+        "D1": {
+          "margin_best": -26.59375,
+          "margin_lowest": 4.40625,
+          "margin_mean": -9.0,
+          "rank": 3.03125,
+          "score": 28.21875,
+          "win": 0.03125
+        },
+        "D2": {
+          "margin_best": -32.6328125,
+          "margin_lowest": -18.7421875,
+          "margin_mean": -25.3203125,
+          "rank": 3.9921875,
+          "score": 24.953125,
+          "win": 0.0
+        },
+        "D3": {
+          "margin_best": -2.84375,
+          "margin_lowest": 7.5625,
+          "margin_mean": 2.614583333333333,
+          "rank": 1.96875,
+          "score": 28.46875,
+          "win": 0.34375
+        },
+        "D4": {
+          "margin_best": -18.6875,
+          "margin_lowest": -7.53125,
+          "margin_mean": -12.864583333333334,
+          "rank": 3.75,
+          "score": 25.5625,
+          "win": 0.0
+        },
+        "D5": {
+          "margin_best": -19.15625,
+          "margin_lowest": -2.6875,
+          "margin_mean": -9.6875,
+          "rank": 3.59375,
+          "score": 25.5,
+          "win": 0.0
+        },
+        "D6": {
+          "margin_best": -20.6875,
+          "margin_lowest": 0.84375,
+          "margin_mean": -9.083333333333332,
+          "rank": 3.1875,
+          "score": 28.53125,
+          "win": 0.03125
+        },
+        "D7": {
+          "margin_best": -14.78125,
+          "margin_lowest": 4.25,
+          "margin_mean": -5.979166666666667,
+          "rank": 3.0,
+          "score": 31.75,
+          "win": 0.03125
+        },
+        "D8": {
+          "margin_best": -30.125,
+          "margin_lowest": 1.875,
+          "margin_mean": -12.385416666666668,
+          "rank": 3.21875,
+          "score": 26.28125,
+          "win": 0.0
+        }
+      },
+      "Strategic": {
+        "D1": {
+          "margin_best": -18.03125,
+          "margin_lowest": 12.75,
+          "margin_mean": -0.6562499999999996,
+          "rank": 2.09375,
+          "score": 35.75,
+          "win": 0.25
+        },
+        "D2": {
+          "margin_best": -19.75,
+          "margin_lowest": -6.2734375,
+          "margin_mean": -12.869791666666668,
+          "rank": 3.6640625,
+          "score": 34.6171875,
+          "win": 0.015625
+        },
+        "D3": {
+          "margin_best": -4.84375,
+          "margin_lowest": 8.65625,
+          "margin_mean": 1.8124999999999998,
+          "rank": 2.125,
+          "score": 38.6875,
+          "win": 0.3125
+        },
+        "D4": {
+          "margin_best": -4.5625,
+          "margin_lowest": 4.78125,
+          "margin_mean": 0.0,
+          "rank": 2.5,
+          "score": 34.84375,
+          "win": 0.25
+        },
+        "D5": {
+          "margin_best": -11.0,
+          "margin_lowest": 6.09375,
+          "margin_mean": -2.135416666666667,
+          "rank": 2.65625,
+          "score": 35.6875,
+          "win": 0.1875
+        },
+        "D6": {
+          "margin_best": -13.625,
+          "margin_lowest": 8.40625,
+          "margin_mean": -2.270833333333333,
+          "rank": 2.71875,
+          "score": 36.0,
+          "win": 0.09375
+        },
+        "D7": {
+          "margin_best": -6.09375,
+          "margin_lowest": 13.59375,
+          "margin_mean": 2.791666666666667,
+          "rank": 2.25,
+          "score": 40.375,
+          "win": 0.25
+        },
+        "D8": {
+          "margin_best": -21.21875,
+          "margin_lowest": 13.65625,
+          "margin_mean": -2.21875,
+          "rank": 2.53125,
+          "score": 38.15625,
+          "win": 0.0
+        }
+      }
+    },
+    "mechanisms": {
+      "B_vs_A": {
+        "alpha": 0.025,
+        "d2_per_seed": [
+          -0.0078125,
+          0.0,
+          -0.015625
+        ],
+        "d2_rank_gain": -0.0078125,
+        "d2_win_gain": 0.0,
+        "family_gain": [
+          0.0013020833333333333,
+          0.16666666666666666,
+          0.049479166666666664
+        ],
+        "family_intervals": [
+          [
+            -0.15758463541666665,
+            0.140625
+          ],
+          [
+            -0.10416666666666667,
+            0.46875
+          ],
+          [
+            -0.18489583333333334,
+            0.2890625
+          ]
+        ],
+        "independent_integer_pairing": "PASS",
+        "interval": [
+          -0.09505208333333304,
+          0.23871527777777768
+        ],
+        "mean": 0.07248263888888884,
+        "per_seed": [
+          0.13411458333333348,
+          0.14322916666666652,
+          -0.05989583333333348
+        ],
+        "positive_seeds": 2,
+        "supported": false
+      },
+      "C_vs_B": {
+        "alpha": 0.025,
+        "d2_per_seed": [
+          0.015625,
+          0.0,
+          0.0
+        ],
+        "d2_rank_gain": 0.005208333333333333,
+        "d2_win_gain": 0.0,
+        "family_gain": [
+          0.0026041666666666665,
+          0.015625,
+          -0.09895833333333333
+        ],
+        "family_intervals": [
+          [
+            -0.1640625,
+            0.13411458333333334
+          ],
+          [
+            -0.234375,
+            0.31783854166666475
+          ],
+          [
+            -0.2838541666666667,
+            0.09114583333333333
+          ]
+        ],
+        "independent_integer_pairing": "PASS",
+        "interval": [
+          -0.18361002604166665,
+          0.15625
+        ],
+        "mean": -0.02690972222222217,
+        "per_seed": [
+          -0.13020833333333348,
+          -0.0703125,
+          0.11979166666666696
+        ],
+        "positive_seeds": 1,
+        "supported": false
+      }
+    },
+    "practical": {
+      "A": {
+        "alpha": 0.016666666666666666,
+        "d2_per_seed": [
+          0.0078125,
+          -0.0078125,
+          0.015625
+        ],
+        "d2_rank_gain": 0.005208333333333333,
+        "d2_win_gain": 0.0,
+        "eligible": false,
+        "family_gain": [
+          -0.08072916666666667,
+          -0.24479166666666666,
+          0.049479166666666664
+        ],
+        "family_intervals": [
+          [
+            -0.2109375,
+            0.09505208333333333
+          ],
+          [
+            -0.546875,
+            0.078125
+          ],
+          [
+            -0.0859375,
+            0.19270833333333334
+          ]
+        ],
+        "independent_integer_pairing": "PASS",
+        "interval": [
+          -0.21947699652777775,
+          0.037619357638889246
+        ],
+        "mean": -0.09201388888888884,
+        "per_seed": [
+          -0.12369791666666652,
+          -0.05078125,
+          -0.1015625
+        ],
+        "positive_seeds": 0
+      },
+      "B": {
+        "alpha": 0.016666666666666666,
+        "d2_per_seed": [
+          0.0,
+          -0.0078125,
+          0.0
+        ],
+        "d2_rank_gain": -0.0026041666666666665,
+        "d2_win_gain": 0.0,
+        "eligible": false,
+        "family_gain": [
+          -0.07942708333333333,
+          -0.078125,
+          0.09895833333333333
+        ],
+        "family_intervals": [
+          [
+            -0.234375,
+            0.10546875
+          ],
+          [
+            -0.28125,
+            0.15625
+          ],
+          [
+            -0.16666666666666666,
+            0.34375
+          ]
+        ],
+        "independent_integer_pairing": "PASS",
+        "interval": [
+          -0.22468532986111106,
+          0.16015625
+        ],
+        "mean": -0.01953125,
+        "per_seed": [
+          0.010416666666666963,
+          0.09244791666666652,
+          -0.16145833333333348
+        ],
+        "positive_seeds": 2
+      },
+      "C": {
+        "alpha": 0.016666666666666666,
+        "d2_per_seed": [
+          0.015625,
+          -0.0078125,
+          0.0
+        ],
+        "d2_rank_gain": 0.0026041666666666665,
+        "d2_win_gain": 0.0,
+        "eligible": false,
+        "family_gain": [
+          -0.07682291666666667,
+          -0.0625,
+          0.0
+        ],
+        "family_intervals": [
+          [
+            -0.1953125,
+            0.048177083333333336
+          ],
+          [
+            -0.33346354166666653,
+            0.21875
+          ],
+          [
+            -0.140625,
+            0.14583333333333334
+          ]
+        ],
+        "independent_integer_pairing": "PASS",
+        "interval": [
+          -0.17666015624999978,
+          0.09375
+        ],
+        "mean": -0.046440972222222175,
+        "per_seed": [
+          -0.11979166666666652,
+          0.02213541666666652,
+          -0.04166666666666652
+        ],
+        "positive_seeds": 1
+      }
+    },
+    "promotion": false,
+    "sensitivity": {
+      "A": {
+        "argmax": {
+          "d2_gain": 0.041666666666666664,
+          "d2_interval": [
+            0.0,
+            0.125
+          ],
+          "mean_gain": 0.171875,
+          "mean_interval": [
+            -0.046875,
+            0.375
+          ]
+        },
+        "sample": {
+          "d2_gain": 0.0,
+          "d2_interval": [
+            0.0,
+            0.0
+          ],
+          "mean_gain": 0.036458333333333336,
+          "mean_interval": [
+            -0.16666666666666666,
+            0.265625
+          ]
+        }
+      },
+      "B": {
+        "argmax": {
+          "d2_gain": 0.0,
+          "d2_interval": [
+            0.0,
+            0.0
+          ],
+          "mean_gain": 0.15104166666666666,
+          "mean_interval": [
+            -0.25,
+            0.484375
+          ]
+        },
+        "sample": {
+          "d2_gain": 0.0,
+          "d2_interval": [
+            0.0,
+            0.0
+          ],
+          "mean_gain": 0.10416666666666667,
+          "mean_interval": [
+            -0.140625,
+            0.3229166666666667
+          ]
+        }
+      },
+      "C": {
+        "argmax": {
+          "d2_gain": 0.0,
+          "d2_interval": [
+            0.0,
+            0.0
+          ],
+          "mean_gain": 0.1875,
+          "mean_interval": [
+            -0.09375,
+            0.4375
+          ]
+        },
+        "sample": {
+          "d2_gain": 0.0,
+          "d2_interval": [
+            0.0,
+            0.0
+          ],
+          "mean_gain": -0.026041666666666668,
+          "mean_interval": [
+            -0.18229166666666666,
+            0.10416666666666667
+          ]
+        }
+      }
+    },
+    "shared_anchors": true,
+    "status": "COMPLETE"
+  },
+  "lambda_terminal_residual_weights": {
+    "20": 0.3584859224085419,
+    "50": 0.07694497527671315,
+    "100": 0.0059205292203339975
+  }
+}
