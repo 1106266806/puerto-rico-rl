@@ -24,7 +24,7 @@ def summarize(game):
     sales = []
     flows = []
     end_triggers = []
-    for raw in game["actions"]:
+    for action_offset, raw in enumerate(game["actions"]):
         action = action_from_dict(raw)
         decision = state.pending_decision
         round_ = state.round_index
@@ -64,7 +64,9 @@ def summarize(game):
                     if isinstance(a, SellGood) and GOODS_CATALOG[a.good].trading_price + bonus > 0
                 ]
                 if offered and isinstance(action, PassOptionalAction):
-                    sales.append(dict(round=round_, goods=sorted(set(offered))))
+                    sales.append(
+                        dict(round=round_, action_offset=action_offset, goods=sorted(set(offered)))
+                    )
         role = (
             action.role.value
             if isinstance(action, ChooseRole)
@@ -111,11 +113,20 @@ def summarize(game):
         for event in transition.events:
             if getattr(event, "player", None) == seat:
                 if isinstance(event, GoodSold):
-                    flows.append(dict(round=round_, kind="sold", good=event.good.value, quantity=1))
+                    flows.append(
+                        dict(
+                            round=round_,
+                            action_offset=action_offset,
+                            kind="sold",
+                            good=event.good.value,
+                            quantity=1,
+                        )
+                    )
                 elif isinstance(event, GoodsShipped):
                     flows.append(
                         dict(
                             round=round_,
+                            action_offset=action_offset,
                             kind="shipped",
                             good=event.good.value,
                             quantity=event.quantity,
@@ -126,7 +137,13 @@ def summarize(game):
                 lost = n - state.players[seat].goods[good]
                 if lost > 0:
                     flows.append(
-                        dict(round=round_, kind="discarded", good=good.value, quantity=lost)
+                        dict(
+                            round=round_,
+                            action_offset=action_offset,
+                            kind="discarded",
+                            good=good.value,
+                            quantity=lost,
+                        )
                     )
         for reason in sorted(state.triggered_end_conditions - before_end):
             end_triggers.append(dict(round=round_, reason=reason))
@@ -149,7 +166,9 @@ def summarize(game):
         offer["following_two_round_flows"] = [
             f
             for f in flows
-            if offer["round"] <= f["round"] <= offer["round"] + 2 and f["good"] in offer["goods"]
+            if offer["round"] <= f["round"] <= offer["round"] + 2
+            and f["action_offset"] > offer["action_offset"]
+            and f["good"] in offer["goods"]
         ]
     # Trajectory totals by kind are inspected over the following two complete rounds.
     # Goods are fungible; this does not assign causal outcomes to individual barrels.
@@ -157,7 +176,7 @@ def summarize(game):
         opportunities=dict(counts),
         large={k.value: v for k, v in large.items()},
         early_positive_passes=sales,
-        end_conditions=[str(x) for x in state.triggered_end_conditions],
+        end_conditions=sorted(str(x) for x in state.triggered_end_conditions),
         rounds=state.round_index,
         end_triggers=end_triggers,
         new_policy_actions=0,
