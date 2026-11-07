@@ -1,18 +1,19 @@
 """Frozen on-policy calibration and public-state probes, with no extra RNG."""
 
 import hashlib
+from typing import Any
 
 import numpy as np
 
 
 class EvaluationTrace:
-    def __init__(self):
+    def __init__(self) -> None:
         self.start = True
-        self.seen = set()
-        self.rows = []
-        self.probes = {}
+        self.seen: set[tuple[str, str]] = set()
+        self.rows: list[dict[str, Any]] = []
+        self.probes: dict[Any, Any] = {}
 
-    def record(self, data):
+    def record(self, data: dict[str, Any]) -> None:
         lane = data["lane"]
         frame = data["frame"]
         rnd = lane.env.state.round_index
@@ -46,7 +47,7 @@ class EvaluationTrace:
                 if len(cell) > 32:
                     del cell[max(cell)]
 
-    def finish(self, game):
+    def finish(self, game: dict[str, Any]) -> dict[str, Any]:
         self.probes = {str(k): v for k, v in self.probes.items()}
         game["critic_calibration"] = self.rows
         game["public_probes"] = self.probes

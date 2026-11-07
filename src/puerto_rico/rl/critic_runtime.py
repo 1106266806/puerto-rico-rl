@@ -21,7 +21,7 @@ registry = old.registry
 
 
 class Neural(old.Neural):
-    def __init__(self, reference, rng_seed, seat):
+    def __init__(self, reference: dict[str, Any], rng_seed: int, seat: int) -> None:
         if "critic_layout" not in reference:
             if reference not in registry()["parents"].values():
                 raise ValueError("unregistered legacy policy")

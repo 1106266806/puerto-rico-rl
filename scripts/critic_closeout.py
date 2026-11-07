@@ -29,6 +29,7 @@ def calibration(rows):
 def main():
     result = {}
     sources = []
+    aggregate = defaultdict(list)
     from experiment_ops.core import sha
 
     for root in ("evaluation", "midpoint"):
@@ -52,11 +53,16 @@ def main():
                 + f"/{receipt['index']:03}"
             )
             result[key] = {k: calibration(v) for k, v in groups.items()}
+            for cell, pairs in groups.items():
+                aggregate[
+                    root + "/" + receipt["condition"] + "/" + receipt["table"] + "/" + cell
+                ].extend(pairs)
             sources.append(dict(path=path.relative_to(ops.PRIMARY).as_posix(), sha256=sha(path)))
     ops.put(
         "analysis/value_calibration.json",
         dict(
             groups=result,
+            pooled={key: calibration(rows) for key, rows in aggregate.items()},
             sources=sources,
             new_updates=0,
             new_games=0,

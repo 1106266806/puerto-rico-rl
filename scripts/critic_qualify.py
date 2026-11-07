@@ -27,12 +27,13 @@ def path(arm, s):
     domain = f"Q-{arm}-{s}"
     t = Trainer(arm, s, assets, domain=domain)
     initial = t.snapshot()
-    attempt = f"qualification/{arm}/s{s}/attempts/{uuid.uuid4().hex}"
+    attempt = f"qualification/v2/{arm}/s{s}/attempts/{uuid.uuid4().hex}"
     start = attempt + "/initial.pkl.gz"
     digest = ops.save(start, initial)
     try:
         t.unit(lease)
         expected = t.snapshot()
+        expected_sha = ops.save(attempt + "/expected.pkl.gz", expected)
     finally:
         t.close()
     checks = {"continuous": "PASS"}
@@ -110,10 +111,12 @@ def path(arm, s):
     finally:
         t.close()
     ops.put(
-        f"qualification/{arm}/s{s}/result.json",
+        f"qualification/v2/{arm}/s{s}/result.json",
         dict(
             status="PASS",
             checks=checks,
+            expected_state=attempt + "/expected.pkl.gz",
+            expected_state_sha256=expected_sha,
             complete_engineering_updates=5 if arm == "S" else 4,
             production_updates=0,
         ),
@@ -229,6 +232,32 @@ def entry():
     for table in ("D1", "D2", "D3", "D7"):
         for name in names[:2]:
             mid(name, "sample", table, 0)
+    from scripts.critic_closeout import calibration
+    from scripts.generalist_analysis import metrics
+
+    checked = 0
+    calibrated = []
+    for p in (ops.PRIMARY / "qualification/evaluation").rglob("*.json"):
+        row = ops.get(p.relative_to(ops.PRIMARY).as_posix())
+        for game in ops.load(row["payload"], row["sha256"]):
+            metrics(game)
+            checked += 1
+            calibrated.extend(
+                (r["value"], game["terminal_rank"]) for r in game["critic_calibration"]
+            )
+    if checked != 256:
+        raise ValueError("Q main/sensitivity count differs")
+    if not calibrated:
+        raise ValueError("Q value calibration has no records")
+    ops.put(
+        "qualification/read_analysis.json",
+        dict(
+            status="PASS",
+            checked_games=checked,
+            calibration=calibration(calibrated),
+            production_games=0,
+        ),
+    )
     ops.put(
         "qualification/entry.json",
         dict(status="PASS", engineering_updates=4, engineering_games=288, production_games=0),

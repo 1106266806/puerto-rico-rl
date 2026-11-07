@@ -29,7 +29,12 @@ def summarize(game):
         decision = state.pending_decision
         round_ = state.round_index
         if decision.actor == seat:
-            actions = legal_actions(state, seat)
+            actions = (
+                legal_actions(state, seat)
+                if decision.kind.value
+                in ("choose_role", "choose_building_or_pass", "choose_good_or_pass")
+                else ()
+            )
             if isinstance(action, ChooseRole):
                 for a in actions:
                     counts["available_" + a.role.value] += 1
@@ -87,7 +92,7 @@ def summarize(game):
                     flows.append(
                         dict(round=round_, kind="discarded", good=good.value, quantity=lost)
                     )
-        for reason in state.triggered_end_conditions - before_end:
+        for reason in sorted(state.triggered_end_conditions - before_end):
             end_triggers.append(dict(round=round_, reason=reason))
         for b in state.players[seat].buildings:
             if b.kind in large and b.occupied and large[b.kind]["occupied"] is None:

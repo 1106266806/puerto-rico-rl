@@ -66,6 +66,11 @@ def test_budget_schedule_and_endpoints():
         assert values[0] == values[1]
     assert spec.critic("D")["critic_layout"] == "independent"
     assert spec.critic("S")["gamma"] == spec.critic("D")["gamma"] == 1
+    for u in range(129):
+        for arm in spec.ARMS:
+            assert spec.pool(
+                arm, u, {"32": {"unrelated": "must not be an opponent"}}, 0, "train"
+            ) == dict(current=None, history=[], version=0)
 
 
 def test_calibration_zero_variance_explicit():

@@ -136,7 +136,7 @@ class Diagnostics:
                         max=float(x.max()),
                     )
 
-    def after_step(self):
+    def after_step(self) -> None:
         if not hasattr(self, "before"):
             return
         dot = gg = dd = 0.0

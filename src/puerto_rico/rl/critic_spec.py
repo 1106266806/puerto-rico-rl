@@ -54,7 +54,18 @@ _reference = bind(
 seed = _reference.seed
 fixed = _reference.fixed
 episode = _reference.episode
-pool = _reference.pool
+
+
+def pool(
+    arm: str, completed: int, snapshots: Any, s: int | None = None, domain: str | None = None
+) -> dict[str, Any]:
+    """This experiment never admits own snapshots, including the arm named S."""
+    kind(arm)
+    if not 0 <= completed <= UPDATES or s is not None and s not in range(3):
+        raise ValueError("invalid frozen-pool cursor")
+    return dict(current=None, history=[], version=0)
+
+
 combinations = _reference.combinations
 scenarios = _reference.scenarios
 evaluation = _reference.evaluation

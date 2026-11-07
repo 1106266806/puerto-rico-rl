@@ -34,7 +34,7 @@ def qualify():
         raise ValueError("required inputs absent")
     for s in range(3):
         for arm in spec.ARMS:
-            path = f"qualification/{arm}/s{s}/result.json"
+            path = f"qualification/v2/{arm}/s{s}/result.json"
             if not (ops.PRIMARY / path).exists():
                 dispatch([arm, str(s)], 900, "scripts/critic_qualify.py")
             if ops.get(path)["status"] != "PASS":
