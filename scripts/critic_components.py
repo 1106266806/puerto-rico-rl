@@ -1,8 +1,10 @@
 """Versioned current-source component acceptance, leaving old receipts immutable."""
 
 # ruff: noqa: E402
+import json
 import subprocess
 import sys
+import time
 import uuid
 from pathlib import Path
 
@@ -15,7 +17,37 @@ from scripts import critic_ops as ops
 NAME = "control/component_acceptance_v2.json"
 
 
+def production_headroom():
+    import psutil
+
+    from scripts.generalist_resource_wait import start_headroom
+
+    paths = list(ops.CONTROL.glob("qualification_outer_*/monitor_result.json"))
+    peaks = [int(json.loads(p.read_bytes())["maximum_tree_rss"]) for p in paths]
+    if not peaks:
+        raise ValueError("real qualification tree peak not recorded")
+    required = max(int(11.25 * 2**30), start_headroom(max(peaks)))
+    samples = []
+    consecutive = 0
+    while time.time() + 120 < ops.cutoff("07:30"):
+        free = int(psutil.virtual_memory().available)
+        samples.append(dict(time=time.time(), system_free=free, required=required))
+        consecutive = consecutive + 1 if free >= required else 0
+        if consecutive == 2:
+            ops.put(
+                "control/production_headroom.json",
+                dict(status="PASS", observed_peak=max(peaks), required=required, samples=samples),
+            )
+            return
+        ops.put(
+            "control/startup_resource_observations/" + str(time.time_ns()) + ".json", samples[-1]
+        )
+        time.sleep(30)
+    raise TimeoutError("production resource admission reached original science boundary")
+
+
 def qualify():
+    production_headroom()
     temporary = (ops.CONTROL.parent / ("critic_component_" + uuid.uuid4().hex)).resolve()
     if not temporary.is_relative_to(ROOT.resolve()) or temporary.exists():
         raise ValueError("unsafe test temp")
