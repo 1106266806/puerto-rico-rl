@@ -1,0 +1,121 @@
+"""Descriptive whole-game economic opportunities; legality comes from the engine."""
+
+from collections import Counter
+from dataclasses import replace
+
+from puerto_rico.core.actions import BuildBuilding, ChooseRole, PassOptionalAction, SellGood
+from puerto_rico.core.catalog import BUILDING_CATALOG, GOODS_CATALOG
+from puerto_rico.core.engine import apply_action, legal_actions, new_game
+from puerto_rico.core.enums import BuildingKind
+from puerto_rico.core.events import GoodSold, GoodsShipped
+from puerto_rico.core.replay import action_from_dict, state_hash
+from puerto_rico.core.scoring import large_building_bonus
+
+
+def summarize(game):
+    state = new_game(seed=game["spec"]["seed"])
+    seat = game["spec"]["seat"]
+    large = {
+        k: dict(first_offer=None, purchased=None, occupied=None)
+        for k, v in BUILDING_CATALOG.items()
+        if v.city_spaces == 2
+    }
+    counts = Counter()
+    sales = []
+    flows = []
+    end_triggers = []
+    for raw in game["actions"]:
+        action = action_from_dict(raw)
+        decision = state.pending_decision
+        round_ = state.round_index
+        if decision.actor == seat:
+            actions = legal_actions(state, seat)
+            if isinstance(action, ChooseRole):
+                for a in actions:
+                    counts["available_" + a.role.value] += 1
+                counts["chosen_" + action.role.value] += 1
+            if decision.kind.value == "choose_building_or_pass":
+                counts["build_offer"] += 1
+                counts["build_taken"] += isinstance(action, BuildBuilding)
+                for a in actions:
+                    if (
+                        isinstance(a, BuildBuilding)
+                        and a.building in large
+                        and large[a.building]["first_offer"] is None
+                    ):
+                        large[a.building]["first_offer"] = round_
+                if isinstance(action, BuildBuilding) and action.building in large:
+                    large[action.building]["purchased"] = round_
+            if round_ <= 6 and decision.kind.value == "choose_good_or_pass":
+                occupied = {b.kind for b in state.players[seat].buildings if b.occupied}
+                bonus = (
+                    int(seat == state.phase_context["chooser"])
+                    + int(BuildingKind.SMALL_MARKET in occupied)
+                    + 2 * int(BuildingKind.LARGE_MARKET in occupied)
+                )
+                offered = [
+                    a.good.value
+                    for a in actions
+                    if isinstance(a, SellGood) and GOODS_CATALOG[a.good].trading_price + bonus > 0
+                ]
+                if offered and isinstance(action, PassOptionalAction):
+                    sales.append(dict(round=round_, goods=sorted(set(offered))))
+        before_money = state.players[seat].doubloons
+        before_goods = dict(state.players[seat].goods)
+        before_end = set(state.triggered_end_conditions)
+        transition = apply_action(state, action)
+        change = state.players[seat].doubloons - before_money
+        if change > 0:
+            counts["cash_in_" + str(state.current_role)] += change
+        for event in transition.events:
+            if getattr(event, "player", None) == seat:
+                if isinstance(event, GoodSold):
+                    flows.append(dict(round=round_, kind="sold", good=event.good.value, quantity=1))
+                elif isinstance(event, GoodsShipped):
+                    flows.append(
+                        dict(
+                            round=round_,
+                            kind="shipped",
+                            good=event.good.value,
+                            quantity=event.quantity,
+                        )
+                    )
+        if decision.actor == seat and decision.kind.value == "storage_plan":
+            for good, n in before_goods.items():
+                lost = n - state.players[seat].goods[good]
+                if lost > 0:
+                    flows.append(
+                        dict(round=round_, kind="discarded", good=good.value, quantity=lost)
+                    )
+        for reason in state.triggered_end_conditions - before_end:
+            end_triggers.append(dict(round=round_, reason=reason))
+        for b in state.players[seat].buildings:
+            if b.kind in large and b.occupied and large[b.kind]["occupied"] is None:
+                large[b.kind]["occupied"] = round_
+    if state_hash(state) != game["state_hash"]:
+        raise ValueError("strategy replay mismatch")
+    terminal = state.players[seat]
+    for kind, row in large.items():
+        row["terminal_occupied"] = any(b.kind == kind and b.occupied for b in terminal.buildings)
+        buildings = [
+            replace(b, colonists=0) if b.kind in large and b.kind != kind else b
+            for b in terminal.buildings
+        ]
+        row["terminal_bonus"] = large_building_bonus(replace(terminal, buildings=buildings))
+    for offer in sales:
+        offer["following_two_round_flows"] = [
+            f
+            for f in flows
+            if offer["round"] <= f["round"] <= offer["round"] + 2 and f["good"] in offer["goods"]
+        ]
+    # Trajectory totals by kind are inspected over the following two complete rounds.
+    # Goods are fungible; this does not assign causal outcomes to individual barrels.
+    return dict(
+        opportunities=dict(counts),
+        large={k.value: v for k, v in large.items()},
+        early_positive_passes=sales,
+        end_conditions=[str(x) for x in state.triggered_end_conditions],
+        rounds=state.round_index,
+        end_triggers=end_triggers,
+        new_policy_actions=0,
+    )
