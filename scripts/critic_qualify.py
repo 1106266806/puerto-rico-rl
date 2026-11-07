@@ -237,6 +237,7 @@ def entry():
         name, table = sys.argv[3:5]
         if name not in names[:2] or table not in ("D1", "D2", "D3", "D7"):
             raise ValueError("invalid Q midpoint")
+        work.evaluation_environment(name)
         mid(name, "sample", table, 0)
         return
     if stage != "analyze":

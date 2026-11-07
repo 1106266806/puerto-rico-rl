@@ -89,3 +89,17 @@ def test_actual_entry_modules_import_without_dispatch():
     assert callable(critic_qualify.path) and callable(critic_strategy.summarize)
     assert critic_work._evaluate.__globals__["Neural"] is critic_runtime.Neural
     assert critic_work._evaluate.__globals__["endpoint"] is critic_work.endpoint
+
+
+def test_evaluation_callers_bind_missing_runtime_environment(monkeypatch):
+    import os
+
+    from scripts.critic_work import evaluation_environment
+
+    monkeypatch.delenv("GENERALIST_RUN", raising=False)
+    evaluation_environment("D_s1")
+    assert os.environ["GENERALIST_RUN"] == "D/s1"
+    evaluation_environment("P0")
+    assert os.environ["GENERALIST_RUN"] == "S/s0"
+    with pytest.raises(ValueError):
+        evaluation_environment("A_s9")

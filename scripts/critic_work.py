@@ -48,7 +48,18 @@ def endpoint(name: str) -> Any:
     return row
 
 
+def evaluation_environment(condition: str) -> None:
+    """Bind the reward adapter for callers other than this module's CLI."""
+    if condition in (*spec.P, "E6", "Strategic"):
+        os.environ["GENERALIST_RUN"] = "S/s0"
+    elif condition in [f"{arm}_s{s}" for arm in spec.ARMS for s in range(3)]:
+        os.environ["GENERALIST_RUN"] = condition.replace("_", "/")
+    else:
+        raise ValueError("unregistered evaluation condition")
+
+
 def evaluate(condition: str, mode: str, table: str, index: int) -> None:
+    evaluation_environment(condition)
     _work.endpoint = endpoint
     if os.environ.get("CRITIC_MIDPOINT") == "1":
         # A separate receipt namespace; scenario identity remains the final DEV domain.
