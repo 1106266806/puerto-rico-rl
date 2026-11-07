@@ -134,8 +134,37 @@ def main():
             time.sleep(5)
         else:
             raise TimeoutError("qualification did not finish inside original science window")
+        from scripts.critic_components import NAME
+
+        if not (ops.PRIMARY / NAME).exists():
+            from scripts.critic_monitor import run
+
+            result = run(
+                [str(ops.PYTHON), "scripts/critic_components.py", "qualify"],
+                ops.CONTROL / ("current_components_outer_" + str(time.time_ns())),
+                ops.cutoff("07:30"),
+                900,
+            )
+            ops.put("control/component_v2_outer.json", result)
+            if result["exit_code"]:
+                raise RuntimeError("current component qualification failed")
         ops.freeze()
         if not ops.authority_path("night_plan").exists():
+            original_publish = launch.prepare.__globals__["publish"]
+
+            def publish_current(path, value):
+                if Path(path).name == "plan.json":
+                    from experiment_ops.core import sha
+
+                    value["commands"]["validate"] = [
+                        str(ops.PYTHON),
+                        "scripts/critic_components.py",
+                        "validate",
+                        sha(ops.BACKUP / NAME),
+                    ]
+                return original_publish(path, value)
+
+            launch.prepare.__globals__["publish"] = publish_current
             launch.prepare()
         from scripts.role_window_control import actual_context
 
