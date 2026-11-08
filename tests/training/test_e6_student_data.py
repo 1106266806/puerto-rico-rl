@@ -3,7 +3,6 @@
 from collections import Counter
 
 import pytest
-
 from scripts.e6_student_data import scene, select_labels
 from scripts.e6_student_learning import LAYERS, layer
 
