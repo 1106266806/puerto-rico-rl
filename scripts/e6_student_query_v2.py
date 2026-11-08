@@ -7,7 +7,8 @@ import hashlib
 import json
 import pickle
 
-from puerto_rico.core.replay import action_to_dict, state_hash
+from puerto_rico.core.engine import apply_action
+from puerto_rico.core.replay import action_from_dict, action_to_dict, state_hash
 from puerto_rico.core.visibility import serialize_view
 from puerto_rico.rl import expert_pool_p2_state as typed
 from puerto_rico.rl.expert_pool_storage_v2 import FrozenExpert, State
@@ -35,13 +36,14 @@ class SemanticQuery:
         for bot in (self.observer, self.scratch):
             State.compact(bot)
         self.pending, self.last, self.intent_owner = None, None, None
+        self.generating = None
 
     def notify(self, state):
-        if self.pending is not None:
+        if self.pending is not None or self.generating is not None:
             raise ValueError("unresolved E6 transaction before public advance")
         self.observer.notify(state)
 
-    def peek(self, env, check=lambda: None):
+    def peek(self, env, check=lambda: None, on_micro=None):
         if env.agent_selection != self.seat or env.done or not semantic_start(env):
             raise ValueError("query requires focal semantic start")
         # StrEnum fields are legal JSON values but the exact typed fingerprint
@@ -55,12 +57,18 @@ class SemanticQuery:
         pre = typed.capture(self.observer)
         before = typed_digest(pre)
         raw_env = pickle.dumps(env, protocol=5)
-        shadow = pickle.loads(raw_env)
-        typed.restore(self.scratch, pre)
+        progress = self.generating
+        if progress is not None and progress["key"] != key:
+            raise ValueError("conflicting partial E6 query input")
+        shadow = pickle.loads(progress["shadow"] if progress else raw_env)
+        typed.restore(self.scratch, progress["scratch"] if progress else pre)
         self.scratch._e6_effect_failure = None
-        steps = []
+        steps = copy.deepcopy(progress["steps"]) if progress else []
         kind = env.state.pending_decision.kind.value
         with EffectAudit(self.scratch) as audit:
+            if progress is not None:
+                audit.synced = progress["synced"]
+                audit.journal = copy.deepcopy(progress["journal"])
             while True:
                 check()
                 mask = shadow.action_mask()
@@ -76,6 +84,18 @@ class SemanticQuery:
                     break
                 if len(steps) > shadow._micro.max_steps:
                     raise ValueError("query micro-plan safety bound")
+                if on_micro is not None:
+                    self.generating = dict(
+                        key=key,
+                        before=before,
+                        shadow=pickle.dumps(shadow, protocol=5),
+                        scratch=typed.capture(self.scratch),
+                        synced=audit.synced,
+                        journal=copy.deepcopy(audit.journal),
+                        steps=copy.deepcopy(steps),
+                    )
+                    if on_micro(self) is not True:
+                        on_micro = None
             post = typed.capture(self.scratch)
             synced, journal = audit.synced, audit.journal
         if synced is None or post["vm"]["queue"] != ("list", []) or post["queue_decision"]:
@@ -98,7 +118,10 @@ class SemanticQuery:
             before_hash=state_hash(env.state),
             before_events=len(env.state.events),
             owner=copy.deepcopy(self.intent_owner),
+            before_state=pickle.dumps(env.state, protocol=5),
+            before_env=raw_env,
         )
+        self.generating = None
         return copy.deepcopy(suggestion)
 
     suggest = peek
@@ -120,6 +143,10 @@ class SemanticQuery:
             raise ValueError("stale or missing E6 transaction")
         if receipt["state_hash"] == tx["before_hash"] or receipt["events"] <= tx["before_events"]:
             raise ValueError("real semantic action lacks engine commit")
+        replay = pickle.loads(tx["before_state"])
+        apply_action(replay, action_from_dict(actual))
+        if state_hash(replay) != receipt["state_hash"]:
+            raise ValueError("receipt is not this transaction's single real action")
         accepted = actual == tx["suggestion"]["action"]
         state = (
             tx["post"]
@@ -146,6 +173,18 @@ class SemanticQuery:
             state = copy.deepcopy(state)
             state["vm"]["globals"][INTENT]["data"] = ("str", "")
             owner = None
+        if (
+            not accepted
+            and owner is not None
+            and tx["kind"] == "hacienda_option"
+            and actual["action_type"] == "use_hacienda"
+            and owner["target"] == "choose_plantation_or_quarry"
+        ):
+            player = serialize_view(env.state, self.seat)["players"][self.seat]
+            if len(player["plantations"]) + len(player["quarries"]) == 12:
+                state = copy.deepcopy(state)
+                state["vm"]["globals"][INTENT]["data"] = ("str", "")
+                owner = None
         # Validate on the private scratch before publishing any persistent state.
         typed.restore(self.scratch, state)
         typed.restore(self.observer, state)
@@ -166,6 +205,7 @@ class SemanticQuery:
                 sequence=self.sequence,
                 teacher=typed.capture(self.observer),
                 pending=self.pending,
+                generating=self.generating,
                 last=self.last,
                 intent_owner=self.intent_owner,
                 failure=copy.deepcopy(getattr(self.scratch, "_e6_effect_failure", None)),
@@ -183,6 +223,7 @@ class SemanticQuery:
             "last",
             "intent_owner",
             "failure",
+            "generating",
         }
         if type(value) is not dict or set(value) != expected or value["contract"] != CONTRACT:
             raise ValueError("E6 transaction schema mismatch")
@@ -194,14 +235,57 @@ class SemanticQuery:
             if type(value[key]) is not int or value[key] < 0:
                 raise ValueError("E6 transaction cursor mismatch")
         pending = value["pending"]
+        if pending is not None and value["generating"] is not None:
+            raise ValueError("conflicting pending and generating transaction")
         if pending is not None:
+            required = {
+                "key",
+                "uid",
+                "pre",
+                "synced",
+                "post",
+                "journal",
+                "suggestion",
+                "kind",
+                "before_hash",
+                "before_events",
+                "owner",
+                "before_state",
+                "before_env",
+            }
+            if type(pending) is not dict or set(pending) != required:
+                raise ValueError("incomplete pending transaction")
             for name in ("pre", "synced", "post"):
                 typed.restore(self.scratch, pending[name])
             if typed_digest(pending["pre"]) != typed_digest(value["teacher"]):
                 raise ValueError("pending teacher base mismatch")
+            expected_uid = fingerprint((CONTRACT, pending["key"], typed_digest(pending["pre"])))
+            if pending["uid"] != expected_uid or pending["suggestion"]["uid"] != expected_uid:
+                raise ValueError("pending transaction UID mismatch")
+            if state_hash(pickle.loads(pending["before_state"])) != pending["before_hash"]:
+                raise ValueError("pending engine base mismatch")
+        progress = value["generating"]
+        if progress is not None:
+            if set(progress) != {
+                "key",
+                "before",
+                "shadow",
+                "scratch",
+                "synced",
+                "journal",
+                "steps",
+            }:
+                raise ValueError("incomplete generating transaction")
+            if progress["before"] != typed_digest(value["teacher"]):
+                raise ValueError("partial query teacher base mismatch")
+            for name in ("scratch", "synced"):
+                typed.restore(self.scratch, progress[name])
+            if semantic_start(pickle.loads(progress["shadow"])):
+                raise ValueError("partial teacher plan has no nonzero cursor")
         typed.restore(self.scratch, value["teacher"])
         typed.restore(self.observer, value["teacher"])
-        for key in ("generation", "sequence", "pending", "last", "intent_owner"):
+        self.scratch._e6_effect_failure = None
+        for key in ("generation", "sequence", "pending", "last", "intent_owner", "generating"):
             setattr(self, key, copy.deepcopy(value[key]))
 
     def reset(self, initial_seed):

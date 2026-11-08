@@ -1,6 +1,7 @@
 """Regression cases for effects and exactly-once E6 semantic settlement."""
 
 import copy
+import pickle
 from types import SimpleNamespace
 
 import pytest
@@ -100,6 +101,7 @@ def transaction(monkeypatch):
         before_hash="before",
         before_events=0,
         owner=None,
+        before_state=pickle.dumps(SimpleNamespace(hash="before")),
     )
     monkeypatch.setattr(
         q.typed, "restore", lambda bot, value: setattr(bot, "state", copy.deepcopy(value))
@@ -107,6 +109,8 @@ def transaction(monkeypatch):
     monkeypatch.setattr(q, "action_to_dict", lambda action: action)
     monkeypatch.setattr(q, "state_hash", lambda state: state.hash)
     monkeypatch.setattr(q, "typed_digest", q.fingerprint)
+    monkeypatch.setattr(q, "action_from_dict", lambda action: action)
+    monkeypatch.setattr(q, "apply_action", lambda state, action: setattr(state, "hash", "after"))
     env = SimpleNamespace(
         _micro=None,
         _last_action={"role": "settler"},
@@ -157,3 +161,11 @@ def test_committed_action_can_resolve_before_next_micro_plan(monkeypatch):
     x, env = transaction(monkeypatch)
     env._micro = SimpleNamespace(index=0)
     assert x.resolve(env, "u")["accepted"]
+
+
+def test_later_unrelated_engine_state_cannot_settle_old_suggestion(monkeypatch):
+    x, env = transaction(monkeypatch)
+    env.state.hash = "later-unrelated-action"
+    with pytest.raises(ValueError, match="single real action"):
+        x.resolve(env, "u")
+    assert not hasattr(x.observer, "state") and x.sequence == 0

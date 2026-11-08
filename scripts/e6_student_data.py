@@ -75,6 +75,8 @@ def parent_model(parent):
     with torch.random.fork_rng(devices=[]):
         model = ActorCritic("A")
     model.load_state_dict(value["model"], strict=True)
+    if not all(torch.isfinite(t).all() for t in model.state_dict().values()):
+        raise ValueError("nonfinite parent model")
     model.eval().requires_grad_(False)
     return model, entry["sha256"]
 
