@@ -334,6 +334,8 @@ def updates(path):
 
 
 def overfit():
+    if (ops.PRIMARY / "qualification/overfit.json").exists():
+        raise ValueError("preserved private overfit receipt forbids an automatic rerun")
     register(ops.CONTROL / "overfit")
     ops.freeze_check()
     lease = Deadline(ops.cutoff("07:30") - 120, 600)
@@ -341,11 +343,25 @@ def overfit():
     data = dataset()
     model, parent_sha = parent_model(0)
     learner = Learner(model, (ops.TASK, "Q", "overfit", parent_sha, fingerprint(data)))
+    checkpoints = []
     for update in range(300):
         lease.check()
         resource.check()
         batch = private_batch(data, 0, update)
         learner.update(batch, check=lease.check)
+        if (update + 1) % 50 == 0:
+            name = f"qualification/overfit_state/{update + 1:03}.pkl.gz"
+            digest = ops.save(
+                name,
+                dict(
+                    learner=learner.snapshot(),
+                    dataset_sha256=fingerprint(data),
+                    next_update=update + 1,
+                    last_batch_uids=[row["uid"] for row in batch],
+                    sampler_contract="Q/private-batch/parent/update; fresh local RNG per update",
+                ),
+            )
+            checkpoints.append(dict(update=update + 1, payload=name, sha256=digest))
     metrics = learner.metrics(data)
     status = "PASS" if metrics["ce"] <= 0.10 and metrics["top1"] >= 0.95 else "FAIL"
     ops.put(
@@ -356,6 +372,7 @@ def overfit():
             metrics=metrics,
             semantics=128,
             batch=64,
+            checkpoints=checkpoints,
             formal_updates=0,
             ppo_updates=0,
         ),
