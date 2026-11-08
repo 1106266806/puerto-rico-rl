@@ -18,6 +18,11 @@ from scripts.p2_transactions import fingerprint
 CONTRACT = "e6-semantic-query-transaction-v2"
 
 
+def semantic_start(env):
+    """Env.observe eagerly initializes the next micro-plan at index zero."""
+    return env._micro is None or getattr(env._micro, "index", -1) == 0
+
+
 class SemanticQuery:
     """One seat owns one pending complete-semantic suggestion and its effects."""
 
@@ -36,7 +41,7 @@ class SemanticQuery:
         self.observer.notify(state)
 
     def peek(self, env, check=lambda: None):
-        if env.agent_selection != self.seat or env.done or env._micro is not None:
+        if env.agent_selection != self.seat or env.done or not semantic_start(env):
             raise ValueError("query requires focal semantic start")
         # StrEnum fields are legal JSON values but the exact typed fingerprint
         # rejects enum objects. Normalize only the public identity projection.
@@ -98,7 +103,7 @@ class SemanticQuery:
 
     def resolve(self, env, uid):
         """Read the authoritative completed action; never accept an unexecuted label."""
-        if env._micro is not None or env._last_action is None:
+        if not semantic_start(env) or env._last_action is None:
             raise ValueError("real semantic action not committed")
         actual = action_to_dict(env._last_action)
         receipt = dict(

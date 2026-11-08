@@ -143,3 +143,16 @@ def test_uncommitted_or_wrong_transaction_cannot_mutate_teacher(monkeypatch):
     with pytest.raises(ValueError, match="not committed"):
         x.resolve(env, "u")
     assert not hasattr(x.observer, "state") and x.sequence == 0
+
+
+def test_eager_next_micro_state_is_a_semantic_boundary():
+    env = SimpleNamespace(_micro=SimpleNamespace(index=0))
+    assert q.semantic_start(env)
+    env._micro.index = 1
+    assert not q.semantic_start(env)
+
+
+def test_committed_action_can_resolve_before_next_micro_plan(monkeypatch):
+    x, env = transaction(monkeypatch)
+    env._micro = SimpleNamespace(index=0)
+    assert x.resolve(env, "u")["accepted"]
