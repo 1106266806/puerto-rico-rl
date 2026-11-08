@@ -79,7 +79,7 @@ def seal():
             report_sha256=sha(report),
             dispatch_allowed=False,
             automatic_sol_repair_allowed=False,
-            request="Review accepted/rejected teacher advice intent propagation before any restart.",
+            request="Review teacher intent on accepted and rejected advice before restart.",
         )
         ops.put("handoff/astra_request.json", request)
         copy_verified(
