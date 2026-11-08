@@ -19,8 +19,8 @@ from puerto_rico.core.replay import action_to_dict, state_hash
 from puerto_rico.rl import expert_pool_credit as credit
 from puerto_rico.rl import expert_pool_storage_v2 as storage
 from scripts import e6_student_rev02_ops as ops
+from scripts.e6_student_digest import typed_digest
 from scripts.e6_student_query_v2 import SemanticQuery, seed
-from scripts.p2_transactions import fingerprint
 
 _constructor = FunctionType(
     storage.Lane.__init__.__code__, {**vars(storage), "seed": seed}, "e6_rev02_init"
@@ -105,7 +105,7 @@ def run(index, attempt=0):
                 native.notify()
                 query.notify()
                 before_native = typed.capture(native.focal)
-                if fingerprint(before_native) != fingerprint(typed.capture(query.query.observer)):
+                if typed_digest(before_native) != typed_digest(typed.capture(query.query.observer)):
                     raise ValueError("native and query VM differ before decision")
                 kind = native.env.state.pending_decision.kind.value
                 suggestion = query.query.peek(query.env, lease.check)
@@ -123,7 +123,7 @@ def run(index, attempt=0):
                 if action_to_dict(native.env._last_action) != suggestion["action"]:
                     raise ValueError("native and query semantic plans differ")
                 receipt = query.query.resolve(query.env, suggestion["uid"])
-                if fingerprint(typed.capture(native.focal)) != receipt["teacher_sha"]:
+                if typed_digest(typed.capture(native.focal)) != receipt["teacher_sha"]:
                     raise ValueError("native and committed query VM differ")
                 evidence.append(dict(kind=kind, action=suggestion["action"], accepted=True))
                 native.advance()

@@ -11,6 +11,7 @@ from puerto_rico.core.replay import action_to_dict, state_hash
 from puerto_rico.core.visibility import serialize_view
 from puerto_rico.rl import expert_pool_p2_state as typed
 from puerto_rico.rl.expert_pool_storage_v2 import FrozenExpert, State
+from scripts.e6_student_digest import typed_digest
 from scripts.e6_student_effects import INTENT, EffectAudit, rejected
 from scripts.e6_student_query import seed as seed
 from scripts.p2_transactions import fingerprint
@@ -52,7 +53,7 @@ class SemanticQuery:
                 raise ValueError("conflicting E6 query input")
             return copy.deepcopy(self.pending["suggestion"])
         pre = typed.capture(self.observer)
-        before = fingerprint(pre)
+        before = typed_digest(pre)
         raw_env = pickle.dumps(env, protocol=5)
         shadow = pickle.loads(raw_env)
         typed.restore(self.scratch, pre)
@@ -78,7 +79,7 @@ class SemanticQuery:
             synced, journal = audit.synced, audit.journal
         if synced is None or post["vm"]["queue"] != ("list", []) or post["queue_decision"]:
             raise ValueError("incomplete E6 query synchronization/queue")
-        if fingerprint(typed.capture(self.observer)) != before:
+        if typed_digest(typed.capture(self.observer)) != before:
             raise ValueError("query changed persistent observer")
         if pickle.dumps(env, protocol=5) != raw_env:
             raise ValueError("query changed live environment")
@@ -149,7 +150,7 @@ class SemanticQuery:
         typed.restore(self.observer, state)
         self.intent_owner = owner
         self.last = dict(
-            uid=uid, receipt=receipt, accepted=accepted, teacher_sha=fingerprint(state)
+            uid=uid, receipt=receipt, accepted=accepted, teacher_sha=typed_digest(state)
         )
         self.pending = None
         self.sequence += 1
@@ -191,7 +192,7 @@ class SemanticQuery:
         if pending is not None:
             for name in ("pre", "synced", "post"):
                 typed.restore(self.scratch, pending[name])
-            if fingerprint(pending["pre"]) != fingerprint(value["teacher"]):
+            if typed_digest(pending["pre"]) != typed_digest(value["teacher"]):
                 raise ValueError("pending teacher base mismatch")
         typed.restore(self.scratch, value["teacher"])
         typed.restore(self.observer, value["teacher"])

@@ -16,6 +16,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from puerto_rico.rl import expert_pool_p2_state as typed
 from puerto_rico.rl.expert_pool_storage_v2 import FrozenExpert, State
 from scripts import e6_student_rev02_ops as ops
+from scripts.e6_student_digest import typed_digest
 from scripts.p2_transactions import fingerprint
 
 
@@ -39,6 +40,7 @@ def main():
         ("restore", lambda: typed.restore(bot, value)),
         ("capture", lambda: typed.capture(bot)),
         ("fingerprint", lambda: fingerprint(value)),
+        ("complete_typed_digest", lambda: typed_digest(value)),
     ]:
         lease.check()
         resources.check()
@@ -48,8 +50,10 @@ def main():
         stream = io.StringIO()
         pstats.Stats(profile, stream=stream).sort_stats("cumtime").print_stats(10)
         results[name] = dict(seconds=time.perf_counter() - start, profile=stream.getvalue())
+    if typed_digest(value) != typed_digest(typed.capture(bot)):
+        raise ValueError("complete typed digest changed after original codec roundtrip")
     ops.put(
-        "diagnosis/codec_profile_00.json",
+        "diagnosis/codec_profile_01.json",
         dict(
             status="PROFILE_ONLY",
             components=results,

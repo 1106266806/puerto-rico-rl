@@ -106,6 +106,7 @@ def transaction(monkeypatch):
     )
     monkeypatch.setattr(q, "action_to_dict", lambda action: action)
     monkeypatch.setattr(q, "state_hash", lambda state: state.hash)
+    monkeypatch.setattr(q, "typed_digest", q.fingerprint)
     env = SimpleNamespace(
         _micro=None,
         _last_action={"role": "settler"},
