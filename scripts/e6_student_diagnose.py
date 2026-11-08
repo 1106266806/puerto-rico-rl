@@ -80,7 +80,10 @@ def main():
         legacy_procedure_calls=4,
         generated_source_sha256=sha(ops.EXPERTS / "inputs/evolver_model/evolver_generated.py"),
         resources=resource.check(),
-        conclusion="Discarding the chosen-role query loses immediate_choice intent required by later plantation choice; changing its propagation requires scientific review.",
+        conclusion=(
+            "Discarding the chosen-role query loses immediate_choice intent required by "
+            "later plantation choice; changing propagation requires scientific review."
+        ),
     )
     ops.put("diagnosis/intent_state_reproduction.json", result)
     print(json.dumps(result, ensure_ascii=False), flush=True)
