@@ -1,11 +1,17 @@
 """Bounded codec/fingerprint profile from an existing failure; no decisions/games."""
 
+# ruff: noqa: E402 -- standalone worker bootstrap.
 from __future__ import annotations
 
 import cProfile
 import io
 import pstats
+import sys
 import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 from puerto_rico.rl import expert_pool_p2_state as typed
 from puerto_rico.rl.expert_pool_storage_v2 import FrozenExpert, State
