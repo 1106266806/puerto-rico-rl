@@ -88,7 +88,7 @@ def test_audit_records_same_value_assignment_through_alias_without_global_patch(
 def transaction(monkeypatch):
     x = q.SemanticQuery.__new__(q.SemanticQuery)
     x.seat, x.sequence, x.generation = 0, 0, 0
-    x.observer, x.scratch = SimpleNamespace(), SimpleNamespace()
+    x.observer, x.scratch = SimpleNamespace(boundary=(1, 0, 0)), SimpleNamespace()
     x.intent_owner, x.last = None, None
     x.pending = dict(
         uid="u",

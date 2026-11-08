@@ -11,6 +11,7 @@ from puerto_rico.core.engine import apply_action
 from puerto_rico.core.replay import action_from_dict, action_to_dict, state_hash
 from puerto_rico.core.visibility import serialize_view
 from puerto_rico.rl.expert_pool_storage_v2 import FrozenExpert, State
+from scripts import e6_student_intent as intentions
 from scripts import e6_student_state as typed
 from scripts.e6_student_digest import typed_digest
 from scripts.e6_student_effects import INTENT, EffectAudit, rejected
@@ -41,6 +42,10 @@ class SemanticQuery:
     def notify(self, state):
         if self.pending is not None or self.generating is not None:
             raise ValueError("unresolved E6 transaction before public advance")
+        decision = state.pending_decision
+        if decision is not None and decision.kind.value == "choose_role":
+            key = (state.round_index, decision.actor, len(state.events))
+            self.intent_owner = intentions.boundary(self.intent_owner, key)
         self.observer.notify(state)
 
     def peek(self, env, check=lambda: None, on_micro=None):
@@ -159,32 +164,22 @@ class SemanticQuery:
         if intent == ("str", ""):
             owner = None
         elif accepted and writes and tx["kind"] == "choose_role":
-            target = {
-                "settler": "choose_plantation_or_quarry",
-                "builder": "choose_building_or_pass",
-            }
-            role = actual["role"]
-            if role not in target:
-                raise ValueError("unclassified E6 intent producer role")
-            owner = dict(uid=uid, target=target[role], round=env.state.round_index, role=role)
-        if intent != ("str", "") and owner is None:
-            raise ValueError("E6 intent has no trusted producer")
-        if not accepted and owner is not None and tx["kind"] == owner["target"]:
+            owner = intentions.produce(uid, actual["role"], self.observer.boundary)
+        island_full = False
+        if tx["kind"] == "hacienda_option" and actual["action_type"] == "use_hacienda":
+            player = serialize_view(env.state, self.seat)["players"][self.seat]
+            island_full = len(player["plantations"]) + len(player["quarries"]) == 12
+        owner, clear = intentions.settle(
+            owner,
+            accepted,
+            tx["kind"],
+            actual.get("action_type", ""),
+            intent == ("str", ""),
+            island_full,
+        )
+        if clear:
             state = copy.deepcopy(state)
             state["vm"]["globals"][INTENT]["data"] = ("str", "")
-            owner = None
-        if (
-            not accepted
-            and owner is not None
-            and tx["kind"] == "hacienda_option"
-            and actual["action_type"] == "use_hacienda"
-            and owner["target"] == "choose_plantation_or_quarry"
-        ):
-            player = serialize_view(env.state, self.seat)["players"][self.seat]
-            if len(player["plantations"]) + len(player["quarries"]) == 12:
-                state = copy.deepcopy(state)
-                state["vm"]["globals"][INTENT]["data"] = ("str", "")
-                owner = None
         # Validate on the private scratch before publishing any persistent state.
         typed.restore(self.scratch, state)
         typed.restore(self.observer, state)
@@ -231,6 +226,12 @@ class SemanticQuery:
             raise ValueError("E6 transaction seat mismatch")
         if value["failure"] is not None:
             raise ValueError("failed teacher transaction requires engineering review")
+        intentions.validate(value["intent_owner"])
+        if (
+            value["intent_owner"] is not None
+            and value["intent_owner"]["producer_boundary"][1] != self.seat
+        ):
+            raise ValueError("intent producer belongs to another seat")
         for key in ("generation", "sequence"):
             if type(value[key]) is not int or value[key] < 0:
                 raise ValueError("E6 transaction cursor mismatch")
