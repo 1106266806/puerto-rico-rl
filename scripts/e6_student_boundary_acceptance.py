@@ -127,13 +127,33 @@ def fixture(name: str):
     return env
 
 
-def main() -> None:
+def audited_peek(query, env, lease, name):
+    try:
+        return query.peek(env, lease.check)
+    except BaseException as error:
+        digest = ops.save(
+            name + "_failure.pkl.gz",
+            dict(
+                error=repr(error), environment=pickle.dumps(env, protocol=5), query=query.snapshot()
+            ),
+        )
+        ops.put(
+            name + "_failure.json",
+            dict(error=repr(error), sha256=digest, formal_updates=0, ppo_updates=0, synthetic=True),
+        )
+        raise
+
+
+def main(attempt=0) -> None:
+    if type(attempt) is not int or attempt not in range(10):
+        raise ValueError("synthetic boundary attempt limit")
     register(ops.CONTROL / "boundary_acceptance")
     ops.freeze_check()
     if ops.get("qualification/G0_complete.json")["status"] != "PASS":
         raise ValueError("base G0 is incomplete")
+    prefix = f"qualification/boundaries/attempt{attempt:02}"
     ops.put(
-        "qualification/boundary_plan.json",
+        prefix + "/plan.json",
         dict(
             cases=list(CASES),
             synthetic=True,
@@ -161,7 +181,7 @@ def main() -> None:
             query.notify(env.state)
             base = query.snapshot()
             base_env = pickle.dumps(env, protocol=5)
-            suggestion = query.peek(env, lease.check)
+            suggestion = audited_peek(query, env, lease, prefix + "/" + name)
             if query.peek(env) != suggestion:
                 raise ValueError("synthetic repeated peek differs")
             steps = []
@@ -190,7 +210,9 @@ def main() -> None:
             if alternatives:
                 alternate = pickle.loads(base_env)
                 query.restore(copy.deepcopy(base))
-                suggestion = query.peek(alternate, lease.check)
+                suggestion = audited_peek(
+                    query, alternate, lease, prefix + "/" + name + "_alternate"
+                )
                 # These optional boundaries have single semantic codec actions.
                 alternate.step(alternate.codec.encode(alternatives[0]))
                 if query.resolve(alternate, suggestion["uid"])["accepted"]:
@@ -232,9 +254,10 @@ def main() -> None:
                 student_input="expert-pool-p2-observation-v1: 192x32 entities, no event history",
                 no_memory_or_features_added=True,
                 source_freeze=ops.authority_sha("freeze"),
+                plan=prefix + "/plan.json",
             ),
         )
 
 
 if __name__ == "__main__":
-    main()
+    main(int(sys.argv[1]) if len(sys.argv) == 2 else 0)

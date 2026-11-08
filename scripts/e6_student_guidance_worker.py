@@ -124,7 +124,13 @@ def collect(index: int) -> None:
                 digest = ops.save(name, value)
                 roots.append(dict(**value["metadata"], payload=name, sha256=digest))
             digest = ops.save(
-                root + ".pkl.gz", dict(result=result, candidates=candidates, parent_sha=parent_sha)
+                root + ".pkl.gz",
+                dict(
+                    result=result,
+                    candidates=candidates,
+                    parent_sha=parent_sha,
+                    terminal_joint=joint(game.lane, game.rng),
+                ),
             )
             row = dict(
                 status="PASS",
@@ -240,6 +246,7 @@ def paired(root_index: int, repeat: int) -> None:
             own = scores[lane.seat]
             result["margin"] = own - sum(scores[s] for s in range(4) if s != lane.seat) / 3
             result["student_rng"] = rng.get_state()
+            result["terminal_lane"] = lane.snapshot()
             results[branch] = result
         digest = ops.save(name.removesuffix(".json") + ".pkl.gz", results)
         ops.put(
