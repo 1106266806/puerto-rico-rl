@@ -1,6 +1,6 @@
 # E6学生局面指导与两组模仿学习：下一轮完整执行计划
 
-2026-11-08，北京时间。状态：**IMPLEMENTATION_AUTHORIZED_BY_PROMPT171**。
+2026-11-08，北京时间。状态：**REV02_IMPLEMENTATION_AUTHORIZED_BY_PROMPT173**。
 任务ID：EXPERT_POOL_E6_STUDENT_IMITATION_01；窗口ID：E6_IMITATION_20261108_20261109_0830。
 用户明确“先计划，不启动”，并指定明天08:30截止，即2026-11-09 08:30 Asia/Shanghai。
 用户已明确PLEASE IMPLEMENT完整计划，Prompt171归档本次执行授权，覆盖从规划轮复制的“仅计划”状态句。
@@ -41,11 +41,13 @@ E6是本项目当前已冻结Python适配版本，不声称已与原Excel完整�
 
 ### 4.1 教师查询定义与不能省略的可行性门槛
 
-建立独立的公开历史观察器：只沿学生实际发生的角色边界同步原E6阶段状态，每个边界只一次；既有notify和decide各自的调用顺序不能凭直觉去重。对完整语义决策起点复制观察器，在副本中按原E6过程生成完整建议及微动作序列，随后丢弃查询副本。真实学生、游戏、对手及它们的RNG不能被查询推进。
+本轮采用用户通过Prompt173明确授权的Report242事务修订：`e6-semantic-query-transaction-v2`。底层教师仍为`evolver-storage-int-v2`，原协议旧版本及G0失败保留在历史提交与封存资产。
 
-持久观察器只接受实际公开历史；不因学生拒绝建议就提交查询分支的内部动作状态，不把E6建议当作已执行事件。每个语义决策只生成一个建议，重试读取同一查询事务，不额外消耗教师RNG。
+每个完整语义起点建立唯一事务：沿真实公开角色边界按原顺序notify，在独立副本一次生成完整建议，保存原生同步前/同步后/决策后typed状态及逐实例写入journal。peek重查只返回缓存。真实完整动作经core提交后、推进对手或下一个边界前resolve；最终完整方案相同即采纳，提交完整教师post-state。同选Settler可保留quarry计划，后续种植仍独立采纳或拒绝。
 
-**这一定义尚未被证明与原E6兼容。** 首先静态审计原E6的阶段、随机数、globals/cells及decision调用副作用，并做“始终采纳建议”的完整轨迹对照：查询式教师与现行E6必须逐动作完全一致。若决定函数存在必须跨决策保留而不能由实际公开历史重建的副作用，导致此门槛失败，登记TEACHER_STATE_SEMANTICS_UNRESOLVED。不得把它改称一个新的E6、擅自丢弃字段或仅测合法性后继续；Sol先定位，需改变该语义时交Astra与用户决定新版本。
+拒绝保留一次查询的RNG、调用/循环计数及真实公开起点派生计算；按Report242第4节撤销未执行新意图、确认旧意图消费/失效、保留尚适用旧意图，并将Mayor模拟世界写入恢复至本次原生同步后基线。不得整份回退、全拷贝、按round盲清空或从学生动作编造意图。完整动作未确认则保持pending；重复resolve幂等，冲突/过期凭证拒绝。未知effects停止资格，不猜值继续。
+
+全采纳要求16单元×独立双路径32局，逐动作/完整方案/typed教师状态及独立终局hash等价；影子推进不计第二局。拒绝路径验证新事务合同，不声称它具有原生唯一的off-policy语义。真实动作收据与教师resolve联合恢复，已执行动作不得重做。全部原G0/资源/截止要求保持。
 
 源代码已确认教师读取公开事件并保留DNA阶段，学生编码不含事件历史。两者信息并不完全同构：本轮检验的是当前无记忆学生对合法公开历史教师的近似能力，不承诺能够无损复制。报告教师读取字段与学生可见字段映射；对完全相同学生输入但不同合法历史的不同标签记录歧义，不以伪造历史消除。确定需要记忆/输入扩展时另开科学修订，不在本轮暗加特征。教师不得读取任何真正隐藏字段。
 
@@ -254,3 +256,11 @@ CI跨零登记G1_INCONCLUSIVE，其余标准不满足登记G1_NOT_ADMITTED；都
 状态分别列ENGINEERING、GUIDANCE、IMITATION、DEV_ADMISSION、TEST_CONFIRMATION、BACKUP、EXIT，不用一个PASS掩盖未完成科学工作。任何不完整阶段没有资格宣布最终胜者；通过亦不自动部署或开启PPO。
 
 实际执行时另归档新的实施Prompt及阶段Report；本计划归档Prompt170/Report240，不把本计划文件当作执行已发生的证明。相关依据：[Report239](../reports/report239_CRITIC_RESULT_ANALYSIS_AND_NEXT_DIRECTION.md)、[训练标准](training-standard.md)、[升级边界](sol-astra-escalation-boundary.md)、[DAgger原论文](https://proceedings.mlr.press/v15/ross11a.html)。本方案在语义决策层采用学生状态聚合，有限预算、部分可观测和有状态教师下不主张继承原论文全部理论保证。
+
+## 14. REV02实施与估时（Prompt173）
+
+主资产D:/PuertoRicoArtifacts/EXPERT_POOL_E6_STUDENT_IMITATION_01_REV02，备份F:/PuertoRicoArtifactBackup/同名；控制目录runs/engineering_validation/e6_student_imitation_01_rev02。逻辑task/window/seed保持，旧根封存不改写。失败记录、manifest/freeze/status及seal身份继承，不复用旧查询数据。Report242为状态事务规范；原其他科学条款不变。
+
+基于上一轮1256份收据5024局，记录内约3.53秒/局、E6约4.01秒/局，不含全部启动调度备份与新审计开销。规划估计：实现3-6h，G0 1-2h，G1 2-4h，采集6-14h，监督1-3h，DEV5-7h；无TEST18-36h，条件TEST另4-6h。不是实测保证，也不否决执行。实际开始约11月8日17:57，所有11月9日截止不移动。只用预算内已完成单元校正估时，无额外计时对局。
+
+沿用e6同聊天30分钟心跳，启用前更新新authority/请求目录/锁；真实触发与手动核验分开。07:30前持续推进已获准安全单元，健康任务不因全量估时提前收尾。到截止准确报告各阶段/路径进度及PARTIAL，不替换正式终点。
