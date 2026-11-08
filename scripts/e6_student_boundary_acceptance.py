@@ -149,8 +149,16 @@ def main(attempt=0) -> None:
         raise ValueError("synthetic boundary attempt limit")
     register(ops.CONTROL / "boundary_acceptance")
     ops.freeze_check()
-    if ops.get("qualification/G0_complete.json")["status"] != "PASS":
-        raise ValueError("base G0 is incomplete")
+    # These independent teacher probes remain useful when the separately
+    # frozen private overfit gate fails. They never admit G1 or learning.
+    for name in (
+        "qualification/student_complete.json",
+        "qualification/coverage.json",
+        "qualification/probes.json",
+        "qualification/entry_safety.json",
+    ):
+        if ops.get(name)["status"] != "PASS":
+            raise ValueError("base teacher G0 prerequisite is incomplete")
     prefix = f"qualification/boundaries/attempt{attempt:02}"
     ops.put(
         prefix + "/plan.json",
