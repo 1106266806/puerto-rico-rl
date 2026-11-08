@@ -44,7 +44,8 @@ def main(attempt=4):
         else:
             raise TimeoutError("parity startup resource wait reached unit dispatch boundary")
         ops.put(
-            "control/parity_startup_headroom.json", dict(readings=readings, required=11.25 * 2**30)
+            f"control/parity_startup_headroom_attempt{attempt:02}.json",
+            dict(readings=readings, required=11.25 * 2**30),
         )
         completed = []
         for index in range(16):
@@ -103,8 +104,9 @@ def main(attempt=4):
                 json.dumps(dict(stage="G0_PARITY", completed=len(completed), total=16, last=row)),
                 flush=True,
             )
-        ops.put(
-            "qualification/parity_complete.json",
+        summary = f"qualification/parity_complete_attempt{attempt:02}.json"
+        summary_sha = ops.put(
+            summary,
             dict(
                 status="PASS",
                 units=16,
@@ -123,6 +125,8 @@ def main(attempt=4):
                 stage="G0_PARITY_COMPLETE",
                 dispatch_allowed=False,
                 completed_parity=completed,
+                parity_receipt=summary,
+                parity_receipt_sha256=summary_sha,
                 next_action="24 student games and full remaining G0",
                 formal_updates=0,
             ),
