@@ -57,6 +57,7 @@ class SemanticQuery:
         raw_env = pickle.dumps(env, protocol=5)
         shadow = pickle.loads(raw_env)
         typed.restore(self.scratch, pre)
+        self.scratch._e6_effect_failure = None
         steps = []
         kind = env.state.pending_decision.kind.value
         with EffectAudit(self.scratch) as audit:
@@ -167,6 +168,7 @@ class SemanticQuery:
                 pending=self.pending,
                 last=self.last,
                 intent_owner=self.intent_owner,
+                failure=copy.deepcopy(getattr(self.scratch, "_e6_effect_failure", None)),
             )
         )
 
@@ -180,11 +182,14 @@ class SemanticQuery:
             "pending",
             "last",
             "intent_owner",
+            "failure",
         }
         if type(value) is not dict or set(value) != expected or value["contract"] != CONTRACT:
             raise ValueError("E6 transaction schema mismatch")
         if value["seat"] != self.seat or type(value["seat"]) is not int:
             raise ValueError("E6 transaction seat mismatch")
+        if value["failure"] is not None:
+            raise ValueError("failed teacher transaction requires engineering review")
         for key in ("generation", "sequence"):
             if type(value[key]) is not int or value[key] < 0:
                 raise ValueError("E6 transaction cursor mismatch")

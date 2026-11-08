@@ -68,7 +68,7 @@ class EffectAudit(AbstractContextManager):
         elif name in WORLD and (source == "reallocate_colonists" or source == "adapter"):
             category = "simulation"
         else:
-            raise ValueError(f"UNCLASSIFIED_TEACHER_EFFECT: {source} {path}")
+            category = "unknown"
         self.journal.append(
             dict(
                 path=path,
@@ -79,6 +79,8 @@ class EffectAudit(AbstractContextManager):
                 after=typed._pack(after, self.runtime),
             )
         )
+        if category == "unknown":
+            raise ValueError(f"UNCLASSIFIED_TEACHER_EFFECT: {source} {path}")
 
     def _ref(self, ref, path):
         original = type(ref)
@@ -151,6 +153,13 @@ class EffectAudit(AbstractContextManager):
         return self
 
     def __exit__(self, *args):
+        if args[0] is not None:
+            self.bot._e6_effect_failure = dict(
+                error=repr(args[1]),
+                journal=copy.deepcopy(self.journal),
+                synced=copy.deepcopy(self.synced),
+                post=typed.capture(self.bot),
+            )
         self.engine.functions = self.functions
         if self.had_sync:
             self.bot.policy.synchronize = self.old_sync
