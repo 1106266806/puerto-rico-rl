@@ -78,14 +78,16 @@ def specification(index):
     )
 
 
-def run(index):
+def run(index, attempt=0):
     from puerto_rico.rl import expert_pool_p2_state as typed
     from puerto_rico.rl.expert_pool_credit_train import Resources
 
     register(ops.CONTROL / "parity")
     ops.freeze_check()
     lease = Deadline(ops.cutoff("07:30") - 120, 600)
-    name = f"qualification/parity/{index:02}"
+    if type(attempt) is not int or attempt not in range(10):
+        raise ValueError("parity retry limit")
+    name = f"qualification/parity/attempt{attempt:02}/{index:02}"
     with controller_lock(ops.CONTROL / "parity"):
         if (ops.PRIMARY / (name + ".json")).exists():
             raise ValueError("parity case already resolved; preserve receipt")
@@ -193,4 +195,4 @@ def run(index):
 
 
 if __name__ == "__main__":
-    raise SystemExit(run(int(sys.argv[1])))
+    raise SystemExit(run(int(sys.argv[1]), int(sys.argv[2]) if len(sys.argv) == 3 else 0))

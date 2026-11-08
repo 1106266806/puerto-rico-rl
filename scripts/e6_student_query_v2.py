@@ -38,7 +38,9 @@ class SemanticQuery:
     def peek(self, env, check=lambda: None):
         if env.agent_selection != self.seat or env.done or env._micro is not None:
             raise ValueError("query requires focal semantic start")
-        public = serialize_view(env.state, self.seat)
+        # StrEnum fields are legal JSON values but the exact typed fingerprint
+        # rejects enum objects. Normalize only the public identity projection.
+        public = json.loads(json.dumps(serialize_view(env.state, self.seat)))
         key = fingerprint((self.generation, self.sequence, self.seat, public))
         if self.pending is not None:
             if self.pending["key"] != key:
