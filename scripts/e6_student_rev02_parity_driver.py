@@ -18,7 +18,9 @@ from scripts import e6_student_rev02_monitor as monitor
 from scripts import e6_student_rev02_ops as ops
 
 
-def main():
+def main(attempt=4):
+    if type(attempt) is not int or attempt not in range(10):
+        raise ValueError("invalid parity attempt")
     register(ops.CONTROL)
     with controller_lock(ops.CONTROL):
         ops.freeze_check()
@@ -57,7 +59,7 @@ def main():
                     ),
                 )
                 return 0
-            name = f"qualification/parity/attempt04/{index:02}.json"
+            name = f"qualification/parity/attempt{attempt:02}/{index:02}.json"
             if (ops.PRIMARY / name).exists():
                 row = ops.get(name)
                 if row["status"] != "PASS":
@@ -74,8 +76,14 @@ def main():
                     ),
                 )
                 result = monitor.run(
-                    [str(ops.PYTHON), "-m", "scripts.e6_student_rev02_parity", str(index), "4"],
-                    ops.CONTROL / f"parity_outer_attempt04_{index:02}",
+                    [
+                        str(ops.PYTHON),
+                        "-m",
+                        "scripts.e6_student_rev02_parity",
+                        str(index),
+                        str(attempt),
+                    ],
+                    ops.CONTROL / f"parity_outer_attempt{attempt:02}_{index:02}",
                     ops.cutoff("07:30"),
                     720,
                 )
@@ -123,4 +131,4 @@ def main():
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(int(sys.argv[1]) if len(sys.argv) == 2 else 4))

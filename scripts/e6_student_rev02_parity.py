@@ -81,6 +81,7 @@ def specification(index):
 def run(index, attempt=0):
     from puerto_rico.rl import expert_pool_p2_state as typed
     from puerto_rico.rl.expert_pool_credit_train import Resources
+    from scripts import e6_student_state as delta
 
     register(ops.CONTROL / "parity")
     ops.freeze_check()
@@ -105,7 +106,9 @@ def run(index, attempt=0):
                 native.notify()
                 query.notify()
                 before_native = typed.capture(native.focal)
-                if typed_digest(before_native) != typed_digest(typed.capture(query.query.observer)):
+                if typed_digest(before_native) != typed_digest(
+                    delta.expand(delta.capture(query.query.observer))
+                ):
                     raise ValueError("native and query VM differ before decision")
                 kind = native.env.state.pending_decision.kind.value
                 suggestion = query.query.peek(query.env, lease.check)
@@ -123,8 +126,12 @@ def run(index, attempt=0):
                 if action_to_dict(native.env._last_action) != suggestion["action"]:
                     raise ValueError("native and query semantic plans differ")
                 receipt = query.query.resolve(query.env, suggestion["uid"])
-                if typed_digest(typed.capture(native.focal)) != receipt["teacher_sha"]:
+                if typed_digest(typed.capture(native.focal)) != typed_digest(
+                    delta.expand(delta.capture(query.query.observer))
+                ):
                     raise ValueError("native and committed query VM differ")
+                if typed_digest(delta.capture(query.query.observer)) != receipt["teacher_sha"]:
+                    raise ValueError("committed query image digest differs")
                 evidence.append(dict(kind=kind, action=suggestion["action"], accepted=True))
                 native.advance()
                 query.advance()

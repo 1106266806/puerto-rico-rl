@@ -43,8 +43,9 @@ SYNC = {
 class EffectAudit(AbstractContextManager):
     """Instrument only owned persistent refs; aliases retain the same objects."""
 
-    def __init__(self, bot):
+    def __init__(self, bot, codec=typed):
         self.bot = bot
+        self.codec = codec
         self.engine = bot.policy.engine
         self.runtime = typed._runtime(bot)
         self.journal, self.stack, self.replacements = [], [], []
@@ -147,7 +148,7 @@ class EffectAudit(AbstractContextManager):
                 self.old_sync(view, actor)
             finally:
                 self.stage = "decision"
-            self.synced = typed.capture(self.bot)
+            self.synced = self.codec.capture(self.bot)
 
         policy.synchronize = MethodType(synchronize, policy)
         return self
@@ -158,7 +159,7 @@ class EffectAudit(AbstractContextManager):
                 error=repr(args[1]),
                 journal=copy.deepcopy(self.journal),
                 synced=copy.deepcopy(self.synced),
-                post=typed.capture(self.bot),
+                post=self.codec.capture(self.bot),
             )
         self.engine.functions = self.functions
         if self.had_sync:

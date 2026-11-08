@@ -159,8 +159,8 @@ def joint(lane, rng):
 def restore_joint(value):
     from scripts.e6_student_query_v2 import SemanticQuery
 
-    lane = Lane.restore(ops.EXPERTS, value["lane"])
-    lane.query = SemanticQuery(ops.EXPERTS, lane.seat, 0)
+    lane = Lane.restore(ops.EXPERT_BACKUP, value["lane"])
+    lane.query = SemanticQuery(ops.EXPERT_BACKUP, lane.seat, 0)
     lane.query.restore(value["query"])
     rng = torch.Generator(device="cpu")
     rng.set_state(value["student_rng"])

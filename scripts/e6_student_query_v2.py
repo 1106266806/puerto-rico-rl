@@ -10,8 +10,8 @@ import pickle
 from puerto_rico.core.engine import apply_action
 from puerto_rico.core.replay import action_from_dict, action_to_dict, state_hash
 from puerto_rico.core.visibility import serialize_view
-from puerto_rico.rl import expert_pool_p2_state as typed
 from puerto_rico.rl.expert_pool_storage_v2 import FrozenExpert, State
+from scripts import e6_student_state as typed
 from scripts.e6_student_digest import typed_digest
 from scripts.e6_student_effects import INTENT, EffectAudit, rejected
 from scripts.e6_student_query import seed as seed
@@ -65,7 +65,7 @@ class SemanticQuery:
         self.scratch._e6_effect_failure = None
         steps = copy.deepcopy(progress["steps"]) if progress else []
         kind = env.state.pending_decision.kind.value
-        with EffectAudit(self.scratch) as audit:
+        with EffectAudit(self.scratch, typed) as audit:
             if progress is not None:
                 audit.synced = progress["synced"]
                 audit.journal = copy.deepcopy(progress["journal"])
@@ -141,7 +141,7 @@ class SemanticQuery:
         tx = self.pending
         if tx is None or tx["uid"] != uid:
             raise ValueError("stale or missing E6 transaction")
-        if receipt["state_hash"] == tx["before_hash"] or receipt["events"] <= tx["before_events"]:
+        if receipt["state_hash"] == tx["before_hash"]:
             raise ValueError("real semantic action lacks engine commit")
         replay = pickle.loads(tx["before_state"])
         apply_action(replay, action_from_dict(actual))

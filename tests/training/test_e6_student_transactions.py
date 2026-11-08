@@ -169,3 +169,9 @@ def test_later_unrelated_engine_state_cannot_settle_old_suggestion(monkeypatch):
     with pytest.raises(ValueError, match="single real action"):
         x.resolve(env, "u")
     assert not hasattr(x.observer, "state") and x.sequence == 0
+
+
+def test_valid_core_transition_does_not_require_a_new_public_event(monkeypatch):
+    x, env = transaction(monkeypatch)
+    x.pending["before_events"] = len(env.state.events)
+    assert x.resolve(env, "u")["accepted"]
