@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import pickle
 from collections import Counter
+from types import SimpleNamespace
 
 import pytest
 from scripts import e6_coverage_control as control
 from scripts import e6_coverage_g1 as g1
 from scripts import e6_coverage_ops as ops
+from scripts.e6_coverage_replay import repair_history, root_prefix
+
+from puerto_rico.core.engine import apply_action, legal_actions, new_game
+from puerto_rico.core.replay import action_to_dict, state_hash
 
 
 def test_registered_indices_preserve_parent_scene_and_seat():
@@ -83,3 +89,30 @@ def test_qualification_reservation_refuses_sixty_fifth(monkeypatch):
     monkeypatch.setattr(ops, "reserved", lambda: [{"ordinal": i} for i in range(1, 65)])
     with pytest.raises(ValueError, match="budget exhausted"):
         ops.reserve(0, "qual-live")
+
+
+def test_root_history_proof_excludes_later_original_game_actions():
+    state = new_game(seed=4124)
+    actions = []
+    for _ in range(3):
+        action = legal_actions(state, state.current_actor)[0]
+        actions.append(action_to_dict(action))
+        apply_action(state, action)
+    env = pickle.dumps(SimpleNamespace(state=state))
+    original = legal_actions(state, state.current_actor)[0]
+    actions.append(action_to_dict(original))
+    apply_action(state, original)
+    value = dict(
+        P=action_to_dict(original),
+        original_post_hash=state_hash(state),
+        joint={"lane": {"env": env, "spec": {"seed": 4124}, "actions": actions}},
+    )
+    later = legal_actions(state, state.current_actor)[0]
+    actions.append(action_to_dict(later))
+    proof = root_prefix(value)
+    assert (proof["prefix_actions"], proof["archived_actions"]) == (3, 5)
+    with pytest.raises(ValueError, match="student transition differs"):
+        root_prefix(value | {"original_post_hash": "0" * 64})
+    trimmed = repair_history(value, proof)
+    assert trimmed["joint"]["lane"]["actions"] == actions[:3]
+    assert trimmed["joint"]["lane"]["env"] == env

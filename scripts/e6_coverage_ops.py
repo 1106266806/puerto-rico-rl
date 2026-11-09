@@ -7,10 +7,11 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
 
 import psutil
 from experiment_ops.core import checked, read, sha
-from experiment_ops.native import controller_lock, register
+from experiment_ops.native import controller_lock, register, verify_exit
 
 from scripts import e6_entry_ops as prior
 from scripts import generalist_ops as store
@@ -40,6 +41,7 @@ CUTS = {key: cutoff(key) for key in ("07:00", "07:30", "08:00", "08:10", "08:20"
 CAP = 16 * 2**30
 QUAL = "qualification/teacher_interface_admission.json"
 SELECTION = "guidance/selection.json"
+REPLAY_REPAIR = "control/repairs/root_history_prefix.json"
 STAGES = {
     "controller",
     "safety",
@@ -94,8 +96,23 @@ _store.put = adapted(
         )
     ],
 )
-put, get, save, load = _store.put, _store.get, _store.save, _store.load
+put, get, save = _store.put, _store.get, _store.save
 authority_sha = _store.authority_sha
+
+
+def load(name, digest=None):
+    value = _store.load(name, digest)
+    if name.startswith("guidance/collection/attempt00/") and "_roots/" in name:
+        manifest = get("control/manifest.json")
+        if "replay_repair" in manifest:
+            from scripts.e6_coverage_replay import repair_history
+
+            repair = bound_input(REPLAY_REPAIR, "replay_repair")
+            proof = repair["roots"][name]
+            if digest != proof["sha256"]:
+                raise ValueError("Selected root differs from verified history artifact")
+            return repair_history(value, proof)
+    return value
 
 
 def seed(*labels):
@@ -235,9 +252,17 @@ def admit(stage, check_sources=True):
             checked(ROOT / path, digest)
     if stage in {"collect", "paired", "score"}:
         qual = get(QUAL)
+        qualification_manifest = authority_sha("manifest")
+        if "replay_repair" in row:
+            repair = bound_input(REPLAY_REPAIR, "replay_repair")
+            checked(PRIMARY / QUAL, repair["qualification_sha256"])
+            checked(BACKUP / QUAL, repair["qualification_sha256"])
+            checked(PRIMARY / SELECTION, repair["selection_sha256"])
+            checked(BACKUP / SELECTION, repair["selection_sha256"])
+            qualification_manifest = repair["previous_manifest"]
         if (
             qual["status"] != "PASS"
-            or qual["manifest"] != authority_sha("manifest")
+            or qual["manifest"] != qualification_manifest
             or qual["paths"] != 16
         ):
             raise ValueError("Coverage qualification missing")
@@ -316,10 +341,131 @@ def refreeze_unstarted():
             )
 
 
+def repair_root_history():
+    """Reopen only the untouched pair cursor after a proven logging-only fault."""
+    from scripts.e6_coverage_replay import root_prefix
+    from scripts.role_window_control import actual_context
+
+    actual_context()
+    if (
+        time.time() >= CUTS["07:00"]
+        or git("branch", "--show-current") != "codex/next-generation-ai"
+    ):
+        raise ValueError("Coverage repair cutoff or branch mismatch")
+    owner = CONTROL.with_name(CONTROL.name + "_owner")
+    scopes = [CONTROL, owner]
+    locks = [
+        dict(path=str(p), sha256=sha(p)) for scope in scopes for p in scope.rglob("controller.lock")
+    ]
+    exit_proof = verify_exit(scopes, locks)
+    if exit_proof["status"] != "PASS":
+        raise ValueError("Original G1 controller or worker still present")
+    with controller_lock(owner), controller_lock(CONTROL), controller_lock(CONTROL / "worker"):
+        state = get("control/status.json")
+        if (
+            state["stage"] != "DEPENDENCY_STOP"
+            or state["dispatch_allowed"] is not False
+            or existing("control/seal.json")
+            or existing(REPLAY_REPAIR)
+            or (PRIMARY / "guidance/paired").exists()
+            or (BACKUP / "guidance/paired").exists()
+        ):
+            raise ValueError("Coverage root history repair requires the original failed cursor")
+        units = list((CONTROL / "units").glob("paired_0_0_*"))
+        if len(units) != 1:
+            raise ValueError("Original paired failure identity is ambiguous")
+        result = read(units[0] / "monitor_result.json")["result"]
+        failure_dir = Path(result["directory"])
+        checked(failure_dir / "closed.json", result["closed_sha256"])
+        stderr = checked(failure_dir / "stderr.log", result["stderr_sha256"]).read_text(
+            encoding="utf8"
+        )
+        if (
+            result["exit_code"] != 1
+            or "in result" not in stderr
+            or "apply_action(replay" not in stderr
+            or "GameOverError: terminal state rejects normal actions" not in stderr
+        ):
+            raise ValueError("Coverage failure does not match the replay history incident")
+        budget = list((BACKUP / "budget/continuations").glob("*.json"))
+        if len(budget) != 1:
+            raise ValueError("Coverage repair requires a single uncommitted branch attempt")
+        failed = get("budget/continuations/" + budget[0].name)
+        if (failed["root"], failed["repeat"], failed["side"]) != (0, 0, "P"):
+            raise ValueError("Unexpected failed branch")
+
+        manifest, freeze = get("control/manifest.json"), get("control/freeze.json")
+        old_manifest, old_freeze = authority_sha("manifest"), authority_sha("freeze")
+        old_status = authority_sha("status")
+        commit = git("rev-parse", "HEAD")
+        changes = set(git("diff", "--name-only", freeze["commit"], commit).splitlines())
+        runtime = {"scripts/e6_coverage_ops.py", "scripts/e6_coverage_replay.py"}
+        if (
+            not runtime <= changes
+            or changes - runtime - {"tests/training/test_e6_coverage.py"}
+            or git("diff", "--name-only", "HEAD")
+        ):
+            raise ValueError("Coverage repair must be isolated to replay I/O")
+        for path, digest in freeze["files"].items():
+            if path not in runtime:
+                checked(ROOT / path, digest)
+        selected = get(SELECTION)
+        if selected["status"] != "PASS" or len(selected["roots"]) != ROOTS:
+            raise ValueError("Previously selected roots are incomplete")
+        selection_sha = sha(BACKUP / SELECTION)
+        if failed["selection_sha"] != selection_sha or failed["uid"] != selected["roots"][0]["uid"]:
+            raise ValueError("Failed branch selection differs")
+        roots = {}
+        for row in selected["roots"]:
+            if time.time() >= CUTS["07:30"] - 120:
+                raise TimeoutError("Coverage repair verification cutoff")
+            name, digest = row["payload"], row["sha256"]
+            value = _store.load(name, digest)
+            if value["metadata"]["uid"] != row["uid"]:
+                raise ValueError("Root source identity differs")
+            roots[name] = root_prefix(value) | {"sha256": digest}
+        if len(roots) != ROOTS:
+            raise ValueError("Root proof does not cover all selected payloads")
+        qual = get(QUAL)
+        if qual["status"] != "PASS" or qual["paths"] != 16 or qual["manifest"] != old_manifest:
+            raise ValueError("Original qualification receipt differs")
+        if not any(r["archived_actions"] > r["prefix_actions"] for r in roots.values()):
+            raise ValueError("No replay history tail reproduced")
+        register(CONTROL / "repair_root_history")
+        proof = put(
+            REPLAY_REPAIR,
+            dict(
+                previous_manifest=old_manifest,
+                previous_freeze=old_freeze,
+                previous_status=old_status,
+                qualification_sha256=sha(BACKUP / QUAL),
+                selection_sha256=selection_sha,
+                failed_reservation=failed,
+                failed_stderr_sha256=result["stderr_sha256"],
+                prior_exit=exit_proof,
+                commit=commit,
+                roots=roots,
+                attempts_for_root_cause=1,
+            ),
+        )
+        files = {path: sha(ROOT / path) for path in sorted(set(freeze["files"]) | runtime)}
+        new_freeze = put("control/freeze.json", dict(commit=commit, files=files))
+        manifest.update(commit=commit, freeze_sha256=new_freeze, replay_repair=proof)
+        put("control/manifest.json", manifest)
+        put(
+            "control/status.json",
+            dict(
+                stage="PAIRED_REPLAY_HISTORY_REPAIRED", dispatch_allowed=True, optimizer_updates=0
+            ),
+        )
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["prepare"]:
         prepare()
     elif sys.argv[1:] == ["refreeze-unstarted"]:
         refreeze_unstarted()
+    elif sys.argv[1:] == ["repair-root-history"]:
+        repair_root_history()
     else:
-        raise SystemExit("Expected prepare or refreeze-unstarted")
+        raise SystemExit("Expected prepare, refreeze-unstarted or repair-root-history")
