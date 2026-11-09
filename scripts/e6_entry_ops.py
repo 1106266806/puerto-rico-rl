@@ -237,8 +237,8 @@ def admit(stage, check_sources=True):
             raise ValueError("Independent teacher interface has not qualified")
 
 
-def refreeze_preflight():
-    """Inherit the same attempt after the witnessed ticket failure at zero work."""
+def refreeze_repair(kind):
+    """Keep the same budget and preserve the previous frozen authority."""
     from scripts.role_window_control import actual_context
 
     if time.time() >= cutoff("07:00"):
@@ -247,24 +247,45 @@ def refreeze_preflight():
     with controller_lock(CONTROL):
         admit("repair", check_sources=False)
         status = get("control/status.json")
-        if (
-            status["stage"] != "DEPENDENCY_STOP"
-            or "immutable content conflict" not in status["reason"]
-            or "dispatch.json" not in status["reason"]
-            or reservations()
-            or any((PRIMARY / p).exists() for p in ("d0", "guidance"))
-        ):
-            raise ValueError("Only the witnessed zero-update preflight failure can be refrozen")
+        if status["stage"] != "DEPENDENCY_STOP":
+            raise ValueError("Expected an exited dependency stop")
+        work = reservations()
+        if kind == "preflight":
+            if (
+                "immutable content conflict" not in status["reason"]
+                or "dispatch.json" not in status["reason"]
+                or work
+                or any((PRIMARY / p).exists() for p in ("d0", "guidance"))
+            ):
+                raise ValueError("Expected the witnessed zero-update ticket failure")
+            repair = "01_immutable_entry_receipts"
+            allowed = {
+                "scripts/e6_entry_control.py",
+                "scripts/e6_entry_d0.py",
+                "scripts/e6_entry_ops.py",
+                "tests/training/test_e6_entry.py",
+            }
+        elif kind == "g1-restore":
+            if (
+                "g1_qualification" not in status["reason"]
+                or len(work) != 308
+                or get("d0/result.json")["status"] != "REPRODUCED"
+                or (PRIMARY / "qualification/g1").exists()
+                or (PRIMARY / "guidance/collection").exists()
+            ):
+                raise ValueError("Expected the isolated G1 restore comparator failure")
+            repair = "02_g1_compare_complete_decoded_state"
+            allowed = {
+                "scripts/e6_entry_g1.py",
+                "scripts/e6_entry_ops.py",
+                "tests/training/test_e6_entry.py",
+            }
+        else:
+            raise ValueError("Unregistered engineering repair")
         freeze = get("control/freeze.json")
         manifest = get("control/manifest.json")
         old_sha = authority_sha("freeze")
         commit = git("rev-parse", "HEAD")
-        allowed = {
-            "scripts/e6_entry_control.py",
-            "scripts/e6_entry_d0.py",
-            "scripts/e6_entry_ops.py",
-            "tests/training/test_e6_entry.py",
-        }
         changed = set(git("diff", "--name-only", freeze["commit"], commit).splitlines())
         if not changed or not changed <= allowed or git("diff", "--name-only", "HEAD"):
             raise ValueError("Unexpected source changes in entry repair")
@@ -272,15 +293,15 @@ def refreeze_preflight():
             if path not in changed:
                 checked(ROOT / path, digest)
         put(
-            "control/repairs/01_immutable_entry_receipts.json",
+            f"control/repairs/{repair}.json",
             dict(
-                root_cause="immutable_dispatch_receipt_reused",
+                root_cause=repair,
                 attempt=1,
                 previous=old_sha,
                 previous_manifest=authority_sha("manifest"),
                 failure_status_sha256=authority_sha("status"),
                 replacement_commit=commit,
-                reserved_updates=0,
+                reserved_updates=len(work),
                 games=0,
                 paths=sorted(changed),
             ),
@@ -293,7 +314,7 @@ def refreeze_preflight():
         put("control/manifest.json", manifest)
         put(
             "control/status.json",
-            {"stage": "PREPARED_AFTER_PREFLIGHT_REPAIR", "dispatch_allowed": True},
+            {"stage": "PREPARED_AFTER_ENGINEERING_REPAIR", "dispatch_allowed": True},
         )
 
 
@@ -335,6 +356,8 @@ if __name__ == "__main__":
     if command == ["prepare"]:
         prepare()
     elif command == ["refreeze-preflight"]:
-        refreeze_preflight()
+        refreeze_repair("preflight")
+    elif command == ["refreeze-g1-restore"]:
+        refreeze_repair("g1-restore")
     else:
         raise SystemExit("Expected prepare or refreeze-preflight")

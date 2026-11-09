@@ -17,11 +17,13 @@ from scripts import e6_student_data as data
 from scripts import e6_student_game as game_source
 from scripts import e6_student_guidance_worker as original
 from scripts.critic_binding import bind
+from scripts.e6_student_digest import typed_digest
 from scripts.e6_student_g0 import micro_plan
 from scripts.e6_student_guidance_selection import KINDS, infer, match_roots
 from scripts.e6_student_query import seed as old_seed
 from scripts.e6_student_rev02_parity import Lane
 from scripts.p2_transactions import fingerprint
+from scripts.qualify_expert_pool_p2 import equal as structural_equal
 
 scene = bind(data, ops=ops, seed=ops.seed).scene
 parent_model = data.parent_model
@@ -173,14 +175,34 @@ def inherited_fixture_rows():
     return [by_kind[kind] for kind in KINDS]
 
 
-def normalize_lane(snapshot):
-    return {**snapshot, "env": pickle.dumps(pickle.loads(snapshot["env"]), protocol=5)}
+def equal_lanes(left, right):
+    """Compare all state, independent of pickle memo and compression layout."""
+    special = {"env", "bots", "focal"}
+    for field in special:
+        if field not in left or field not in right:
+            raise ValueError(f"Complete lane snapshot lacks {field}")
+    structural_equal(left["env"], right["env"], "lane/env")
+    if left["bots"].keys() != right["bots"].keys():
+        raise ValueError("Complete lane opponent identities differ")
+    for seat in left["bots"]:
+        a, b = (typed_digest(storage.State.loads(x["bots"][seat])) for x in (left, right))
+        if a != b:
+            raise ValueError(f"Exact typed opponent state differs at seat {seat}")
+    if (left["focal"] is None) != (right["focal"] is None):
+        raise ValueError("Focal policy presence differs")
+    if left["focal"] is not None:
+        a, b = (typed_digest(storage.State.loads(x["focal"])) for x in (left, right))
+        if a != b:
+            raise ValueError("Exact typed focal policy state differs")
+    if fingerprint({k: v for k, v in left.items() if k not in special}) != fingerprint(
+        {k: v for k, v in right.items() if k not in special}
+    ):
+        raise ValueError("Complete lane metadata or action history differs")
 
 
 def restored(snapshot):
     lane = ContinuationLane.restore(ops.EXPERT_BACKUP, copy.deepcopy(snapshot))
-    if fingerprint(normalize_lane(lane.snapshot())) != fingerprint(normalize_lane(snapshot)):
-        raise ValueError("Complete lane restore changed the saved state")
+    equal_lanes(snapshot, lane.snapshot())
     return lane
 
 
@@ -201,7 +223,7 @@ def next_focal(lane, model, rng, check):
     return dict(
         micro=moves,
         action=action_to_dict(lane.env._last_action),
-        lane=normalize_lane(lane.snapshot()),
+        lane=lane.snapshot(),
         rng=rng.get_state(),
     )
 
@@ -231,7 +253,10 @@ def qualify(check):
             recovered = restored(cold["lane"])
             rng.set_state(cold["rng"])
             actual = next_focal(recovered, model, rng, check)
-            if fingerprint(expected) != fingerprint(actual):
+            equal_lanes(expected["lane"], actual["lane"])
+            if fingerprint({k: v for k, v in expected.items() if k != "lane"}) != fingerprint(
+                {k: v for k, v in actual.items() if k != "lane"}
+            ):
                 raise ValueError("Real independent focal action changed after F cold recovery")
             output.append(
                 dict(

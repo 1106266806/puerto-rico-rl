@@ -1,6 +1,8 @@
 """Exercise new entry boundaries with no real parent updates or games."""
 
 import copy
+import pickle
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -86,3 +88,15 @@ def test_new_scene_rejects_legacy_identity():
     assert spec["stream"] == f"{ops.TASK}/G/2/0"
     with pytest.raises(ValueError, match="domain mismatch"):
         g1.EntryGame.validate_scene(g1.data.scene("G", 2, 0, 127))
+
+
+def test_lane_comparison_decodes_pickle_and_checks_micro_cursor():
+    left = SimpleNamespace(state={"hidden": [4, 3]}, micro={"cursor": 1})
+    right = copy.deepcopy(left)
+    a = dict(env=pickle.dumps(left, protocol=4), bots={}, focal=None, actions=[])
+    b = dict(env=pickle.dumps(right, protocol=5), bots={}, focal=None, actions=[])
+    assert a["env"] != b["env"]
+    g1.equal_lanes(a, b)
+    right.micro["cursor"] = 0
+    with pytest.raises(AssertionError, match="cursor"):
+        g1.equal_lanes(a, b | {"env": pickle.dumps(right, protocol=5)})
