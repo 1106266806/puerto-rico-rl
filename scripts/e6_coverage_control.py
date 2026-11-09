@@ -9,6 +9,7 @@ import time
 import uuid
 from pathlib import Path
 
+import torch
 from experiment_ops.core import Deadline, checked, publish, read, sha
 from experiment_ops.native import controller_lock, register
 
@@ -17,6 +18,7 @@ from scripts import e6_entry_control as entry
 from scripts import e6_student_monitor as prior_monitor
 from scripts.critic_binding import adapted, bind
 from scripts.e6_entry_g1 import with_globals
+from scripts.p2_diag_monitor import Journal as NativeJournal
 
 SCIENCE = ops.CUTS["07:30"]
 WORKER_LOCK = ops.CONTROL / "worker"
@@ -42,7 +44,7 @@ class Journal(entry.Journal):
         if now >= self.next_size_check:
             ops.check_capacity(refresh=True)
             self.next_size_check = now + 30
-        prior_monitor.original.original.Journal.append(self, rss, free)
+        NativeJournal.append(self, rss, free)
         if rss > 6 * 2**30 or free < 6 * 2**30:
             self.flush()
 
@@ -188,7 +190,7 @@ def worker(token, stage, indices):
         from puerto_rico.rl.expert_pool_credit_train import Resources
         from scripts import e6_coverage_g1 as g1
 
-        g1.torch.set_num_threads(1)
+        torch.set_num_threads(1)
         lease = Deadline(
             SCIENCE - RECOVERY, 300 if stage in {"collect", "paired"} else MODES[stage]
         )
@@ -214,7 +216,7 @@ def worker(token, stage, indices):
             ops.put(f"budget/roots/{token}.json", dict(index=i, lease=token))
             g1.collect(i)
         elif stage == "paired":
-            g1.paired(*indices, check)
+            g1.paired(indices[0], indices[1], check)
         elif stage == "score":
             g1.report_score(check)
 

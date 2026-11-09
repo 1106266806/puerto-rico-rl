@@ -35,7 +35,7 @@ BUDGET = dict(
     optimizer_updates=0,
 )
 EXPERTS, EXPERT_BACKUP, PARENT_SHA = prior.EXPERTS, prior.EXPERT_BACKUP, prior.PARENT_SHA
-cutoff, git, old = prior.cutoff, prior.git, prior.old
+cutoff, git = prior.cutoff, prior.git
 CUTS = {key: cutoff(key) for key in ("07:00", "07:30", "08:00", "08:10", "08:20", "08:30")}
 CAP = 16 * 2**30
 QUAL = "qualification/teacher_interface_admission.json"
@@ -268,7 +268,58 @@ def reserve(branch, mode):
     return ordinal
 
 
+def refreeze_unstarted():
+    """Rebind committed entry fixes before any native dispatch."""
+    from scripts.role_window_control import actual_context
+
+    actual_context()
+    branch = git("branch", "--show-current")
+    if time.time() >= CUTS["07:00"] or branch != "codex/next-generation-ai":
+        raise ValueError("Coverage refreeze cutoff or branch mismatch")
+    with controller_lock(CONTROL):
+        with controller_lock(CONTROL / "worker"):
+            if (
+                get("control/status.json")["stage"] != "PREPARED"
+                or existing("control/seal.json")
+                or any((CONTROL / "tickets").glob("*.json"))
+                or (PRIMARY / "budget").exists()
+            ):
+                raise ValueError("Coverage refreeze requires a completely unstarted run")
+            manifest, freeze = get("control/manifest.json"), get("control/freeze.json")
+            old_manifest = authority_sha("manifest")
+            old_freeze = authority_sha("freeze")
+            commit = git("rev-parse", "HEAD")
+            changes = set(git("diff", "--name-only", freeze["commit"], commit).splitlines())
+            allowed = {f"scripts/e6_coverage_{name}.py" for name in ("control", "g1", "ops")}
+            allowed.add("tests/training/test_e6_coverage.py")
+            if not changes or not changes <= allowed or git("diff", "--name-only", "HEAD"):
+                raise ValueError("Coverage refreeze includes unapproved or uncommitted paths")
+            for path, digest in freeze["files"].items():
+                if path not in changes:
+                    checked(ROOT / path, digest)
+            freeze.update(commit=commit, files={path: sha(ROOT / path) for path in freeze["files"]})
+            new_freeze = put("control/freeze.json", freeze)
+            manifest.update(commit=commit, freeze_sha256=new_freeze)
+            new_manifest = put("control/manifest.json", manifest)
+            put(
+                f"control/prelaunch_revisions/{new_freeze}.json",
+                dict(
+                    previous_manifest=old_manifest,
+                    previous_freeze=old_freeze,
+                    manifest=new_manifest,
+                    freeze=new_freeze,
+                    commit=commit,
+                    changed=sorted(changes),
+                    optimizer_updates=0,
+                    dispatched_units=0,
+                ),
+            )
+
+
 if __name__ == "__main__":
-    if sys.argv[1:] != ["prepare"]:
-        raise SystemExit("Expected prepare")
-    prepare()
+    if sys.argv[1:] == ["prepare"]:
+        prepare()
+    elif sys.argv[1:] == ["refreeze-unstarted"]:
+        refreeze_unstarted()
+    else:
+        raise SystemExit("Expected prepare or refreeze-unstarted")

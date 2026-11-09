@@ -17,12 +17,16 @@ from puerto_rico.rl import expert_pool_credit as credit
 from puerto_rico.rl import expert_pool_storage_v2 as storage
 from scripts import e6_coverage_ops as ops
 from scripts import e6_entry_g1 as entry
+from scripts import e6_entry_ops as prior_ops
 from scripts import e6_student_data as data
 from scripts import e6_student_game as game_source
 from scripts import e6_student_guidance_worker as original
+from scripts import e6_student_rev02_ops as old
 from scripts.critic_binding import adapted, bind
 from scripts.e6_student_guidance_selection import KINDS, match_roots
 from scripts.e6_student_query import seed as old_seed
+from scripts.e6_student_rev02_parity import Lane
+from scripts.e6_student_rev02_parity import specification as parity_scene
 
 TOTAL = ops.BLOCKS * ops.BLOCK_SIZE
 scene = bind(data, ops=ops, seed=ops.seed).scene
@@ -42,10 +46,10 @@ def specification(index):
     return scene("G", parent, 0, local)
 
 
-class CoverageLane(entry.Lane):
+class CoverageLane(Lane):
     _make_bots = with_globals(credit.Lane._make_bots, seed=ops.seed)
     __init__ = with_globals(
-        entry.Lane.__init__,
+        Lane.__init__,
         ops=ops,
         seed=ops.seed,
         _constructor=with_globals(storage.Lane.__init__, seed=ops.seed),
@@ -106,12 +110,13 @@ def fixtures():
 def occupied():
     prior = ops.previous("guidance/root_seeds.json")
     prior_pairs = set()
-    if (ops.prior.PRIMARY / ops.SELECTION).exists():
+    if (prior_ops.PRIMARY / ops.SELECTION).exists():
         selected = ops.previous(ops.SELECTION)
         prior_pairs = {r["seed"] for r in selected.get("pair_seeds", [])}
     # Include the declared parity policy streams and the full private-batch namespace.
-    additional = [("Q", "private-batch", p, i) for p in range(3) for i in range(300)]
-    from scripts.e6_student_rev02_parity import specification as parity_scene
+    additional: list[tuple[str | int, ...]] = [
+        ("Q", "private-batch", p, i) for p in range(3) for i in range(300)
+    ]
 
     for i in range(16):
         spec = parity_scene(i)
@@ -131,13 +136,13 @@ def occupied():
 
 
 seed_table = with_globals(entry.seed_table, ops=ops)
-parent_model = with_globals(data.parent_model, ops=ops.old)
+parent_model = with_globals(data.parent_model, ops=old)
 score = with_globals(entry.score, ops=ops)
 
 
 def registered_scenes(q_rows):
     scenes = [specification(i) for i in range(TOTAL)]
-    labels = [("G", "bootstrap")]
+    labels: list[tuple[str | int, ...]] = [("G", "bootstrap")]
     labels.extend(("Q", "g1-interface", row["uid"]) for row in q_rows)
     for spec in scenes:
         labels.extend(entry.game_labels(spec, "G"))
@@ -204,11 +209,11 @@ def candidates_from(index, receipt):
 
 def maximum_slots(rows):
     """Independent augmenting graph over scene IDs, including failed slots."""
-    edges = {}
+    edges: dict[tuple[int, str, int], set[tuple[int, int]]] = {}
     for row in rows:
         slot = row["parent"], row["kind"], row["seat"]
         edges.setdefault(slot, set()).add((row["parent"], row["scene_group"]))
-    assigned = {}
+    assigned: dict[tuple[int, int], tuple[int, str, int]] = {}
 
     def add(slot, visited):
         for group in sorted(edges.get(slot, ())):
