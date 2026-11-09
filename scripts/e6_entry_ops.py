@@ -237,6 +237,66 @@ def admit(stage, check_sources=True):
             raise ValueError("Independent teacher interface has not qualified")
 
 
+def refreeze_preflight():
+    """Inherit the same attempt after the witnessed ticket failure at zero work."""
+    from scripts.role_window_control import actual_context
+
+    if time.time() >= cutoff("07:00"):
+        raise TimeoutError("New repair cutoff")
+    actual_context()
+    with controller_lock(CONTROL):
+        admit("repair", check_sources=False)
+        status = get("control/status.json")
+        if (
+            status["stage"] != "DEPENDENCY_STOP"
+            or "immutable content conflict" not in status["reason"]
+            or "dispatch.json" not in status["reason"]
+            or reservations()
+            or any((PRIMARY / p).exists() for p in ("d0", "guidance"))
+        ):
+            raise ValueError("Only the witnessed zero-update preflight failure can be refrozen")
+        freeze = get("control/freeze.json")
+        manifest = get("control/manifest.json")
+        old_sha = authority_sha("freeze")
+        commit = git("rev-parse", "HEAD")
+        allowed = {
+            "scripts/e6_entry_control.py",
+            "scripts/e6_entry_d0.py",
+            "scripts/e6_entry_ops.py",
+            "tests/training/test_e6_entry.py",
+        }
+        changed = set(git("diff", "--name-only", freeze["commit"], commit).splitlines())
+        if not changed or not changed <= allowed or git("diff", "--name-only", "HEAD"):
+            raise ValueError("Unexpected source changes in entry repair")
+        for path, digest in freeze["files"].items():
+            if path not in changed:
+                checked(ROOT / path, digest)
+        put(
+            "control/repairs/01_immutable_entry_receipts.json",
+            dict(
+                root_cause="immutable_dispatch_receipt_reused",
+                attempt=1,
+                previous=old_sha,
+                previous_manifest=authority_sha("manifest"),
+                failure_status_sha256=authority_sha("status"),
+                replacement_commit=commit,
+                reserved_updates=0,
+                games=0,
+                paths=sorted(changed),
+            ),
+        )
+        put(
+            "control/freeze.json",
+            dict(commit=commit, files={path: sha(ROOT / path) for path in freeze["files"]}),
+        )
+        manifest.update(commit=commit, freeze_sha256=authority_sha("freeze"))
+        put("control/manifest.json", manifest)
+        put(
+            "control/status.json",
+            {"stage": "PREPARED_AFTER_PREFLIGHT_REPAIR", "dispatch_allowed": True},
+        )
+
+
 def reservations():
     """Reserve before stepping. An interrupted call is conservatively charged."""
     primary = sorted((PRIMARY / "budget").glob("*.json"))
@@ -271,6 +331,10 @@ def reserve_step(stage, logical):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] != ["prepare"]:
-        raise SystemExit("Expected prepare")
-    prepare()
+    command = sys.argv[1:]
+    if command == ["prepare"]:
+        prepare()
+    elif command == ["refreeze-preflight"]:
+        refreeze_preflight()
+    else:
+        raise SystemExit("Expected prepare or refreeze-preflight")

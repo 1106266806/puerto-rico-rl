@@ -157,6 +157,19 @@ def checkpoint(prefix, learner, **fields):
     return dict(payload=name, sha256=digest, update=learner.updates, **fields)
 
 
+def cursor():
+    folder = "d0/cursors"
+    paths = sorted(p.name for p in (ops.PRIMARY / folder).glob("*.json"))
+    if paths != sorted(p.name for p in (ops.BACKUP / folder).glob("*.json")):
+        raise ValueError("D0 cursor replicas diverged")
+    if not paths:
+        return None
+    receipt = ops.get(f"{folder}/{paths[-1]}")
+    if paths != [f"{index:03}.json" for index in range(0, receipt["update"] + 1, 50)]:
+        raise ValueError("D0 cursor sequence is inconsistent")
+    return receipt
+
+
 def qualify(data, check):
     model, digest = parent_model(0)
     identity = (ops.TASK, "D0_RECORD_QUALIFICATION", digest, ops.DATA_SHA)
@@ -240,9 +253,8 @@ def run(start, data, check):
         raise ValueError("D0 recording and restore qualification required")
     model, digest = parent_model(0)
     learner = Learner(model, (ops.TASK, "D0", digest, ops.DATA_SHA))
-    latest_name = "d0/cursor.json"
-    if (ops.PRIMARY / latest_name).exists():
-        receipt = ops.get(latest_name)
+    receipt = cursor()
+    if receipt is not None:
         learner.restore(ops.load(receipt["payload"], receipt["sha256"]))
         if learner.updates != receipt["update"] or learner.pending is not None:
             raise ValueError("Invalid D0 committed cursor")
@@ -253,11 +265,11 @@ def run(start, data, check):
 
     def publish(observation=None):
         return ops.put(
-            latest_name,
+            f"d0/cursors/{learner.updates:03}.json",
             checkpoint("d0/snapshots", learner, observation=observation, data_sha256=ops.DATA_SHA),
         )
 
-    if learner.updates == 0:
+    if receipt is None:
         observation = diagnose(learner, data)
         ops.put("d0/metrics/000.json", observation)
         publish(observation["overall"])
@@ -269,7 +281,10 @@ def run(start, data, check):
             if [row["uid"] for row in batch] != batch_table[index]:
                 raise ValueError("D0 frozen batch mismatch")
             record = update_observed(learner, batch, check)
-            ops.put(f"d0/steps/{record['update']:03}.json", record)
+            ops.put(
+                f"d0/steps/{record['update']:03}_{record['actual_reservation_count']:03}.json",
+                record,
+            )
             if learner.updates % 10 == 0:
                 observation = diagnose(learner, data)
                 ops.put(f"d0/metrics/{learner.updates:03}.json", observation)
@@ -295,7 +310,7 @@ def run(start, data, check):
                 metrics=final,
                 old_metrics=old,
                 actual_reservations=len(ops.reservations()),
-                cursor=ops.get(latest_name),
+                cursor=cursor(),
             ),
         )
 

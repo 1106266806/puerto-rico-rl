@@ -41,6 +41,10 @@ def status(stage, **fields):
     print(json.dumps({"stage": stage, **fields}), flush=True)
 
 
+def safety_receipt():
+    return f"qualification/native_safety_{ops.authority_sha('freeze')}.json"
+
+
 def dispatch(stage, *indices, maximum=420):
     if time.time() + maximum + 120 >= SCIENCE:
         raise TimeoutError("Single unit cannot fit its cap and recovery reserve")
@@ -56,7 +60,7 @@ def dispatch(stage, *indices, maximum=420):
         manifest_sha256=ops.authority_sha("manifest"),
         expires=SCIENCE,
     )
-    publish(ops.CONTROL / "dispatch.json", ticket)
+    publish(ops.CONTROL / "tickets" / f"{lease}.json", ticket)
     result = monitor.run(
         [
             str(ops.PYTHON),
@@ -79,7 +83,9 @@ def dispatch(stage, *indices, maximum=420):
 
 
 def worker(token, stage, indices):
-    ticket = read(ops.CONTROL / "dispatch.json")
+    if len(token) != 32 or any(ch not in "0123456789abcdef" for ch in token):
+        raise ValueError("Invalid native worker ticket")
+    ticket = read(ops.CONTROL / "tickets" / f"{token}.json")
     if (ticket["lease"], ticket["stage"], ticket["indices"], ticket["manifest_sha256"]) != (
         token,
         stage,
@@ -98,7 +104,7 @@ def worker(token, stage, indices):
             if indices:
                 raise ValueError("Invalid safety worker arguments")
             ops.put(
-                "qualification/native_safety_sample.json",
+                safety_receipt(),
                 dict(status="PASS", pid=os.getpid(), ticket=token),
             )
             return
@@ -142,7 +148,10 @@ def startup():
         ops.guard()
         readings.append(dict(at=time.time(), available=psutil.virtual_memory().available))
         if len(readings) >= 2 and all(x["available"] >= minimum for x in readings[-2:]):
-            ops.put("control/startup_headroom.json", dict(required=minimum, readings=readings[-2:]))
+            ops.put(
+                f"control/headroom/{uuid.uuid4().hex}.json",
+                dict(required=minimum, readings=readings[-2:]),
+            )
             return
         time.sleep(30)
     raise TimeoutError("Headroom startup reached per-unit dispatch boundary")
@@ -217,18 +226,21 @@ def guidance():
 
 
 def run():
+    from scripts.e6_entry_d0 import cursor
+
     register(ops.CONTROL / "runner")
     with controller_lock(ops.CONTROL):
         ops.admit("controller")
         try:
             startup()
-            if not existing("qualification/native_safety_sample.json"):
+            if not existing(safety_receipt()):
                 dispatch("safety", maximum=60)
             if not existing("qualification/d0_recording.json"):
                 status("D0_RECORD_QUALIFICATION")
                 dispatch("d0_qualification", maximum=600)
             for start in range(0, 300, 50):
-                done = ops.get("d0/cursor.json")["update"] if existing("d0/cursor.json") else 0
+                saved = cursor()
+                done = saved["update"] if saved is not None else 0
                 if done <= start:
                     status("D0_REPRODUCTION", committed=done, next_end=start + 50)
                     dispatch("d0", start, maximum=600)
