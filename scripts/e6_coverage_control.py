@@ -327,7 +327,7 @@ def witness_exit():
 
 def supervise():
     """Own the controller in a kill-on-close Job with the absolute cutoff."""
-    from experiment_ops.native import run as native_run
+    from scripts.p2_native import run as native_run
 
     owner = ops.CONTROL.with_name(ops.CONTROL.name + "_owner")
     with controller_lock(owner):
