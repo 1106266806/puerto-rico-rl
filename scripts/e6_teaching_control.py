@@ -256,7 +256,8 @@ def startup():
     for path in (ops.CONTROL / "units").glob("*/monitor_result.json"):
         maximum = max(maximum, read(path)["maximum_tree_rss"])
     rounded = ((maximum + 2**28 - 1) // 2**28) * 2**28
-    required = max(int(11.25 * 2**30), 6 * 2**30 + rounded)
+    startup_gib = ops.get("control/manifest.json")["startup_gib"]
+    required = max(startup_gib * 2**30, 6 * 2**30 + rounded)
     status("WAITING_FOR_RAM", required_gib=required / 2**30)
     while time.time() + 1020 < SCIENCE:
         ops.guard()

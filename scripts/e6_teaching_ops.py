@@ -20,6 +20,7 @@ from scripts.critic_binding import adapted, bind
 
 TASK = "E6_LIMITED_TEACHING_01"
 MODULE = "scripts.e6_teaching_control"
+STARTUP_GIB = 9
 ROOT, PYTHON, git = entry.ROOT, entry.PYTHON, entry.git
 PRIMARY, BACKUP = entry.PRIMARY.parent / TASK, entry.BACKUP.parent / TASK
 CONTROL = ROOT / "runs/engineering_validation/e6_limited_teaching_01"
@@ -248,7 +249,7 @@ def prepare():
             cuts=CUTS,
             roots=[str(PRIMARY), str(BACKUP)],
             caps=CAPS,
-            startup_gib=11.25,
+            startup_gib=STARTUP_GIB,
             authorization=AUTH,
         )
         digest = put("control/manifest.json", manifest)
@@ -257,13 +258,13 @@ def prepare():
 
 
 def revise_waiter():
-    """Preserve an old zero-dispatch manifest when only light startup plumbing changed."""
+    """Preserve the previous manifest when revising startup before any dispatch."""
     if time.time() >= CUTS["07:00"]:
         raise TimeoutError("No new engineering revision after the repair cutoff")
     old = get("control/manifest.json")
     old_freeze = get("control/freeze.json")
     old_manifest = authority_sha("manifest")
-    proof = read(CONTROL / "zero_dispatch_owner_retirement.json")
+    proof = read(CONTROL / f"zero_dispatch_retirement_{old_manifest}.json")
     lock_rows = [
         dict(path=str(p), sha256=sha(p))
         for root in (CONTROL, OWNER)
@@ -283,8 +284,7 @@ def revise_waiter():
         allowed = {
             "scripts/e6_teaching_control.py",
             "scripts/e6_teaching_ops.py",
-            "scripts/e6_teaching_work.py",
-            "scripts/e6_teaching_score.py",
+            SPEC,
         }
         if current["files"].keys() != old_freeze["files"].keys() or any(
             digest != old_freeze["files"][name] and name not in allowed
@@ -295,10 +295,11 @@ def revise_waiter():
             raise ValueError("Zero-dispatch revision cannot change the registered schedule")
         freeze = put("control/freeze.json", current)
         digest = put(
-            "control/manifest.json", old | dict(freeze=freeze, parent_manifest=old_manifest)
+            "control/manifest.json",
+            old | dict(freeze=freeze, parent_manifest=old_manifest, startup_gib=STARTUP_GIB),
         )
         put(
-            "control/waiter_revision.json",
+            f"control/waiter_revisions/{digest}.json",
             dict(
                 previous_manifest=old_manifest,
                 manifest=digest,
@@ -306,7 +307,9 @@ def revise_waiter():
                 freeze=freeze,
                 old_exit=proof,
                 dispatches=0,
-                resource_rules_unchanged=True,
+                previous_startup_gib=old["startup_gib"],
+                startup_gib=STARTUP_GIB,
+                runtime_ram_floor_gib=6,
             ),
         )
         put("control/status.json", dict(stage="PREPARED", dispatch_allowed=True, at=time.time()))
@@ -319,6 +322,7 @@ def admit(*, sources=False):
     if (
         (manifest["task"], manifest["cuts"], manifest["caps"], manifest["roots"])
         != (TASK, CUTS, CAPS, [str(PRIMARY), str(BACKUP)])
+        or manifest["startup_gib"] != STARTUP_GIB
         or exists("control/seal.json")
         or get("control/status.json")["dispatch_allowed"] is not True
     ):
