@@ -25,7 +25,7 @@ SEAL = "cf7292c4fb85fc31efa97ac40d56314b896232324a181afb288d078c10ea0df8"
 SELECTION = "46c8e3c7a8d6dfdbdde4be801381fd4771077e5c6f09bc7d7fe783b335fa4e7e"
 MANIFEST = "eea62739b889dcfada8ab39d91bc228793479ffb7b6dd99c0ca68251babb0d33"
 PREFIX = 167
-STARTUP_GIB = 10
+STARTUP_GIB = 9
 LIMITS = {
     "07:00": "11:35",
     "07:30": "11:48",
@@ -233,12 +233,82 @@ def prepare():
         print(json.dumps({"manifest": digest, **prepared}, ensure_ascii=False), flush=True)
 
 
+def update_startup():
+    """Accept the user's revised headroom only before any noon dispatch."""
+    from scripts.role_window_control import actual_context
+
+    actual_context()
+    if time.time() >= ops.CUTS["07:00"]:
+        raise TimeoutError("Noon engineering cutoff")
+    owner = ops.CONTROL.with_name(ops.CONTROL.name + "_owner")
+    scopes = [ops.CONTROL, owner]
+    locks = [
+        dict(path=str(path), sha256=sha(path))
+        for scope in scopes
+        for path in scope.rglob("controller.lock")
+    ]
+    external = verify_exit(scopes, locks)
+    if external["status"] != "PASS":
+        raise ValueError("First noon controller still owns live processes")
+    with controller_lock(owner), controller_lock(ops.CONTROL):
+        manifest = ops.get("control/manifest.json")
+        freeze = ops.get("control/freeze.json")
+        state = ops.get("control/status.json")
+        if (
+            manifest["startup_available_gib"] != 10
+            or state["stage"] != "NOON_PREPARED"
+            or ops.existing("control/seal.json")
+            or any((ops.CONTROL / "tickets").glob("*.json"))
+            or any((ops.BACKUP / "control/headroom").glob("*.json"))
+        ):
+            raise ValueError("Noon headroom revision requires zero dispatches")
+        allowed = {AUTH, "scripts/e6_coverage_noon.py"}
+        commit = ops.git("rev-parse", "HEAD")
+        changes = set(ops.git("diff", "--name-only", freeze["commit"], commit).splitlines())
+        if changes != allowed or ops.git("diff", "--name-only", "HEAD"):
+            raise ValueError("Noon headroom revision has unexpected changes")
+        for path, digest in freeze["files"].items():
+            if path not in allowed:
+                checked(ops.ROOT / path, digest)
+        previous_manifest = ops.authority_sha("manifest")
+        previous_freeze = ops.authority_sha("freeze")
+        register(ops.CONTROL / "startup_revision")
+        updated = ops.put(
+            "control/freeze.json",
+            dict(commit=commit, files=freeze["files"] | {p: sha(ops.ROOT / p) for p in allowed}),
+        )
+        digest = ops.put(
+            "control/manifest.json",
+            manifest
+            | dict(
+                commit=commit,
+                authorization_sha256=sha(ops.ROOT / AUTH),
+                freeze_sha256=updated,
+                startup_available_gib=STARTUP_GIB,
+            ),
+        )
+        ops.put(
+            "control/noon_startup_revision.json",
+            dict(
+                previous_manifest=previous_manifest,
+                previous_freeze=previous_freeze,
+                new_manifest=digest,
+                previous_gib=10,
+                current_gib=STARTUP_GIB,
+                prior_exit=external,
+                new_dispatched_units=0,
+                commit=commit,
+            ),
+        )
+        ops.admit("controller")
+
+
 if __name__ == "__main__":
     controller = bind_window()
     mode, *args = sys.argv[1:]
     if mode == "worker":
         controller.worker(args[0], args[1], list(map(int, args[2:])))
-    elif not args and mode in {"prepare", "run", "seal", "witness", "supervise"}:
+    elif not args and mode in {"prepare", "update-startup", "run", "seal", "witness", "supervise"}:
         commands = dict(
             prepare=prepare,
             run=controller.run,
@@ -246,6 +316,7 @@ if __name__ == "__main__":
             witness=controller.witness_exit,
             supervise=controller.supervise,
         )
+        commands["update-startup"] = update_startup
         commands[mode]()
     else:
         raise SystemExit("Expected prepare, supervise or an internal coverage command")
