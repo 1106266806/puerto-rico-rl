@@ -4,15 +4,59 @@ import argparse
 import os
 import sys
 from pathlib import Path
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+
+
+def admit_evolver(package: Path, save_root: Path) -> str:
+    """Require actual OS denial for a copy outside the model package and the save tree."""
+    from puerto_rico.server.battle_evolver_package import verify_package
+    from puerto_rico.server.windows_lpac import LpacProcess
+
+    profile = verify_package(package)
+    canaries = [package.parent / f"probe-{uuid4().hex}.txt", save_root / f"probe-{uuid4().hex}.txt"]
+    probe = None
+    try:
+        for canary in canaries:
+            canary.parent.mkdir(parents=True, exist_ok=True)
+            canary.write_text("Synthetic hidden state; no real game data", encoding="utf-8")
+        probe = LpacProcess(package, profile, mode="probe")
+        if probe.receive() != {"ready": True, "mode": "probe"}:
+            raise RuntimeError("unexpected Evolver isolation probe handshake")
+        evidence = probe.request(
+            {
+                "forbidden_files": [str(path) for path in (*canaries, ROOT / "AGENTS.md")],
+                "readonly_file": str(package / "assets/model/evolver_generated.py"),
+                "scratch": str(package / "tmp" / f"probe-{uuid4().hex}.txt"),
+            }
+        )
+        if (
+            not evidence.get("package_readonly")
+            or not evidence.get("scratch_writable")
+            or len(evidence.get("file_checks", [])) != 3
+            or len(evidence.get("network_checks", [])) != 2
+            or not all(item.get("denied") is True for item in evidence["file_checks"])
+            or not all(item.get("denied") is True for item in evidence["network_checks"])
+        ):
+            raise RuntimeError("Evolver LPAC file or network denial checks failed")
+        print("Evolver isolation: 3 file and 2 network denials, read-only assets.", flush=True)
+        return profile
+    finally:
+        if probe is not None:
+            probe.close()
+        for canary in canaries:
+            canary.unlink(missing_ok=True)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--registry", type=Path, help="Server-owned model registration JSON")
+    parser.add_argument(
+        "--evolver-package", type=Path, default=ROOT / "runs/battle_evolver/package"
+    )
     parser.add_argument(
         "--test-records",
         action="store_true",
@@ -42,17 +86,33 @@ def main() -> None:
     from fastapi.staticfiles import StaticFiles
 
     from puerto_rico.server.app import create_app
+    from puerto_rico.server.battle_evolver_runtime import EvolverRuntime
+    from puerto_rico.server.battle_evolver_session import BattleEvolverStore
     from puerto_rico.server.battle_execution import execution_identity
-    from puerto_rico.server.battle_session import BattleSessionStore
     from puerto_rico.server.model_registry import ModelRegistry
 
     registry = ModelRegistry.from_file(args.registry) if args.registry else ModelRegistry()
     data_folder = "local_battle_ux_ui_validation" if args.test_records else "local_battle_ux"
-    store = BattleSessionStore(
-        root=ROOT / "runs" / data_folder,
+    save_root = ROOT / "runs" / data_folder
+    package = args.evolver_package.absolute()
+    evolver = None
+    try:
+        from puerto_rico.server.battle_evolver_package import verify_package
+
+        def recheck_evolver() -> None:
+            verify_package(package)
+
+        evolver = EvolverRuntime(package, admit_evolver(package, save_root), verify=recheck_evolver)
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"Evolver unavailable: {exc}", file=sys.stderr, flush=True)
+    store = BattleEvolverStore(
+        root=save_root,
         registry=registry,
+        assets=package / "assets",
         test_mode=args.test_records,
         execution_identity=execution_identity(),
+        evolver_factory=evolver.new_state if evolver is not None else None,
+        allow_test_reference=False,
     )
     app = create_app(battle_store=store)
     app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
@@ -69,6 +129,8 @@ def main() -> None:
         print("One server process, CPU-only isolated policy, no training.", flush=True)
         uvicorn.run(app, host="127.0.0.1", port=args.port, workers=1, access_log=False)
     finally:
+        if evolver is not None:
+            evolver.close()
         registry.close()
 
 

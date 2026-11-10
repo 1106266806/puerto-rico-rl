@@ -8,8 +8,9 @@
 python -B scripts/serve_local_battle.py
 ```
 
-打开 `http://127.0.0.1:8766/battle`。仅监听本机，单服务进程，推理使用受限的
-CPU F21。`--port` 可选择其他空闲端口，但 8765 保留给原版，启动器拒绝占用它。
+打开 `http://127.0.0.1:8766/battle`。服务仅监听本机，默认 AI 是 F21 r0A。
+新局也可在「AI模型」里选择 Evolver 1.52。`--port` 可选择其他空闲端口，
+8765 保留给原版，启动器拒绝占用它。
 端口已被占用则启动失败，不自动换端口、杀进程或切换保存目录。
 
 原版 `http://127.0.0.1:8765/battle` 保留在 `local-battle-v2` 工作树，原有对局
@@ -32,6 +33,22 @@ cd ..
 复用原包，不能把旧 profile/准入收据当作新路径的证明。
 全新资产准备流程参见 [模型隔离](model-isolation.md)，命令执行前设置
 `$env:PYTHONPATH = 'src'`。不安装或更新原实验的 Python/依赖。
+
+### Evolver 1.52
+
+准备完整 Python 移植包和独立推理目录后，再启动对战服务：
+
+```powershell
+python -B scripts/prepare_battle_evolver.py --source <Evolver-1.52-Python-发布目录>
+python -B scripts/provision_battle_evolver_lpac.py
+python -B scripts/serve_local_battle.py
+```
+
+准备命令只复制并校验已发布的社区移植资产。若本地没有固定版本的适配器 Git 对象，
+使用 `--adapter` 提供同版本的文件。推理包使用独立 AppContainer，复制已准备的
+CPython 标准库，不带 Torch 或训练权重。`--evolver-package` 可选择重新核验后的独立包。
+资产或隔离验收失败时，Evolver 显示为不可用。旧局从原冻结版本恢复。
+仓储和装船适配支持两位数货量，保留原版选择优先级。游戏规则仍由平台判定。
 
 ## 棋盘导航与保存退出
 

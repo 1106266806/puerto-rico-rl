@@ -93,3 +93,21 @@ up model assets.
 References: [Microsoft LPAC launch guidance](https://learn.microsoft.com/en-us/windows/win32/secauthz/implementing-an-appcontainer),
 [AppContainer isolation](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation),
 [token information classes](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ne-winnt-token_information_class).
+
+## Community Evolver 1.52
+
+The optional native Evolver uses the complete Python port of the original VBA
+release and draws from the original 2,000 DNA entries for each seat. Each match
+freezes the asset bundle and execution sources. The seat-policy random stream
+is derived from a separately generated root game UUID, independent of the game
+seed. Child branches inherit it. After a restart or fork, the server replays
+filtered observations to reconstruct policy state and verifies the actions
+against the journal before allowing a new decision.
+
+A separate read-only Windows LPAC package runs the native strategy. The server
+projects each decision to permitted public board fields, public VP events,
+decision context and legal action IDs. The worker never receives the engine
+seed, future plantations, raw save records or file paths. A separate probe
+process must prove read denial outside the package, write denial for assets and
+network denial before the service enables the option. Only the probe sees the
+synthetic paths. The F21 model package and frozen source identity stay separate.
