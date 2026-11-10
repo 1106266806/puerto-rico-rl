@@ -1,4 +1,5 @@
-export type NamedAction = { action_id: number; label: string };
+export type BoardArea = "roles" | "plantations" | "goods" | "trade" | "shipping" | "buildings";
+export type NamedAction = { action_id: number; label: string; target?: { area: BoardArea; key: string } };
 export type BattlePlayer = {
   seat: number; name: string; doubloons: number; secret_vp: number | null;
   goods: Record<string, number>; plantations: { kind: string; colonists: number }[];

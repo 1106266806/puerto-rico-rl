@@ -57,6 +57,78 @@ describe("local battle v2", () => {
     expect(screen.getAllByText("筹码 VP")).toHaveLength(4);
   });
 
+  it("chooses a role on its public card and places roles already picked this round last", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    const fixture: BattleGame = {
+      ...game,
+      actions: [
+        { action_id: 1, label: "选择市长", target: { area: "roles", key: "mayor" } },
+        { action_id: 2, label: "选择建筑师", target: { area: "roles", key: "builder" } },
+      ],
+      view: {
+        ...game.view,
+        role_availability: { settler: false, mayor: true, builder: true },
+        role_doubloon_bonuses: { settler: 0, mayor: 2, builder: 1 },
+      },
+    };
+    const fetchMock = mockFetch((_, options) => snapshot(fixture, options?.body));
+    render(<BattlePlay />);
+
+    const roles = await screen.findByRole("region", { name: "角色牌" });
+    const mayor = within(roles).getByRole("button", { name: "选择市长" });
+    expect(mayor).toHaveTextContent("金币 2");
+    expect(within(screen.getByRole("region", { name: "当前行动" })).queryByRole("button", { name: "选择市长" })).toBeNull();
+    const cards = [...roles.querySelectorAll(".battle-board-choice")];
+    expect(cards.map(card => card.querySelector("strong")?.textContent)).toEqual(["市长", "建筑师", "移民"]);
+    expect(cards[2]).toHaveClass("is-unavailable");
+    expect(cards[2]).toHaveTextContent("本轮已选");
+    expect(within(roles).queryByRole("button", { name: "选择移民" })).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "前往角色牌操作" }));
+    expect(roles).toHaveFocus();
+
+    fireEvent.click(mayor);
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url, options]) => String(url).endsWith("/actions") && options?.method === "POST")).toHaveLength(1));
+    const post = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/actions"))!;
+    expect(JSON.parse(String(post[1]?.body))).toMatchObject({ branch_id: "main", revision: 7, decision_seq: 5, actor: 2, action_id: 1, submitter: "HUMAN" });
+  });
+
+  it("buys from the expanded building market with purchasable cards first and sold-out cards last", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    const fixture: BattleGame = {
+      ...game,
+      actions: [
+        { action_id: 32, label: "建造小靛蓝工厂", target: { area: "buildings", key: "small_indigo_plant" } },
+        { action_id: 112, label: "跳过可选行动", target: { area: "buildings", key: "pass" } },
+      ],
+      view: {
+        ...game.view,
+        current_role: "builder",
+        building_supply: [
+          { kind: "wharf", name: "码头", count: 0, cost: 9, vp: 3, capacity: 1 },
+          ...game.view.building_supply,
+          { kind: "small_indigo_plant", name: "小靛蓝工厂", count: 3, cost: 1, vp: 1, capacity: 1 },
+        ],
+      },
+    };
+    const fetchMock = mockFetch((_, options) => snapshot(fixture, options?.body));
+    render(<BattlePlay />);
+
+    const market = await screen.findByRole("region", { name: "建筑市场" });
+    const build = within(market).getByRole("button", { name: "建造小靛蓝工厂" });
+    expect(build).toHaveTextContent("余 3 · 标价 1");
+    expect(within(market).getByRole("button", { name: "跳过可选行动" })).toBeEnabled();
+    const cards = [...market.querySelectorAll(".battle-board-choice")];
+    expect(cards.map(card => card.querySelector("b")?.textContent)).toEqual(["小靛蓝工厂", "工厂", "码头"]);
+    expect(cards[2]).toHaveClass("is-unavailable");
+    expect(cards[2]).toHaveTextContent("售罄");
+    expect(within(market).queryByRole("button", { name: "建造码头" })).toBeNull();
+
+    fireEvent.click(build);
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url, options]) => String(url).endsWith("/actions") && options?.method === "POST")).toHaveLength(1));
+    const post = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/actions"))!;
+    expect(JSON.parse(String(post[1]?.body))).toMatchObject({ actor: 2, action_id: 32, decision_seq: 5 });
+  });
+
   it("verifies the saved cursor, stays out after reload and resumes without sending an action", async () => {
     localStorage.setItem(BATTLE_LAST, game.game_id);
     const fetchMock = mockFetch();
@@ -362,16 +434,26 @@ describe("local battle v2", () => {
     ] });
   });
 
-  it("retains the last trading summary after unrelated actions and mirrors live capacity near Trader", async () => {
+  it("retains the last trading summary and sells in the single live trading house", async () => {
     localStorage.setItem(BATTLE_LAST, game.game_id);
     const trading = { actor: 0, source: "MODEL", submitter: "SYSTEM", sequence: 1, label: "出售玉米", round: 1, role: "trader", phase: "trader", semantic_action: { action_type: "sell_good", good: "corn" }, public_events: [{ event_type: "good_sold", actor: 0, good: "corn", doubloons: 2 }], display_effects: [{ kind: "TRADING_HOUSE" as const, before: [], sold_good: "corn", after: ["corn"], full_contents: ["corn"], filled_then_cleared: false, cleared: false }] };
     const unrelated = { ...trading, sequence: 5, label: "选择商人", semantic_action: { action_type: "choose_role", role: "trader" }, public_events: [], display_effects: [] };
-    const fixture = { ...game, last_trading_action: trading, last_completed_action: unrelated, view: { ...game.view, round: 2, current_role: "trader", trading_house: ["corn"] } };
-    mockFetch(() => snapshot(fixture));
+    const fixture: BattleGame = {
+      ...game,
+      actions: [{ action_id: 94, label: "出售咖啡", target: { area: "trade", key: "coffee" } }],
+      last_trading_action: trading,
+      last_completed_action: unrelated,
+      view: { ...game.view, round: 2, current_role: "trader", trading_house: ["corn"] },
+    };
+    const fetchMock = mockFetch((_, options) => snapshot(fixture, options?.body));
     render(<BattlePlay />);
-    await screen.findByRole("region", { name: "商人行动交易厅" });
-    expect(screen.getAllByText("占用 1/4 · 剩余 3")).toHaveLength(2);
-    expect(screen.getAllByText(/最近交易 · 第1轮：.*卖入玉米，收入2钱/)).toHaveLength(2);
-    expect(document.querySelectorAll(".is-new-sale")).toHaveLength(2);
+    const trade = await screen.findByRole("region", { name: /^交易厅$/ });
+    expect(screen.getAllByText("占用 1/4 · 剩余 3")).toHaveLength(1);
+    expect(screen.getAllByText(/最近交易 · 第1轮：.*卖入玉米，收入2钱/)).toHaveLength(1);
+    expect(document.querySelectorAll(".is-new-sale")).toHaveLength(1);
+    fireEvent.click(within(trade).getByRole("button", { name: "出售咖啡" }));
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url, options]) => String(url).endsWith("/actions") && options?.method === "POST")).toHaveLength(1));
+    const post = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/actions"))!;
+    expect(JSON.parse(String(post[1]?.body))).toMatchObject({ actor: 2, action_id: 94, decision_seq: 5 });
   });
 });

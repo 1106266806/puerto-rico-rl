@@ -9,6 +9,22 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints
 
+from puerto_rico.core.actions import (
+    Action,
+    BuildBuilding,
+    ChooseCraftsmanBonusGood,
+    ChoosePlantation,
+    ChooseRole,
+    PassOptionalAction,
+    ProduceGoods,
+    SellGood,
+    ShipGoods,
+    UseHacienda,
+    UseHospice,
+    UseUniversity,
+    UseWharf,
+)
+from puerto_rico.core.enums import DecisionKind
 from puerto_rico.core.errors import PuertoRicoError
 from puerto_rico.server.session_journal import SessionConflict
 from puerto_rico.server.session_journal import canonical as canonical_json
@@ -19,6 +35,71 @@ if TYPE_CHECKING:
 RequestID = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,80}$")]
 SeatName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
 Seat = Annotated[StrictInt, Field(ge=0, le=3)]
+
+_PASS_AREAS = {
+    DecisionKind.HACIENDA_OPTION: "plantations",
+    DecisionKind.CHOOSE_PLANTATION_OR_QUARRY: "plantations",
+    DecisionKind.HOSPICE_OPTION: "plantations",
+    DecisionKind.CHOOSE_BUILDING_OR_PASS: "buildings",
+    DecisionKind.UNIVERSITY_OPTION: "buildings",
+    DecisionKind.CHOOSE_CRAFTSMAN_PRODUCTION: "goods",
+    DecisionKind.CHOOSE_CRAFTSMAN_BONUS_GOOD: "goods",
+    DecisionKind.CHOOSE_GOOD_OR_PASS: "trade",
+    DecisionKind.CHOOSE_SHIPMENT: "shipping",
+    DecisionKind.WHARF_OPTION: "shipping",
+    DecisionKind.WHARF_SHIPMENT: "shipping",
+}
+
+
+def _action_target(action: Action, decision: DecisionKind | None) -> dict[str, str] | None:
+    """Locate an already-legal action in the public tabletop presentation."""
+    match action:
+        case ChooseRole(role=role):
+            return {"area": "roles", "key": role.value}
+        case BuildBuilding(building=building):
+            return {"area": "buildings", "key": building.value}
+        case UseUniversity():
+            return {"area": "buildings", "key": "use_university"}
+        case ChoosePlantation(take_quarry=True):
+            return {"area": "plantations", "key": "quarry"}
+        case ChoosePlantation(market_index=index) if index is not None:
+            return {"area": "plantations", "key": str(index)}
+        case UseHacienda():
+            return {"area": "plantations", "key": "use_hacienda"}
+        case UseHospice():
+            return {"area": "plantations", "key": "use_hospice"}
+        case SellGood(good=good):
+            return {"area": "trade", "key": good.value}
+        case ShipGoods(ship_id=ship_id):
+            return {"area": "shipping", "key": str(ship_id)}
+        case UseWharf():
+            return {"area": "shipping", "key": "wharf"}
+        case ChooseCraftsmanBonusGood(good=good):
+            return {"area": "goods", "key": good.value}
+        case ProduceGoods():
+            return {"area": "goods", "key": "produce"}
+        case PassOptionalAction() if decision is not None and decision in _PASS_AREAS:
+            return {"area": _PASS_AREAS[decision], "key": "pass"}
+        case _:
+            return None
+
+
+def _table_view(game: BattleSession) -> dict[str, Any]:
+    """Attach board targets without adding actions to the public legal list."""
+    with game.lock:
+        snapshot = game.view()
+        if not snapshot["actions"] or snapshot["micro"] is not None:
+            return snapshot
+
+        from puerto_rico.rl.action_codec import ActionCodec
+
+        state = game.env.state
+        decision = state.pending_decision.kind if state and state.pending_decision else None
+        for item in snapshot["actions"]:
+            target = _action_target(ActionCodec.decode(item["action_id"], state), decision)
+            if target is not None:
+                item["target"] = target
+        return snapshot
 
 
 class StrictRequest(BaseModel):
@@ -134,7 +215,7 @@ def battle_router(store: BattleSessionStore | None = None) -> APIRouter:
     def successful(game: BattleSession, request_id: str, result: dict[str, Any]) -> dict[str, Any]:
         target = get_store().get(result["child_game_id"]) if "child_game_id" in result else game
         with target.lock:
-            return {**target.view(), "receipt": game.receipt_value(request_id)}
+            return {**_table_view(target), "receipt": game.receipt_value(request_id)}
 
     @router.get("/models")
     def models(request: Request) -> Any:
@@ -150,7 +231,7 @@ def battle_router(store: BattleSessionStore | None = None) -> APIRouter:
         try:
             game = get_store().create(payload.model_dump())
             return {
-                **game.view(),
+                **_table_view(game),
                 "receipt": {"request_id": payload.request_id, "kind": "CREATE", "committed": True},
             }
         except (ValueError, OSError, RuntimeError) as exc:
@@ -159,7 +240,7 @@ def battle_router(store: BattleSessionStore | None = None) -> APIRouter:
     @router.get("/human-games/{identifier}")
     def get(identifier: str, request: Request) -> dict[str, Any]:
         forbid_query(request)
-        return get_session(identifier).view()
+        return _table_view(get_session(identifier))
 
     @router.get("/human-games/{identifier}/requests/{request_id}")
     def receipt(identifier: str, request_id: str, request: Request) -> Any:
