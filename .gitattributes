@@ -1,0 +1,3 @@
+# Keep the deployed bytes used by existing local battle v3 save fingerprints.
+src/puerto_rico/server/battle_allocation.py text eol=lf
+src/puerto_rico/server/battle_display.py text eol=lf
