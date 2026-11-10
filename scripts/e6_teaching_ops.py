@@ -7,6 +7,7 @@ import json
 import os
 import time
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from experiment_ops.core import checked, publish, read, sha
@@ -258,7 +259,7 @@ def prepare():
 
 
 def revise_waiter():
-    """Preserve the previous manifest when revising startup before any dispatch."""
+    """Preserve the previous manifest when revising startup before any science."""
     if time.time() >= CUTS["07:00"]:
         raise TimeoutError("No new engineering revision after the repair cutoff")
     old = get("control/manifest.json")
@@ -274,12 +275,38 @@ def revise_waiter():
         raise ValueError("Cannot retire a live native scope")
     with controller_lock(OWNER), controller_lock(CONTROL):
         if (
-            get("control/status.json")["stage"] != "WAITING_FOR_RAM"
-            or any((CONTROL / "tickets").glob("*.json"))
+            get("control/status.json")["stage"] not in {"WAITING_FOR_RAM", "DEPENDENCY_STOP"}
             or any((BACKUP / "budget").glob("**/*.json"))
+            or any((BACKUP / "qualification").glob("**/*.json"))
             or exists("control/seal.json")
         ):
-            raise ValueError("Revision requires zero scientific or qualification dispatches")
+            raise ValueError("Startup revision requires zero scientific or qualification work")
+        rejected_safety = []
+        for ticket_path in (CONTROL / "tickets").glob("*.json"):
+            row = read(ticket_path)
+            unit = CONTROL / "units" / ticket_path.stem
+            if (
+                row["stage"] != "safety"
+                or row["manifest"] != old_manifest
+                or (unit / "claimed").exists()
+            ):
+                raise ValueError("Startup revision found an already admitted dispatch")
+            witness = read(unit / "monitor_result.json")
+            result = witness["result"]
+            result_dir = Path(result["directory"])
+            if (
+                witness["status"] != "PASS"
+                or result["exit_code"] != 1
+                or not result_dir.is_relative_to(unit)
+            ):
+                raise ValueError("Prior safety worker did not close cleanly")
+            checked(result_dir / "closed.json", result["closed_sha256"])
+            stderr = checked(result_dir / "stderr.log", result["stderr_sha256"])
+            if "ValueError: Teaching authority is closed or inconsistent" not in stderr.read_text(
+                encoding="utf8"
+            ):
+                raise ValueError("Prior safety worker stopped for an unexpected reason")
+            rejected_safety.append(ticket_path.stem)
         current = source_manifest()
         allowed = {
             "scripts/e6_teaching_control.py",
@@ -307,6 +334,7 @@ def revise_waiter():
                 freeze=freeze,
                 old_exit=proof,
                 dispatches=0,
+                rejected_safety_tickets=rejected_safety,
                 previous_startup_gib=old["startup_gib"],
                 startup_gib=STARTUP_GIB,
                 runtime_ram_floor_gib=6,
