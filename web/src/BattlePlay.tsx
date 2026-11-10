@@ -20,6 +20,75 @@ function readNavigation(): { parent_id: string; child_id: string } | null {
 const sourceLabel = (value: string) => value === "MODEL" ? "AI" : value === "REFEREE" ? "裁判代录" : value === "SYSTEM" ? "系统" : "真人录入";
 function initialPending() { try { return readPending(); } catch { return null; } }
 
+function BattleSeatPanel({ game, sourceView }: { game: BattleGame; sourceView: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const { view } = game;
+  const buildings = new Map(view.building_supply.map(item => [item.kind, item]));
+
+  return <aside className="battle-seat-panel" data-expanded={expanded} aria-labelledby="battle-seats-title" onKeyDown={event => {
+    if (event.key === "Escape" && expanded) {
+      setExpanded(false);
+      toggle.current?.focus();
+    }
+  }}>
+    <button ref={toggle} className="battle-seat-toggle" aria-expanded={expanded} aria-controls="battle-seats" onClick={() => setExpanded(!expanded)}>
+      {expanded ? "收起玩家信息" : "查看四席玩家"}
+    </button>
+    <section id="battle-seats" aria-labelledby="battle-seats-title">
+      <div className="battle-section-heading">
+        <h2 id="battle-seats-title">玩家棋盘</h2>
+        <small>展开工位可查看人员分配</small>
+      </div>
+      <div className="battle-players">{view.players.map(player => {
+        const active = player.seat === game.actor;
+        const buildingVP = player.buildings.reduce((sum, building) => sum + (buildings.get(building.kind)?.vp ?? 0), 0);
+        const citySlots = player.buildings.reduce((sum, building) => sum + (buildings.get(building.kind)?.city_spaces ?? 1), 0);
+        const lastAction = game.last_actions?.[player.seat];
+        return <article className={"battle-player seat-" + player.seat + (active ? " is-active" : "")} key={player.seat}>
+          <div className="battle-player-heading">
+            <div>
+              <span className="seat-badge">座位{player.seat + 1} · {game.seat_sources[player.seat] === "MODEL" ? "AI" : "真人"}{view.governor === player.seat ? " · 总督" : ""}</span>
+              <h3 title={game.seat_names[player.seat] ?? player.name}>{game.seat_names[player.seat] ?? player.name}</h3>
+            </div>
+            <div className="battle-seat-state">
+              {active && <strong>{game.paused || sourceView ? "当前席" : "行动中"}</strong>}
+              <span>{roles[player.selected_role ?? ""] ?? "未选角色"}</span>
+            </div>
+          </div>
+          <div className="battle-player-stats">
+            <span>金币 <b>{player.doubloons}</b></span>
+            <span>筹码 VP <b>{player.secret_vp ?? "—"}</b></span>
+            <span title="建筑基础胜利点">建筑 VP <b>{buildingVP}</b></span>
+            <span title="圣胡安待命殖民者">待命 <b>{player.san_juan_colonists}</b></span>
+          </div>
+          <div className="battle-goods">{Object.entries(player.goods).map(([good, count]) => <span key={good} className={count ? "" : "is-zero"}>{goods[good] ?? good} <b>{count}</b></span>)}</div>
+          {lastAction ? <details className="battle-last-action">
+              <summary>上一步：{lastAction.label}</summary>
+              <small>第{lastAction.round}轮 · {roles[lastAction.role ?? ""] ?? "选择角色"} · {lastAction.source === "MODEL" ? "AI" : sourceLabel(lastAction.submitter)}</small>
+              <ul>{actionPresentation(lastAction, game.seat_names, view).map((line, index) => <li key={index}>{line}</li>)}</ul>
+            </details> : <div className="battle-last-action">上一步：尚无已完成行动</div>}
+          <details className="battle-seat-worksites">
+            <summary>岛屿 {player.plantations.length + player.quarries.length}/12 · 城市 {citySlots}/12</summary>
+            <small>数字为已上工人数／容量</small>
+            <h4>岛屿</h4>
+            <div className="battle-tile-grid">
+              {player.plantations.map((tile, index) => <span key={"p" + index}>{goods[tile.kind] ?? tile.kind}<b>{tile.colonists}/1</b></span>)}
+              {player.quarries.map((tile, index) => <span key={"q" + index}>采石场<b>{tile.colonists}/1</b></span>)}
+              {!player.plantations.length && !player.quarries.length && <small>空岛屿</small>}
+            </div>
+            <h4>城市</h4>
+            <div className="battle-tile-grid battle-city">
+              {player.buildings.map(building => <span key={building.kind}>{buildings.get(building.kind)?.name ?? building.kind}<b>{building.colonists}/{buildings.get(building.kind)?.capacity ?? "?"}</b></span>)}
+              {!player.buildings.length && <small>尚无建筑</small>}
+            </div>
+          </details>
+        </article>;
+      })}</div>
+    </section>
+  </aside>;
+}
+
 export default function BattlePlay() {
   const [game, setGame] = useState<BattleGame | null>(null);
   const [models, setModels] = useState<RegisteredModel[]>([]);
@@ -418,65 +487,52 @@ export default function BattlePlay() {
     </section> : <>
       <div className="battle-round-bar">
         <div><strong>第 {view.round} 轮</strong><span>{game.mode === "H1_A3" ? "1 真人 · 3 AI" : "3 真人 · 1 AI"}</span></div>
-        <nav aria-label="棋盘分区"><a href="#battle-current">当前行动</a><a href="#battle-seats">玩家棋盘</a><a href="#battle-shared">公共区</a><a href="#battle-log">对局记录</a></nav>
+        <nav aria-label="棋盘分区"><a href="#battle-current">当前行动</a><a href="#battle-shared">公共区</a><a href="#battle-log">对局记录</a></nav>
         {typeof game.parent?.game_id === "string" && <button disabled={locked} onClick={() => void openSource(String(game.parent!.game_id))}>查看来源对局</button>}
       </div>
       {sourceView && navigation && <section className="battle-pending"><strong>来源对局只读查看</strong><span>不会在此派发AI或改动原局。历史编号属于当前来源分支。</span><button disabled={locked} onClick={() => void openSession(navigation.child_id)}>返回修正分支</button><code>{navigation.child_id}</code></section>}
-      <section id="battle-current" className="battle-action-bar" aria-label="当前行动">
-        <div className="battle-action-heading"><div><span className="battle-kicker">{roles[view.current_role ?? ""] ?? "选择角色"}</span><h2>{view.game_over ? "对局结束" : "行动：" + actorName}</h2></div>
-          <div className="battle-actions-meta">{game.mode === "H3_A1" && !game.bot_pending && !game.paused && <label>录入来源<select aria-label="录入来源" value={submitter} onChange={event => setSubmitter(event.target.value as typeof submitter)}><option value="REFEREE">裁判代录</option><option value="HUMAN">本人录入</option></select></label>}{(!view.game_over || game.mode === "H3_A1") && <button disabled={sourceView || working === "核验对局保存" || (game.paused ? locked : pauseWanted)} onClick={() => game.paused ? void resume() : requestPause()}>{game.paused ? "手动继续对局" : pauseWanted ? "等待暂停确认" : "暂停 / 裁判修正"}</button>}</div></div>
-        {game.paused ? <p className="battle-warning">对局已暂停。可核验棋盘和历史；修正分支创建后仍需手动继续。</p> : game.bot_pending ? <p>AI按本局冻结模型计算，完成后自动保存。可请求暂停。</p> : <p>本次提交归属 <strong>{actorName}</strong> · {game.mode === "H3_A1" ? sourceLabel(submitter) : "真人录入"}，共用电脑不核验实际点击者身份。</p>}
-        {!game.allocation && game.micro && <div className="battle-micro"><strong>{game.micro.kind === "mayor" ? "殖民者分配" : "仓储选择"}</strong>{game.micro.kind === "mayor" ? <><span>总计{game.micro.total}人 · 剩余{game.micro.remaining}人</span><div>{game.micro.targets?.map((target, index) => <span className={index === game.micro!.index ? "is-current" : ""} key={index}>{target.label} {game.micro!.values[index] ?? 0}/{target.label === "圣胡安" ? "不限" : target.capacity}</span>)}</div></> : <div>{game.micro.goods?.map((good, index) => <span className={index === game.micro!.index ? "is-current" : ""} key={good}>{goods[good] ?? good}：保留{game.micro!.values[index] ?? 0}/{game.micro!.current?.[index]}</span>)}</div>}<small>按目标选择数量；最后确认完整方案。</small></div>}
-        {game.allocation && <MayorAllocationEditor key={mayorDraftIdentity(game, game.allocation)} game={game} allocation={game.allocation} locked={locked} readOnly={sourceView} onSubmit={placements => mutate("提交完整殖民者分配", "/colonist-allocation", { actor: game.allocation!.actor, placements, submitter: game.mode === "H3_A1" ? submitter : "HUMAN" })} />}
-        {view.current_role === "trader" && <TradingHouse contents={view.trading_house} compact summary={tradeSummary} highlightIndex={tradeHighlight} highlightToken={tradeToken} />}
-        <div className="battle-legal-actions">{(!game.allocation ? game.actions : []).map(action => <button className="battle-primary" key={action.action_id} disabled={locked || sourceView || game.paused || pauseWanted} onClick={() => void mutate("提交行动", "/actions", { actor, action_id: action.action_id, submitter: game.mode === "H3_A1" ? submitter : "HUMAN" })}>{action.label}</button>)}</div>
-      </section>
-      <section className="battle-playback" aria-label="AI播放控制">
-        <div><h2>{automatic ? "自动播放" : stepRequested ? "正在完成一个动作" : "播放已暂停"}</h2><p>{groupActive ? "当前AI动作的微步骤已保存，继续将完成同一动作。" : "每一步为一个完整行动，播放暂停时仍可手动落子。"}</p></div>
-        <label>动作间隔<select aria-label="AI动作间隔" value={playbackSpeed} onChange={event => changeSpeed(Number(event.target.value))}>{PLAYBACK_SPEEDS.map(seconds => <option key={seconds} value={seconds}>{seconds}秒</option>)}</select></label>
-        <button aria-pressed={automatic || stepRequested} disabled={!automatic && !stepRequested && (sourceView || game.paused || view.game_over || Boolean(error) || Boolean(working) || Boolean(pending) || !pageVisible)} onClick={() => automatic || stepRequested ? pausePlayback() : startPlayback()}>{automatic || stepRequested ? "暂停播放" : "自动播放"}</button>
-        <button disabled={locked || sourceView || game.paused || view.game_over || !game.bot_pending || Boolean(error) || !pageVisible} onClick={requestOneAction}>下一个完整动作</button>
-        <details className="battle-playback-help"><summary>播放与暂停说明</summary><p>播放暂停只停止本页派发。在途操作仍会核验保存，裁判暂停则会写入服务端。</p></details>
-      </section>
-      {presentation && <section className="battle-presentation" aria-label="本次完整行动"><strong>{game.seat_names[presentation.action.actor]} · {presentation.action.label}</strong><ol aria-live="polite">{presentation.lines.slice(0, presentation.revealed).map((line, index) => <li key={index}>{line}</li>)}</ol></section>}
-      <section id="battle-seats" aria-labelledby="battle-seats-title" className="battle-board-section">
-        <div className="battle-section-heading"><h2 id="battle-seats-title">玩家棋盘</h2><small>工位数值表示已上工人数／容量</small></div>
-        <div className="battle-players">{view.players.map(player => {
-        const buildingVP = player.buildings.reduce((sum, building) => sum + (view.building_supply.find(item => item.kind === building.kind)?.vp ?? 0), 0);
-        const lastAction = game.last_actions?.[player.seat];
-        return <article className={"battle-player seat-" + player.seat + (player.seat === actor ? " is-active" : "")} key={player.seat}>
-          <div className="battle-player-heading">
-            <div><span className="seat-badge">座位{player.seat + 1} · {game.seat_sources[player.seat] === "MODEL" ? "AI" : "真人"}{view.governor === player.seat ? " · 总督" : ""}</span><h3>{game.seat_names[player.seat] ?? player.name}</h3></div>
-            <div className="battle-seat-state">{player.seat === actor && <strong>{game.paused || sourceView ? "当前席" : "行动中"}</strong>}<span>{roles[player.selected_role ?? ""] ?? "未选角色"}</span></div>
-          </div>
-          <div className="battle-player-stats"><span>金币 <b>{player.doubloons}</b></span><span>筹码 VP <b>{player.secret_vp ?? "—"}</b></span><span>建筑基础 VP <b>{buildingVP}</b></span><span title="圣胡安待命殖民者">待命殖民者 <b>{player.san_juan_colonists}</b></span></div>
-          <div className="battle-goods">{Object.entries(player.goods).map(([good, count]) => <span key={good} className={count ? "" : "is-zero"}>{goods[good] ?? good} <b>{count}</b></span>)}</div>
-          <div className="battle-last-action"><span>上一步：{lastAction?.label ?? "尚无已完成行动"}</span>{lastAction && <><small>第{lastAction.round}轮 · {roles[lastAction.role ?? ""] ?? "选择角色"} · {lastAction.source === "MODEL" ? "AI" : sourceLabel(lastAction.submitter)}</small><details><summary>查看具体结果</summary><ul>{actionPresentation(lastAction, game.seat_names, view).map((line, index) => <li key={index}>{line}</li>)}</ul></details></>}</div>
-          <div className="battle-island"><h3>岛屿 · {player.plantations.length + player.quarries.length}/12</h3><div className="battle-tile-grid">{player.plantations.map((tile, index) => <span key={"p" + index}>{goods[tile.kind] ?? tile.kind}<b>{tile.colonists}/1</b></span>)}{player.quarries.map((tile, index) => <span key={"q" + index}>采石场<b>{tile.colonists}/1</b></span>)}{!player.plantations.length && !player.quarries.length && <small>空岛屿</small>}</div></div>
-          <div className="battle-city"><h3>城市 · {player.buildings.reduce((sum, building) => sum + (view.building_supply.find(item => item.kind === building.kind)?.city_spaces ?? 1), 0)}/12</h3><div className="battle-tile-grid">{player.buildings.map(building => <span key={building.kind}>{view.building_supply.find(item => item.kind === building.kind)?.name ?? building.kind}<b>{building.colonists}/{view.building_supply.find(item => item.kind === building.kind)?.capacity ?? "?"}</b></span>)}{!player.buildings.length && <small>尚无建筑</small>}</div></div>
-        </article>;
-        })}</div>
-      </section>
-      {view.game_over && <section className="battle-results"><h2>最终得分</h2>{view.ranking_groups?.map((group, index) => <p key={index}>第{1 + (view.ranking_groups?.slice(0, index).reduce((sum, item) => sum + item.length, 0) ?? 0)}名{group.length > 1 ? "（并列）" : ""}：{group.map(seat => (game.seat_names[seat] ?? "座位" + (seat + 1)) + " " + view.final_scores?.[String(seat)] + "分").join("、")}</p>)}</section>}
-      {game.paused && game.mode === "H3_A1" && !sourceView && <CorrectionPanel key={game.game_id + ":" + game.revision} game={game} locked={locked} onDraftChange={trackCorrectionDraft} onFork={async extra => { await mutate("创建修正分支", "/fork", extra); }} />}
-      <section id="battle-shared" aria-labelledby="battle-shared-title" className="battle-board-section">
-        <div className="battle-section-heading"><h2 id="battle-shared-title">公共区</h2><small>总督 · {game.seat_names[view.governor]}（座位 {view.governor + 1}）</small></div>
-        <section className="battle-resources" aria-label="公共资源"><div>殖民者供应<strong>{view.colonist_supply}</strong></div><div>殖民船<strong>{view.colonist_ship}</strong></div><div>公共 VP<strong>{view.vp_supply}</strong></div><div>采石场<strong>{view.quarry_supply}</strong></div></section>
-        <section className="battle-roles" aria-label="角色牌">{Object.entries(view.role_doubloon_bonuses).map(([role, bonus]) => <div key={role} className={(view.role_availability[role] ? "" : "is-used ") + (view.current_role === role ? "is-current" : "")}><strong>{roles[role] ?? role}</strong><span>金币 {bonus} · {view.role_availability[role] ? "可选" : "已选"}</span></div>)}</section>
-        <div className="battle-public">
-          <div><h3>农田市场</h3><div className="battle-chips">{view.visible_plantations.map((good, index) => <span key={index}>{index + 1} {goods[good] ?? good}</span>)}</div><small>未来农田与牌堆顺序隐藏</small></div>
-          <div><h3>商品供应</h3><div className="battle-chips">{Object.entries(view.goods_supply).map(([good, count]) => <span key={good}>{goods[good] ?? good} <b>{count}</b></span>)}</div></div>
-          <TradingHouse contents={view.trading_house} summary={tradeSummary} highlightIndex={tradeHighlight} highlightToken={tradeToken} />
-          <div><h3>货船</h3><div className="battle-ships">{view.cargo_ships.map(ship => <div key={ship.ship_id}><b>{ship.load}/{ship.capacity}</b><span>{ship.good ? goods[ship.good] ?? ship.good : "空船"}</span><meter aria-label={ship.capacity + "格货船装载量"} min={0} max={ship.capacity} value={ship.load} /></div>)}</div></div>
+      <div className="battle-workspace">
+        <div className="battle-main">
+          <section id="battle-current" className="battle-action-bar" aria-label="当前行动">
+            <div className="battle-action-heading"><div><span className="battle-kicker">{roles[view.current_role ?? ""] ?? "选择角色"}</span><h2>{view.game_over ? "对局结束" : "行动：" + actorName}</h2></div>
+              <div className="battle-actions-meta">{game.mode === "H3_A1" && !game.bot_pending && !game.paused && <label>录入来源<select aria-label="录入来源" value={submitter} onChange={event => setSubmitter(event.target.value as typeof submitter)}><option value="REFEREE">裁判代录</option><option value="HUMAN">本人录入</option></select></label>}{(!view.game_over || game.mode === "H3_A1") && <button disabled={sourceView || working === "核验对局保存" || (game.paused ? locked : pauseWanted)} onClick={() => game.paused ? void resume() : requestPause()}>{game.paused ? "手动继续对局" : pauseWanted ? "等待暂停确认" : "暂停 / 裁判修正"}</button>}</div></div>
+            {game.paused ? <p className="battle-warning">对局已暂停。可核验棋盘和历史；修正分支创建后仍需手动继续。</p> : game.bot_pending ? <p>AI按本局冻结模型计算，完成后自动保存。可请求暂停。</p> : <p>本次提交归属 <strong>{actorName}</strong> · {game.mode === "H3_A1" ? sourceLabel(submitter) : "真人录入"}，共用电脑不核验实际点击者身份。</p>}
+            {!game.allocation && game.micro && <div className="battle-micro"><strong>{game.micro.kind === "mayor" ? "殖民者分配" : "仓储选择"}</strong>{game.micro.kind === "mayor" ? <><span>总计{game.micro.total}人 · 剩余{game.micro.remaining}人</span><div>{game.micro.targets?.map((target, index) => <span className={index === game.micro!.index ? "is-current" : ""} key={index}>{target.label} {game.micro!.values[index] ?? 0}/{target.label === "圣胡安" ? "不限" : target.capacity}</span>)}</div></> : <div>{game.micro.goods?.map((good, index) => <span className={index === game.micro!.index ? "is-current" : ""} key={good}>{goods[good] ?? good}：保留{game.micro!.values[index] ?? 0}/{game.micro!.current?.[index]}</span>)}</div>}<small>按目标选择数量；最后确认完整方案。</small></div>}
+            {game.allocation && <MayorAllocationEditor key={mayorDraftIdentity(game, game.allocation)} game={game} allocation={game.allocation} locked={locked} readOnly={sourceView} onSubmit={placements => mutate("提交完整殖民者分配", "/colonist-allocation", { actor: game.allocation!.actor, placements, submitter: game.mode === "H3_A1" ? submitter : "HUMAN" })} />}
+            {view.current_role === "trader" && <TradingHouse contents={view.trading_house} compact summary={tradeSummary} highlightIndex={tradeHighlight} highlightToken={tradeToken} />}
+            <div className="battle-legal-actions">{(!game.allocation ? game.actions : []).map(action => <button className="battle-primary" key={action.action_id} disabled={locked || sourceView || game.paused || pauseWanted} onClick={() => void mutate("提交行动", "/actions", { actor, action_id: action.action_id, submitter: game.mode === "H3_A1" ? submitter : "HUMAN" })}>{action.label}</button>)}</div>
+          </section>
+          <section className="battle-playback" aria-label="AI播放控制">
+            <div><h2>{automatic ? "自动播放" : stepRequested ? "正在完成一个动作" : "播放已暂停"}</h2><p>{groupActive ? "当前AI动作的微步骤已保存，继续将完成同一动作。" : "每一步为一个完整行动，播放暂停时仍可手动落子。"}</p></div>
+            <label>动作间隔<select aria-label="AI动作间隔" value={playbackSpeed} onChange={event => changeSpeed(Number(event.target.value))}>{PLAYBACK_SPEEDS.map(seconds => <option key={seconds} value={seconds}>{seconds}秒</option>)}</select></label>
+            <button aria-pressed={automatic || stepRequested} disabled={!automatic && !stepRequested && (sourceView || game.paused || view.game_over || Boolean(error) || Boolean(working) || Boolean(pending) || !pageVisible)} onClick={() => automatic || stepRequested ? pausePlayback() : startPlayback()}>{automatic || stepRequested ? "暂停播放" : "自动播放"}</button>
+            <button disabled={locked || sourceView || game.paused || view.game_over || !game.bot_pending || Boolean(error) || !pageVisible} onClick={requestOneAction}>下一个完整动作</button>
+            <details className="battle-playback-help"><summary>播放与暂停说明</summary><p>播放暂停只停止本页派发。在途操作仍会核验保存，裁判暂停则会写入服务端。</p></details>
+          </section>
+          {presentation && <section className="battle-presentation" aria-label="本次完整行动"><strong>{game.seat_names[presentation.action.actor]} · {presentation.action.label}</strong><ol aria-live="polite">{presentation.lines.slice(0, presentation.revealed).map((line, index) => <li key={index}>{line}</li>)}</ol></section>}
+          {view.game_over && <section className="battle-results"><h2>最终得分</h2>{view.ranking_groups?.map((group, index) => <p key={index}>第{1 + (view.ranking_groups?.slice(0, index).reduce((sum, item) => sum + item.length, 0) ?? 0)}名{group.length > 1 ? "（并列）" : ""}：{group.map(seat => (game.seat_names[seat] ?? "座位" + (seat + 1)) + " " + view.final_scores?.[String(seat)] + "分").join("、")}</p>)}</section>}
+          {game.paused && game.mode === "H3_A1" && !sourceView && <CorrectionPanel key={game.game_id + ":" + game.revision} game={game} locked={locked} onDraftChange={trackCorrectionDraft} onFork={async extra => { await mutate("创建修正分支", "/fork", extra); }} />}
+          <section id="battle-shared" aria-labelledby="battle-shared-title" className="battle-board-section">
+            <div className="battle-section-heading"><h2 id="battle-shared-title">公共区</h2><small>总督 · {game.seat_names[view.governor]}（座位 {view.governor + 1}）</small></div>
+            <section className="battle-resources" aria-label="公共资源"><div>殖民者供应<strong>{view.colonist_supply}</strong></div><div>殖民船<strong>{view.colonist_ship}</strong></div><div>公共 VP<strong>{view.vp_supply}</strong></div><div>采石场<strong>{view.quarry_supply}</strong></div></section>
+            <section className="battle-roles" aria-label="角色牌">{Object.entries(view.role_doubloon_bonuses).map(([role, bonus]) => <div key={role} className={(view.role_availability[role] ? "" : "is-used ") + (view.current_role === role ? "is-current" : "")}><strong>{roles[role] ?? role}</strong><span>金币 {bonus} · {view.role_availability[role] ? "可选" : "已选"}</span></div>)}</section>
+            <div className="battle-public">
+              <div><h3>农田市场</h3><div className="battle-chips">{view.visible_plantations.map((good, index) => <span key={index}>{index + 1} {goods[good] ?? good}</span>)}</div><small>未来农田与牌堆顺序隐藏</small></div>
+              <div><h3>商品供应</h3><div className="battle-chips">{Object.entries(view.goods_supply).map(([good, count]) => <span key={good}>{goods[good] ?? good} <b>{count}</b></span>)}</div></div>
+              <TradingHouse contents={view.trading_house} summary={tradeSummary} highlightIndex={tradeHighlight} highlightToken={tradeToken} />
+              <div><h3>货船</h3><div className="battle-ships">{view.cargo_ships.map(ship => <div key={ship.ship_id}><b>{ship.load}/{ship.capacity}</b><span>{ship.good ? goods[ship.good] ?? ship.good : "空船"}</span><meter aria-label={ship.capacity + "格货船装载量"} min={0} max={ship.capacity} value={ship.load} /></div>)}</div></div>
+            </div>
+            <details className="battle-market"><summary>建筑市场 · 标价未扣特权与采石场折扣</summary><div>{view.building_supply.map(item => <span key={item.kind} className={item.count ? "" : "is-zero"}><b>{item.name}</b><small>余{item.count} · 钱{item.cost} · VP{item.vp} · {item.capacity}人</small></span>)}</div></details>
+          </section>
+          <div id="battle-log" className="battle-bottom"><section><h2>公开事件</h2><button disabled={readingEvents} onClick={() => void readMoreEvents()}>{readingEvents ? "读取历史中…" : eventArchive?.game_id === game.game_id ? eventArchive.has_more ? "继续读取历史事件" : "读取新增事件" : "从头读取完整事件"}</button><small> {eventArchive?.game_id === game.game_id ? "历史已读" : "最近"} {displayedEvents.length}条</small><ol className="battle-event-list">{displayedEvents.slice().reverse().map((event, index) => <li key={index}>{publicEventText(event, game.seat_names, view)}</li>)}</ol></section>
+            <section><h2>决策批注</h2><select aria-label="批注对应动作" value={annotationSeq} onChange={event => setAnnotationSeq(event.target.value)}><option value="">选择已保存的真人动作</option>{game.human_decisions.map(item => <option key={item.sequence} value={item.sequence}>#{item.sequence} · {item.actor == null ? "" : game.seat_names[item.actor] + " · "}{item.label}</option>)}</select><textarea aria-label="决策批注" maxLength={4000} placeholder="记录思路，批注不改变棋盘或自动作为训练数据。" value={annotation} onChange={event => setAnnotation(event.target.value)} /><button disabled={locked || sourceView || !annotation.trim() || annotationSeq === ""} onClick={() => void mutate("保存批注", "/annotations", { target_seq: Number(annotationSeq), text: annotation.trim(), submitter: game.mode === "H3_A1" ? submitter : "HUMAN" }).then(() => { if (!pendingRef.current) setAnnotation(""); })}>保存批注</button><div>{game.annotations.map((item, index) => <p key={index}>#{item.target_seq ?? item.sequence} {item.text}</p>)}</div></section></div>
+          <footer className="battle-footer">
+            <details className="battle-session-details"><summary>会话与保存信息</summary><div className="battle-session-line"><span>会话 {game.game_id}</span><span>分支 {game.branch_id} · 已保存 #{game.decision_seq}</span><span>{game.model.model_id} · {game.model.checkpoint_sha256.slice(0, 12)}</span><span>筹码 VP 公开 · 记录仅保存在本机</span>{game.parent && <span>修正分支 · 原历史保留</span>}</div></details>
+            <button disabled={Boolean(working)} onClick={() => void download()}>导出对局记录</button><a href={BASE + "/" + encodeURIComponent(game.game_id) + "/replay.jsonl"} download>下载 JSONL</a><button disabled={Boolean(working)} onClick={() => void refreshCurrent()}>刷新当前局</button>
+          </footer>
         </div>
-        <details className="battle-market"><summary>建筑市场 · 标价未扣特权与采石场折扣</summary><div>{view.building_supply.map(item => <span key={item.kind} className={item.count ? "" : "is-zero"}><b>{item.name}</b><small>余{item.count} · 钱{item.cost} · VP{item.vp} · {item.capacity}人</small></span>)}</div></details>
-      </section>
-      <div id="battle-log" className="battle-bottom"><section><h2>公开事件</h2><button disabled={readingEvents} onClick={() => void readMoreEvents()}>{readingEvents ? "读取历史中…" : eventArchive?.game_id === game.game_id ? eventArchive.has_more ? "继续读取历史事件" : "读取新增事件" : "从头读取完整事件"}</button><small> {eventArchive?.game_id === game.game_id ? "历史已读" : "最近"} {displayedEvents.length}条</small><ol className="battle-event-list">{displayedEvents.slice().reverse().map((event, index) => <li key={index}>{publicEventText(event, game.seat_names, view)}</li>)}</ol></section>
-        <section><h2>决策批注</h2><select aria-label="批注对应动作" value={annotationSeq} onChange={event => setAnnotationSeq(event.target.value)}><option value="">选择已保存的真人动作</option>{game.human_decisions.map(item => <option key={item.sequence} value={item.sequence}>#{item.sequence} · {item.actor == null ? "" : game.seat_names[item.actor] + " · "}{item.label}</option>)}</select><textarea aria-label="决策批注" maxLength={4000} placeholder="记录思路，批注不改变棋盘或自动作为训练数据。" value={annotation} onChange={event => setAnnotation(event.target.value)} /><button disabled={locked || sourceView || !annotation.trim() || annotationSeq === ""} onClick={() => void mutate("保存批注", "/annotations", { target_seq: Number(annotationSeq), text: annotation.trim(), submitter: game.mode === "H3_A1" ? submitter : "HUMAN" }).then(() => { if (!pendingRef.current) setAnnotation(""); })}>保存批注</button><div>{game.annotations.map((item, index) => <p key={index}>#{item.target_seq ?? item.sequence} {item.text}</p>)}</div></section></div>
-      <footer className="battle-footer">
-        <details className="battle-session-details"><summary>会话与保存信息</summary><div className="battle-session-line"><span>会话 {game.game_id}</span><span>分支 {game.branch_id} · 已保存 #{game.decision_seq}</span><span>{game.model.model_id} · {game.model.checkpoint_sha256.slice(0, 12)}</span><span>筹码 VP 公开 · 记录仅保存在本机</span>{game.parent && <span>修正分支 · 原历史保留</span>}</div></details>
-        <button disabled={Boolean(working)} onClick={() => void download()}>导出对局记录</button><a href={BASE + "/" + encodeURIComponent(game.game_id) + "/replay.jsonl"} download>下载 JSONL</a><button disabled={Boolean(working)} onClick={() => void refreshCurrent()}>刷新当前局</button>
-      </footer>
+        <BattleSeatPanel key={game.game_id} game={game} sourceView={sourceView} />
+      </div>
     </>}
     <span className="battle-storage-note" data-pending-storage={BATTLE_PENDING} />
   </main>;
