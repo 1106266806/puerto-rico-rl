@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Any
 
 from experiment_ops.core import checked, publish, read, sha
-from experiment_ops.native import controller_lock, register
+from experiment_ops.native import controller_lock, register, verify_exit
 
 from puerto_rico.rl import generalist_spec as spec
 from scripts import e6_coverage_ops as coverage
@@ -105,6 +105,22 @@ def dev_schedule():
         for p in range(3)
         for trained in (0, 1)
     ]
+
+
+def game_path(p, i):
+    return f"collection/P{p}/{i:03}.json"
+
+
+def dataset_path(p):
+    return f"datasets/P{p}.json"
+
+
+def train_path(p, u):
+    return f"learning/P{p}/{u:03}.json"
+
+
+def dev_path(mode, table, i, p, taught):
+    return f"dev/{mode}/{table}/P{p}_{taught}/{i:03}.json"
 
 
 def exists(name):
@@ -238,6 +254,63 @@ def prepare():
         digest = put("control/manifest.json", manifest)
         put("control/status.json", dict(stage="PREPARED", dispatch_allowed=True, at=time.time()))
         print(json.dumps(dict(manifest=digest, commit=freeze["commit"], **manifest)), flush=True)
+
+
+def revise_waiter():
+    """Preserve an old zero-dispatch manifest when only light startup plumbing changed."""
+    if time.time() >= CUTS["07:00"]:
+        raise TimeoutError("No new engineering revision after the repair cutoff")
+    old = get("control/manifest.json")
+    old_freeze = get("control/freeze.json")
+    old_manifest = authority_sha("manifest")
+    proof = read(CONTROL / "zero_dispatch_owner_retirement.json")
+    lock_rows = [
+        dict(path=str(p), sha256=sha(p))
+        for root in (CONTROL, OWNER)
+        for p in root.rglob("controller.lock")
+    ]
+    if proof["status"] != "PASS" or verify_exit([CONTROL, OWNER], lock_rows)["status"] != "PASS":
+        raise ValueError("Cannot retire a live native scope")
+    with controller_lock(OWNER), controller_lock(CONTROL):
+        if (
+            get("control/status.json")["stage"] != "WAITING_FOR_RAM"
+            or any((CONTROL / "tickets").glob("*.json"))
+            or any((BACKUP / "budget").glob("**/*.json"))
+            or exists("control/seal.json")
+        ):
+            raise ValueError("Revision requires zero scientific or qualification dispatches")
+        current = source_manifest()
+        allowed = {
+            "scripts/e6_teaching_control.py",
+            "scripts/e6_teaching_ops.py",
+            "scripts/e6_teaching_work.py",
+            "scripts/e6_teaching_score.py",
+        }
+        if current["files"].keys() != old_freeze["files"].keys() or any(
+            digest != old_freeze["files"][name] and name not in allowed
+            for name, digest in current["files"].items()
+        ):
+            raise ValueError("Unrelated dependency changed during zero-dispatch revision")
+        if schedule() != json.loads(json.dumps(plan())):
+            raise ValueError("Zero-dispatch revision cannot change the registered schedule")
+        freeze = put("control/freeze.json", current)
+        digest = put(
+            "control/manifest.json", old | dict(freeze=freeze, parent_manifest=old_manifest)
+        )
+        put(
+            "control/waiter_revision.json",
+            dict(
+                previous_manifest=old_manifest,
+                manifest=digest,
+                previous_freeze=old["freeze"],
+                freeze=freeze,
+                old_exit=proof,
+                dispatches=0,
+                resource_rules_unchanged=True,
+            ),
+        )
+        put("control/status.json", dict(stage="PREPARED", dispatch_allowed=True, at=time.time()))
+        print(dict(manifest=digest, commit=current["commit"], dispatches=0), flush=True)
 
 
 def admit(*, sources=False):

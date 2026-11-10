@@ -13,9 +13,8 @@ import psutil
 from experiment_ops.core import Deadline, checked, publish, read, sha
 from experiment_ops.native import controller_lock, register, verify_exit
 
-from scripts import e6_coverage_control as existing_control
-from scripts import e6_student_monitor as old_monitor
 from scripts import e6_teaching_ops as ops
+from scripts import generalist_monitor as old_monitor
 from scripts.critic_binding import adapted, bind
 from scripts.e6_entry_control import seal as prior_seal
 from scripts.p2_diag_monitor import Journal as NativeJournal
@@ -38,7 +37,9 @@ MAXIMA = {
 QUAL = "qualification/result.json"
 
 
-class Journal(existing_control.Journal):
+class Journal(old_monitor.Journal):
+    next_size_check = 0.0
+
     def append(self, rss, free):
         ops.guard()
         now = time.monotonic()
@@ -50,7 +51,7 @@ class Journal(existing_control.Journal):
             self.flush()
 
 
-monitor = bind(old_monitor._monitor, ops=ops, Journal=Journal)
+monitor = bind(old_monitor, ops=ops, Journal=Journal)
 # Use the same independent dual asset inventory and witness archive as the admitted G1.
 seal = adapted(
     prior_seal,
@@ -301,19 +302,17 @@ def qualify():
 
 
 def science():
-    from scripts import e6_teaching_work as work
-
     qualify()
     for start in range(0, 128, 4):
         for p in range(3):
-            if not all(ops.exists(work.game_path(p, i)) for i in range(start, start + 4)):
+            if not all(ops.exists(ops.game_path(p, i)) for i in range(start, start + 4)):
                 dispatch("collect", p, start)
         status("COLLECTION", games=3 * (start + 4), target=384)
     ops.put("collection/complete.json", dict(games=384, phase="all_parents"))
     for p in range(3):
-        if not ops.exists(work.dataset_path(p)):
+        if not ops.exists(ops.dataset_path(p)):
             dispatch("select", p)
-    labels = [ops.get(work.dataset_path(p)) for p in range(3)]
+    labels = [ops.get(ops.dataset_path(p)) for p in range(3)]
     if any(r["status"] != "PASS" for r in labels):
         status(
             "DATA_COVERAGE_INSUFFICIENT",
@@ -326,14 +325,14 @@ def science():
     ops.put("datasets/complete.json", dict(status="PASS", labels=sum(r["count"] for r in labels)))
     for start in range(0, 500, 50):
         for p in range(3):
-            if not ops.exists(work.train_path(p, start + 50)):
+            if not ops.exists(ops.train_path(p, start + 50)):
                 dispatch("train", p, start)
         status("LEARNING", updates=3 * (start + 50), target=1500)
     ops.put("learning/complete.json", dict(updates=1500, semantic_draws=96000))
     for index, key in enumerate(ops.dev_schedule()):
         mode, table, start, p, taught = key
         if not all(
-            ops.exists(work.dev_path(mode, table, i, p, taught))
+            ops.exists(ops.dev_path(mode, table, i, p, taught))
             for i in range(start, start + ops.EVAL_BLOCK)
         ):
             dispatch("dev", index)
@@ -430,9 +429,17 @@ if __name__ == "__main__":
     mode, *args = sys.argv[1:]
     if mode == "worker" and len(args) >= 2:
         worker(args[0], args[1], [int(i) for i in args[2:]])
-    elif not args and mode in {"prepare", "run", "supervise", "witness", "finalize"}:
+    elif not args and mode in {
+        "prepare",
+        "revise-waiter",
+        "run",
+        "supervise",
+        "witness",
+        "finalize",
+    }:
         {
             "prepare": ops.prepare,
+            "revise-waiter": ops.revise_waiter,
             "run": run,
             "supervise": supervise,
             "witness": witness,

@@ -8,7 +8,8 @@ import numpy as np
 
 from puerto_rico.rl import generalist_spec as spec
 from scripts import e6_teaching_ops as ops
-from scripts.e6_teaching_work import dev_path, restored, train_path
+from scripts.e6_teaching_ops import dev_path, train_path
+from scripts.e6_teaching_work import restored
 
 
 def outcome(game):

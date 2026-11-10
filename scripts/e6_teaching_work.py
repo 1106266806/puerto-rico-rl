@@ -24,6 +24,7 @@ from scripts.critic_binding import bind
 from scripts.e6_student_data import actor_semantic, parent_model, select_labels
 from scripts.e6_student_learning_state import Learner
 from scripts.e6_student_qualification import equal, isolation
+from scripts.e6_teaching_ops import dataset_path, dev_path, game_path, train_path
 from scripts.p2_transactions import fingerprint
 
 
@@ -67,18 +68,6 @@ def audit_label(record):
             raise ValueError("Invalid observation/teacher micro-prefix")
     if record["nonforced"] != any(not row["forced"] for row in record["steps"]):
         raise ValueError("Invalid forced-action label accounting")
-
-
-def game_path(p, i):
-    return f"collection/P{p}/{i:03}.json"
-
-
-def dataset_path(p):
-    return f"datasets/P{p}.json"
-
-
-def train_path(p, u):
-    return f"learning/P{p}/{u:03}.json"
 
 
 def checkpoint(name, value, **fields):
@@ -392,10 +381,6 @@ def evaluate_game(scene, model, mode, check):
     result = lane.result()
     result["terminal_rank"] = terminal_rank(result["ranking_groups"], scene["seat"])
     return result
-
-
-def dev_path(mode, table, i, p, taught):
-    return f"dev/{mode}/{table}/P{p}_{taught}/{i:03}.json"
 
 
 def evaluate(mode, table, start, p, taught, check, qualification=False):
