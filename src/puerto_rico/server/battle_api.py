@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 RequestID = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,80}$")]
 SeatName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
 Seat = Annotated[StrictInt, Field(ge=0, le=3)]
+PREFERRED_MODEL = "evolver-1.52"
 
 _PASS_AREAS = {
     DecisionKind.HACIENDA_OPTION: "plantations",
@@ -116,7 +117,7 @@ class CreateBattleRequest(StrictRequest):
     seat_names: list[SeatName] = Field(
         default_factory=lambda: ["玩家1", "玩家2", "玩家3", "玩家4"], min_length=4, max_length=4
     )
-    model_id: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]{1,80}$")] = "F21_r0A"
+    model_id: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]{1,80}$")] | None = None
 
 
 class CursorRequest(StrictRequest):
@@ -230,7 +231,12 @@ def battle_router(store: BattleSessionStore | None = None) -> APIRouter:
     def models(request: Request) -> Any:
         forbid_query(request)
         try:
-            return {"models": get_store().list_models()}
+            catalog = get_store().list_models()
+            if any(model["model_id"] == PREFERRED_MODEL for model in catalog):
+                catalog = [
+                    {**model, "default": model["model_id"] == PREFERRED_MODEL} for model in catalog
+                ]
+            return {"models": catalog}
         except (ValueError, OSError, RuntimeError) as exc:
             return error(exc)
 
@@ -238,7 +244,20 @@ def battle_router(store: BattleSessionStore | None = None) -> APIRouter:
     def create(payload: CreateBattleRequest, request: Request) -> Any:
         forbid_query(request)
         try:
-            game = get_store().create(payload.model_dump())
+            table = get_store()
+            spec = payload.model_dump()
+            if payload.model_id is None:
+                catalog = table.list_models()
+                ids = [model["model_id"] for model in catalog]
+                spec["model_id"] = (
+                    PREFERRED_MODEL
+                    if PREFERRED_MODEL in ids
+                    else next(
+                        (model["model_id"] for model in catalog if model.get("default")),
+                        ids[0] if ids else "F21_r0A",
+                    )
+                )
+            game = table.create(spec)
             return {
                 **_table_view(game),
                 "receipt": {"request_id": payload.request_id, "kind": "CREATE", "committed": True},

@@ -1,6 +1,22 @@
 export const BATTLE_LAST = "puerto-rico-battle-ux-session-v3";
 export const BATTLE_PENDING = "puerto-rico-battle-ux-pending-v3";
 export const BATTLE_EXITED = "puerto-rico-battle-ux-exited-v3";
+export const BATTLE_NAVIGATION = "puerto-rico-battle-ux-navigation-v3";
+
+export function resetBrowserSaves(resetId: string | undefined) {
+  if (!resetId) return;
+  const marker = "puerto-rico-battle-save-reset";
+  if (localStorage.getItem(marker) === resetId) return;
+  for (const key of [BATTLE_LAST, BATTLE_PENDING, BATTLE_EXITED, BATTLE_NAVIGATION]) {
+    localStorage.removeItem(key);
+  }
+  for (let index = localStorage.length - 1; index >= 0; index--) {
+    const key = localStorage.key(index);
+    if (key?.startsWith("puerto-rico-battle-ux-mayor-draft-v3:")
+      || key?.startsWith("puerto-rico-battle-ux-captain-draft-v1:")) localStorage.removeItem(key);
+  }
+  localStorage.setItem(marker, resetId);
+}
 export type PendingRequest = {
   version: 2; game_id: string | null; path: string; kind: string;
   body: Record<string, unknown>; created_at: string;

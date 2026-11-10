@@ -35,7 +35,7 @@ export type BattleGame = {
   view: BattleView;
 };
 export type RegisteredModel = {
-  model_id: string; name?: string; label?: string; available?: boolean; reason?: string; checkpoint_sha256?: string;
+  model_id: string; name?: string; label?: string; available?: boolean; default?: boolean; reason?: string; checkpoint_sha256?: string;
 };
 export const roles: Record<string, string> = { settler: "移民", mayor: "市长", builder: "建筑师", craftsman: "工匠", trader: "商人", captain: "船长", prospector: "淘金者" };
 export const goods: Record<string, string> = { corn: "玉米", indigo: "靛蓝", sugar: "糖", tobacco: "烟草", coffee: "咖啡" };

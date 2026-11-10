@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { battleApi, BattleApiError, BATTLE_EXITED, BATTLE_LAST, BATTLE_PENDING, clearAcknowledged, persistPending, readPending, snapshotIsOlder, type PendingRequest } from "./battleClient";
+import { battleApi, BattleApiError, BATTLE_EXITED, BATTLE_LAST, BATTLE_NAVIGATION, BATTLE_PENDING, clearAcknowledged, persistPending, readPending, resetBrowserSaves, snapshotIsOlder, type PendingRequest } from "./battleClient";
 import { type BattleGame, type CaptainStorage, type ColonistAllocation, type RegisteredModel, type CompletedAction, type NamedAction, roles, goods } from "./battleTypes";
 import CorrectionPanel from "./CorrectionPanel";
 import MayorAllocationEditor, { mayorDraftIdentity, type MayorPlacements, type MayorStation, type MayorStationFor } from "./MayorAllocationEditor";
@@ -12,7 +12,10 @@ import "./battle.css";
 type MutationReceipt = { request_id: string; committed: boolean; micro_step?: boolean; semantic_action?: Record<string, unknown> | null; semantic_complete?: boolean };
 type Snapshot = BattleGame & { receipt?: MutationReceipt };
 const BASE = "/api/v2/human-games";
-const NAVIGATION = "puerto-rico-battle-ux-navigation-v3";
+const DEFAULT_MODEL = "evolver-1.52";
+const NAVIGATION = BATTLE_NAVIGATION;
+const PORTABLE = import.meta.env.VITE_PORTABLE_BATTLE === "1";
+resetBrowserSaves(import.meta.env.VITE_LOCAL_BATTLE_RESET);
 function readNavigation(): { parent_id: string; child_id: string } | null {
   try {
     const saved = JSON.parse(localStorage.getItem(NAVIGATION) ?? "null");
@@ -135,7 +138,7 @@ export default function BattlePlay() {
   const [mode, setMode] = useState<"H1_A3" | "H3_A1">("H1_A3");
   const [names, setNames] = useState(["玩家一", "玩家二", "玩家三", "玩家四"]);
   const [humanSeats, setHumanSeats] = useState([0]);
-  const [modelId, setModelId] = useState("F21_r0A");
+  const [modelId, setModelId] = useState(DEFAULT_MODEL);
   const [sessionId, setSessionId] = useState(() => localStorage.getItem(BATTLE_LAST) ?? "");
   const [exitedId, setExitedId] = useState(() => localStorage.getItem(BATTLE_EXITED));
   const [pending, setPending] = useState<PendingRequest | null>(initialPending);
@@ -242,7 +245,11 @@ export default function BattlePlay() {
     mounted.current = true;
     const token = ++generation.current;
     void battleApi<{ models: RegisteredModel[] }>("/api/v2/models").then(value => {
-      if (mounted.current) setModels(value.models);
+      if (mounted.current) {
+        setModels(value.models);
+        setModelId(current => value.models.some(model => model.model_id === current) ? current
+          : value.models.find(model => model.default)?.model_id ?? value.models[0]?.model_id ?? DEFAULT_MODEL);
+      }
     }).catch(caught => { if (mounted.current) setError(String(caught.message ?? caught)); });
     const last = localStorage.getItem(BATTLE_LAST);
     const saved = initialPending()?.game_id ?? (last !== localStorage.getItem(BATTLE_EXITED) ? last : null);
@@ -528,15 +535,15 @@ export default function BattlePlay() {
       <nav aria-label="对局操作">
         <button disabled={Boolean(working)} onClick={() => setSetupOpen(!setupOpen)}>{setupOpen ? "收起开局设置" : "新建 / 继续"}</button>
         {game && <button disabled={working === "核验对局保存"} onClick={() => void exitTable()}>保存并退出</button>}
-        <a href="http://127.0.0.1:8765/battle">旧版对局</a>
-        <a href="/">随机 Bot 桌</a>
+        {!PORTABLE && <><a href="http://127.0.0.1:8765/battle">旧版对局</a>
+          <a href="/">随机 Bot 桌</a></>}
       </nav>
       <span className={"battle-status " + (error ? "has-error" : game?.paused ? "is-paused" : "")} role="status">{status}</span>
     </header>
     {setupOpen && <section className="battle-setup">
       <div className="battle-setup-heading"><h2>开局设置</h2><span>同一电脑 · 各自计分 · 无需账户</span></div>
       <div className="battle-form-row"><label>对局模式<select aria-label="对局模式" value={mode} onChange={event => { const next = event.target.value as typeof mode; setMode(next); setHumanSeats(next === "H1_A3" ? [0] : [0, 1, 2]); }}><option value="H1_A3">1真人 ＋ 3AI</option><option value="H3_A1">3真人 ＋ 1AI</option></select></label>
-        <label>AI模型<select aria-label="AI模型" value={modelId} onChange={event => setModelId(event.target.value)}>{models.length ? models.map(model => <option key={model.model_id} value={model.model_id} disabled={model.available === false}>{model.label ?? model.name ?? model.model_id}{model.available === false ? " · 不可用" : ""}</option>) : <option value="F21_r0A">F21 r0A · 等待模型目录</option>}</select></label>
+        <label>AI模型<select aria-label="AI模型" value={modelId} onChange={event => setModelId(event.target.value)}>{models.length ? models.map(model => <option key={model.model_id} value={model.model_id} disabled={model.available === false}>{model.label ?? model.name ?? model.model_id}{model.available === false ? " · 不可用" : ""}</option>) : <option value={DEFAULT_MODEL}>Evolver 1.52 · 等待模型目录</option>}</select></label>
         <p>新局固定所选 AI 版本，继续旧局时沿用该局的 AI。</p></div>
       <div className="battle-seat-setup">{names.map((name, seat) => <div key={seat}><span className={"seat-badge seat-" + seat}>座位{seat + 1}</span><input aria-label={"座位" + (seat + 1) + "姓名"} maxLength={40} value={name} onChange={event => setNames(names.map((value, index) => index === seat ? event.target.value : value))} /><select aria-label={"座位" + (seat + 1) + "类型"} value={humanSeats.includes(seat) ? "HUMAN" : "MODEL"} onChange={event => setHumanSeats(event.target.value === "HUMAN" ? [...humanSeats, seat].sort() : humanSeats.filter(value => value !== seat))}><option value="HUMAN">真人</option><option value="MODEL">AI</option></select></div>)}</div>
       {humanSeats.length !== expectedHumans && <p className="battle-warning">本模式需要{expectedHumans}个真人座位，目前为{humanSeats.length}个。</p>}

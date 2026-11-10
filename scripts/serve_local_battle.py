@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 
-def admit_evolver(package: Path, save_root: Path) -> str:
+def admit_evolver(package: Path, save_root: Path, *, portable: bool = False) -> str:
     """Require actual OS denial for a copy outside the model package and the save tree."""
     from puerto_rico.server.battle_evolver_package import verify_package
     from puerto_rico.server.windows_lpac import LpacProcess
@@ -27,7 +27,10 @@ def admit_evolver(package: Path, save_root: Path) -> str:
             raise RuntimeError("unexpected Evolver isolation probe handshake")
         evidence = probe.request(
             {
-                "forbidden_files": [str(path) for path in (*canaries, ROOT / "AGENTS.md")],
+                "forbidden_files": [
+                    str(path)
+                    for path in (*canaries, ROOT / ("README.md" if portable else "AGENTS.md"))
+                ],
                 "readonly_file": str(package / "assets/model/evolver_generated.py"),
                 "scratch": str(package / "tmp" / f"probe-{uuid4().hex}.txt"),
             }
@@ -54,6 +57,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--registry", type=Path, help="Server-owned model registration JSON")
+    parser.add_argument("--evolver-only", action="store_true", help="Use the portable model pool")
     parser.add_argument(
         "--evolver-package", type=Path, default=ROOT / "runs/battle_evolver/package"
     )
@@ -67,6 +71,8 @@ def main() -> None:
         parser.error("port must be between 1024 and 65535")
     if args.port == 8765:
         parser.error("8765 is reserved for the original table; use 8766 or a separate test port")
+    if args.evolver_only and args.registry is not None:
+        parser.error("--evolver-only cannot be combined with --registry")
     dist = ROOT / "web" / "dist"
     if not (dist / "index.html").is_file():
         parser.error("Build the desktop first: cd web; npm ci; npm run build")
@@ -91,7 +97,11 @@ def main() -> None:
     from puerto_rico.server.battle_execution import execution_identity
     from puerto_rico.server.model_registry import ModelRegistry
 
-    registry = ModelRegistry.from_file(args.registry) if args.registry else ModelRegistry()
+    registry = (
+        ModelRegistry.from_file(args.registry)
+        if args.registry
+        else ModelRegistry(registrations=[] if args.evolver_only else None)
+    )
     data_folder = "local_battle_ux_ui_validation" if args.test_records else "local_battle_ux"
     save_root = ROOT / "runs" / data_folder
     package = args.evolver_package.absolute()
@@ -102,7 +112,11 @@ def main() -> None:
         def recheck_evolver() -> None:
             verify_package(package)
 
-        evolver = EvolverRuntime(package, admit_evolver(package, save_root), verify=recheck_evolver)
+        evolver = EvolverRuntime(
+            package,
+            admit_evolver(package, save_root, portable=args.evolver_only),
+            verify=recheck_evolver,
+        )
     except (OSError, ValueError, RuntimeError) as exc:
         print(f"Evolver unavailable: {exc}", file=sys.stderr, flush=True)
     store = BattleEvolverStore(
