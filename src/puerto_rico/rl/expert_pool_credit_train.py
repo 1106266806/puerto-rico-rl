@@ -13,6 +13,7 @@ import sys
 import threading
 import time
 import traceback
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +45,26 @@ def configure() -> None:
 def worker(
     connection: Any, assets: str, identities: list[int], run_seed: int, saved: Any, group: str
 ) -> None:
+    run_worker(
+        connection,
+        assets,
+        identities,
+        run_seed,
+        saved,
+        Lane,
+        lambda index: training_episode(index, run_seed, group[-1]),
+    )
+
+
+def run_worker(
+    connection: Any,
+    assets: str,
+    identities: list[int],
+    run_seed: int,
+    saved: Any,
+    lane_type: type[Lane],
+    episode: Callable[[int], dict[str, Any]],
+) -> None:
     configure()
     from puerto_rico.rl.expert_pool_credit import seed
     from puerto_rico.rl.expert_pool_storage_v2 import FrozenExpert
@@ -57,9 +78,9 @@ def worker(
     for policy_id in M:
         FrozenExpert(Path(assets), policy_id)
     lanes = (
-        [Lane(Path(assets), training_episode(i, run_seed, group[-1])) for i in identities]
+        [lane_type(Path(assets), episode(i)) for i in identities]
         if saved is None
-        else [Lane.restore(Path(assets), item) for item in saved["lanes"]]
+        else [lane_type.restore(Path(assets), item) for item in saved["lanes"]]
     )
     if saved is not None:
         random.setstate(saved["random"])
@@ -87,7 +108,7 @@ def worker(
                 connection.send(rows)
             elif command == "reset":
                 for local, specification in argument.items():
-                    lanes[int(local)] = Lane(Path(assets), specification)
+                    lanes[int(local)] = lane_type(Path(assets), specification)
                 connection.send(
                     {
                         int(local): {
@@ -120,6 +141,9 @@ def worker(
 
 
 class Workers:
+    worker_entry: Callable[..., None] | None = None
+    worker_context: tuple[Any, ...] = ()
+
     def __init__(self, assets: Path, run_seed: int, saved: Any = None, group: str = "C0S") -> None:
         ctx = mp.get_context("spawn")
         self.pipes, self.processes = [], []
@@ -128,7 +152,7 @@ class Workers:
                 parent, child = ctx.Pipe()
                 try:
                     process = ctx.Process(
-                        target=worker,
+                        target=self.worker_entry or worker,
                         args=(
                             child,
                             str(assets),
@@ -136,6 +160,7 @@ class Workers:
                             run_seed,
                             None if saved is None else saved[index],
                             group,
+                            *self.worker_context,
                         ),
                     )
                     process.start()
@@ -282,6 +307,12 @@ def transition_trace(rows: list[dict[str, Any]]) -> str:
 
 
 class Trainer:
+    input_contract = INPUT_CONTRACT
+    extra_observation_keys: tuple[str, ...] = ()
+    semantic_gamma: float | None = None
+    model_factory: Callable[[str], torch.nn.Module] | None = None
+    worker_factory: Callable[..., Workers] | None = None
+
     def __init__(
         self,
         kind: str,
@@ -300,7 +331,7 @@ class Trainer:
         random.seed(run_seed)
         np.random.seed(run_seed)
         torch.manual_seed(seed("initialization", run_seed))
-        self.model = ActorCritic(kind).to(device)
+        self.model = (self.model_factory or ActorCritic)(kind).to(device)
         torch.manual_seed(seed("learner-training", run_seed))
         self.activation_max: dict[str, float] = {}
         self.gradient_max: dict[str, float] = {}
@@ -330,7 +361,7 @@ class Trainer:
         if saved is not None:
             if (
                 saved.get("group") != group
-                or saved.get("input_contract") != INPUT_CONTRACT
+                or saved.get("input_contract") != self.input_contract
                 or saved["contract"] != CONTRACT
                 or (saved["kind"], saved["run_seed"])
                 != (
@@ -344,7 +375,9 @@ class Trainer:
             self.updates, self.partial = saved["updates"], saved["partial"]
             self.next_episode = saved["next_episode"]
             self.phase = saved["phase"]
-        self.workers = Workers(assets, run_seed, None if saved is None else saved["workers"], group)
+        self.workers = (self.worker_factory or Workers)(
+            assets, run_seed, None if saved is None else saved["workers"], group
+        )
         try:
             self.frames = sum(self.workers.exchange("frame"), [])
         except BaseException:
@@ -366,7 +399,7 @@ class Trainer:
     def tensors(self, frames: list[dict[str, Any]]) -> tuple[torch.Tensor, ...]:
         return tuple(
             torch.as_tensor(np.stack([f[key] for f in frames]), device=self.device)
-            for key in ("entities", "padding", "mask")
+            for key in ("entities", "padding", "mask", *self.extra_observation_keys)
         )
 
     def assign_episodes(self, following: list[dict[str, Any]]) -> list[dict[int, Any]]:
@@ -450,9 +483,9 @@ class Trainer:
             lease.check()
             if index % 16 == 0:
                 self.resources.check()
-            entities, padding, mask = self.tensors(self.frames)
+            entities, padding, mask, *extra = self.tensors(self.frames)
             with torch.inference_mode():
-                logits, values = self.model(entities, padding)
+                logits, values = self.model(entities, padding, *extra)
                 distribution = torch.distributions.Categorical(
                     logits=logits.masked_fill(~mask, -torch.inf)
                 )
@@ -480,7 +513,9 @@ class Trainer:
                     "dones": [v["done"] for v in following],
                     "semantic_commit": [v["semantic_commit"] for v in following],
                     "gamma_t": [
-                        0.99 ** int(v["semantic_commit"]) if self.group[1] == "1" else 0.99
+                        (0.99 ** int(v["semantic_commit"]) if self.group[1] == "1" else 0.99)
+                        if self.semantic_gamma is None
+                        else self.semantic_gamma ** int(v["semantic_commit"])
                         for v in following
                     ],
                     "lambda_t": [
@@ -499,7 +534,7 @@ class Trainer:
         collection_seconds = time.perf_counter() - start
         rows = self.partial
         frames = [frame for row in rows for frame in row["frames"]]
-        entities, padding, mask = self.tensors(frames)
+        entities, padding, mask, *extra = self.tensors(frames)
         actions = torch.as_tensor(
             np.array([r["actions"] for r in rows]).reshape(-1), device=self.device
         )
@@ -507,7 +542,8 @@ class Trainer:
             np.array([r["log_probs"] for r in rows]).reshape(-1), device=self.device
         )
         with torch.inference_mode():
-            _, last = self.model(*self.tensors(self.frames)[:2])
+            next_entities, next_padding, _, *next_extra = self.tensors(self.frames)
+            _, last = self.model(next_entities, next_padding, *next_extra)
         advantages, returns = compute_gae(
             np.array([r["rewards"] for r in rows]),
             np.array([r["values"] for r in rows]),
@@ -522,7 +558,8 @@ class Trainer:
         # Recompute in the same micro-batches used for updates, with frozen rollout weights.
         with torch.inference_mode():
             for begin in range(0, len(actions), 256):
-                logits, _ = self.model(entities[begin : begin + 256], padding[begin : begin + 256])
+                batch = slice(begin, begin + 256)
+                logits, _ = self.model(entities[batch], padding[batch], *(v[batch] for v in extra))
                 log = torch.distributions.Categorical(
                     logits=logits.masked_fill(~mask[begin : begin + 256], -torch.inf)
                 ).log_prob(actions[begin : begin + 256])
@@ -544,7 +581,7 @@ class Trainer:
             for begin in range(0, len(actions), 256):
                 lease.check()
                 ids = permutation[begin : begin + 256]
-                logits, value = self.model(entities[ids], padding[ids])
+                logits, value = self.model(entities[ids], padding[ids], *(v[ids] for v in extra))
                 distribution = torch.distributions.Categorical(
                     logits=logits.masked_fill(~mask[ids], -torch.inf)
                 )
@@ -659,7 +696,7 @@ class Trainer:
         return {
             "contract": CONTRACT,
             "group": self.group,
-            "input_contract": INPUT_CONTRACT,
+            "input_contract": self.input_contract,
             "phase": self.phase,
             "next_episode": self.next_episode,
             "kind": self.kind,
