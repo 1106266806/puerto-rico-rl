@@ -22,7 +22,12 @@ function ValueText({ value }: { value: unknown }) {
   if (Array.isArray(value)) return <>{value.length ? value.map(item => typeof item === "object" ? Object.values(item ?? {}).join(" / ") : String(item)).join("、") : "空"}</>;
   return <>{Object.entries(value).map(([key, item]) => key + "：" + String(item)).join("，")}</>;
 }
-export default function CorrectionPanel({ game, locked, onFork }: { game: BattleGame; locked: boolean; onFork: (extra: Record<string, unknown>) => Promise<void> }) {
+export default function CorrectionPanel({ game, locked, onFork, onDraftChange }: {
+  game: BattleGame;
+  locked: boolean;
+  onFork: (extra: Record<string, unknown>) => Promise<void>;
+  onDraftChange?: (dirty: boolean) => void;
+}) {
   const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
   const [selection, setSelection] = useState({ context: "", value: "" });
   const [loaded, setLoaded] = useState<BoardResponse | null>(null);
@@ -38,6 +43,12 @@ export default function CorrectionPanel({ game, locked, onFork }: { game: Battle
   const context = path + ":" + game.revision;
   const checkpoint = selection.context === context ? selection.value : "";
   const buildingName = (kind: string) => game.view.building_supply.find(item => item.kind === kind)?.name ?? kind;
+  const hasDraft = editing || Boolean(reason.trim());
+
+  useEffect(() => {
+    onDraftChange?.(hasDraft);
+    return () => onDraftChange?.(false);
+  }, [hasDraft, onDraftChange]);
 
   useEffect(() => {
     const token = ++historyGeneration.current;

@@ -1,5 +1,6 @@
 export const BATTLE_LAST = "puerto-rico-battle-ux-session-v3";
 export const BATTLE_PENDING = "puerto-rico-battle-ux-pending-v3";
+export const BATTLE_EXITED = "puerto-rico-battle-ux-exited-v3";
 export type PendingRequest = {
   version: 2; game_id: string | null; path: string; kind: string;
   body: Record<string, unknown>; created_at: string;
@@ -31,6 +32,7 @@ export async function battleApi<T>(path: string, body?: Record<string, unknown>)
   try {
     const response = await fetch(path, {
       method: body ? "POST" : "GET", signal: controller.signal,
+      cache: "no-store",
       headers: { "Content-Type": "application/json" },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });

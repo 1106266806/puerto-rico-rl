@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BattlePlay from "./BattlePlay";
-import { BATTLE_LAST, BATTLE_PENDING, persistPending, type PendingRequest } from "./battleClient";
+import { BATTLE_EXITED, BATTLE_LAST, BATTLE_PENDING, persistPending, type PendingRequest } from "./battleClient";
 import type { BattleGame } from "./battleTypes";
 
 const game: BattleGame = {
@@ -54,7 +54,55 @@ describe("local battle v2", () => {
     expect(JSON.parse(String(options?.body))).toMatchObject({ mode: "H1_A3", human_seats: [2], model_id: "F21_r0A" });
     expect(localStorage.getItem(BATTLE_PENDING)).toBeNull();
     expect(screen.getByText("行动：丙 · 座位3")).toBeTruthy();
-    expect(screen.getAllByText("筹码VP")).toHaveLength(4);
+    expect(screen.getAllByText("筹码 VP")).toHaveLength(4);
+  });
+
+  it("verifies the saved cursor, stays out after reload and resumes without sending an action", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    const fetchMock = mockFetch();
+    const first = render(<BattlePlay />);
+    fireEvent.click(await screen.findByRole("button", { name: "保存并退出" }));
+
+    await screen.findByText("已核验服务端存档 · 第 1 轮 · 行动编号 5");
+    expect(screen.queryByRole("region", { name: "当前行动" })).toBeNull();
+    expect(localStorage.getItem(BATTLE_EXITED)).toBe(game.game_id);
+    const gameReads = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/battle-one"));
+    expect(gameReads()).toHaveLength(2);
+
+    first.unmount();
+    render(<BattlePlay />);
+    const resume = await screen.findByRole("button", { name: "继续已保存对局" });
+    expect(gameReads()).toHaveLength(2);
+    fireEvent.click(resume);
+    await screen.findByRole("button", { name: "选择市长" });
+    expect(gameReads()).toHaveLength(3);
+    expect(localStorage.getItem(BATTLE_EXITED)).toBeNull();
+    expect(screen.getByRole("heading", { name: "播放已暂停" })).toBeVisible();
+    expect(fetchMock.mock.calls.every(([, init]) => init?.method === "GET")).toBe(true);
+  });
+
+  it("keeps the table open while a pending request or stale snapshot prevents exit", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    persistPending(savedAction());
+    const fetchMock = mockFetch();
+    const first = render(<BattlePlay />);
+    fireEvent.click(await screen.findByRole("button", { name: "保存并退出" }));
+    await screen.findByText("请先核验或重试待确认请求，再退出。");
+    expect(localStorage.getItem(BATTLE_PENDING)).toContain("fixed-request");
+    expect(localStorage.getItem(BATTLE_EXITED)).toBeNull();
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/battle-one"))).toHaveLength(1);
+
+    first.unmount();
+    localStorage.removeItem(BATTLE_PENDING);
+    let reads = 0;
+    fetchMock.mockImplementation(async (input) => String(input) === "/api/v2/models"
+      ? response({ models: [] })
+      : snapshot({ ...game, decision_seq: reads++ ? 4 : 5 }));
+    render(<BattlePlay />);
+    fireEvent.click(await screen.findByRole("button", { name: "保存并退出" }));
+    await screen.findByText("服务返回的对局进度与当前记录不符，请刷新核验。");
+    expect(screen.getByRole("region", { name: "当前行动" })).toBeVisible();
+    expect(localStorage.getItem(BATTLE_EXITED)).toBeNull();
   });
 
   it("persists and reads back a request before transmission; retries the identical request after a lost response", async () => {
