@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BattlePlay from "./BattlePlay";
 import { BATTLE_EXITED, BATTLE_LAST, BATTLE_PENDING, persistPending, type PendingRequest } from "./battleClient";
@@ -79,6 +79,37 @@ describe("local battle v2", () => {
     expect(localStorage.getItem(BATTLE_EXITED)).toBeNull();
     expect(screen.getByRole("heading", { name: "播放已暂停" })).toBeVisible();
     expect(fetchMock.mock.calls.every(([, init]) => init?.method === "GET")).toBe(true);
+  });
+
+  it("shows occupied and empty work sites from the latest server snapshot", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    const player = {
+      ...game.view.players[2],
+      plantations: [{ kind: "corn", colonists: 1 }],
+      quarries: [{ colonists: 0 }],
+      buildings: [{ kind: "factory", colonists: 0 }],
+    };
+    const withSites = (workers: number, revision: number): BattleGame => ({
+      ...game,
+      revision,
+      view: {
+        ...game.view,
+        players: game.view.players.map(seat => seat.seat === player.seat
+          ? { ...player, buildings: [{ kind: "factory", colonists: workers }] } : seat),
+      },
+    });
+    let state = withSites(0, 7);
+    mockFetch(() => snapshot(state));
+    render(<BattlePlay />);
+    const panel = await screen.findByRole("region", { name: "玩家棋盘" });
+    const occupied = within(panel).getByLabelText("已上工 1 人，容量 1 人");
+    expect(occupied.closest(".battle-worksite-tile")).toHaveTextContent("玉米");
+    expect(occupied.closest(".battle-worksite-tile")).toHaveAttribute("data-staffed", "true");
+    expect(within(panel).getAllByLabelText("已上工 0 人，容量 1 人").map(node => node.closest(".battle-worksite-tile")?.getAttribute("data-staffed"))).toEqual(["false", "false"]);
+    state = withSites(1, 8);
+    fireEvent.click(screen.getByRole("button", { name: "刷新当前局" }));
+    await within(panel).findByText("2 处已上工");
+    expect(within(panel).getAllByLabelText("已上工 1 人，容量 1 人")).toHaveLength(2);
   });
 
   it("keeps the table open while a pending request or stale snapshot prevents exit", async () => {

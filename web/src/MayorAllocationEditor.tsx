@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { BattleGame, ColonistAllocation } from "./battleTypes";
+import { BuildingIcon, CropIcon, QuarryIcon, WorkerIcon } from "./BattleIcons";
 
 export const MAYOR_DRAFT_PREFIX = "puerto-rico-battle-ux-mayor-draft-v3:";
 type Placements = { target_id: string; amount: number }[];
@@ -38,6 +39,7 @@ export default function MayorAllocationEditor({ game, allocation, locked, readOn
   const [saving, setSaving] = useState(false);
   const baseline = initialValues(allocation);
   const stations = allocation.targets.filter(target => target.target_id !== "san_juan");
+  const player = game.view?.players.find(seat => seat.seat === allocation.actor);
   const working = stations.reduce((sum, target) => sum + draft.values[target.target_id], 0);
   const idle = baseline.san_juan ?? 0;
   const remaining = allocation.total - idle - working;
@@ -76,11 +78,23 @@ export default function MayorAllocationEditor({ game, allocation, locked, readOn
     <div className="battle-mayor-totals"><span>总人数 <b>{allocation.total}</b></span><span>本次领取 <b>{allocation.received}</b></span><span>已上工 <b>{working}</b></span><span className={remaining ? "has-error" : ""}>待分配 <b>{remaining}</b></span><span>圣胡安待命 <b>{idle}</b></span></div>
     <p className="battle-mayor-draft-note">{draft.restored ? "已恢复同一决策的本机草稿。" : "草稿来源：当前棋盘已有布局。"}待命只保留工位容纳不下的人。需要移动人员时，先从原工位减少，再在新工位增加。</p>
     {draft.error && <p className="battle-alert" role="alert">{draft.error}</p>}
-    <div className="battle-mayor-grid">{stations.map(target => <div className="battle-mayor-station" key={target.target_id} data-target-id={target.target_id}><div><h3>{target.label}</h3><small>原有 {target.current} · 容量 {target.capacity}</small></div><div className="battle-mayor-stepper">
-      <button aria-label={target.label + "减少1人"} disabled={disabled || draft.values[target.target_id] <= 0} onClick={() => edit(target.target_id, draft.values[target.target_id] - 1)}>−</button>
-      <input aria-label={target.label + "人数"} type="number" min={0} max={target.capacity} step={1} value={draft.values[target.target_id]} disabled={disabled} onChange={event => edit(target.target_id, Number(event.target.value))} />
-      <button aria-label={target.label + "增加1人"} disabled={disabled || remaining <= 0 || draft.values[target.target_id] >= target.capacity} onClick={() => edit(target.target_id, draft.values[target.target_id] + 1)}>＋</button>
-    </div></div>)}</div>
+    <div className="battle-mayor-grid">{stations.map(target => {
+      const amount = draft.values[target.target_id];
+      const index = Number(target.target_id.split(":")[1]);
+      const icon = target.kind === "building" ? <BuildingIcon kind={player?.buildings[index]?.kind ?? ""} />
+        : target.kind === "quarry" ? <QuarryIcon /> : <CropIcon kind={player?.plantations[index]?.kind ?? ""} />;
+      return <div className="battle-mayor-station" key={target.target_id} data-target-id={target.target_id} data-staffed={amount > 0}>
+        <div>
+          <h3 className="battle-icon-label">{icon}{target.label}</h3>
+          <small className="battle-mayor-staffing">{amount > 0 && <WorkerIcon />}草稿 {amount}/{target.capacity} · 原有 {target.current}</small>
+        </div>
+        <div className="battle-mayor-stepper">
+          <button aria-label={target.label + "减少1人"} disabled={disabled || amount <= 0} onClick={() => edit(target.target_id, amount - 1)}>−</button>
+          <input aria-label={target.label + "人数"} type="number" min={0} max={target.capacity} step={1} value={amount} disabled={disabled} onChange={event => edit(target.target_id, Number(event.target.value))} />
+          <button aria-label={target.label + "增加1人"} disabled={disabled || remaining <= 0 || amount >= target.capacity} onClick={() => edit(target.target_id, amount + 1)}>＋</button>
+        </div>
+      </div>;
+    })}</div>
     <div className="battle-mayor-footer"><small>{allocation.can_submit ? remaining ? "将全部可上工人员分配后即可确认。" : "方案已完整，可一次确认提交。" : "服务已暂停，可编辑草稿；继续对局后才能提交。"}</small><button className="battle-primary" disabled={disabled || Boolean(draft.error) || remaining !== 0 || !allocation.can_submit} onClick={() => void submit()}>{saving ? "正在保存完整分配…" : "确认完整分配"}</button></div>
   </section>;
 }

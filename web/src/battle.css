@@ -109,18 +109,38 @@
 .battle-player-stats b { font-size: 17px; line-height: 1.15; color: #fff1d3; font-weight: 700; }
 .battle-player-stats b, .battle-resources strong, .battle-goods b, .battle-ships b { font-variant-numeric: tabular-nums; }
 .battle-goods { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding: 6px 0; font-size: 12px; }
-.battle-goods span { display: grid; justify-items: center; padding: 2px 0; line-height: 1.3; background: #2c4838; border-radius: 4px; }
+.battle-goods > span { display: grid; justify-items: center; gap: 2px; padding: 3px 0; line-height: 1.15; background: #2c4838; border-radius: 4px; }
+.battle-goods .battle-glyph { width: 17px; height: 17px; padding: 1px; }
 .battle-shell .is-zero { color: var(--muted); background: transparent; }
 .battle-tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-.battle-tile-grid > span { background: #294634; border: 1px solid #597858; border-radius: 4px; padding: 5px 6px; font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 4px; overflow-wrap: anywhere; }
-.battle-tile-grid b { font-size: 12px; color: #dbebbd; white-space: nowrap; font-weight: 500; }
-.battle-tile-grid.battle-city > span { background: #393e35; border-color: #5c6250; }
+.battle-worksite-tile { display: grid; align-content: start; gap: 4px; min-width: 0; background: #203a2f; border: 1px solid #4f6b59; border-radius: 6px; padding: 5px; font-size: 12px; }
+.battle-city .battle-worksite-tile { background: #2e3632; border-color: #5b6459; }
+.battle-worksite-tile .battle-icon-label > span { min-width: 0; overflow-wrap: anywhere; }
+.battle-worker-count, .battle-staffed-total { display: inline-flex; align-items: center; gap: 4px; width: max-content; padding: 1px 5px; border-radius: 4px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.battle-worker-count { color: var(--muted); background: #142c24; }
+.battle-staffed-total { margin: 3px 0 0 4px; color: #ffe5ad; background: #4a3c23; }
+.battle-shell :is(.battle-worksite-tile, .battle-mayor-station)[data-staffed="true"] {
+  background: linear-gradient(120deg, #403d26, #253b2b 72%);
+  border-color: #d5a859;
+  box-shadow: inset 2px 0 #e9bf73;
+}
+.battle-worksite-tile[data-staffed="true"] .battle-worker-count { color: #231c0f; background: #eec476; font-weight: 700; }
+.battle-icon-label { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.battle-glyph { width: 21px; height: 21px; padding: 2px; border-radius: 4px; flex: none; color: var(--piece-color); background: var(--piece-base); }
+.battle-worker-glyph { width: 12px; height: 12px; flex: none; }
+.battle-tone-corn, .commodity-corn { --piece-color: #ffdb73; --piece-base: #554520; }
+.battle-tone-indigo, .commodity-indigo { --piece-color: #9bceff; --piece-base: #25465b; }
+.battle-tone-sugar, .commodity-sugar { --piece-color: #fff4de; --piece-base: #4d5148; }
+.battle-tone-tobacco, .commodity-tobacco { --piece-color: #e6bc92; --piece-base: #583d29; }
+.battle-tone-coffee, .commodity-coffee { --piece-color: #dfba95; --piece-base: #292624; }
+.battle-tone-quarry { --piece-color: #cbd9df; --piece-base: #344751; }
+.battle-tone-civic { --piece-color: #e2c2f0; --piece-base: #47384f; }
 .battle-seat-worksites { border-top: 1px solid var(--line); margin-top: 5px; padding-top: 5px; font-size: 12px; }
 .battle-seat-worksites h4 { margin: 5px 0; font-size: 13px; }
 .battle-market { background: #152f26; border: 1px solid #496148; border-radius: 7px; margin-top: 10px; padding: 10px; }
 .battle-shell summary { cursor: pointer; color: #d3d9bc; font-weight: 600; }
 .battle-market > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 5px; margin-top: 10px; }
-.battle-market div > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; border-bottom: 1px solid #365343; padding: 6px; font-size: 13px; }
+.battle-market > div > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; border-bottom: 1px solid #365343; padding: 6px; font-size: 13px; }
 .battle-market small { font-size: 12px; }
 .battle-bottom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-top: 15px; }
 .battle-bottom section { background: #163026; border: 1px solid #3d5c44; border-radius: 8px; padding: 13px; }
@@ -188,7 +208,7 @@
 .battle-trading-heading strong { color: #ead6a1; font-size: 12px; }
 .battle-trading-slots { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .battle-trading-slots li { border: 1px solid #50624c; border-radius: 4px; min-height: 42px; padding: 6px 4px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 3px; }
-.battle-trading-slots .is-occupied { background: #3b4d32; border-color: #89905e; color: #f1dfb5; }
+.battle-trading-slots .is-occupied { background: var(--piece-base, #3b4d32); border-color: color-mix(in srgb, var(--piece-color, #f1dfb5) 50%, #2b4837); color: var(--piece-color, #f1dfb5); }
 .battle-trading-slots .is-empty { border-style: dashed; color: var(--muted); background: #173026; }
 .battle-slot-index { font-size: 11px; opacity: .86; }
 .battle-trading-slots b { font-size: 13px; font-weight: 600; }
@@ -205,6 +225,8 @@
 .battle-mayor-station { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #213e29; border: 1px solid #496341; border-radius: 6px; padding: 8px 10px; }
 .battle-mayor-station > div:first-child { min-width: 0; }
 .battle-mayor-station h3 { margin: 0 0 4px; color: var(--ink); font-size: 14px; }
+.battle-mayor-staffing { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.battle-mayor-station[data-staffed="true"] .battle-mayor-staffing { color: #ffe1a4; }
 .battle-mayor-stepper { display: flex; align-items: center; gap: 4px; }
 .battle-mayor-stepper button { padding: 4px 8px; font-size: 18px; min-width: 38px; }
 .battle-mayor-stepper input { width: 52px; text-align: center; padding: 5px; }
@@ -213,11 +235,6 @@
 .battle-mayor-draft-note { font-size: 13px; color: var(--muted); padding: 7px 0; }
 @media (max-width: 700px) { .battle-playback { align-items: flex-start; }.battle-playback > div { width: 100%; }.battle-trading-heading strong { font-size: 11px; }.battle-mayor-grid { grid-template-columns: 1fr; }.battle-mayor-totals span { flex: 1; white-space: nowrap; } }
 
-.battle-trading-slots .commodity-corn { background: #60542d; border-color: #c4a64d; color: #fff0af; }
-.battle-trading-slots .commodity-indigo { background: #294c63; border-color: #79a5ca; color: #d2eaff; }
-.battle-trading-slots .commodity-sugar { background: #4c5142; border-color: #c4c4a6; color: #f0f0d5; }
-.battle-trading-slots .commodity-tobacco { background: #3b512e; border-color: #96b46b; color: #e2f1bf; }
-.battle-trading-slots .commodity-coffee { background: #604133; border-color: #b8835d; color: #ffe2c5; }
 .battle-trading-slots .is-new-sale { outline: 2px solid #ffdc8c; outline-offset: 1px; animation: battle-sale-arrive 1.2s ease-out; }
 @keyframes battle-sale-arrive { from { box-shadow: 0 0 0 5px #ffe6a580; } to { box-shadow: 0 0 0 0 #ffe6a500; } }
 .battle-last-action summary { font-size: 12px; color: #eedaaa; }

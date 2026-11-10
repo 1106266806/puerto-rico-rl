@@ -27,9 +27,13 @@ describe("complete Mayor allocation draft", () => {
     expect(screen.getByLabelText("大靛蓝染坊人数")).toHaveValue(1);
     expect(screen.getByLabelText("玉米农田1人数")).toHaveValue(1);
     expect(screen.getByLabelText("采石场1人数")).toHaveValue(0);
+    const quarry = screen.getByLabelText("采石场1人数").closest(".battle-mayor-station");
+    expect(quarry).toHaveAttribute("data-staffed", "false");
     expect(screen.getByText("待分配").textContent).toBeTruthy();
     expect(screen.getByRole("button", { name: "确认完整分配" })).toBeDisabled();
     fillPlan();
+    expect(quarry).toHaveAttribute("data-staffed", "true");
+    expect(quarry).toHaveTextContent("草稿 1/1 · 原有 0");
     fireEvent.click(screen.getByRole("button", { name: "玉米农田1减少1人" }));
     fireEvent.click(screen.getByRole("button", { name: "玉米农田1增加1人" }));
     expect(submit).not.toHaveBeenCalled();

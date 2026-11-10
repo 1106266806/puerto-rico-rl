@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { battleApi, BattleApiError, BATTLE_EXITED, BATTLE_LAST, BATTLE_PENDING, clearAcknowledged, persistPending, readPending, snapshotIsOlder, type PendingRequest } from "./battleClient";
 import { type BattleGame, type RegisteredModel, type CompletedAction, roles, goods } from "./battleTypes";
 import CorrectionPanel from "./CorrectionPanel";
 import MayorAllocationEditor, { mayorDraftIdentity } from "./MayorAllocationEditor";
 import TradingHouse from "./TradingHouse";
+import { BuildingIcon, CropIcon, QuarryIcon, WorkerIcon } from "./BattleIcons";
 import { actionPresentation, MAX_AI_MICRO_REQUESTS, PLAYBACK_SPEED_KEY, PLAYBACK_SPEEDS, publicEventText, readPlaybackSpeed, tradeEffectText } from "./battlePresentation";
 import "./battle.css";
 
@@ -19,6 +20,17 @@ function readNavigation(): { parent_id: string; child_id: string } | null {
 }
 const sourceLabel = (value: string) => value === "MODEL" ? "AI" : value === "REFEREE" ? "裁判代录" : value === "SYSTEM" ? "系统" : "真人录入";
 function initialPending() { try { return readPending(); } catch { return null; } }
+
+function WorksiteTile({ label, icon, workers, capacity }: {
+  label: string; icon: ReactNode; workers: number; capacity?: number;
+}) {
+  return <div className="battle-worksite-tile" data-staffed={workers > 0}>
+    <div className="battle-icon-label">{icon}<span>{label}</span></div>
+    <span className="battle-worker-count" role="img" aria-label={capacity == null ? `已上工 ${workers} 人` : `已上工 ${workers} 人，容量 ${capacity} 人`}>
+      {workers > 0 && <WorkerIcon />}{workers}/{capacity ?? "?"}
+    </span>
+  </div>;
+}
 
 function BattleSeatPanel({ game, sourceView }: { game: BattleGame; sourceView: boolean }) {
   const [expanded, setExpanded] = useState(false);
@@ -38,12 +50,13 @@ function BattleSeatPanel({ game, sourceView }: { game: BattleGame; sourceView: b
     <section id="battle-seats" aria-labelledby="battle-seats-title">
       <div className="battle-section-heading">
         <h2 id="battle-seats-title">玩家棋盘</h2>
-        <small>展开工位可查看人员分配</small>
+        <small>金框与人形标记表示已上工</small>
       </div>
       <div className="battle-players">{view.players.map(player => {
         const active = player.seat === game.actor;
         const buildingVP = player.buildings.reduce((sum, building) => sum + (buildings.get(building.kind)?.vp ?? 0), 0);
         const citySlots = player.buildings.reduce((sum, building) => sum + (buildings.get(building.kind)?.city_spaces ?? 1), 0);
+        const staffed = [...player.plantations, ...player.quarries, ...player.buildings].filter(tile => tile.colonists > 0).length;
         const lastAction = game.last_actions?.[player.seat];
         return <article className={"battle-player seat-" + player.seat + (active ? " is-active" : "")} key={player.seat}>
           <div className="battle-player-heading">
@@ -62,24 +75,27 @@ function BattleSeatPanel({ game, sourceView }: { game: BattleGame; sourceView: b
             <span title="建筑基础胜利点">建筑 VP <b>{buildingVP}</b></span>
             <span title="圣胡安待命殖民者">待命 <b>{player.san_juan_colonists}</b></span>
           </div>
-          <div className="battle-goods">{Object.entries(player.goods).map(([good, count]) => <span key={good} className={count ? "" : "is-zero"}>{goods[good] ?? good} <b>{count}</b></span>)}</div>
+          <div className="battle-goods">{Object.entries(player.goods).map(([good, count]) => <span key={good} className={count ? "" : "is-zero"}><CropIcon kind={good} /><span>{goods[good] ?? good}</span><b>{count}</b></span>)}</div>
           {lastAction ? <details className="battle-last-action">
               <summary>上一步：{lastAction.label}</summary>
               <small>第{lastAction.round}轮 · {roles[lastAction.role ?? ""] ?? "选择角色"} · {lastAction.source === "MODEL" ? "AI" : sourceLabel(lastAction.submitter)}</small>
               <ul>{actionPresentation(lastAction, game.seat_names, view).map((line, index) => <li key={index}>{line}</li>)}</ul>
             </details> : <div className="battle-last-action">上一步：尚无已完成行动</div>}
           <details className="battle-seat-worksites">
-            <summary>岛屿 {player.plantations.length + player.quarries.length}/12 · 城市 {citySlots}/12</summary>
+            <summary>
+              岛屿 {player.plantations.length + player.quarries.length}/12 · 城市 {citySlots}/12
+              {staffed > 0 && <span className="battle-staffed-total"><WorkerIcon />{staffed} 处已上工</span>}
+            </summary>
             <small>数字为已上工人数／容量</small>
             <h4>岛屿</h4>
             <div className="battle-tile-grid">
-              {player.plantations.map((tile, index) => <span key={"p" + index}>{goods[tile.kind] ?? tile.kind}<b>{tile.colonists}/1</b></span>)}
-              {player.quarries.map((tile, index) => <span key={"q" + index}>采石场<b>{tile.colonists}/1</b></span>)}
+              {player.plantations.map((tile, index) => <WorksiteTile key={"p" + index} label={goods[tile.kind] ?? tile.kind} icon={<CropIcon kind={tile.kind} />} workers={tile.colonists} capacity={1} />)}
+              {player.quarries.map((tile, index) => <WorksiteTile key={"q" + index} label="采石场" icon={<QuarryIcon />} workers={tile.colonists} capacity={1} />)}
               {!player.plantations.length && !player.quarries.length && <small>空岛屿</small>}
             </div>
             <h4>城市</h4>
             <div className="battle-tile-grid battle-city">
-              {player.buildings.map(building => <span key={building.kind}>{buildings.get(building.kind)?.name ?? building.kind}<b>{building.colonists}/{buildings.get(building.kind)?.capacity ?? "?"}</b></span>)}
+              {player.buildings.map(building => <WorksiteTile key={building.kind} label={buildings.get(building.kind)?.name ?? building.kind} icon={<BuildingIcon kind={building.kind} />} workers={building.colonists} capacity={buildings.get(building.kind)?.capacity} />)}
               {!player.buildings.length && <small>尚无建筑</small>}
             </div>
           </details>
@@ -514,15 +530,15 @@ export default function BattlePlay() {
           {game.paused && game.mode === "H3_A1" && !sourceView && <CorrectionPanel key={game.game_id + ":" + game.revision} game={game} locked={locked} onDraftChange={trackCorrectionDraft} onFork={async extra => { await mutate("创建修正分支", "/fork", extra); }} />}
           <section id="battle-shared" aria-labelledby="battle-shared-title" className="battle-board-section">
             <div className="battle-section-heading"><h2 id="battle-shared-title">公共区</h2><small>总督 · {game.seat_names[view.governor]}（座位 {view.governor + 1}）</small></div>
-            <section className="battle-resources" aria-label="公共资源"><div>殖民者供应<strong>{view.colonist_supply}</strong></div><div>殖民船<strong>{view.colonist_ship}</strong></div><div>公共 VP<strong>{view.vp_supply}</strong></div><div>采石场<strong>{view.quarry_supply}</strong></div></section>
+            <section className="battle-resources" aria-label="公共资源"><div>殖民者供应<strong>{view.colonist_supply}</strong></div><div>殖民船<strong>{view.colonist_ship}</strong></div><div>公共 VP<strong>{view.vp_supply}</strong></div><div><span className="battle-icon-label"><QuarryIcon />采石场</span><strong>{view.quarry_supply}</strong></div></section>
             <section className="battle-roles" aria-label="角色牌">{Object.entries(view.role_doubloon_bonuses).map(([role, bonus]) => <div key={role} className={(view.role_availability[role] ? "" : "is-used ") + (view.current_role === role ? "is-current" : "")}><strong>{roles[role] ?? role}</strong><span>金币 {bonus} · {view.role_availability[role] ? "可选" : "已选"}</span></div>)}</section>
             <div className="battle-public">
-              <div><h3>农田市场</h3><div className="battle-chips">{view.visible_plantations.map((good, index) => <span key={index}>{index + 1} {goods[good] ?? good}</span>)}</div><small>未来农田与牌堆顺序隐藏</small></div>
-              <div><h3>商品供应</h3><div className="battle-chips">{Object.entries(view.goods_supply).map(([good, count]) => <span key={good}>{goods[good] ?? good} <b>{count}</b></span>)}</div></div>
+              <div><h3>农田市场</h3><div className="battle-chips">{view.visible_plantations.map((good, index) => <span className="battle-icon-label" key={index}><CropIcon kind={good} />{index + 1} {goods[good] ?? good}</span>)}</div><small>未来农田与牌堆顺序隐藏</small></div>
+              <div><h3>商品供应</h3><div className="battle-chips">{Object.entries(view.goods_supply).map(([good, count]) => <span className="battle-icon-label" key={good}><CropIcon kind={good} />{goods[good] ?? good} <b>{count}</b></span>)}</div></div>
               <TradingHouse contents={view.trading_house} summary={tradeSummary} highlightIndex={tradeHighlight} highlightToken={tradeToken} />
-              <div><h3>货船</h3><div className="battle-ships">{view.cargo_ships.map(ship => <div key={ship.ship_id}><b>{ship.load}/{ship.capacity}</b><span>{ship.good ? goods[ship.good] ?? ship.good : "空船"}</span><meter aria-label={ship.capacity + "格货船装载量"} min={0} max={ship.capacity} value={ship.load} /></div>)}</div></div>
+              <div><h3>货船</h3><div className="battle-ships">{view.cargo_ships.map(ship => <div key={ship.ship_id}><b>{ship.load}/{ship.capacity}</b><span className="battle-icon-label">{ship.good && <CropIcon kind={ship.good} />}{ship.good ? goods[ship.good] ?? ship.good : "空船"}</span><meter aria-label={ship.capacity + "格货船装载量"} min={0} max={ship.capacity} value={ship.load} /></div>)}</div></div>
             </div>
-            <details className="battle-market"><summary>建筑市场 · 标价未扣特权与采石场折扣</summary><div>{view.building_supply.map(item => <span key={item.kind} className={item.count ? "" : "is-zero"}><b>{item.name}</b><small>余{item.count} · 钱{item.cost} · VP{item.vp} · {item.capacity}人</small></span>)}</div></details>
+            <details className="battle-market"><summary>建筑市场 · 标价未扣特权与采石场折扣</summary><div>{view.building_supply.map(item => <span key={item.kind} className={item.count ? "" : "is-zero"}><b className="battle-icon-label"><BuildingIcon kind={item.kind} />{item.name}</b><small>余{item.count} · 钱{item.cost} · VP{item.vp} · {item.capacity}人</small></span>)}</div></details>
           </section>
           <div id="battle-log" className="battle-bottom"><section><h2>公开事件</h2><button disabled={readingEvents} onClick={() => void readMoreEvents()}>{readingEvents ? "读取历史中…" : eventArchive?.game_id === game.game_id ? eventArchive.has_more ? "继续读取历史事件" : "读取新增事件" : "从头读取完整事件"}</button><small> {eventArchive?.game_id === game.game_id ? "历史已读" : "最近"} {displayedEvents.length}条</small><ol className="battle-event-list">{displayedEvents.slice().reverse().map((event, index) => <li key={index}>{publicEventText(event, game.seat_names, view)}</li>)}</ol></section>
             <section><h2>决策批注</h2><select aria-label="批注对应动作" value={annotationSeq} onChange={event => setAnnotationSeq(event.target.value)}><option value="">选择已保存的真人动作</option>{game.human_decisions.map(item => <option key={item.sequence} value={item.sequence}>#{item.sequence} · {item.actor == null ? "" : game.seat_names[item.actor] + " · "}{item.label}</option>)}</select><textarea aria-label="决策批注" maxLength={4000} placeholder="记录思路，批注不改变棋盘或自动作为训练数据。" value={annotation} onChange={event => setAnnotation(event.target.value)} /><button disabled={locked || sourceView || !annotation.trim() || annotationSeq === ""} onClick={() => void mutate("保存批注", "/annotations", { target_seq: Number(annotationSeq), text: annotation.trim(), submitter: game.mode === "H3_A1" ? submitter : "HUMAN" }).then(() => { if (!pendingRef.current) setAnnotation(""); })}>保存批注</button><div>{game.annotations.map((item, index) => <p key={index}>#{item.target_seq ?? item.sequence} {item.text}</p>)}</div></section></div>
