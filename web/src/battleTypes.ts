@@ -23,6 +23,7 @@ export type BattleGame = {
   display_mode: string; paused: boolean; actor: number | null; bot_pending: boolean;
   actions: NamedAction[];
   allocation?: ColonistAllocation | null; last_actions?: (CompletedAction | null)[];
+  storage?: CaptainStorage | null;
   last_completed_action?: CompletedAction | null; last_trading_action?: CompletedAction | null; display_effects?: TradingHouseEffect[];
   human_decisions: { sequence: number; label: string; actor?: number; submitter?: string; source?: string }[];
   annotations: { sequence?: number; target_seq?: number; text: string; submitter?: string }[];
@@ -47,6 +48,10 @@ export type AllocationTarget = {
 export type ColonistAllocation = {
   allocation_key: string; decision_key: string; actor: number; total: number; received: number; initial_unassigned: number;
   can_submit: boolean; targets: AllocationTarget[];
+};
+export type CaptainStorage = {
+  actor: number; goods: string[]; current: number[]; values: number[];
+  index: number; plans: number[][]; can_submit: boolean;
 };
 export type TradingHouseEffect = {
   kind: "TRADING_HOUSE"; before: string[]; sold_good: string | null; after: string[];

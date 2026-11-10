@@ -86,8 +86,11 @@ def _action_target(action: Action, decision: DecisionKind | None) -> dict[str, s
 
 def _table_view(game: BattleSession) -> dict[str, Any]:
     """Attach board targets without adding actions to the public legal list."""
+    from puerto_rico.server.battle_storage_form import storage_form
+
     with game.lock:
         snapshot = game.view()
+        snapshot["storage"] = storage_form(game)
         if not snapshot["actions"] or snapshot["micro"] is not None:
             return snapshot
 
@@ -140,6 +143,12 @@ class AllocationRequest(CursorRequest):
     actor: Seat
     submitter: Literal["HUMAN", "REFEREE"] = "HUMAN"
     placements: list[AllocationPlacement] = Field(min_length=1, max_length=25)
+
+
+class StoragePlanRequest(CursorRequest):
+    actor: Seat
+    submitter: Literal["HUMAN", "REFEREE"] = "HUMAN"
+    kept: list[Annotated[StrictInt, Field(ge=0)]] = Field(min_length=5, max_length=5)
 
 
 class AdvanceRequest(CursorRequest):
@@ -246,7 +255,13 @@ def battle_router(store: BattleSessionStore | None = None) -> APIRouter:
     def receipt(identifier: str, request_id: str, request: Request) -> Any:
         forbid_query(request)
         try:
-            return get_session(identifier).receipt(request_id)
+            game = get_session(identifier)
+            with game.lock:
+                result = game.receipt(request_id)
+                if result["status"] == "COMMITTED":
+                    child = result["receipt"].get("child_game_id")
+                    result["snapshot"] = _table_view(get_store().get(child) if child else game)
+                return result
         except (ValueError, OSError, RuntimeError) as exc:
             return error(exc)
 
@@ -276,6 +291,18 @@ def battle_router(store: BattleSessionStore | None = None) -> APIRouter:
         game = get_session(identifier)
         try:
             result = game.human_allocation(payload.model_dump())
+            return successful(game, payload.request_id, result)
+        except (ValueError, OSError, RuntimeError, PuertoRicoError) as exc:
+            return error(exc)
+
+    @router.post("/human-games/{identifier}/storage-plan")
+    def storage(identifier: str, payload: StoragePlanRequest, request: Request) -> Any:
+        from puerto_rico.server.battle_storage_form import submit_storage_plan
+
+        forbid_query(request)
+        game = get_session(identifier)
+        try:
+            result = submit_storage_plan(game, payload.model_dump())
             return successful(game, payload.request_id, result)
         except (ValueError, OSError, RuntimeError, PuertoRicoError) as exc:
             return error(exc)

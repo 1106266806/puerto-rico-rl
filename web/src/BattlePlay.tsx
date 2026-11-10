@@ -1,8 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { battleApi, BattleApiError, BATTLE_EXITED, BATTLE_LAST, BATTLE_PENDING, clearAcknowledged, persistPending, readPending, snapshotIsOlder, type PendingRequest } from "./battleClient";
-import { type BattleGame, type ColonistAllocation, type RegisteredModel, type CompletedAction, type NamedAction, roles, goods } from "./battleTypes";
+import { type BattleGame, type CaptainStorage, type ColonistAllocation, type RegisteredModel, type CompletedAction, type NamedAction, roles, goods } from "./battleTypes";
 import CorrectionPanel from "./CorrectionPanel";
 import MayorAllocationEditor, { mayorDraftIdentity, type MayorPlacements, type MayorStation, type MayorStationFor } from "./MayorAllocationEditor";
+import CaptainStorageEditor, { captainDraftIdentity } from "./CaptainStorageEditor";
 import BattleSharedBoard, { boardAreaId, boardAreaNames } from "./BattleSharedBoard";
 import { BuildingIcon, CropIcon, QuarryIcon, WorkerIcon } from "./BattleIcons";
 import { actionPresentation, MAX_AI_MICRO_REQUESTS, PLAYBACK_SPEED_KEY, PLAYBACK_SPEEDS, publicEventText, readPlaybackSpeed, tradeEffectText } from "./battlePresentation";
@@ -39,18 +40,21 @@ function WorksiteTile({ targetId, label, icon, workers, capacity, station }: {
   </div>;
 }
 
-function BattleSeatPanel({ game, sourceView, expanded, setExpanded, allocation, mayorIdentity, locked, onAllocation }: {
+function BattleSeatPanel({ game, sourceView, expanded, setExpanded, allocation, mayorIdentity, storage, storageIdentity, locked, onAllocation, onStorage }: {
   game: BattleGame; sourceView: boolean; expanded: boolean; setExpanded: (expanded: boolean) => void;
   allocation: ColonistAllocation | null; mayorIdentity: string | null; locked: boolean;
+  storage: CaptainStorage | null; storageIdentity: string | null;
   onAllocation: (placements: MayorPlacements) => Promise<boolean>;
+  onStorage: (kept: number[]) => Promise<boolean>;
 }) {
   const toggle = useRef<HTMLButtonElement>(null);
   const { view } = game;
   const buildings = new Map(view.building_supply.map(item => [item.kind, item]));
-  const players = allocation ? view.players.slice().sort((left, right) =>
-    Number(right.seat === allocation.actor) - Number(left.seat === allocation.actor)) : view.players;
+  const editingSeat = allocation?.actor ?? storage?.actor;
+  const players = editingSeat != null ? view.players.slice().sort((left, right) =>
+    Number(right.seat === editingSeat) - Number(left.seat === editingSeat)) : view.players;
 
-  return <aside className="battle-seat-panel" data-expanded={expanded} data-mayor-editing={Boolean(allocation)} aria-labelledby="battle-seats-title" onKeyDown={event => {
+  return <aside className="battle-seat-panel" data-expanded={expanded} data-mayor-editing={Boolean(allocation)} data-storage-editing={Boolean(storage)} aria-labelledby="battle-seats-title" onKeyDown={event => {
     if (event.key === "Escape" && expanded) {
       setExpanded(false);
       toggle.current?.focus();
@@ -62,11 +66,12 @@ function BattleSeatPanel({ game, sourceView, expanded, setExpanded, allocation, 
     <section id="battle-seats" aria-labelledby="battle-seats-title">
       <div className="battle-section-heading">
         <h2 id="battle-seats-title">玩家棋盘</h2>
-      <small>{allocation ? "当前分配席的工位显示草稿" : "金框与人形标记表示已上工"}</small>
+        <small>{allocation ? "当前分配席的工位显示草稿" : storage ? "在当前玩家的货物区勾选" : "金框与人形标记表示已上工"}</small>
       </div>
       <div className="battle-players">{players.map(player => {
         const active = player.seat === game.actor;
         const editing = allocation?.actor === player.seat;
+        const choosingStorage = storage != null && storageIdentity != null && storage.actor === player.seat;
         const buildingVP = player.buildings.reduce((sum, building) => sum + (buildings.get(building.kind)?.vp ?? 0), 0);
         const citySlots = player.buildings.reduce((sum, building) => sum + (buildings.get(building.kind)?.city_spaces ?? 1), 0);
         const staffed = [...player.plantations, ...player.quarries, ...player.buildings].filter(tile => tile.colonists > 0).length;
@@ -85,7 +90,7 @@ function BattleSeatPanel({ game, sourceView, expanded, setExpanded, allocation, 
             {!player.buildings.length && <small>尚无建筑</small>}
           </div>
         </>;
-        return <article className={"battle-player seat-" + player.seat + (active ? " is-active" : "") + (editing ? " is-mayor-editing" : "")} key={player.seat}>
+        return <article className={"battle-player seat-" + player.seat + (active ? " is-active" : "") + (editing ? " is-mayor-editing" : "") + (choosingStorage ? " is-storage-editing" : "")} key={player.seat}>
           <div className="battle-player-heading">
             <div>
               <span className="seat-badge">座位{player.seat + 1} · {game.seat_sources[player.seat] === "MODEL" ? "AI" : "真人"}{view.governor === player.seat ? " · 总督" : ""}</span>
@@ -102,7 +107,8 @@ function BattleSeatPanel({ game, sourceView, expanded, setExpanded, allocation, 
             <span title="建筑基础胜利点">建筑 VP <b>{buildingVP}</b></span>
             <span title="圣胡安待命殖民者">待命 <b>{player.san_juan_colonists}</b></span>
           </div>
-          <div className="battle-goods">{Object.entries(player.goods).map(([good, count]) => <span key={good} className={count ? "" : "is-zero"}><CropIcon kind={good} /><span>{goods[good] ?? good}</span><b>{count}</b></span>)}</div>
+          {choosingStorage ? <CaptainStorageEditor key={storageIdentity + ":" + storage.index} identity={storageIdentity} storage={storage} locked={locked} onSubmit={onStorage} /> :
+            <div className="battle-goods">{Object.entries(player.goods).map(([good, count]) => <span key={good} className={count ? "" : "is-zero"}><CropIcon kind={good} /><span>{goods[good] ?? good}</span><b>{count}</b></span>)}</div>}
           {lastAction ? <details className="battle-last-action">
               <summary>上一步：{lastAction.label}</summary>
               <small>第{lastAction.round}轮 · {roles[lastAction.role ?? ""] ?? "选择角色"} · {lastAction.source === "MODEL" ? "AI" : sourceLabel(lastAction.submitter)}</small>
@@ -491,18 +497,22 @@ export default function BattlePlay() {
   const mayorAllocation = game && !sourceView && !game.bot_pending && game.allocation?.actor === actor
     ? game.allocation : null;
   const mayorIdentity = game && mayorAllocation ? mayorDraftIdentity(game, mayorAllocation) : null;
-  const drawerScope = mayorIdentity ?? game?.game_id ?? "";
-  const seatsExpanded = seatDrawer?.scope === drawerScope ? seatDrawer.expanded : Boolean(mayorIdentity && !game?.paused);
+  const captainStorage = game && !sourceView && !game.bot_pending && game.storage?.actor === actor
+    ? game.storage : null;
+  const storageIdentity = game && captainStorage ? captainDraftIdentity(game, captainStorage) : null;
+  const seatDecision = mayorIdentity ?? storageIdentity;
+  const drawerScope = seatDecision ?? game?.game_id ?? "";
+  const seatsExpanded = seatDrawer?.scope === drawerScope ? seatDrawer.expanded : Boolean(seatDecision && !game?.paused);
   const setSeatsExpanded = (expanded: boolean) => setSeatDrawer({ scope: drawerScope, expanded });
-  const openMayorBoard = () => {
+  const openSeatDecision = (id: string) => {
     setSeatsExpanded(true);
     requestAnimationFrame(() => {
-      const board = document.getElementById("battle-mayor-board");
+      const board = document.getElementById(id);
       board?.focus({ preventScroll: true });
       board?.scrollIntoView?.({ block: "start" });
     });
   };
-  const humanActions = game && !game.allocation ? game.actions : [];
+  const humanActions = game && !game.allocation && !game.storage ? game.actions : [];
   const boardActions = sourceView ? [] : humanActions.filter(action => action.target);
   const activeBoardArea = boardActions[0]?.target?.area;
   const panelActions = humanActions.filter(action => !action.target);
@@ -554,8 +564,9 @@ export default function BattlePlay() {
             <div className="battle-action-heading"><div><span className="battle-kicker">{roles[view.current_role ?? ""] ?? "选择角色"}</span><h2>{view.game_over ? "对局结束" : "行动：" + actorName}</h2></div>
               <div className="battle-actions-meta">{game.mode === "H3_A1" && !game.bot_pending && !game.paused && <label>录入来源<select aria-label="录入来源" value={submitter} onChange={event => setSubmitter(event.target.value as typeof submitter)}><option value="REFEREE">裁判代录</option><option value="HUMAN">本人录入</option></select></label>}{(!view.game_over || game.mode === "H3_A1") && <button disabled={sourceView || working === "核验对局保存" || (game.paused ? locked : pauseWanted)} onClick={() => game.paused ? void resume() : requestPause()}>{game.paused ? "手动继续对局" : pauseWanted ? "等待暂停确认" : "暂停 / 裁判修正"}</button>}</div></div>
             {game.paused ? <p className="battle-warning">对局已暂停。可核验棋盘和历史；修正分支创建后仍需手动继续。</p> : game.bot_pending ? <p>AI按本局冻结模型计算，完成后自动保存。可请求暂停。</p> : <p>本次提交归属 <strong>{actorName}</strong> · {game.mode === "H3_A1" ? sourceLabel(submitter) : "真人录入"}，共用电脑不核验实际点击者身份。</p>}
-            {!game.allocation && game.micro && <div className="battle-micro"><strong>{game.micro.kind === "mayor" ? "殖民者分配" : "仓储选择"}</strong>{game.micro.kind === "mayor" ? <><span>总计{game.micro.total}人 · 剩余{game.micro.remaining}人</span><div>{game.micro.targets?.map((target, index) => <span className={index === game.micro!.index ? "is-current" : ""} key={index}>{target.label} {game.micro!.values[index] ?? 0}/{target.label === "圣胡安" ? "不限" : target.capacity}</span>)}</div></> : <div>{game.micro.goods?.map((good, index) => <span className={index === game.micro!.index ? "is-current" : ""} key={good}>{goods[good] ?? good}：保留{game.micro!.values[index] ?? 0}/{game.micro!.current?.[index]}</span>)}</div>}<small>按目标选择数量；最后确认完整方案。</small></div>}
-            {mayorAllocation && <button className="battle-action-link" onClick={openMayorBoard}>前往玩家棋盘分配</button>}
+            {!game.allocation && !game.storage && game.micro && <div className="battle-micro"><strong>{game.micro.kind === "mayor" ? "殖民者分配" : "仓储选择"}</strong>{game.micro.kind === "mayor" ? <><span>总计{game.micro.total}人 · 剩余{game.micro.remaining}人</span><div>{game.micro.targets?.map((target, index) => <span className={index === game.micro!.index ? "is-current" : ""} key={index}>{target.label} {game.micro!.values[index] ?? 0}/{target.label === "圣胡安" ? "不限" : target.capacity}</span>)}</div></> : <div>{game.micro.goods?.map((good, index) => <span className={index === game.micro!.index ? "is-current" : ""} key={good}>{goods[good] ?? good}：保留{game.micro!.values[index] ?? 0}/{game.micro!.current?.[index]}</span>)}</div>}<small>按目标选择数量；最后确认完整方案。</small></div>}
+            {mayorAllocation && <button className="battle-action-link" onClick={() => openSeatDecision("battle-mayor-board")}>前往玩家棋盘分配</button>}
+            {captainStorage && <button className="battle-action-link" onClick={() => openSeatDecision("battle-captain-storage")}>前往玩家棋盘保留货物</button>}
             {panelActions.length > 0 && <div className="battle-legal-actions">{panelActions.map(action =>
               <button className="battle-primary" key={action.action_id} disabled={actionsDisabled} onClick={() => chooseAction(action)}>{action.label}</button>)}</div>}
           </section>
@@ -583,9 +594,12 @@ export default function BattlePlay() {
           </footer>
         </div>
         <BattleSeatPanel key={game.game_id} game={game} sourceView={sourceView} expanded={seatsExpanded} setExpanded={setSeatsExpanded}
-          allocation={mayorAllocation} mayorIdentity={mayorIdentity} locked={locked || pauseWanted}
+          allocation={mayorAllocation} mayorIdentity={mayorIdentity} storage={captainStorage} storageIdentity={storageIdentity} locked={locked || pauseWanted}
           onAllocation={placements => mayorAllocation ? mutate("提交完整殖民者分配", "/colonist-allocation", {
             actor: mayorAllocation.actor, placements, submitter: game.mode === "H3_A1" ? submitter : "HUMAN",
+          }) : Promise.resolve(false)}
+          onStorage={kept => captainStorage ? mutate("提交船长保留方案", "/storage-plan", {
+            actor: captainStorage.actor, kept, submitter: game.mode === "H3_A1" ? submitter : "HUMAN",
           }) : Promise.resolve(false)} />
       </div>
     </>}

@@ -95,7 +95,7 @@
 .battle-player { border: 1px solid #4e6b53; border-top: 3px solid var(--seat, #85a48a); background: #1a362b; border-radius: 7px; padding: 8px; min-width: 0; }
 .seat-0 { --seat: #e9b977; }.seat-1 { --seat: #91c2d2; }.seat-2 { --seat: #bc9bd2; }.seat-3 { --seat: #aeca7f; }
 .battle-player.is-active { border-color: var(--seat); background: #27442f; box-shadow: 0 0 0 1px var(--seat); }
-.battle-player.is-mayor-editing { grid-column: 1 / -1; scroll-margin-top: 8px; }
+.battle-player:is(.is-mayor-editing, .is-storage-editing) { grid-column: 1 / -1; scroll-margin-top: 8px; }
 .seat-badge { color: var(--seat, #d1e0c2); font-size: 12px; font-weight: 650; }
 .battle-player-heading { display: flex; justify-content: space-between; gap: 4px; align-items: start; margin-bottom: 6px; }
 .battle-player-heading > div:first-child { min-width: 0; }
@@ -109,6 +109,20 @@
 .battle-goods { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding: 6px 0; font-size: 12px; }
 .battle-goods > span { display: grid; justify-items: center; gap: 2px; padding: 3px 0; line-height: 1.15; background: #2c4838; border-radius: 4px; }
 .battle-goods .battle-glyph { width: 17px; height: 17px; padding: 1px; }
+.battle-storage-board { border-block: 1px solid var(--line); margin: 6px 0; padding: 6px 0; scroll-margin-top: 8px; }
+.battle-storage-board > :is(h2, h3, h4, strong) { margin: 0; color: var(--gold); font-size: 15px; }
+.battle-storage-board > p { color: var(--muted); font-size: 12px; }
+.battle-goods.is-storage-choice { align-items: start; gap: 4px; }
+.battle-goods > .battle-storage-good { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 5px 3px; border: 1px solid #486d53; border-radius: 5px; background: #203b30; text-align: center; overflow-wrap: anywhere; }
+.battle-goods > .battle-storage-good.is-assigned { border-color: #759472; background: #2b4b39; }
+.battle-storage-options { display: grid; gap: 3px; width: 100%; margin-top: 2px; }
+.battle-shell .battle-storage-options label { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 32px; padding: 3px 2px; border: 1px solid #6d8b79; border-radius: 5px; background: #244b3c; color: var(--ink); font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; cursor: pointer; }
+.battle-storage-options label > span { min-width: 0; }
+.battle-storage-options input[type="checkbox"] { flex: none; width: 13px; height: 13px; margin: 0; padding: 0; accent-color: #e4b879; }
+.battle-shell .battle-storage-options label:has(:checked) { background: #504126; border-color: #d8b476; color: #ffe8b2; }
+.battle-shell .battle-storage-options label:hover:not(:has(:disabled)) { border-color: #f2d5a2; }
+.battle-shell .battle-storage-options label:has(:disabled) { opacity: .55; cursor: default; }
+.battle-storage-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .battle-shell .is-zero { color: var(--muted); background: transparent; }
 .battle-tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 .battle-worksite-tile { display: grid; align-content: start; gap: 4px; min-width: 0; background: #203a2f; border: 1px solid #4f6b59; border-radius: 6px; padding: 5px; font-size: 12px; }
@@ -290,10 +304,11 @@
 .battle-worksite-tile.is-editing .battle-mayor-stepper input::-webkit-inner-spin-button,
 .battle-worksite-tile.is-editing .battle-mayor-stepper input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 @media (max-width: 899px) {
-  .battle-seat-panel[data-mayor-editing="true"] #battle-seats { max-height: 70dvh; }
-  .battle-shell .battle-worksite-tile.is-editing .battle-mayor-stepper :is(button, input) { min-height: 44px; }
+  .battle-seat-panel:is([data-mayor-editing="true"], [data-storage-editing="true"]) #battle-seats { max-height: 70dvh; }
+  .battle-shell :is(.battle-worksite-tile.is-editing .battle-mayor-stepper :is(button, input), .battle-storage-options label) { min-height: 44px; }
 }
 @media (max-width: 700px) { .battle-playback { align-items: flex-start; }.battle-playback > div { width: 100%; }.battle-trading-heading strong { font-size: 11px; } }
+@media (max-width: 440px) { .battle-goods.is-storage-choice { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .battle-trading-slots .is-new-sale { outline: 2px solid #ffdc8c; outline-offset: 1px; animation: battle-sale-arrive 1.2s ease-out; }
 @keyframes battle-sale-arrive { from { box-shadow: 0 0 0 5px #ffe6a580; } to { box-shadow: 0 0 0 0 #ffe6a500; } }

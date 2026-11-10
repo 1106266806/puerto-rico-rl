@@ -483,6 +483,96 @@ describe("local battle v2", () => {
     await waitFor(() => expect(screen.queryByRole("region", { name: "市长整单分配" })).toBeNull());
   });
 
+  it("checks Captain cargo in any order on the acting player's board and submits one plan", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    const storage = {
+      actor: 2,
+      goods: ["corn", "indigo", "sugar", "tobacco", "coffee"],
+      current: [2, 0, 3, 0, 1],
+      values: [0, 0, 0, 0, 0],
+      index: 0,
+      plans: [
+        [0, 0, 0, 0, 0], [1, 0, 0, 0, 0], [0, 0, 1, 0, 0], [0, 0, 0, 0, 1],
+        [2, 0, 0, 0, 0], [2, 0, 1, 0, 0], [2, 0, 0, 0, 1],
+        [0, 0, 3, 0, 0], [1, 0, 3, 0, 0], [0, 0, 3, 0, 1],
+      ],
+      can_submit: true,
+    };
+    const cargo = { corn: 2, indigo: 0, sugar: 3, tobacco: 0, coffee: 1 };
+    const fixture: BattleGame = {
+      ...game,
+      storage,
+      micro: { kind: "storage", index: 0, values: storage.values, goods: ["玉米", "靛蓝", "糖", "烟草", "咖啡"], current: storage.current },
+      actions: [{ action_id: 4096, label: "保留玉米 0 桶" }, { action_id: 4097, label: "保留玉米 1 桶" }],
+      view: { ...game.view, current_role: "captain", players: game.view.players.map(player => ({ ...player, goods: cargo })) },
+    };
+    const updated: BattleGame = { ...game, decision_seq: 11 };
+    const fetchMock = mockFetch((url, options) => snapshot(url.endsWith("/storage-plan") ? updated : fixture, options?.body));
+    const page = render(<BattlePlay />);
+
+    const actor = (await screen.findByRole("heading", { name: "丙", level: 3 })).closest("article")!;
+    const bystander = screen.getByRole("heading", { name: "乙", level: 3 }).closest("article")!;
+    const editor = within(actor).getByRole("region", { name: "船长保留货物" });
+    expect(screen.getAllByRole("region", { name: "船长保留货物" })).toHaveLength(1);
+    expect(within(bystander).queryByRole("checkbox")).toBeNull();
+    expect(within(screen.getByRole("region", { name: "当前行动" })).queryByRole("button", { name: "保留玉米 1 桶" })).toBeNull();
+    expect(editor.querySelectorAll(".battle-storage-good")).toHaveLength(5);
+
+    const coffee = within(editor).getByRole("checkbox", { name: "保留1桶咖啡" });
+    const allSugar = within(editor).getByRole("checkbox", { name: "整种保留糖（3桶）" });
+    const allCorn = within(editor).getByRole("checkbox", { name: "整种保留玉米（2桶）" });
+    fireEvent.click(coffee);
+    expect(coffee).toBeChecked();
+    fireEvent.click(allSugar);
+    expect(allSugar).toBeChecked();
+    expect(allCorn).toBeDisabled();
+    fireEvent.click(allSugar);
+    expect(allSugar).not.toBeChecked();
+    expect(allCorn).not.toBeDisabled();
+    fireEvent.click(allSugar);
+    expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0);
+
+    page.unmount();
+    render(<BattlePlay />);
+    const restored = await screen.findByRole("region", { name: "船长保留货物" });
+    expect(within(restored).getByRole("checkbox", { name: "保留1桶咖啡" })).toBeChecked();
+    expect(within(restored).getByRole("checkbox", { name: "整种保留糖（3桶）" })).toBeChecked();
+    expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0);
+
+    fireEvent.click(within(restored).getByRole("button", { name: "确认保留方案" }));
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1));
+    const [url, options] = fetchMock.mock.calls.find(([, init]) => init?.method === "POST")!;
+    expect(String(url)).toBe(`/api/v2/human-games/${game.game_id}/storage-plan`);
+    expect(JSON.parse(String(options?.body))).toMatchObject({ branch_id: "main", revision: 7, decision_seq: 5, actor: 2, submitter: "HUMAN", kept: [0, 0, 3, 0, 1] });
+    await waitFor(() => expect(screen.queryByRole("region", { name: "船长保留货物" })).toBeNull());
+  });
+
+  it("keeps already recorded Captain quantities fixed when resuming an older storage step", async () => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    const fixture: BattleGame = {
+      ...game,
+      actions: [],
+      view: { ...game.view, current_role: "captain" },
+      storage: {
+        actor: 2, goods: ["corn", "indigo", "sugar", "tobacco", "coffee"],
+        current: [2, 0, 3, 0, 1], values: [2, 0, 0, 0, 0], index: 2,
+        plans: [[2, 0, 0, 0, 0], [2, 0, 1, 0, 0], [2, 0, 0, 0, 1]], can_submit: true,
+      },
+    };
+    const updated: BattleGame = { ...game, decision_seq: 9 };
+    const fetchMock = mockFetch((url, options) => snapshot(url.endsWith("/storage-plan") ? updated : fixture, options?.body));
+    render(<BattlePlay />);
+
+    const editor = await screen.findByRole("region", { name: "船长保留货物" });
+    expect(within(editor).getByText("已记录 2 桶")).toBeVisible();
+    expect(within(editor).queryByRole("checkbox", { name: /玉米/ })).toBeNull();
+    fireEvent.click(within(editor).getByRole("checkbox", { name: "保留1桶糖" }));
+    fireEvent.click(within(editor).getByRole("button", { name: "确认保留方案" }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "船长保留货物" })).toBeNull());
+    const post = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/storage-plan"))!;
+    expect(JSON.parse(String(post[1]?.body))).toMatchObject({ decision_seq: 5, kept: [2, 0, 1, 0, 0] });
+  });
+
   it("retains the last trading summary and sells in the single live trading house", async () => {
     localStorage.setItem(BATTLE_LAST, game.game_id);
     const trading = { actor: 0, source: "MODEL", submitter: "SYSTEM", sequence: 1, label: "出售玉米", round: 1, role: "trader", phase: "trader", semantic_action: { action_type: "sell_good", good: "corn" }, public_events: [{ event_type: "good_sold", actor: 0, good: "corn", doubloons: 2 }], display_effects: [{ kind: "TRADING_HOUSE" as const, before: [], sold_good: "corn", after: ["corn"], full_contents: ["corn"], filled_then_cleared: false, cleared: false }] };
