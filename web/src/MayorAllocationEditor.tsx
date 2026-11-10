@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { BattleGame, ColonistAllocation } from "./battleTypes";
-import { BuildingIcon, CropIcon, QuarryIcon, WorkerIcon } from "./BattleIcons";
 
 export const MAYOR_DRAFT_PREFIX = "puerto-rico-battle-ux-mayor-draft-v3:";
-type Placements = { target_id: string; amount: number }[];
+export type MayorPlacements = { target_id: string; amount: number }[];
+export type MayorStation = { amount: number; capacity: number; controls: ReactNode };
+export type MayorStationFor = (targetId: string) => MayorStation | undefined;
 type DraftRecord = { version: 1; identity: string; decision_key: string; source: "CURRENT_BOARD_DRAFT"; values: Record<string, number> };
 export function mayorDraftIdentity(game: Pick<BattleGame, "game_id" | "branch_id" | "decision_seq">, allocation: ColonistAllocation): string {
   return JSON.stringify({ allocation_key: allocation.allocation_key, game: game.game_id, branch: game.branch_id, sequence: game.decision_seq, actor: allocation.actor, total: allocation.total,
@@ -30,16 +31,16 @@ function readDraft(identity: string, allocation: ColonistAllocation) {
     return { values: value.values, restored: true, error: "" };
   } catch (caught) { return { values: baseline, restored: false, error: caught instanceof Error ? caught.message : "本机草稿读取失败。" }; }
 }
-export default function MayorAllocationEditor({ game, allocation, locked, readOnly, onSubmit }: {
+export default function MayorAllocationEditor({ game, allocation, locked, readOnly, onSubmit, children }: {
   game: BattleGame; allocation: ColonistAllocation; locked: boolean; readOnly: boolean;
-  onSubmit: (placements: Placements) => Promise<boolean>;
+  onSubmit: (placements: MayorPlacements) => Promise<boolean>;
+  children: (stationFor: MayorStationFor) => ReactNode;
 }) {
   const identity = mayorDraftIdentity(game, allocation);
   const [draft, setDraft] = useState(() => readDraft(identity, allocation));
   const [saving, setSaving] = useState(false);
   const baseline = initialValues(allocation);
   const stations = allocation.targets.filter(target => target.target_id !== "san_juan");
-  const player = game.view?.players.find(seat => seat.seat === allocation.actor);
   const working = stations.reduce((sum, target) => sum + draft.values[target.target_id], 0);
   const idle = baseline.san_juan ?? 0;
   const remaining = allocation.total - idle - working;
@@ -73,28 +74,22 @@ export default function MayorAllocationEditor({ game, allocation, locked, readOn
     } catch (caught) { setDraft(current => ({ ...current, error: caught instanceof Error ? caught.message : "分配未确认，请保留草稿。" })); }
     finally { setSaving(false); }
   };
-  return <section className="battle-mayor-editor" aria-label="市长整单分配">
-    <div className="battle-mayor-heading"><div><h2>市长 · 一次分配全部殖民者</h2><p>沿用已上工布局，新领取与原待命人员进入可分配池。确认前只保存本机草稿。</p></div><button disabled={disabled} onClick={reset}>恢复棋盘布局</button></div>
-    <div className="battle-mayor-totals"><span>总人数 <b>{allocation.total}</b></span><span>本次领取 <b>{allocation.received}</b></span><span>已上工 <b>{working}</b></span><span className={remaining ? "has-error" : ""}>待分配 <b>{remaining}</b></span><span>圣胡安待命 <b>{idle}</b></span></div>
-    <p className="battle-mayor-draft-note">{draft.restored ? "已恢复同一决策的本机草稿。" : "草稿来源：当前棋盘已有布局。"}待命只保留工位容纳不下的人。需要移动人员时，先从原工位减少，再在新工位增加。</p>
+  const stationFor: MayorStationFor = targetId => {
+    const target = stations.find(item => item.target_id === targetId);
+    if (!target) return undefined;
+    const amount = draft.values[targetId];
+    return { amount, capacity: target.capacity, controls: <div className="battle-mayor-stepper">
+      <button type="button" aria-label={target.label + "减少1人"} disabled={disabled || amount <= 0} onClick={() => edit(targetId, amount - 1)}>−</button>
+      <input aria-label={target.label + "人数"} type="number" min={0} max={target.capacity} step={1} value={amount} disabled={disabled} onChange={event => edit(targetId, Number(event.target.value))} />
+      <button type="button" aria-label={target.label + "增加1人"} disabled={disabled || remaining <= 0 || amount >= target.capacity} onClick={() => edit(targetId, amount + 1)}>＋</button>
+    </div> };
+  };
+  return <section id="battle-mayor-board" className="battle-mayor-board" tabIndex={-1} aria-label="市长整单分配">
+    <div className="battle-mayor-heading"><h4>市长 · 分配殖民者</h4><button type="button" disabled={disabled} onClick={reset}>恢复棋盘布局</button></div>
+    <div className="battle-mayor-totals"><span>总人数 <b>{allocation.total}</b></span><span>本次领取 <b>{allocation.received}</b></span><span>已上工 <b>{working}</b></span><span className={remaining ? "has-error" : ""} aria-live="polite">待分配 <b>{remaining}</b></span><span>圣胡安待命 <b>{idle}</b></span></div>
+    <p className="battle-mayor-draft-note">{draft.restored ? "已恢复同一决策的本机草稿。" : "确认前为本机草稿。"}移动工人时先减后加，多余工人自动待命。</p>
     {draft.error && <p className="battle-alert" role="alert">{draft.error}</p>}
-    <div className="battle-mayor-grid">{stations.map(target => {
-      const amount = draft.values[target.target_id];
-      const index = Number(target.target_id.split(":")[1]);
-      const icon = target.kind === "building" ? <BuildingIcon kind={player?.buildings[index]?.kind ?? ""} />
-        : target.kind === "quarry" ? <QuarryIcon /> : <CropIcon kind={player?.plantations[index]?.kind ?? ""} />;
-      return <div className="battle-mayor-station" key={target.target_id} data-target-id={target.target_id} data-staffed={amount > 0}>
-        <div>
-          <h3 className="battle-icon-label">{icon}{target.label}</h3>
-          <small className="battle-mayor-staffing">{amount > 0 && <WorkerIcon />}草稿 {amount}/{target.capacity} · 原有 {target.current}</small>
-        </div>
-        <div className="battle-mayor-stepper">
-          <button aria-label={target.label + "减少1人"} disabled={disabled || amount <= 0} onClick={() => edit(target.target_id, amount - 1)}>−</button>
-          <input aria-label={target.label + "人数"} type="number" min={0} max={target.capacity} step={1} value={amount} disabled={disabled} onChange={event => edit(target.target_id, Number(event.target.value))} />
-          <button aria-label={target.label + "增加1人"} disabled={disabled || remaining <= 0 || amount >= target.capacity} onClick={() => edit(target.target_id, amount + 1)}>＋</button>
-        </div>
-      </div>;
-    })}</div>
+    {children(stationFor)}
     <div className="battle-mayor-footer"><small>{allocation.can_submit ? remaining ? "将全部可上工人员分配后即可确认。" : "方案已完整，可一次确认提交。" : "服务已暂停，可编辑草稿；继续对局后才能提交。"}</small><button className="battle-primary" disabled={disabled || Boolean(draft.error) || remaining !== 0 || !allocation.can_submit} onClick={() => void submit()}>{saving ? "正在保存完整分配…" : "确认完整分配"}</button></div>
   </section>;
 }

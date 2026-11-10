@@ -413,25 +413,74 @@ describe("local battle v2", () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/advance"))).toBe(true));
   });
 
-  it("submits the complete Mayor plan as one colonist-allocation POST with the acting seat", async () => {
+  it("edits Mayor worksites on the acting player's island and city before one complete submission", async () => {
     localStorage.setItem(BATTLE_LAST, game.game_id);
     const allocation = { allocation_key: "stable", decision_key: "cursor", actor: 2, total: 2, received: 1, initial_unassigned: 1, can_submit: true, targets: [
       { target_id: "plantation:0", kind: "plantation", label: "玉米农田1", capacity: 1, initial: 1, current: 1 },
+      { target_id: "quarry:0", kind: "quarry", label: "采石场1", capacity: 1, initial: 0, current: 0 },
       { target_id: "building:0", kind: "building", label: "工厂", capacity: 1, initial: 0, current: 0 },
       { target_id: "san_juan", kind: "san_juan", label: "圣胡安", capacity: 79, initial: 0, current: 0 },
     ] };
-    const fixture = { ...game, allocation, micro: null, actions: [] };
-    const fetchMock = mockFetch((url, options) => snapshot(url.endsWith("/colonist-allocation") ? { ...game, decision_seq: 6, allocation: null } : fixture, options?.body));
+    const worksites = {
+      plantations: [{ kind: "corn", colonists: 1 }],
+      quarries: [{ colonists: 0 }],
+      buildings: [{ kind: "factory", colonists: 0 }],
+    };
+    const view = {
+      ...game.view,
+      current_role: "mayor",
+      players: game.view.players.map(player => [1, 2].includes(player.seat) ? { ...player, ...worksites } : player),
+    };
+    const fixture = { ...game, allocation, micro: null, actions: [], view };
+    const updated = {
+      ...fixture,
+      decision_seq: 6,
+      allocation: null,
+      view: {
+        ...view,
+        players: view.players.map(player => player.seat === 2
+          ? { ...player, buildings: [{ kind: "factory", colonists: 1 }] }
+          : player),
+      },
+    };
+    const fetchMock = mockFetch((url, options) => snapshot(url.endsWith("/colonist-allocation") ? updated : fixture, options?.body));
     render(<BattlePlay />);
-    fireEvent.click(await screen.findByRole("button", { name: "工厂增加1人" }));
+
+    const actingPlayer = (await screen.findByRole("heading", { name: "丙", level: 3 })).closest("article")!;
+    const otherPlayer = screen.getByRole("heading", { name: "乙", level: 3 }).closest("article")!;
+    const editor = within(actingPlayer).getByRole("region", { name: "市长整单分配" });
+    expect(screen.getAllByRole("region", { name: "市长整单分配" })).toHaveLength(1);
+    expect(within(screen.getByRole("region", { name: "当前行动" })).queryByRole("button", { name: "确认完整分配" })).toBeNull();
+    expect(otherPlayer.querySelector("input[type='number']")).toBeNull();
+
+    const quarryButton = within(editor).getByRole("button", { name: "采石场1增加1人" });
+    const factoryButton = within(editor).getByRole("button", { name: "工厂增加1人" });
+    expect(within(editor).getByLabelText("玉米农田1人数").closest(".battle-worksite-tile"))
+      .toHaveAttribute("data-target-id", "plantation:0");
+    const quarryTile = quarryButton.closest(".battle-worksite-tile");
+    const factoryTile = factoryButton.closest(".battle-worksite-tile");
+    expect(quarryTile).toHaveAttribute("data-target-id", "quarry:0");
+    expect(factoryTile).toHaveAttribute("data-target-id", "building:0");
+    expect(quarryTile).toHaveAttribute("data-staffed", "false");
+    expect(factoryTile?.closest(".battle-city")).not.toBeNull();
+    expect(quarryTile?.closest(".battle-city")).toBeNull();
+    fireEvent.click(quarryButton);
+    expect(quarryTile).toHaveAttribute("data-staffed", "true");
+    expect(factoryButton).toBeDisabled();
+    fireEvent.click(within(editor).getByRole("button", { name: "采石场1减少1人" }));
+    fireEvent.click(factoryButton);
+    expect(quarryTile).toHaveAttribute("data-staffed", "false");
+    expect(factoryTile).toHaveAttribute("data-staffed", "true");
     expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "确认完整分配" }));
+
+    fireEvent.click(within(editor).getByRole("button", { name: "确认完整分配" }));
     await waitFor(() => expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1));
     const post = fetchMock.mock.calls.find(([, options]) => options?.method === "POST")!;
     expect(String(post[0])).toContain("/colonist-allocation");
-    expect(JSON.parse(String(post[1]?.body))).toMatchObject({ actor: 2, submitter: "HUMAN", placements: [
-      { target_id: "plantation:0", amount: 1 }, { target_id: "building:0", amount: 1 }, { target_id: "san_juan", amount: 0 },
+    expect(JSON.parse(String(post[1]?.body))).toMatchObject({ branch_id: "main", revision: 7, decision_seq: 5, actor: 2, submitter: "HUMAN", placements: [
+      { target_id: "plantation:0", amount: 1 }, { target_id: "quarry:0", amount: 0 }, { target_id: "building:0", amount: 1 }, { target_id: "san_juan", amount: 0 },
     ] });
+    await waitFor(() => expect(screen.queryByRole("region", { name: "市长整单分配" })).toBeNull());
   });
 
   it("retains the last trading summary and sells in the single live trading house", async () => {
