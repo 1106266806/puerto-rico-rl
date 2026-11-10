@@ -19,10 +19,12 @@ ops, control = rev.ops, rev.control
 MODULE = "scripts.e6_teaching_revision_resume"
 SOURCE = "scripts/e6_teaching_revision_resume.py"
 REPAIR = "control/repairs/parent_opponents.json"
+RETRY = "control/repairs/parent_opponents_adapter_retry01.json"
 QUAL = "qualification/parent_opponents.json"
 PARENTS = ("P0", "P1", "P2")
 FAILED_UNIT = "176b4be1548b4d2a93a711bc60f22f08"
 FAILED_INDEX = 108
+QUAL_BUILD_FAILURE = "df543e0a74db4e679724ee146c0eddfa"
 _original_admit = ops.admit
 
 
@@ -30,6 +32,11 @@ def signed_repair():
     row = ops.get(REPAIR)
     if row["manifest"] != ops.authority_sha("manifest") or row["failed_unit"] != FAILED_UNIT:
         raise ValueError("DEV repair is registered against a different manifest")
+    if ops.exists(RETRY):
+        retry = ops.get(RETRY)
+        if retry["parent"] != sha(ops.BACKUP / REPAIR):
+            raise ValueError("DEV qualification retry lost its repair ancestry")
+        row["source_sha"] = retry["source_sha"]
     checked(ops.ROOT / SOURCE, row["source_sha"])
     return row
 
@@ -189,6 +196,47 @@ def dev_admit(*, sources=False):
     signed_repair()
 
 
+def register_retry():
+    if time.time() >= ops.CUTS["07:00"]:
+        raise TimeoutError("Engineering revision cutoff")
+    proof = independent_exit()
+    with (
+        controller_lock(ops.OWNER),
+        controller_lock(ops.CONTROL),
+        controller_lock(control.WORKER_LOCK),
+    ):
+        ops.check_sources()
+        repair = ops.get(REPAIR)
+        fault = ops.get(f"control/faults/{QUAL_BUILD_FAILURE}.json")
+        if (
+            ops.exists(RETRY)
+            or ops.exists(QUAL)
+            or ops.exists("control/seal.json")
+            or ops.get("control/status.json")["stage"] != "DEPENDENCY_STOP"
+            or fault["phase"] != "q-dev"
+            or fault["type"] != "ValueError"
+            or "frozen source adapter anchor changed" not in fault["error"]
+        ):
+            raise ValueError("No matching zero-game adapter construction failure")
+        inherited, _ = prefix()
+        if inherited != repair["inherited"] or ops.git("diff", "--name-only", "HEAD", "--", SOURCE):
+            raise ValueError("Retry changes the DEV prefix or uses uncommitted sources")
+        digest = ops.put(
+            RETRY,
+            dict(
+                parent=sha(ops.BACKUP / REPAIR),
+                failure=QUAL_BUILD_FAILURE,
+                exit_proof=proof,
+                source_sha=sha(ops.ROOT / SOURCE),
+                commit=ops.git("rev-parse", "HEAD"),
+                unchanged_games=1728,
+                physical_attempts=1729,
+                qualification_games=0,
+            ),
+        )
+        print(dict(adapter_retry=digest), flush=True)
+
+
 def validity(stage, indices):
     if stage not in {"q-dev", "dev", "score"}:
         raise ValueError("Only repaired DEV and its adapter qualification can dispatch")
@@ -204,7 +252,11 @@ def gates(stage, indices):
             raise ValueError("Adapter qualification must precede DEV resumption")
         return
     proof = ops.get(QUAL)
-    if proof["status"] != "PASS" or proof["repair"] != sha(ops.BACKUP / REPAIR):
+    if (
+        proof["status"] != "PASS"
+        or proof["repair"] != sha(ops.BACKUP / REPAIR)
+        or proof["source_sha"] != signed_repair()["source_sha"]
+    ):
         raise ValueError("DEV parent adapter qualification missing")
     rev.gates(stage, indices)
 
@@ -231,10 +283,10 @@ def lane_class():
             },
             [
                 (
-                    '            elif policy == "Strategic":',
-                    "            elif policy in parents:\n"
-                    "                bot = Neural(parents[policy], stream, seat)\n"
-                    '            elif policy == "Strategic":',
+                    '        elif policy == "Strategic":',
+                    "        elif policy in parents:\n"
+                    "            bot = Neural(parents[policy], stream, seat)\n"
+                    '        elif policy == "Strategic":',
                 )
             ],
         )
@@ -361,7 +413,14 @@ def qualify_adapter(check):
                 )
             )
     ops.put(
-        QUAL, dict(status="PASS", repair=sha(ops.BACKUP / REPAIR), games=0, comparisons=comparisons)
+        QUAL,
+        dict(
+            status="PASS",
+            repair=sha(ops.BACKUP / REPAIR),
+            source_sha=signed_repair()["source_sha"],
+            games=0,
+            comparisons=comparisons,
+        ),
     )
 
 
@@ -420,6 +479,8 @@ if __name__ == "__main__":
     mode, *args = sys.argv[1:]
     if mode == "register" and not args:
         register_repair()
+    elif mode == "register-retry" and not args:
+        register_retry()
     else:
         install()
         if mode == "worker" and len(args) >= 2:

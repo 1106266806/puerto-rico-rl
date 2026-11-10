@@ -26,3 +26,19 @@ def test_repair_rejects_training_and_replay():
     with pytest.raises(ValueError, match="cannot be reissued"):
         resume.validity("dev", [107])
     resume.validity("dev", [108])
+
+
+def test_builds_real_frozen_lane_adapter(monkeypatch):
+    from puerto_rico.rl import expert_pool_credit as credit
+    from puerto_rico.rl.generalist_runtime import Lane as GeneralistLane
+
+    monkeypatch.setattr(resume, "signed_repair", lambda: {"parents": {"P0": object()}})
+    resume.lane_class.cache_clear()
+    try:
+        lane = resume.lane_class()
+        assert issubclass(lane, credit.Lane)
+        assert lane.advance is GeneralistLane.advance
+        assert "Neural" in lane._make_bots.__code__.co_names
+        assert callable(resume.evaluation_game())
+    finally:
+        resume.lane_class.cache_clear()
