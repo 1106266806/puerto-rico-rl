@@ -264,3 +264,29 @@ def test_startup_requires_two_ram_readings_and_the_actual_next_unit_bound(monkey
     with pytest.raises(TimeoutError, match="Next registered unit"):
         runner.startup()
     assert saved == []
+
+
+def test_actual_context_reads_current_user_setting_and_refuses_wrong_identity(
+    monkeypatch, tmp_path
+):
+    import json
+
+    monkeypatch.setattr(runner, "SESSION_ROOT", tmp_path)
+    monkeypatch.setenv("CODEX_THREAD_ID", "selector-test-thread")
+    path = tmp_path / "selector-test-thread.jsonl"
+
+    def context(at, effort, model="gpt-6.1-sol"):
+        return dict(
+            type="turn_context", timestamp=at, payload=dict(model=model, effort=effort, turn_id=at)
+        )
+
+    rows = [context("01", "xhigh"), context("02", "ultra")]
+    path.write_text("\n".join(json.dumps(x) for x in rows), encoding="utf8")
+    assert runner.actual_context() == dict(model="gpt-6.1-sol", effort="ultra", turn_id="02")
+    for bad in (context("03", "xhigh"), context("03", "ultra", "unknown")):
+        path.write_text("\n".join(json.dumps(x) for x in [*rows, bad]), encoding="utf8")
+        with pytest.raises(ValueError, match="Actual current Sol/ultra"):
+            runner.actual_context()
+    path.unlink()
+    with pytest.raises(ValueError, match="Actual current Sol/ultra"):
+        runner.actual_context()

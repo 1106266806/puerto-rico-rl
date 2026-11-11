@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import itertools
+import json
 import os
 import sys
 import time
+from pathlib import Path
 from typing import Any
 
 import psutil  # type: ignore[import-untyped]  # Existing runtime dependency without stubs.
@@ -47,6 +49,7 @@ MAXIMA = dict(
 SCIENCE, RECOVERY = base_ops.CUTS["07:30"], 120
 WORKER_LOCK = CONTROL / "worker"
 QUAL = "qualification/result.json"
+SESSION_ROOT = Path("C:/Users/Lenovo/.codex/sessions")
 
 _capacity = bind(
     capacity,
@@ -231,6 +234,36 @@ def source_manifest() -> dict[str, Any]:
 
 
 ops.plan, ops.provenance, ops.source_manifest = plan, provenance, source_manifest
+
+
+def actual_context() -> dict[str, Any]:
+    """Bind the user's current Sol/ultra setting without altering legacy checks."""
+    thread = os.environ["CODEX_THREAD_ID"]
+    latest: tuple[str, dict[str, Any]] | None = None
+    for path in SESSION_ROOT.rglob(f"*{thread}*.jsonl"):
+        for line in path.open(encoding="utf8"):
+            if '"turn_context"' not in line:
+                continue
+            row = json.loads(line)
+            if row.get("type") == "turn_context" and (
+                latest is None or row.get("timestamp", "") > latest[0]
+            ):
+                latest = row.get("timestamp", ""), row["payload"]
+    if latest is None or tuple(latest[1].get(k) for k in ("model", "effort")) != (
+        "gpt-6.1-sol",
+        "ultra",
+    ):
+        raise ValueError("Actual current Sol/ultra context required for advice selection")
+    return {k: latest[1].get(k) for k in ("model", "effort", "turn_id")}
+
+
+_context_import = [
+    (
+        "from scripts.role_window_control import actual_context",
+        "from scripts.e6_advice_selection import actual_context",
+    )
+]
+ops.prepare = adapted(ops.prepare, vars(ops), _context_import)
 
 
 class Journal(generalist_monitor.Journal):  # type: ignore[misc]  # Frozen native adapter.
@@ -510,6 +543,7 @@ control.seal = adapted(
         ),
     ],
 )
+control.run = adapted(control.run, vars(control), _context_import)
 
 
 if __name__ == "__main__":

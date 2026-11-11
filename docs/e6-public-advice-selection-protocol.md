@@ -4,6 +4,9 @@
 [Prompt185](../prompts/prompt185_E6_PUBLIC_ADVICE_SELECTION_EXECUTION.md)。
 本任务在 [Report255](../reports/report255_E6_ONE_INTERVENTION_DEV_RESULT.md) 封存退出后开始，
 不重启旧控制器、不改写历史结果。新授权要求继续分析与实验循环，覆盖上一轮的本窗口收尾安排。
+执行代理绑定当前用户聊天的真实 `gpt-6.1-sol/ultra`，不自动切模型。首次准备沿用的旧入口
+仅接受 xhigh，因而在任何目录创建或派发前拒绝；只在新任务适配 prepare/run 的上下文读取，
+旧函数和身份保持原样。新检查仍从真实会话记录核 model/effort/turn，不接受伪造身份或缺失记录。
 
 ## 框架对齐与问题
 
