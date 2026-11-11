@@ -1,6 +1,7 @@
 """Independent replay rejects corrupted prefix, terminal and half-pair claims."""
 
 import pickle
+import stat
 from contextlib import contextmanager
 from copy import deepcopy
 from types import SimpleNamespace
@@ -137,6 +138,16 @@ def test_inventory_rejects_reparse_entries_without_following_them(monkeypatch, t
     monkeypatch.setattr(audit.os, "scandir", entries)
     with pytest.raises(ValueError, match="reparse"):
         audit.listing(tmp_path, lambda: None)
+
+
+def test_inventory_rejects_a_windows_root_junction_even_when_not_a_symlink():
+    root = SimpleNamespace(
+        is_dir=lambda: True,
+        is_symlink=lambda: False,
+        lstat=lambda: SimpleNamespace(st_mode=stat.S_IFDIR, st_file_attributes=0x410),
+    )
+    with pytest.raises(ValueError, match="root is a reparse"):
+        audit.listing(root, lambda: None)
 
 
 def test_production_closeout_refuses_an_unsealed_live_task(monkeypatch, tmp_path):

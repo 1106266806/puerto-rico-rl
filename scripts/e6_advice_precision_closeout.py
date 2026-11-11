@@ -43,6 +43,9 @@ def listing(root: Path, check: Callable[[], None]) -> dict[str, int]:
     """Reject reparse entries and unknown file kinds in the complete inventory."""
     if not root.is_dir() or root.is_symlink():
         raise ValueError("Missing ordinary audit root")
+    root_info = root.lstat()
+    if not stat.S_ISDIR(root_info.st_mode) or getattr(root_info, "st_file_attributes", 0) & 0x400:
+        raise ValueError("Audit root is a reparse entry or non-directory")
     pending, result = [root], {}
     while pending:
         check()
