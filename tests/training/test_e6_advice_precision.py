@@ -1,5 +1,6 @@
 """Prospective random split, source ownership and fail-closed precision stages."""
 
+import json
 from copy import deepcopy
 from types import SimpleNamespace
 
@@ -145,3 +146,24 @@ def test_production_gate_conditions_cannot_lose_their_explicit_gate_sha():
         instance.arm("x", {}, 0, None, "sha", "G8", "evaluation", [], lambda: None)
     with pytest.raises(ValueError, match="condition"):
         instance.arm("x", {}, 0, None, "sha", "G", "evaluation", [], lambda: None)
+
+
+def test_actual_context_binds_current_xhigh_without_mutating_legacy_ultra(monkeypatch, tmp_path):
+    monkeypatch.setenv("CODEX_THREAD_ID", "test-precision-thread")
+    monkeypatch.setitem(runner.actual_context.__globals__, "SESSION_ROOT", tmp_path)
+    path = tmp_path / "test-precision-thread.jsonl"
+    payload = dict(model="gpt-6.1-sol", effort="xhigh", turn_id="actual-user-turn")
+    path.write_text(
+        json.dumps(dict(type="turn_context", timestamp="2026-11-12", payload=payload)),
+        encoding="utf8",
+    )
+    assert runner.actual_context() == payload
+    payload["effort"] = "ultra"
+    path.write_text(
+        json.dumps(dict(type="turn_context", timestamp="2026-11-12", payload=payload)),
+        encoding="utf8",
+    )
+    with pytest.raises(ValueError, match="Sol/xhigh"):
+        runner.actual_context()
+    assert ("gpt-6.1-sol", "ultra") in runner.source.actual_context.__code__.co_consts
+    assert ("gpt-6.1-sol", "xhigh") not in runner.source.actual_context.__code__.co_consts

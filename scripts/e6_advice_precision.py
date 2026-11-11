@@ -198,10 +198,18 @@ def source_manifest() -> dict[str, Any]:
 
 
 ops.plan, ops.provenance, ops.source_manifest = plan, provenance, source_manifest
+actual_context = adapted(
+    source.actual_context,
+    {**vars(source)},
+    [
+        ('"ultra",', '"xhigh",'),
+        ("Actual current Sol/ultra", "Actual current Sol/xhigh"),
+    ],
+)
 _context_import = [
     (
         "from scripts.role_window_control import actual_context",
-        "from scripts.e6_advice_selection import actual_context",
+        "from scripts.e6_advice_precision import actual_context",
     )
 ]
 ops.prepare = adapted(ops.prepare, vars(ops), _context_import)
