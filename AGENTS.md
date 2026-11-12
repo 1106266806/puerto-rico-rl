@@ -1255,3 +1255,13 @@ Codex 不得：
 - 此授权覆盖必要环境配置，不自动授权新训练、恢复旧实验、扩大计算规模、
   延长执行窗口或改变既定科学协议；这些继续遵守用户的任务范围与实验约定。
 - 本次下一代专家池方案允许安装独立 GPU 环境并运行合成张量检查，仍不启动训练。
+
+
+## 工作区迁移记录（2026-11-12 用户授权）
+
+- 实际代码工作区及应用所选项目根目录现为 `F:\puertorico`。
+- `D:\spark\编程练习\波多黎各` 保留目录外壳；主要子目录及 `.git` 通过 junction 指向 F 盘，Git 主工作树固定为 F 盘。根部四个文件是兼容副本，后续编辑统一使用 F 盘。两条路径共用同一 Git 仓库、分支和工作区；不得把它们当作两份独立代码备份，也不要另行 git init。
+- `origin` 与开发分支规则不变；备份目录 `PuertoRicoArtifactBackup/` 和本机 `migration-*/` 证据目录必须保持 Git 忽略，禁止批量提交产物。
+- 主实验资产 `D:\PuertoRicoArtifacts` 未迁移。实际 F 备份为 `F:\puertorico\PuertoRicoArtifactBackup`，`F:\PuertoRicoArtifactBackup` 及原 C 入口为兼容联接；历史 manifest 不因迁移改写。
+- 当前恢复入口为 `docs/workspace-recovery-state.md` 和 Report260。过期实验已经停止；保存/迁移/工程验证不授权自动续训或延长旧截止。
+- D 盘 `.migration-residual-20261112` 目录保留无法读取或变化的原件，未经逐项核验不要递归清理。
