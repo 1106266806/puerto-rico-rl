@@ -19,6 +19,18 @@ from puerto_rico.rl.generalist_runtime import Lane, Neural
 from puerto_rico.rl.public_history import CONTRACT, WIDTH, PublicHistory
 
 
+def _logical_scene(scene: dict[str, Any]) -> dict[str, Any]:
+    return {
+        **scene,
+        "opponents": [
+            {key: value for key, value in opponent.items() if key != "path"}
+            if isinstance(opponent, dict)
+            else opponent
+            for opponent in scene["opponents"]
+        ],
+    }
+
+
 @dataclass(frozen=True)
 class Assets:
     """Read-only, registered frozen opponents and the three original parent references."""
@@ -84,6 +96,7 @@ class HistoryLane(Lane):
         history = self.history.snapshot()
         PublicHistory.restore(history, *self._committed())
         game["public_history"] = history
+        game["spec"] = _logical_scene(self.spec)
         return game
 
     def snapshot(self) -> dict[str, Any]:
@@ -176,9 +189,9 @@ class HistoryWorkers(ppo.Workers):
 
 
 def run_identity(assets: Assets, arm: str, parent: int, domain: str) -> tuple[Any, ...]:
-    if arm not in spec.ARMS or parent not in range(3) or domain not in ("train", "qualification"):
+    if arm not in spec.ARMS or parent not in range(3) or domain not in spec.TRAIN_DOMAINS:
         raise ValueError("unknown P3 training identity")
-    return spec.TASK, CONTRACT, arm, parent, domain, assets.identity()
+    return spec.task(domain), CONTRACT, arm, parent, domain, assets.identity()
 
 
 class HistoryTrainer(ppo.Trainer):
@@ -220,16 +233,19 @@ class HistoryTrainer(ppo.Trainer):
 
     def _workers(self, _assets: Path, run_seed: int, saved: Any, group: str) -> HistoryWorkers:
         if saved is not None:
+            saved = copy.deepcopy(saved)
             for worker in saved:
                 for lane in worker["lanes"]:
                     index = lane["spec"]["episode"]
                     expected = self.registered.bind(
                         spec.training_scene(index, self.parent, self.domain)
                     )
-                    if lane["spec"] != expected:
+
+                    if _logical_scene(lane["spec"]) != _logical_scene(expected):
                         raise ValueError(
                             "P3 resumed lane differs from the registered training scene"
                         )
+                    lane["spec"] = expected
         return HistoryWorkers(self.registered, run_seed, saved, group, self.parent, self.domain)
 
     def assign_episodes(self, following: list[dict[str, Any]]) -> list[dict[int, Any]]:
@@ -252,7 +268,12 @@ class HistoryTrainer(ppo.Trainer):
         progress: Callable[..., Any] | None = None,
         interrupt: Callable[[str, int], None] | None = None,
     ) -> dict[str, Any]:
-        limit = spec.UPDATES if self.domain == "train" else spec.CAPS["qualification"]
+        limit = {
+            "train": spec.UPDATES,
+            "midterm_train": spec.MIDTERM_UPDATES,
+            "qualification": spec.CAPS["qualification"],
+            "midterm_qualification": spec.MIDTERM_CAPS["qualification"],
+        }[self.domain]
         if self.updates >= limit:
             raise ValueError("P3 update limit reached")
         lease.check()
@@ -260,7 +281,8 @@ class HistoryTrainer(ppo.Trainer):
         return self.unit(lease, steps=spec.BARRIERS, progress=progress, interrupt=interrupt)
 
     def endpoint(self) -> dict[str, Any]:
-        if self.domain != "train" or self.updates != spec.UPDATES or self.phase != "COMMIT_READY":
+        limit = {"train": spec.UPDATES, "midterm_train": spec.MIDTERM_UPDATES}.get(self.domain)
+        if self.updates != limit or self.phase != "COMMIT_READY":
             raise ValueError("P3 endpoint requires the unique completed formal update")
         return {
             "history_run": self.identity,

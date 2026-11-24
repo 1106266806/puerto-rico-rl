@@ -44,9 +44,9 @@ def _paired_outcomes(
     policy_sha: Mapping[tuple[str, int], str],
     holdout: tuple[str, str] | None,
 ) -> dict[str, npt.NDArray[np.int64]]:
-    if split not in ("dev", "test"):
-        raise ValueError("only formal P3 DEV and TEST are scored")
-    counts = spec.DEV if split == "dev" else spec.TEST
+    counts = {"dev": spec.DEV, "midterm_dev": spec.MIDTERM_DEV, "test": spec.TEST}.get(split)
+    if counts is None:
+        raise ValueError("only registered P3 evaluation splits are scored")
     expected = {(arm, parent) for arm in spec.CONDITIONS for parent in range(3)}
     if policy_sha.keys() != expected:
         raise ValueError("P3 scoring requires all registered policy identities")
@@ -104,7 +104,7 @@ def score(
         draws = rng.integers(0, n, size=(BOOTSTRAPS, n))
         means[table] = delta.mean(axis=2) / (4 * SCALE)
         boots[table] = delta[:, :, draws, :].mean(axis=3) / (4 * SCALE)
-    families = generalist_spec.FAMILIES if split == "dev" else tuple((t,) for t in spec.TEST)
+    families = generalist_spec.FAMILIES if split == "dev" else tuple((t,) for t in outcomes)
 
     def grouped(values: dict[str, Any]) -> np.ndarray:
         return np.stack([np.mean([values[t] for t in family], axis=0) for family in families])
@@ -128,7 +128,7 @@ def score(
             dev_d2_margin_both=bool((margin_bounds >= -1.00).all()),
         )
         retention["D2_relative_margin_95_lower"] = margin_bounds.tolist()
-    else:
+    elif split == "test":
         for table in ("T1", "T2", "T5"):
             # B minus original, with simultaneous one-sided bounds for six guards.
             lower = np.quantile(boots[table][1].mean(axis=0), 0.05 / 6, axis=0)
@@ -149,5 +149,5 @@ def score(
         "bootstrap_count": BOOTSTRAPS,
         "bootstrap_seed": bootstrap_seed,
         "gates": gates,
-        "eligible": all(gates.values()),
+        "eligible": split != "midterm_dev" and all(gates.values()),
     }

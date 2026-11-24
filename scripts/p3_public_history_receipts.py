@@ -27,7 +27,9 @@ from puerto_rico.rl.public_history_spec import TASK
 class Receipts:
     """Bind explicit independent roots and an already frozen P3 run identity."""
 
-    def __init__(self, primary: Path, backup: Path, manifest_sha256: str) -> None:
+    def __init__(
+        self, primary: Path, backup: Path, manifest_sha256: str, *, task: str = TASK
+    ) -> None:
         if not primary.is_absolute() or not backup.is_absolute():
             raise Refused("P3 receipt roots must be absolute")
         self.primary, self.backup = primary.resolve(), backup.resolve()
@@ -36,10 +38,11 @@ class Receipts:
         if len(manifest_sha256) != 64 or any(c not in "0123456789abcdef" for c in manifest_sha256):
             raise Refused("P3 receipts require a frozen manifest SHA")
         self.manifest_sha256 = manifest_sha256
+        self.task = task
 
     def _identity(self, identity: dict[str, str | int]) -> dict[str, Any]:
         return {
-            "task": TASK,
+            "task": self.task,
             "history_contract": CONTRACT,
             "manifest_sha256": self.manifest_sha256,
             "identity": identity,

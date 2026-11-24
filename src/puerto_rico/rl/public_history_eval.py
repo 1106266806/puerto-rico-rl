@@ -24,7 +24,7 @@ def _policy(
     digests = assets.identity()
     with torch.random.fork_rng(devices=[]):
         model = HistoryModel(arm).cpu()
-    if arm == "P" or split == "qualification":
+    if arm == "P" or split in ("qualification", "midterm_qualification"):
         if endpoint is not None:
             raise ValueError("P3 parent/qualification evaluation uses the original weights")
         model.load_parent(assets.load_parent(parent).state_dict())
@@ -36,9 +36,12 @@ def _policy(
     path = checked(Path(endpoint["path"]), digest)
     with gzip.open(path, "rb") as stream:
         payload = pickle.load(stream)
+    train = "midterm_train" if split == "midterm_dev" else "train"
+    updates = spec.MIDTERM_UPDATES if split == "midterm_dev" else spec.UPDATES
     if (
-        payload.get("history_run") != run_identity(assets, arm, parent, "train")
-        or payload.get("updates") != spec.UPDATES
+        not isinstance(payload, dict)
+        or payload.get("history_run") != run_identity(assets, arm, parent, train)
+        or payload.get("updates") != updates
     ):
         raise ValueError("P3 evaluation endpoint identity or fixed update differs")
     model.load_state_dict(payload["model"], strict=True)
