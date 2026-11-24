@@ -15,7 +15,7 @@ from typing import Any
 
 import psutil
 from experiment_ops.core import Deadline, checked, copy_verified, publish, read, sha, within
-from experiment_ops.native import controller_lock, register, verify_exit
+from experiment_ops.native import controller_lock, lock_check, register, snapshot, verify_exit
 
 from scripts import e6_advice_precision as precision
 from scripts import e6_advice_selection as selection
@@ -255,7 +255,8 @@ def revise_owner() -> None:
     old = ops.get(PREPARED_EXECUTION)
     old_sha = sha(PRIMARY / PREPARED_EXECUTION)
     if (
-        old["commit"] != git("rev-parse", "HEAD^").decode().strip()
+        not set(git("diff", "--name-only", old["commit"], "HEAD").decode().splitlines())
+        <= set(FROZEN_FILES)
         or ops.get("control/status.json")["stage"] != "PREPARED"
         or any((CONTROL / "tickets").glob("*.json"))
         or ops.exists(Q)
@@ -264,9 +265,17 @@ def revise_owner() -> None:
     ):
         raise ValueError("Cannot revise an owner after any scientific unit dispatch")
     locks = [dict(path=str(path), sha256=sha(path)) for path in CONTROL.rglob("controller.lock")]
-    proof = verify_exit([CONTROL], locks)
-    if proof["status"] != "PASS":
-        raise ValueError("Previous owner is not independently closed")
+    # The previous Deadline raised before register() or process creation.
+    # Empty inventories must never be reported as a successful process exit proof.
+    owner = CONTROL / "owner"
+    if any(CONTROL.rglob("launch.json")) or any(owner.glob("native/*.json")):
+        raise ValueError("A registered prior owner requires a real exit proof")
+    for entry in locks:
+        lock_check(Path(entry["path"]), entry["sha256"])
+    reports = [snapshot()[1] for _ in range(2)]
+    if any(CONTROL.rglob("launch.json")) or any(owner.glob("native/*.json")):
+        raise ValueError("Native dispatch appeared during the owner check")
+    proof = dict(status="NO_NATIVE_UNIT_STARTED", locks_verified=len(locks), snapshots=reports)
     frozen = sources(ops.get("control/freeze.json")["files"])
     with controller_lock(CONTROL):
         ops.put(
@@ -278,7 +287,7 @@ def revise_owner() -> None:
                 sources=frozen,
                 previous_execution_sha256=old_sha,
                 owner_failure="Engineering Deadline rejects a window above 900 seconds",
-                owner_exit=proof,
+                pre_dispatch_owner_proof=proof,
                 dispatched_units_before_revision=0,
             ),
         )
