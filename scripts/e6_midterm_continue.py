@@ -16,12 +16,11 @@ from typing import Any
 import psutil
 from experiment_ops.core import Deadline, checked, copy_verified, publish, read, sha, within
 from experiment_ops.native import controller_lock, register, verify_exit
-from experiment_ops.native import run as native_run
 
 from scripts import e6_advice_precision as precision
 from scripts import e6_advice_selection as selection
 from scripts import e6_advice_selection_work as selection_work
-from scripts import generalist_ops
+from scripts import generalist_ops, p2_native
 from scripts.critic_binding import adapted, bind
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,7 +48,8 @@ FROZEN_FILES = (
     "docs/midterm-e6-continuation.md",
     "tests/training/test_e6_midterm_continue.py",
 )
-EXECUTION = "control/midterm_execution.json"
+PREPARED_EXECUTION = "control/midterm_execution.json"
+EXECUTION = "control/midterm_execution_owner_rev01.json"
 Q = "qualification/midterm_cold_recovery.json"
 Q_MONITOR = "qualification/midterm_monitor.json"
 
@@ -210,7 +210,7 @@ def prepare() -> None:
     ):
         raise ValueError("Original scope did not independently exit")
     with controller_lock(CONTROL):
-        if ops.exists(EXECUTION):
+        if ops.exists(EXECUTION) or ops.exists(PREPARED_EXECUTION):
             raise ValueError("The execution receipt already exists")
         for path, digest in inventory.items():
             for old, new in ((OLD_PRIMARY, PRIMARY), (OLD_BACKUP, BACKUP)):
@@ -245,6 +245,44 @@ def prepare() -> None:
             ),
         )
         status("PREPARED", labels=86)
+
+
+def revise_owner() -> None:
+    """Rebind a pre-dispatch owner failure while retaining the original receipt."""
+    _capacity.guard()
+    if time.time() + 180 + RECOVERY >= SCIENCE:
+        raise TimeoutError("No time for the next bounded native unit")
+    old = ops.get(PREPARED_EXECUTION)
+    old_sha = sha(PRIMARY / PREPARED_EXECUTION)
+    if (
+        old["commit"] != git("rev-parse", "HEAD^").decode().strip()
+        or ops.get("control/status.json")["stage"] != "PREPARED"
+        or any((CONTROL / "tickets").glob("*.json"))
+        or ops.exists(Q)
+        or ops.exists(Q_MONITOR)
+        or any(ops.budget_used(kind) != value for kind, value in old["inherited_attempts"].items())
+    ):
+        raise ValueError("Cannot revise an owner after any scientific unit dispatch")
+    locks = [dict(path=str(path), sha256=sha(path)) for path in CONTROL.rglob("controller.lock")]
+    proof = verify_exit([CONTROL], locks)
+    if proof["status"] != "PASS":
+        raise ValueError("Previous owner is not independently closed")
+    frozen = sources(ops.get("control/freeze.json")["files"])
+    with controller_lock(CONTROL):
+        ops.put(
+            EXECUTION,
+            old
+            | dict(
+                commit=git("rev-parse", "HEAD").decode().strip(),
+                context=current_context(),
+                sources=frozen,
+                previous_execution_sha256=old_sha,
+                owner_failure="Engineering Deadline rejects a window above 900 seconds",
+                owner_exit=proof,
+                dispatched_units_before_revision=0,
+            ),
+        )
+    print(json.dumps({"stage": "OWNER_REBOUND", "labels": old["inherited_pairs"]}), flush=True)
 
 
 def execution(*, verify_sources: bool = False) -> dict[str, Any]:
@@ -588,7 +626,7 @@ def supervise() -> None:
         bound = SCIENCE - time.time()
         if bound <= 0:
             raise TimeoutError("Scientific cutoff already passed")
-        result = native_run(
+        result = p2_native.run(
             [str(PYTHON), "-m", MODULE, "run"], ROOT, CONTROL / "owner", SCIENCE, bound
         )
         if result["exit_code"] != 0:
@@ -626,6 +664,8 @@ def main(args: list[str]) -> None:
         )
     elif args == ["prepare"]:
         prepare()
+    elif args == ["revise-owner"]:
+        revise_owner()
     elif args == ["supervise"]:
         supervise()
     elif args == ["run"]:
