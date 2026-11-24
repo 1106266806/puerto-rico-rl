@@ -19,7 +19,8 @@ from puerto_rico.rl.public_history import CONTRACT
 BRANCH = "codex/midterm-public-history"
 WINDOW = "P3_MIDTERM_20261124_20261126"
 DRIVES = (Path("D:/PuertoRicoArtifacts"), Path("F:/PuertoRicoArtifactBackup"))
-ROOTS = DRIVES[0] / spec.MIDTERM_TASK, DRIVES[1] / spec.MIDTERM_TASK
+REVISION = "execution-rev02"
+ROOTS = DRIVES[0] / spec.MIDTERM_TASK / REVISION, DRIVES[1] / spec.MIDTERM_TASK / REVISION
 EXPERT_SHA = "41503c01ca56759ed3ee8bfb7209bde2afa88cc6e3a2a9b56b09373659d245fd"
 PARENT_SHA = (
     "feb08aa9454bca91a968fd9a670e7cd8b28f05aebab11cd61de0ff72cb50f97a",
@@ -129,6 +130,7 @@ def freeze(repository: Path) -> dict[str, Any]:
     value = {
         "task": spec.MIDTERM_TASK,
         "window": WINDOW,
+        "execution_revision": REVISION,
         "commit": commit,
         "repository": str(repository),
         "python": str(Path(sys.executable).resolve()),
@@ -171,6 +173,7 @@ def reopen(fingerprint: str | None = None) -> tuple[dict[str, Any], str]:
     if (
         value["task"],
         value["window"],
+        value["execution_revision"],
         value["history_contract"],
         value["updates"],
         value["barriers"],
@@ -182,6 +185,7 @@ def reopen(fingerprint: str | None = None) -> tuple[dict[str, Any], str]:
     ) != (
         spec.MIDTERM_TASK,
         WINDOW,
+        REVISION,
         CONTRACT,
         spec.MIDTERM_UPDATES,
         spec.BARRIERS,

@@ -22,6 +22,7 @@ from experiment_ops.native import controller_lock, run, verify_exit
 from puerto_rico.rl import public_history_spec as spec
 from scripts import p3_midterm_inputs as inputs
 from scripts import p3_midterm_work as work
+from scripts import training_process_safety as process
 from scripts.p3_public_history_receipts import Receipts
 
 ROOT = inputs.ROOTS[0]
@@ -116,13 +117,29 @@ def _admission(report: Path, digest: str) -> dict[str, Any]:
 def _registered(root: Path, digest: str, row: dict[str, Any], mode: str, attempt: str) -> None:
     context = read(root / f"dispatch/{attempt}.json")
     if (
-        context["parent_pid"] != os.getppid()
-        or context["manifest_sha256"] != digest
+        context["manifest_sha256"] != digest
         or context["row"] != row
         or context["mode"] != mode
         or context["attempt"] != attempt
     ):
         raise Refused("P3 child is outside the authorized native dispatch")
+    launch_files = list(io(root / "process" / attempt).glob("command_*/launch.json"))
+    if len(launch_files) != 1:
+        raise Refused("P3 worker requires its unique Windows Job launch record")
+    launch = read(launch_files[0])
+    coordinator = process.identity(context["parent_pid"])
+    native_child = process.identity(launch["pid"])
+    worker = process.identity(os.getpid())
+    if (
+        coordinator is None
+        or native_child is None
+        or worker is None
+        or str(coordinator.created_ticks) != context["parent_created_ticks"]
+        or str(native_child.created_ticks) != launch["created_ticks"]
+        or process.descendants(coordinator).get(native_child.pid) != native_child
+        or (native_child != worker and process.descendants(native_child).get(worker.pid) != worker)
+    ):
+        raise Refused("P3 worker is outside the authenticated native Job ancestry")
 
 
 def _launch(
@@ -138,6 +155,9 @@ def _launch(
     lease.check()
     work.resource_guard()
     _budget(row)
+    coordinator = process.identity(os.getpid())
+    if coordinator is None:
+        raise Refused("P3 coordinator lacks a native process identity")
     attempt = uuid.uuid4().hex
     cutoff = time.time() + maximum
     save_end = cutoff + SAVE_ALLOWANCE
@@ -147,7 +167,8 @@ def _launch(
         "manifest_sha256": digest,
         "row": row,
         "mode": mode,
-        "parent_pid": os.getpid(),
+        "parent_pid": coordinator.pid,
+        "parent_created_ticks": str(coordinator.created_ticks),
         "attempt": attempt,
         "cutoff": cutoff,
         "save_end": save_end,
