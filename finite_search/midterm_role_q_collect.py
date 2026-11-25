@@ -378,18 +378,27 @@ def _terminal(env: PuertoRicoEnv, focus: int) -> dict[str, Any]:
 
 
 def collect_batch(
-    m: dict[str, Any], case: dict[str, Any], replicate: int, focal: Policy, lease: Deadline
+    m: dict[str, Any],
+    case: dict[str, Any],
+    replicate: int,
+    focal: Policy,
+    lease: Deadline,
+    *,
+    candidates: list[int] | None = None,
 ) -> dict[str, Any]:
-    """Commit one complete common-world replicate across all legal roles."""
+    """Commit one common-world replicate across the registered candidate set."""
     key = batch_key(case, replicate)
     world_seed = _batch_stream(case, replicate, "world")
     policy_seed = _batch_stream(case, replicate, "opponents")
-    files = _resume(m, key, ("data.json",), lease)
-    if files is not None:
-        return read(files["data.json"])
     blind = load_blind(m, case)
     focus, table, rotation = blind["focus"], blind["table_id"], blind["rotation"]
-    options = blind["legal_actions"]
+    options = _paired_options(blind, candidates)
+    files = _resume(m, key, ("data.json",), lease)
+    if files is not None:
+        batch = read(files["data.json"])
+        if [row["action_id"] for row in batch["labels"]] != options:
+            raise Refused("resumed replicate has a different candidate set")
+        return batch
     labels = []
     root_world: str | None = None
     for action in options:
@@ -431,6 +440,15 @@ def collect_batch(
     return result
 
 
+def _paired_options(blind: dict[str, Any], candidates: list[int] | None) -> list[int]:
+    legal: list[int] = blind["legal_actions"]
+    if candidates is None:
+        return legal
+    if not candidates or candidates != [action for action in legal if action in candidates]:
+        raise Refused("paired candidates must be unique legal roles in canonical order")
+    return candidates
+
+
 def _replay_actions(
     env: PuertoRicoEnv,
     actions: list[list[int]],
@@ -447,7 +465,12 @@ def _replay_actions(
 
 
 def verify_cold(
-    m: dict[str, Any], case: dict[str, Any], replicate: int, lease: Deadline
+    m: dict[str, Any],
+    case: dict[str, Any],
+    replicate: int,
+    lease: Deadline,
+    *,
+    candidates: list[int] | None = None,
 ) -> dict[str, Any]:
     """Rebuild the source role root and replay the terminal branches from F alone."""
     files = _from_backup(m, root_key(case), ("blind.json", "source.json"))
@@ -488,7 +511,7 @@ def verify_cold(
         data["world_seed"] != world_seed
         or data["opponent_stream"] != policy_seed
         or data["opponents"] != _opponents(table, focus, rotation, policy_seed)
-        or [row["action_id"] for row in data["labels"]] != blind["legal_actions"]
+        or [row["action_id"] for row in data["labels"]] != _paired_options(blind, candidates)
     ):
         raise Refused("cold replay candidate/world identity differs")
     for row in data["labels"]:
