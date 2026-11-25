@@ -116,10 +116,16 @@ def freeze_training(rows: Sequence[Row], expert: str) -> Row:
 
 
 def fit_models(
-    plan: Row, roots: Mapping[str, Row], rewards: Mapping[str, Sequence[Mapping[int, float]]]
+    plan: Row,
+    roots: Mapping[str, Row],
+    rewards: Mapping[str, Sequence[Mapping[int, float]]],
+    *,
+    arms: Sequence[str] = ARMS,
+    root_weight_total: float | None = None,
 ) -> dict[str, Row]:
     """Regress within-world reward differences and weight source roots equally."""
     rows = plan["rows"]
+    root_mass = 1.0 if root_weight_total is None else root_weight_total / len(rows)
     predictions = {}
     all_features: list[np.ndarray] = []
     weights = []
@@ -140,7 +146,7 @@ def fit_models(
     scale = np.sqrt(np.average((feature_matrix - center) ** 2, axis=0, weights=weights))
     scale[scale <= 1e-12] = 1.0
     result = {}
-    for arm in ARMS:
+    for arm in arms:
         input_rows, output_rows, pair_weights = [], [], []
         for item in rows:
             root_id = item["root_id"]
@@ -149,7 +155,7 @@ def fit_models(
                 inputs, outputs = predictions[root_id], rewards[root_id][rep]
                 input_rows.append((inputs[left] - inputs[right]) / scale)
                 output_rows.append(outputs[left] - outputs[right])
-                pair_weights.append(1.0 / len(pair_data))
+                pair_weights.append(root_mass / len(pair_data))
         x = np.asarray(input_rows)
         y = np.asarray(output_rows)
         weights_t = x.T * np.asarray(pair_weights)

@@ -124,8 +124,8 @@ def root_key(case: dict[str, Any]) -> str:
     return f"roots/{case['split']}/{case['root_id']}"
 
 
-def batch_key(case: dict[str, Any], replicate: int) -> str:
-    return f"label-runs/{case['split']}/{case['root_id']}/{replicate}"
+def batch_key(case: dict[str, Any], replicate: int, namespace: str = "label-runs") -> str:
+    return f"{namespace}/{case['split']}/{case['root_id']}/{replicate}"
 
 
 def _from_backup(m: dict[str, Any], key: str, names: tuple[str, ...]) -> dict[str, Path] | None:
@@ -385,9 +385,10 @@ def collect_batch(
     lease: Deadline,
     *,
     candidates: list[int] | None = None,
+    namespace: str = "label-runs",
 ) -> dict[str, Any]:
     """Commit one common-world replicate across the registered candidate set."""
-    key = batch_key(case, replicate)
+    key = batch_key(case, replicate, namespace)
     world_seed = _batch_stream(case, replicate, "world")
     policy_seed = _batch_stream(case, replicate, "opponents")
     blind = load_blind(m, case)
@@ -471,10 +472,11 @@ def verify_cold(
     lease: Deadline,
     *,
     candidates: list[int] | None = None,
+    namespace: str = "label-runs",
 ) -> dict[str, Any]:
     """Rebuild the source role root and replay the terminal branches from F alone."""
     files = _from_backup(m, root_key(case), ("blind.json", "source.json"))
-    batch = _from_backup(m, batch_key(case, replicate), ("data.json",))
+    batch = _from_backup(m, batch_key(case, replicate, namespace), ("data.json",))
     if files is None or batch is None:
         raise Refused("cold replay is missing a committed mirror transaction")
     blind, source, data = (

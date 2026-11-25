@@ -75,3 +75,28 @@ def test_unregistered_stage_cannot_open_holdout() -> None:
 
     with pytest.raises(Refused, match="unregistered"):
         control._compute({"design": {"plans": {}}}, "unknown", 0, Deadline(time.time() + 5, 5))
+
+
+def test_average_loss_penalty_does_not_change_with_root_count() -> None:
+    rows = [
+        {
+            "blind": root(6, str(index)),
+            "repeats": 4,
+            "origin": "fixture",
+            "proposals": {"ppo": 0, "E6": 1, "E1973": 2},
+        }
+        for index in range(4)
+    ]
+
+    def fit_full(selected: list[dict[str, Any]]) -> dict[str, Any]:
+        coverage = fit.freeze_training(selected, "E1973")
+        roots = {item["blind"]["root_id"]: item["blind"] for item in selected}
+        weights = {
+            key: [{a: a / 6 for a in row["legal_actions"]}] * 4 for key, row in roots.items()
+        }
+        return fit.fit_models(
+            coverage, roots, weights, arms=("all_roles_full",), root_weight_total=64.0
+        )["all_roles_full"]
+
+    small, large = fit_full(rows[:1]), fit_full(rows)
+    assert small["coefficients"] == pytest.approx(large["coefficients"], abs=1e-12)
