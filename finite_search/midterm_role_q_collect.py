@@ -121,7 +121,8 @@ def _batch_stream(case: dict[str, Any], replicate: int, purpose: str) -> int:
 
 
 def root_key(case: dict[str, Any]) -> str:
-    return f"roots/{case['split']}/{case['root_id']}"
+    namespace = case.get("root_namespace", "roots")
+    return f"{namespace}/{case['split']}/{case['root_id']}"
 
 
 def batch_key(case: dict[str, Any], replicate: int, namespace: str = "label-runs") -> str:
@@ -265,6 +266,8 @@ def _root_payload(env: PuertoRicoEnv, memory: PublicMemory, case: dict[str, Any]
     if not _source_root(env, case):
         raise Refused("replayed decision is outside the configured root")
     focus = case["focus"]
+    # Automatic transitions can change round and actor without emitting a public event.
+    memory.update(env.observe_structured(0))
     context = SearchContext.capture(memory, env.action_mask(focus), "choose_role")
     return {
         **{

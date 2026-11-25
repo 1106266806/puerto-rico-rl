@@ -36,6 +36,21 @@ PROMPT = "prompts/prompt198_MIDTERM_ROLE_DATA_SCALE_EXECUTION.md"
 SEAL_KEY = "holdout-predictions"
 RELEASE_KEY = "holdout-release"
 QUAL_REFERENCE = "qualification-reference"
+REPAIR_KEY = "control/source-snapshot-repair.json"
+FAULT_ROOT = "scale-train-M1-21"
+FAULT_ORDINAL = 25
+REPAIR_NAMESPACE = "roots-repaired"
+REPAIR_FILES = (
+    "finite_search/midterm_role_data_scale.py",
+    "finite_search/midterm_role_q_collect.py",
+)
+REPAIR_DOC = "docs/midterm-role-data-scale-recovery.md"
+REPAIR_TEST = "tests/operations/test_midterm_role_data_scale_snapshot.py"
+FAULT_PROOF = {
+    "blind.json": "6c2a282e53b8791317747b237e5ac2f198ec409d26dac0be4ddf26113999c18c",
+    "source.json": "d20503a505c0aa7ae0254d7458d12b74b94f1b14426d4d798718804285e45bcc",
+}
+REPAIRED_BLIND_SHA = "26a5fd371e575ad9f75fb41f712438da2213f3bf6a19912148da068777323de3"
 
 
 def _freeze(commit: str) -> tuple[Path, str, evaluation.Row]:
@@ -140,11 +155,108 @@ def _bind(path: Path, digest: str) -> evaluation.Row:
     ):
         raise Refused("worker does not match the frozen scale experiment")
     checked(MIRROR / "control/manifest.json", digest)
-    for name, h in m["source_sha256"].items():
+    repair_path = PRIMARY / REPAIR_KEY
+    if repair_path.exists() or (MIRROR / REPAIR_KEY).exists():
+        repair = read(checked(MIRROR / REPAIR_KEY, sha(repair_path)))
+        if (
+            repair["base_binding"] != digest
+            or repair["base_commit"] != m["commit"]
+            or set(repair["source_sha256"]) != set(REPAIR_FILES)
+            or repair["redirect"] != {FAULT_ROOT: REPAIR_NAMESPACE}
+        ):
+            raise Refused("snapshot repair does not belong to this frozen source inventory")
+        m["repair"] = repair
+    hashes = {**m["source_sha256"], **m.get("repair", {}).get("source_sha256", {})}
+    for name, h in hashes.items():
         checked(ROOT / name, h)
     for name, h in {**native.MODELS, "all_roles_full.json": override.Q_SHA}.items():
         checked(PRIMARY / "restored-from-f" / name, h)
     return {**m, "binding": digest}
+
+
+def _resume_repair(commit: str) -> tuple[Path, str, evaluation.Row]:
+    path = PRIMARY / "control/manifest.json"
+    digest = sha(path)
+    base = read(checked(MIRROR / "control/manifest.json", digest))
+    changed = set(native._git("diff", "--name-only", base["commit"], commit).splitlines())
+    if (
+        native._git("rev-parse", "HEAD") != commit
+        or native._git("branch", "--show-current") != BRANCH
+        or native._git("status", "--porcelain", "-uno")
+        or native._git("rev-parse", f"{commit}^") != base["commit"]
+        or changed != {*REPAIR_FILES, REPAIR_DOC, REPAIR_TEST}
+    ):
+        raise Refused("recovery requires its clean, minimal Git commit on the frozen parent")
+    idx = evaluation.SMALL_ROOTS + FAULT_ORDINAL
+    case = evaluation.collection_case(base["design"]["plans"]["TRAIN"][idx])
+    if case["root_id"] != FAULT_ROOT:
+        raise Refused("snapshot fault does not match the reserved root")
+    m = {**base, "binding": digest}
+    original = collect._local_files(m, collect.root_key(case), ("blind.json", "source.json"))
+    if original is None or {name: sha(file) for name, file in original.items()} != FAULT_PROOF:
+        raise Refused("the immutable pre-repair source receipt differs")
+    overlay = {
+        "protocol": PROTOCOL,
+        "base_binding": digest,
+        "base_commit": base["commit"],
+        "repair_commit": commit,
+        "source_sha256": {name: sha(ROOT / name) for name in REPAIR_FILES},
+        "repair_doc_sha256": sha(ROOT / REPAIR_DOC),
+        "redirect": {FAULT_ROOT: REPAIR_NAMESPACE},
+        "training_prefix_roots": idx,
+        "fault_ordinal": FAULT_ORDINAL,
+        "original_source_sha256": FAULT_PROOF,
+        "expected_corrected_blind_sha256": REPAIRED_BLIND_SHA,
+    }
+    if not (PRIMARY / REPAIR_KEY).exists() and any(
+        (disk / "main" / collect.batch_key(case, rep)).exists()
+        for disk in (PRIMARY, MIRROR)
+        for rep in range(evaluation.REPEATS)
+    ):
+        raise Refused("failed source already has an unauthorized pre-repair label")
+    native._mirror(PRIMARY, MIRROR, REPAIR_KEY, overlay)
+    return path, digest, _bind(path, digest)
+
+
+def collection_case(m: evaluation.Row, descriptor: evaluation.Row) -> evaluation.Row:
+    """Keep the same source and label streams for the one repaired public snapshot."""
+    case = evaluation.collection_case(descriptor)
+    redirect = m.get("repair", {}).get("redirect", {})
+    if case["root_id"] in redirect:
+        case["root_namespace"] = redirect[case["root_id"]]
+    return case
+
+
+def _audit_repair(m: evaluation.Row, lease: Deadline) -> None:
+    prefix = m["repair"]["training_prefix_roots"]
+    plans = m["design"]["plans"]
+    completed = [*plans["QUAL"], *plans["TRAIN"][:prefix]]
+    proofs = [collect.verify_cold(m, collection_case(m, case), 0, lease) for case in completed]
+    original = evaluation.collection_case(plans["TRAIN"][prefix])
+    repaired = collection_case(m, plans["TRAIN"][prefix])
+    old_blind, old_source = advice.source_record(m, original, cold=True)
+    root = collect.collect_root(m, repaired, native._focal(m), lease)
+    evaluation._check_root(plans["TRAIN"][prefix], root)
+    _, source = advice.source_record(m, repaired, cold=True)
+    if (
+        collect._digest(root) != REPAIRED_BLIND_SHA
+        or any(root[k] != old_blind[k] for k in root if k != "context")
+        or any(source[k] != old_source[k] for k in source if k != "descriptor")
+    ):
+        raise Refused("snapshot repair changed source gameplay, observation or seed identity")
+    native._save(
+        m,
+        "repair-audit",
+        {
+            "status": "PASS",
+            "previous_training_roots": prefix,
+            "previous_world_0_cold_replays": proofs,
+            "fault_root": FAULT_ROOT,
+            "repaired_snapshot_sha256": collect._digest(root),
+            "source_game_unchanged": True,
+        },
+        lease,
+    )
 
 
 def _endpoint(m: evaluation.Row, arm: str) -> evaluation.Row:
@@ -241,7 +353,7 @@ def _source_stage(m: evaluation.Row, stage: str, ordinal: int, lease: Deadline) 
         descriptor = plans["TRAIN"][index]
     else:
         descriptor = plans["QUAL" if stage.startswith("qualify") else "HOLDOUT"][ordinal]
-    case = evaluation.collection_case(descriptor)
+    case = collection_case(m, descriptor)
     focal = native._focal(m)
     if stage == "holdout-labels":
         seal = _holdout_seal(m)
@@ -308,10 +420,12 @@ def _source_stage(m: evaluation.Row, stage: str, ordinal: int, lease: Deadline) 
 
 def _compute(m: evaluation.Row, stage: str, ordinal: int, lease: Deadline) -> None:
     plans = m["design"]["plans"]
-    if stage in ("fit-small", "fit-large"):
+    if stage == "repair-audit":
+        _audit_repair(m, lease)
+    elif stage in ("fit-small", "fit-large"):
         arm = stage.removeprefix("fit-")
         limit = m["design"][f"size_{arm}"]
-        cases = [evaluation.collection_case(c) for c in plans["TRAIN"][:limit]]
+        cases = [collection_case(m, c) for c in plans["TRAIN"][:limit]]
         endpoint = fitting.fit_arm(m, cases, arm, lease)
         native._save(m, f"models/{arm}", endpoint, lease)
     elif stage == "freeze-fits":
@@ -327,11 +441,11 @@ def _compute(m: evaluation.Row, stage: str, ordinal: int, lease: Deadline) -> No
 
         def root_reader(case: evaluation.Row) -> evaluation.Row:
             lease.check()
-            return collect.load_blind(m, evaluation.collection_case(case))
+            return collect.load_blind(m, collection_case(m, case))
 
         def batch_reader(case: evaluation.Row, rep: int) -> evaluation.Row:
             lease.check()
-            return collect.load_batch(m, evaluation.collection_case(case), rep)
+            return collect.load_batch(m, collection_case(m, case), rep)
 
         summary = evaluation.evaluate_holdout(
             _holdout_seal(m),
@@ -441,7 +555,7 @@ def _release(m: evaluation.Row) -> None:
     print({"stage": "holdout-release", "seal_sha256": seal["seal_sha256"]}, flush=True)
 
 
-def _run(commit: str) -> None:
+def _run(commit: str, *, repairing: bool = False) -> None:
     if time.time() >= DEADLINE:
         raise Refused("the science cutoff has passed")
     os.environ.update(
@@ -451,10 +565,12 @@ def _run(commit: str) -> None:
         PYTHONPATH=os.pathsep.join((str(ROOT / "src"), str(ROOT))),
     )
     with controller_lock(PRIMARY / "control"):
-        path, digest, m = _freeze(commit)
+        path, digest, m = _resume_repair(commit) if repairing else _freeze(commit)
         register(PRIMARY / "native")
         print({"manifest": str(path), "sha256": digest, "controller_pid": os.getpid()}, flush=True)
         if not _qualify(m, path, digest):
+            return
+        if repairing and not native._stage(m, path, digest, "repair-audit", 1):
             return
         held = len(m["design"]["plans"]["HOLDOUT"])
         stages = (
@@ -481,12 +597,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--commit")
+    mode.add_argument("--resume-repair")
     mode.add_argument("--worker", nargs=5)
     args = parser.parse_args()
     if args.worker:
         path, digest, cutoff, stage, ordinal = args.worker
         return _worker(Path(path), digest, float(cutoff), stage, int(ordinal))
-    _run(args.commit)
+    _run(args.resume_repair or args.commit, repairing=args.resume_repair is not None)
     return 0
 
 
