@@ -346,13 +346,16 @@ def _native(m: dict[str, Any], path: Path, fingerprint: str, stage: str, ordinal
     primary = Path(m["primary"])
     started = time.monotonic()
     key = f"{stage}-{ordinal:03d}-{time.time_ns()}"
-    _event(m, f"attempts/{key}", {"stage": stage, "ordinal": ordinal, "cutoff": cutoff})
+    attempt = {"stage": stage, "ordinal": ordinal, "cutoff": cutoff}
+    if stage == "holdout-labels" and "holdout_seal_sha256" in m:
+        attempt["seal_sha256"] = m["holdout_seal_sha256"]
+    _event(m, f"attempts/{key}", attempt)
     command = [
         sys.executable,
         "-B",
         "-u",
         "-m",
-        "finite_search.midterm_role_q",
+        m.get("worker_module", "finite_search.midterm_role_q"),
         "--worker",
         str(path),
         fingerprint,

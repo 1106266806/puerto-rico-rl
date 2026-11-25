@@ -104,13 +104,20 @@ def make_policies(
 
 
 def _source_stream(case: dict[str, Any]) -> int:
-    return stream(PROTOCOL, "source-policy", case["split"], case["root_id"])
+    return stream(case.get("protocol", PROTOCOL), "source-policy", case["split"], case["root_id"])
 
 
 def _batch_stream(case: dict[str, Any], replicate: int, purpose: str) -> int:
-    if replicate not in range(REPLICATES):
+    if replicate not in range(case.get("replicates", REPLICATES)):
         raise Refused(f"invalid terminal replicate: {replicate}")
-    return stream(PROTOCOL, "terminal-label", case["split"], case["root_id"], replicate, purpose)
+    return stream(
+        case.get("protocol", PROTOCOL),
+        "terminal-label",
+        case["split"],
+        case["root_id"],
+        replicate,
+        purpose,
+    )
 
 
 def root_key(case: dict[str, Any]) -> str:
