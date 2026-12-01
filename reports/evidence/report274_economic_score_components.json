@@ -1,0 +1,222 @@
+{
+  "by_table": {
+    "T_S": {
+      "first_difference": {
+        "builder": 108,
+        "role": 19,
+        "trader": 1
+      },
+      "pairs": 128,
+      "rank_comparisons": {
+        "improved": 26,
+        "same": 83,
+        "worsened": 19
+      },
+      "score_components": {
+        "building_points": {
+          "A_mean": 15.8125,
+          "M_mean": 16.5703125,
+          "M_minus_A": 0.7578125,
+          "paired_95": [
+            0.0078125,
+            1.5158203124999972
+          ]
+        },
+        "chips": {
+          "A_mean": 24.9765625,
+          "M_mean": 22.9296875,
+          "M_minus_A": -2.046875,
+          "paired_95": [
+            -2.890625,
+            -1.1875
+          ]
+        },
+        "large_building_bonus": {
+          "A_mean": 4.765625,
+          "M_mean": 5.2578125,
+          "M_minus_A": 0.4921875,
+          "paired_95": [
+            -0.3984375,
+            1.4296875
+          ]
+        },
+        "total_score": {
+          "A_mean": 45.5546875,
+          "M_mean": 44.7578125,
+          "M_minus_A": -0.796875,
+          "paired_95": [
+            -2.2109375,
+            0.5859375
+          ]
+        }
+      }
+    },
+    "T_X": {
+      "first_difference": {
+        "builder": 124,
+        "role": 3,
+        "trader": 1
+      },
+      "pairs": 128,
+      "rank_comparisons": {
+        "improved": 49,
+        "same": 55,
+        "worsened": 24
+      },
+      "score_components": {
+        "building_points": {
+          "A_mean": 15.515625,
+          "M_mean": 16.3515625,
+          "M_minus_A": 0.8359375,
+          "paired_95": [
+            0.0390625,
+            1.671875
+          ]
+        },
+        "chips": {
+          "A_mean": 23.921875,
+          "M_mean": 24.9921875,
+          "M_minus_A": 1.0703125,
+          "paired_95": [
+            -0.1875,
+            2.2890625
+          ]
+        },
+        "large_building_bonus": {
+          "A_mean": 1.53125,
+          "M_mean": 2.8671875,
+          "M_minus_A": 1.3359375,
+          "paired_95": [
+            0.5078125,
+            2.1640625
+          ]
+        },
+        "total_score": {
+          "A_mean": 40.96875,
+          "M_mean": 44.2109375,
+          "M_minus_A": 3.2421875,
+          "paired_95": [
+            1.3984375,
+            5.093945312499997
+          ]
+        }
+      }
+    }
+  },
+  "component_interval": "Whole paired seed, all four seats, 10000 draws with random.Random(2026120213).",
+  "component_order": [
+    "chips",
+    "building_points",
+    "large_building_bonus",
+    "total_score"
+  ],
+  "example_rule": "First mixed-table seed index and seat with a sole first for one arm and no share for the other.",
+  "games_replayed": 512,
+  "interpretation": "The three score components add to the focal player's total. Each difference reflects all decisions taken in the game.",
+  "mixed_examples": {
+    "A": {
+      "compressed_sha256": "5536e22ecc3559052b8f7c30d2ae71ea90cab4c1aec3818556a43b901ce7bfbb",
+      "first_divergence": {
+        "candidate_action": {
+          "action_type": "build_building",
+          "building": "small_indigo_plant"
+        },
+        "original_action": {
+          "action_type": "build_building",
+          "building": "small_sugar_mill"
+        },
+        "phase": "builder",
+        "public_hash": "81417461ddd07a0362b88284fde8d3ef1e2fb02956b3eb9621e81a7cbb921034",
+        "semantic_index": 3
+      },
+      "outcomes": {
+        "A": {
+          "cash_at_choice": 3,
+          "components": [
+            19,
+            24,
+            4,
+            47
+          ],
+          "first_share": 1.0,
+          "rank": 1,
+          "round_at_choice": 1,
+          "rounds": 16,
+          "state_hash": "3132d5f278dfa26954276af949dfd052bf8579627fada9a2363ce0341e234bd8"
+        },
+        "M": {
+          "cash_at_choice": 3,
+          "components": [
+            18,
+            22,
+            4,
+            44
+          ],
+          "first_share": 0,
+          "rank": 2,
+          "round_at_choice": 1,
+          "rounds": 16,
+          "state_hash": "1ec9b3f597546c541f13f01b05d1631cbb1e260a0a5089df9f5ad2002208a9af"
+        }
+      },
+      "relative_block": "dev/T_X/seed01.json.gz",
+      "seat": 3,
+      "seed": 899539835633755212,
+      "seed_index": 1
+    },
+    "M": {
+      "compressed_sha256": "5ab5a90775c8f4b5806c87ddc5f9621b0019d76be4d5e2f56e318072744e8db8",
+      "first_divergence": {
+        "candidate_action": {
+          "action_type": "choose_role",
+          "role": "prospector"
+        },
+        "original_action": {
+          "action_type": "choose_role",
+          "role": "captain"
+        },
+        "phase": "role",
+        "public_hash": "d4e5520e995a27e1ace05152111e6c068d12e5477cbffd708987eff8afd95ecb",
+        "semantic_index": 105
+      },
+      "outcomes": {
+        "A": {
+          "cash_at_choice": 3,
+          "components": [
+            28,
+            21,
+            0,
+            49
+          ],
+          "first_share": 0,
+          "rank": 2,
+          "round_at_choice": 7,
+          "rounds": 18,
+          "state_hash": "e37aa7967f87206f9253b56136efcd81cbddf63fb620a93486e4bc740ecf330a"
+        },
+        "M": {
+          "cash_at_choice": 3,
+          "components": [
+            23,
+            20,
+            5,
+            48
+          ],
+          "first_share": 1.0,
+          "rank": 1,
+          "round_at_choice": 7,
+          "rounds": 16,
+          "state_hash": "c6bceb2dc6da0348e7ddf1fad00f59d8630ec74ee4a07aa33e4cd2c3ad92e4e8"
+        }
+      },
+      "relative_block": "dev/T_X/seed00.json.gz",
+      "seat": 1,
+      "seed": 920495042230068274,
+      "seed_index": 0
+    }
+  },
+  "official_summary_sha256": "b6ced8ea2b939318dca0637eb7ac84f6beaa4472089cc5d845bedf526f5f341b",
+  "source_commit": "ec70553a3f3a746646c56559da172e2e54659662",
+  "source_index_sha256": "63020ef567dbe2c42e82e1744a73d9686b9f21ca4b871f4db5f22560b952de70",
+  "study": "FINAL_PROJECT_20261214_N07_PUBLIC_POLICY_SEARCH"
+}
