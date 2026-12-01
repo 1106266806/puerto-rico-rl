@@ -1,0 +1,10 @@
+"""Registered Night 01 training identities, independent of the ML runtime."""
+
+SEMANTIC_LAMBDAS = {"A": 0.95, "B": 1.0}
+LEARNER_MICROSTEPS = 2048
+UPDATES_PER_ARM = 16
+TRAINING_SEEDS = (2026120101, 2026120202, 2026120303)
+QUALIFICATION_SEED = 2026120404
+GAME_SEED_BASES = {"training": 90_202_612_010_000, "qualification": 91_202_612_010_000}
+RULESET = "basic-4p-v2"
+ENGINE_VERSION = "0.1.0"

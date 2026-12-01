@@ -10,6 +10,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -29,6 +32,9 @@ TABLES = {
     "T_X": ("E1973", "s0M", "Strategic"),
     "T_E": ("E1973", "E1996", "E1910"),
 }
+# Historical P2 `pressure` opponent layout. This contributes no primary DEV games.
+CHALLENGE_TABLES = {"T_E6": ("E6", "E6", "E6")}
+ALL_TABLES = TABLES | CHALLENGE_TABLES
 SEEDS = tuple(
     int(hashlib.sha256(f"{PROTOCOL}/{i}".encode()).hexdigest()[:15], 16) for i in range(12)
 )
@@ -46,14 +52,14 @@ WORK_CUTOFF = datetime.fromisoformat("2026-12-02T06:30:00+08:00").timestamp()
 
 
 def schedule(table: str, index: int, seat: int) -> dict[str, Any]:
-    if table not in TABLES or index not in range(len(SEEDS)) or seat not in range(4):
+    if table not in ALL_TABLES or index not in range(len(SEEDS)) or seat not in range(4):
         raise ValueError("unregistered DEV game identity")
     return {
         "table": table,
         "index": index,
         "episode": index * 4 + seat,
         "seat": seat,
-        "opponents": list(TABLES[table]),
+        "opponents": list(ALL_TABLES[table]),
         "seed": SEEDS[index],
         "stream": PROTOCOL,
     }
@@ -70,13 +76,20 @@ def paired_file(primary: Path, backup: Path, expected: str) -> Path:
 def verify_result(row: dict[str, Any]) -> None:
     """Rebuild from actions and verify rule ties, score and state commitment."""
     spec = row["spec"]
-    if spec != schedule(spec["table"], spec["index"], spec["seat"]):
-        raise ValueError("unexpected DEV schedule")
+    if (
+        spec != schedule(spec["table"], spec["index"], spec["seat"])
+        or row["protocol"] != PROTOCOL
+        or row["teacher"] is not False
+        or row["expert_manifest_sha256"] != EXPERT_MANIFEST
+    ):
+        raise ValueError("unexpected DEV protocol or case identity")
     replay = new_game(seed=spec["seed"])
     for action in row["actions"]:
         apply_action(replay, action_from_dict(action))
     if (
         not replay.game_over
+        or replay.config.engine_version != row["engine_version"]
+        or replay.config.ruleset_version != row["ruleset"]
         or state_hash(replay) != row["state_hash"]
         or {str(k): v for k, v in replay.final_scores.items()} != row["scores"]
         or replay.ranking_groups != row["ranking_groups"]
@@ -114,7 +127,7 @@ def load_focal(condition: str) -> tuple[Any, dict[str, Any]]:
     from puerto_rico.rl.ppo import build_policy, configure_torch_threads, require_torch
 
     config_path = paired_file(PRIMARY / CONFIG, BACKUP / CONFIG, CONFIG_SHA)
-    identity = {"id": condition, "selection": "cpu-fp32-deterministic-argmax"}
+    identity: dict[str, Any] = {"id": condition, "selection": "cpu-fp32-deterministic-argmax"}
     if condition == "F21_r0A":
         checkpoint = paired_file(PRIMARY / WEB_WEIGHT, BACKUP / WEB_WEIGHT, WEB_SHA)
         policy = load_model_policies(
@@ -122,34 +135,75 @@ def load_focal(condition: str) -> tuple[Any, dict[str, Any]]:
         )[condition]
         identity.update(checkpoint_sha256=WEB_SHA, config_sha256=CONFIG_SHA)
     else:
+        from f21_lr_retention import storage
+        from f21_lr_retention.protocol import digest
+
+        from puerto_rico.rl.final_night01_contract import RULESET, SEMANTIC_LAMBDAS, TRAINING_SEEDS
+
         match = re.fullmatch(r"(s[012][AB])-u(0001|0016)", condition)
         if match is None:
             raise ValueError(
                 "condition must identify the frozen baseline or a registered PPO endpoint"
             )
-        run_id, update = match.groups()
-        relative = Path(RUN_NAME) / "training" / "training" / run_id / "updates" / f"u{update}"
-        primary_dir, backup_dir = PRIMARY / relative, BACKUP / relative
-        digest = sha(primary_dir / "receipt.json")
-        receipt = read(
-            paired_file(primary_dir / "receipt.json", backup_dir / "receipt.json", digest)
-        )
-        state_file = receipt["identity"]["state_file"]
+        run_id, update_arg = match.groups()
+        update, replicate, arm = int(update_arg), int(run_id[1]), run_id[2]
+        primary, backup = PRIMARY / RUN_NAME, BACKUP / RUN_NAME
+        manifest_path = primary / "ppo_manifest.json"
+        manifest_sha = sha(manifest_path)
+        manifest = read(paired_file(manifest_path, backup / manifest_path.name, manifest_sha))
+        if (
+            digest({k: v for k, v in manifest.items() if k != "binding"}) != manifest["binding"]
+            or manifest["protocol"] != "semantic_gae_single_factor_v1"
+            or manifest["experiment"] != RUN_NAME
+            or (Path(manifest["primary"]), Path(manifest["backup"])) != (primary, backup)
+            or manifest["assets"] != {"f21.pt": WEB_SHA, "ppo_config.json": CONFIG_SHA}
+        ):
+            raise ValueError("PPO endpoint manifest differs from the frozen experiment")
+
+        run = {**manifest, "domain": "training"}
+        count, _ = storage.progress(run, run_id)
+        if count < update:
+            raise ValueError(f"PPO endpoint {condition} is not committed")
+        directory = storage.case(run, run_id) / "updates" / f"u{update:04d}"
+        endpoint_sha = sha(directory / "receipt.json")
+        receipt = storage.verify(run, directory)
+        endpoint = receipt["identity"]
+        if (
+            endpoint["domain"],
+            endpoint["arm"],
+            endpoint["replicate"],
+            endpoint["ruleset_version"],
+        ) != ("training", arm, replicate, RULESET):
+            raise ValueError("PPO endpoint domain/arm/replicate/ruleset differs")
+        state_file = endpoint["state_file"]
         checkpoint_sha = receipt["files"][state_file]
-        checkpoint = paired_file(
-            within(primary_dir, state_file), within(backup_dir, state_file), checkpoint_sha
+        checkpoint = within(
+            backup, str(within(directory, state_file).resolve().relative_to(primary.resolve()))
         )
         torch = require_torch()
-        config = load_ppo_config(config_path)
+        config = replace(
+            load_ppo_config(config_path),
+            seed=TRAINING_SEEDS[replicate],
+            gamma=1.0,
+            gae_lambda=SEMANTIC_LAMBDAS[arm],
+        )
         configure_torch_threads(1)
         payload = torch.load(checkpoint, map_location="cpu", weights_only=False)
+        if (
+            payload["config"] != config.to_dict()
+            or payload["updates"] != update
+            or payload["samples"] != endpoint["samples"]
+            or any(endpoint.get(name) != value for name, value in payload["identity"].items())
+        ):
+            raise ValueError("PPO state does not match its registered endpoint")
         model = build_policy(config).to("cpu")
         model.load_state_dict(payload["model"], strict=True)
         policy = PPOModelPolicy(model, "cpu")
         identity.update(
             checkpoint_sha256=checkpoint_sha,
-            endpoint_receipt_sha256=digest,
-            source_update=int(update),
+            endpoint_receipt_sha256=endpoint_sha,
+            endpoint_manifest_sha256=manifest_sha,
+            source_update=update,
         )
     policy.model.requires_grad_(False)
     if not all(weight.isfinite().all() for weight in policy.model.state_dict().values()):
@@ -157,9 +211,142 @@ def load_focal(condition: str) -> tuple[Any, dict[str, Any]]:
     return policy, identity
 
 
+def verify_disk_space() -> None:
+    for drive, reserve in (("C:/", 15), ("D:/", 30), ("F:/", 15)):
+        if shutil.disk_usage(drive).free < reserve * 2**30:
+            raise OSError(f"free-space reserve reached: {drive}")
+
+
+def qualify_inputs() -> None:
+    """Copy frozen F inputs to a fresh root and run one initial decision per used policy."""
+    from puerto_rico.bots.expert_pool.assets import verify
+    from puerto_rico.rl.crossplay import load_model_policies
+    from puerto_rico.rl.env import PuertoRicoEnv
+    from puerto_rico.rl.expert_pool_storage_v2 import BEHAVIOR, FrozenExpert
+
+    verify_disk_space()
+    qualification_root = ROOT.parent / "qualification"
+    qualification_root.mkdir(exist_ok=True)
+    restore = Path(tempfile.mkdtemp(prefix="dev-inputs-", dir=qualification_root))
+    manifest_key = Path(EXPERT_NAME) / "control/expert_manifest.json"
+    admission_key = Path(EXPERT_NAME) / "control/pool_admission.json"
+    manifest = read(paired_file(PRIMARY / manifest_key, BACKUP / manifest_key, EXPERT_MANIFEST))
+    admission = read(paired_file(PRIMARY / admission_key, BACKUP / admission_key, EXPERT_ADMISSION))
+    inventory = {
+        WEB_WEIGHT: WEB_SHA,
+        CONFIG: CONFIG_SHA,
+        manifest_key: EXPERT_MANIFEST,
+        admission_key: EXPERT_ADMISSION,
+    } | {Path(EXPERT_NAME) / relative: digest for relative, digest in manifest["files"].items()}
+    for key, expected in inventory.items():
+        relative = str(key)
+        cold_source = paired_file(within(PRIMARY, relative), within(BACKUP, relative), expected)
+        target = within(restore, relative)
+        if copy_verified(cold_source, target) != expected:
+            raise ValueError(f"unexpected restored digest: {relative}")
+        checked(target, expected)
+
+    assets = restore / EXPERT_NAME
+    verify(assets)
+    ids = sorted({name for table in ALL_TABLES.values() for name in table} - {"Strategic"})
+    if admission["status"] != "TECHNICAL_PASS" or not set(ids) <= set(
+        admission["training_candidates"]
+    ):
+        raise ValueError("a planned expert is outside the admitted pool")
+
+    game_seed = int(hashlib.sha256(f"{PROTOCOL}/input-qualification".encode()).hexdigest()[:15], 16)
+    env = PuertoRicoEnv()
+    env.reset(seed=game_seed)
+    actor = env.agent_selection
+    assert env.state is not None and env.state.pending_decision is not None
+    decision = env.state.pending_decision
+    mask = env.action_mask(actor)
+    model = load_model_policies(
+        [
+            {
+                "id": "F21_r0A",
+                "checkpoint": str(restore / WEB_WEIGHT),
+                "config": str(restore / CONFIG),
+            }
+        ]
+    )["F21_r0A"]
+    if not all(weight.isfinite().all() for weight in model.model.state_dict().values()):
+        raise ValueError("nonfinite restored focal checkpoint weights")
+    selections = {"F21_r0A": model.act(env.observe(actor), decision, mask)}
+    for index, policy_id in enumerate(ids):
+        expert = FrozenExpert(assets, policy_id, seed=game_seed + index, seat=actor)
+        expert.notify(env.state)
+        selections[policy_id] = expert.act_env(env)
+    if not all(action in range(len(mask)) and mask[action] for action in selections.values()):
+        raise ValueError("cold-restored policy produced an illegal initial action")
+
+    evidence = restore / "receipt.json"
+    publish(
+        evidence,
+        {
+            "status": "PASS",
+            "protocol": PROTOCOL,
+            "qualification_only": True,
+            "game_steps": 0,
+            "games": 0,
+            "updates": 0,
+            "source_sha256": sha(Path(__file__)),
+            "primary_assets": str(PRIMARY),
+            "backup_assets": str(BACKUP),
+            "restore_root": str(restore),
+            "files": {key.as_posix(): digest for key, digest in inventory.items()},
+            "ruleset": env.ruleset_version,
+            "observation_schema": env.observation_schema_version,
+            "action_schema": env.action_schema_version,
+            "expert_behavior": BEHAVIOR,
+            "seed": game_seed,
+            "seat": actor,
+            "decision": decision.kind.value,
+            "legal_initial_actions": selections,
+        },
+    )
+    print(f"{evidence} SHA256={sha(evidence)}", flush=True)
+
+
+def dispatch(args: argparse.Namespace) -> None:
+    import psutil
+    from experiment_ops.native import controller_lock, run
+
+    Deadline(WORK_CUTOFF, args.unit_seconds)
+    if time.time() + args.unit_seconds + 10 >= WORK_CUTOFF:
+        raise TimeoutError("the next DEV unit and exit allowance exceed the compute cutoff")
+    verify_disk_space()
+    reserve = 6 if args.table == "T_S" else 9
+    memory = psutil.virtual_memory().available
+    if memory < reserve * 2**30:
+        raise MemoryError(f"DEV startup requires {reserve} GiB available RAM, found {memory} bytes")
+    runtime = BACKUP / RUN_NAME / "native" / "dev"
+    command = [
+        sys.executable,
+        str(Path(__file__).resolve()),
+        "play",
+        "--table",
+        args.table,
+        "--first",
+        str(args.first),
+        "--last",
+        str(args.last),
+        "--policy",
+        args.policy,
+        "--unit-seconds",
+        str(args.unit_seconds),
+    ]
+    with controller_lock(runtime):
+        result = run(command, ROOT, runtime, WORK_CUTOFF, args.unit_seconds)
+    print(result, flush=True)
+    if result["exit_code"] != 0:
+        raise SystemExit(result["exit_code"] or 1)
+
+
 def play(args: argparse.Namespace) -> None:
     from puerto_rico.rl.expert_pool_credit_train import Resources
-    from puerto_rico.rl.expert_pool_storage_v2 import Lane, seed
+    from puerto_rico.rl.expert_pool_p2 import seed
+    from puerto_rico.rl.expert_pool_storage_v2 import Lane
 
     lease = Deadline(WORK_CUTOFF, args.unit_seconds)
     resources = Resources("cpu")
@@ -167,9 +354,7 @@ def play(args: argparse.Namespace) -> None:
     def guard() -> None:
         lease.check()
         resources.check()
-        for drive, reserve in (("C:/", 15), ("D:/", 30), ("F:/", 15)):
-            if shutil.disk_usage(drive).free < reserve * 2**30:
-                raise OSError(f"free-space reserve reached: {drive}")
+        verify_disk_space()
 
     class BoundedLane(Lane):
         def step(self, action: int) -> None:
@@ -222,7 +407,7 @@ def play(args: argparse.Namespace) -> None:
             EXPERT_ADMISSION,
         )
     )
-    experts = {name for name in TABLES[args.table] if name != "Strategic"}
+    experts = {name for name in ALL_TABLES[args.table] if name != "Strategic"}
     if admission["status"] != "TECHNICAL_PASS" or not experts <= set(
         admission["training_candidates"]
     ):
@@ -263,6 +448,7 @@ def play(args: argparse.Namespace) -> None:
                     "action_schema": lane.env.action_schema_version,
                     "observation_schema": lane.env.observation_schema_version,
                     "ruleset": lane.env.ruleset_version,
+                    "engine_version": lane.env.state.config.engine_version,
                     "expert_manifest_sha256": EXPERT_MANIFEST,
                     "opponents_by_absolute_seat": [
                         {
@@ -292,14 +478,15 @@ def play(args: argparse.Namespace) -> None:
 def paths(policy: str, table: str, index: int, seat: int) -> tuple[Path, Path]:
     if re.fullmatch(r"[a-zA-Z0-9_-]+", policy) is None:
         raise ValueError("invalid condition ID")
-    key = Path(RUN_NAME) / "dev" / policy / table / f"seed{index:02d}_seat{seat}.json"
+    domain = "dev_challenge" if table in CHALLENGE_TABLES else "dev"
+    key = Path(RUN_NAME) / domain / policy / table / f"seed{index:02d}_seat{seat}.json"
     return PRIMARY / key, BACKUP / key
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("plan", "play", "verify"))
-    parser.add_argument("--table", choices=tuple(TABLES), default="T_S")
+    parser.add_argument("command", choices=("plan", "qualify-inputs", "dispatch", "play", "verify"))
+    parser.add_argument("--table", choices=tuple(ALL_TABLES), default="T_S")
     parser.add_argument("--first", type=int, choices=range(len(SEEDS)), default=0)
     parser.add_argument("--last", type=int, choices=range(len(SEEDS)), default=0)
     parser.add_argument("--unit-seconds", type=float, default=600)
@@ -311,6 +498,11 @@ def main() -> None:
         for table in TABLES:
             print(table, TABLES[table])
         print("seeds", SEEDS, "planned games per condition", len(TABLES) * len(SEEDS) * 4)
+        print("optional challenge", CHALLENGE_TABLES, "games per condition", len(SEEDS) * 4)
+    elif args.command == "qualify-inputs":
+        qualify_inputs()
+    elif args.command == "dispatch":
+        dispatch(args)
     elif args.command == "play":
         play(args)
     else:

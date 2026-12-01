@@ -81,9 +81,7 @@ def _policy_steps(
     observation_encoder: Callable[
         [Mapping[str, Any]], np.ndarray[Any, Any]
     ] = encode_policy_observation,
-    batch_observation_encoder: Callable[
-        [Sequence[Mapping[str, Any]]], np.ndarray[Any, Any]
-    ]
+    batch_observation_encoder: Callable[[Sequence[Mapping[str, Any]]], np.ndarray[Any, Any]]
     | None = None,
 ) -> list[tuple[int, float, float, np.ndarray[Any, Any], tuple[bool, ...]]]:
     """Run masked actor/value inference for several independent lanes at once."""
@@ -93,9 +91,7 @@ def _policy_steps(
     if not envs:
         return []
     t = require_torch()
-    observations = [
-        env.observe(player_id) for env, player_id in zip(envs, player_ids, strict=True)
-    ]
+    observations = [env.observe(player_id) for env, player_id in zip(envs, player_ids, strict=True)]
     encoded_batch = (
         np.asarray(batch_observation_encoder(observations), dtype=np.float32)
         if batch_observation_encoder is not None
@@ -168,11 +164,14 @@ class SharedPPORollout:
         config: PPOConfig,
         game_config: GameConfig | None = None,
         episode_start: int = 0,
+        *,
+        semantic_gae: bool = False,
     ) -> None:
         if episode_start < 0:
             raise ValueError("episode_start must be non-negative")
         self.model = model
         self.config = config
+        self.semantic_gae = semantic_gae
         self.game_config = game_config or GameConfig()
         self.vector_env = VectorPuertoRicoEnv(config.num_envs, self.game_config)
         self.lanes = [
@@ -223,6 +222,11 @@ class SharedPPORollout:
             policy_input_size(),
             self.lanes[0].env.codec.action_space_size,
         )
+        semantic_commits = (
+            np.zeros((steps_to_collect, self.config.num_envs), dtype=np.bool_)
+            if self.semantic_gae
+            else None
+        )
         if not self._initialized:
             for lane in self.lanes:
                 self._start_lane(lane)
@@ -248,7 +252,11 @@ class SharedPPORollout:
                 zip(self.lanes, policy_rows, strict=True)
             ):
                 action, log_prob, value, encoded, mask = policy_row
-                lane.env.step(action)
+                _, _, _, truncated, action_info = lane.env.step(action)
+                if semantic_commits is not None:
+                    if truncated:
+                        raise RuntimeError("semantic GAE requires complete game termination")
+                    semantic_commits[step_index, env_index] = not action_info["micro_step"]
                 _advance_opponents(lane)
                 done = lane.env.done
                 reward = (
@@ -288,7 +296,19 @@ class SharedPPORollout:
             )
             for index, row in zip(active_indices, rows, strict=True):
                 last_values[index] = row[2]
-        buffer.finish(last_values, self.config.gamma, self.config.gae_lambda)
+        if semantic_commits is None:
+            buffer.finish(last_values, self.config.gamma, self.config.gae_lambda)
+        else:
+            from puerto_rico.rl.expert_pool_credit_gae import compute_gae
+
+            buffer.advantages, buffer.returns = compute_gae(
+                buffer.rewards,
+                buffer.values,
+                buffer.dones,
+                last_values,
+                gamma=np.where(semantic_commits, self.config.gamma, 1.0),
+                gae_lambda=np.where(semantic_commits, self.config.gae_lambda, 1.0),
+            )
         elapsed = max(time.perf_counter() - start, 1e-9)
         return buffer, {
             "episodes_completed": self.episodes_completed - completed_before,
@@ -300,6 +320,11 @@ class SharedPPORollout:
             else 0.0,
             "rollout_seconds": elapsed,
             "env_steps_per_second": steps_to_collect * self.config.num_envs / elapsed,
+            **(
+                {"learner_semantic_commits": int(semantic_commits.sum())}
+                if semantic_commits is not None
+                else {}
+            ),
         }
 
 
