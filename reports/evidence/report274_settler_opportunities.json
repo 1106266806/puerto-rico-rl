@@ -1,0 +1,479 @@
+{
+  "first_two_examples": {
+    "T_E/F21_r0A": [
+      {
+        "factory_capacity": {
+          "indigo": 1,
+          "tobacco": 3
+        },
+        "market": [
+          "pass",
+          "sugar",
+          "tobacco"
+        ],
+        "matching_first_crops": [
+          "tobacco"
+        ],
+        "offset": 75,
+        "owned_crops": {
+          "corn": 1,
+          "indigo": 1,
+          "sugar": 1
+        },
+        "round": 5,
+        "seat": 1,
+        "seed_index": 0,
+        "selected": "sugar"
+      },
+      {
+        "factory_capacity": {
+          "tobacco": 3
+        },
+        "market": [
+          "coffee",
+          "pass",
+          "sugar",
+          "tobacco"
+        ],
+        "matching_first_crops": [
+          "tobacco"
+        ],
+        "offset": 30,
+        "owned_crops": {
+          "corn": 1,
+          "indigo": 1,
+          "sugar": 1
+        },
+        "round": 3,
+        "seat": 2,
+        "seed_index": 0,
+        "selected": "sugar"
+      }
+    ],
+    "T_E/s0M": [
+      {
+        "factory_capacity": {
+          "indigo": 4,
+          "sugar": 4,
+          "tobacco": 3
+        },
+        "market": [
+          "coffee",
+          "indigo",
+          "pass",
+          "tobacco"
+        ],
+        "matching_first_crops": [
+          "tobacco"
+        ],
+        "offset": 252,
+        "owned_crops": {
+          "corn": 1,
+          "indigo": 4,
+          "sugar": 2
+        },
+        "round": 16,
+        "seat": 3,
+        "seed_index": 0,
+        "selected": "coffee"
+      },
+      {
+        "factory_capacity": {
+          "sugar": 1
+        },
+        "market": [
+          "coffee",
+          "pass",
+          "sugar",
+          "tobacco"
+        ],
+        "matching_first_crops": [
+          "sugar"
+        ],
+        "offset": 9,
+        "owned_crops": {
+          "indigo": 1
+        },
+        "round": 1,
+        "seat": 1,
+        "seed_index": 1,
+        "selected": "tobacco"
+      }
+    ],
+    "T_S/F21_r0A": [
+      {
+        "factory_capacity": {
+          "indigo": 1,
+          "tobacco": 3
+        },
+        "market": [
+          "corn",
+          "indigo",
+          "pass",
+          "sugar"
+        ],
+        "matching_first_crops": [
+          "indigo"
+        ],
+        "offset": 122,
+        "owned_crops": {
+          "corn": 2,
+          "sugar": 2,
+          "tobacco": 1
+        },
+        "round": 7,
+        "seat": 0,
+        "seed_index": 2,
+        "selected": "sugar"
+      },
+      {
+        "factory_capacity": {
+          "indigo": 1,
+          "tobacco": 3
+        },
+        "market": [
+          "indigo",
+          "pass",
+          "tobacco"
+        ],
+        "matching_first_crops": [
+          "tobacco"
+        ],
+        "offset": 89,
+        "owned_crops": {
+          "coffee": 1,
+          "corn": 1,
+          "indigo": 1,
+          "sugar": 1
+        },
+        "round": 6,
+        "seat": 1,
+        "seed_index": 2,
+        "selected": "indigo"
+      }
+    ],
+    "T_S/s0M": [
+      {
+        "factory_capacity": {
+          "sugar": 1
+        },
+        "market": [
+          "indigo",
+          "pass",
+          "sugar"
+        ],
+        "matching_first_crops": [
+          "sugar"
+        ],
+        "offset": 9,
+        "owned_crops": {
+          "indigo": 1
+        },
+        "round": 1,
+        "seat": 3,
+        "seed_index": 0,
+        "selected": "indigo"
+      },
+      {
+        "factory_capacity": {
+          "indigo": 4,
+          "sugar": 1,
+          "tobacco": 3
+        },
+        "market": [
+          "coffee",
+          "indigo",
+          "pass",
+          "sugar"
+        ],
+        "matching_first_crops": [
+          "indigo"
+        ],
+        "offset": 164,
+        "owned_crops": {
+          "coffee": 1,
+          "corn": 2,
+          "sugar": 2,
+          "tobacco": 1
+        },
+        "round": 10,
+        "seat": 0,
+        "seed_index": 1,
+        "selected": "sugar"
+      }
+    ],
+    "T_X/F21_r0A": [
+      {
+        "factory_capacity": {
+          "indigo": 1,
+          "tobacco": 3
+        },
+        "market": [
+          "pass",
+          "sugar",
+          "tobacco"
+        ],
+        "matching_first_crops": [
+          "tobacco"
+        ],
+        "offset": 86,
+        "owned_crops": {
+          "corn": 1,
+          "indigo": 2,
+          "sugar": 2
+        },
+        "round": 6,
+        "seat": 0,
+        "seed_index": 1,
+        "selected": "sugar"
+      },
+      {
+        "factory_capacity": {
+          "indigo": 4,
+          "sugar": 1,
+          "tobacco": 3
+        },
+        "market": [
+          "indigo",
+          "pass",
+          "sugar"
+        ],
+        "matching_first_crops": [
+          "indigo"
+        ],
+        "offset": 157,
+        "owned_crops": {
+          "coffee": 2,
+          "corn": 2,
+          "sugar": 1,
+          "tobacco": 2
+        },
+        "round": 11,
+        "seat": 3,
+        "seed_index": 1,
+        "selected": "sugar"
+      }
+    ],
+    "T_X/s0M": [
+      {
+        "factory_capacity": {
+          "indigo": 1,
+          "sugar": 1
+        },
+        "market": [
+          "indigo",
+          "pass",
+          "sugar"
+        ],
+        "matching_first_crops": [
+          "sugar"
+        ],
+        "offset": 35,
+        "owned_crops": {
+          "corn": 1,
+          "indigo": 1
+        },
+        "round": 2,
+        "seat": 2,
+        "seed_index": 0,
+        "selected": "indigo"
+      },
+      {
+        "factory_capacity": {
+          "sugar": 1
+        },
+        "market": [
+          "indigo",
+          "pass",
+          "sugar"
+        ],
+        "matching_first_crops": [
+          "sugar"
+        ],
+        "offset": 9,
+        "owned_crops": {
+          "indigo": 1
+        },
+        "round": 1,
+        "seat": 3,
+        "seed_index": 0,
+        "selected": "indigo"
+      }
+    ]
+  },
+  "games": 576,
+  "input_run": "FINAL_PROJECT_20261214_N02_S0M_REPLICATION",
+  "method": "Only pre-public-end legal visible Settler draws. A nominally viable crop is corn or a crop whose number of owned fields is below installed production capacity of that type. A first matching crop additionally requires no owned crop of that type. Quarry choices are counted separately. Later production and completed games are observational.",
+  "sha256_by_input_block": {
+    "dev/T_E/seed00.json": "d48856e6cc18911a3e370aa8d82c88b8980d81a5f32a77583194a4a902612950",
+    "dev/T_E/seed01.json": "fa7e664a406670d1e12950b17a3cca004d8d8562a125cbea998c39777b50ab93",
+    "dev/T_E/seed02.json": "a921f03aeb0f2d0a97a30ebf14c500d412447d515ff84c2ec0685efadcb980b0",
+    "dev/T_E/seed03.json": "71396f8c006c259f64d104aabd29595514a5d3b12a835d55bdfd99e7238b0381",
+    "dev/T_E/seed04.json": "9604cae3af59112cadfa4d1b95e11453392325c71c1ce203c0ce6a0cdb3f3f1d",
+    "dev/T_E/seed05.json": "fac513b0678804aed0e1dcf7bf5fa09d27a2347035e30e815a96f27b07a0252e",
+    "dev/T_E/seed06.json": "af2432c87c5a348509985f3ca6d80c3449d333d1a2cd6db86afde784cf6633f7",
+    "dev/T_E/seed07.json": "5c997a2130f24f69a00e20db82ffbd162e2fa527857ed9b59c0472b3efe0c287",
+    "dev/T_E/seed08.json": "41349e5a1eff3b6d88a5c2fe75f6868b6346027167ce12729cde475240dc2516",
+    "dev/T_E/seed09.json": "f537a670305f8b70f6af147bfdba573cf7f18cc622394c06a89bc7c460e7efbb",
+    "dev/T_E/seed10.json": "451423a8973bed9b2c1eb2a3336059add5efa48423e3a4f4ccca57f5eeb0aadf",
+    "dev/T_E/seed11.json": "0b9be581564560b12f7eb0df4e359f6668dfed43ee2abc0bc3fabb873388f0dd",
+    "dev/T_E/seed12.json": "ca9acd074a3f08dadc472af64d2413068a72109aec81707b7cc3eaca8217062a",
+    "dev/T_E/seed13.json": "ad727fe975f6a37c04bbead5c60fccf358a0ec86e516ad8fd0e71668af2dc03e",
+    "dev/T_E/seed14.json": "e73cc74bd5661de6303c04905314a711bb303dc1fc00329249b900147f492f00",
+    "dev/T_E/seed15.json": "f5252232931c08b542436e438abc212b1af2d186b0bbd3272082a4700a93e320",
+    "dev/T_E/seed16.json": "1e1b53099a51d861ee072177edd9860b3d32487af2c9725344e0a6f25c9dd29e",
+    "dev/T_E/seed17.json": "37202f69f4642b4d4bb42aaa9d3890d611fea0199c2e3404e25a43665c107e11",
+    "dev/T_E/seed18.json": "1c85cdef039dc47052632a995634a2cb6435d2cca8eee26d00cca90a7f25adb2",
+    "dev/T_E/seed19.json": "03048ed32352b5552d1145e3d27d0864dd67149d2e77e0fd5db735c532a740ce",
+    "dev/T_E/seed20.json": "ece9572ca9a54cfb82461581692116af306073d475a8c9538581aac8bdb600aa",
+    "dev/T_E/seed21.json": "df20cdb7924a71f2593ef2939327e139d8bbb234f64a7a81abbe3a704dc9e5b5",
+    "dev/T_E/seed22.json": "6a28aa0d99ec4c0b06e4b6ace46189f0046612740851c1dcc8ad2facc5221dae",
+    "dev/T_E/seed23.json": "71958ff026764f72501db37977e08ae9b298b861a1650a70077e809b554f9661",
+    "dev/T_S/seed00.json": "3fa4509575145298d7d6a9f732d799000beb6d738c705d96e9681c3b70e0c63c",
+    "dev/T_S/seed01.json": "932f31bb71fdcb7fa3e577dfa819502bfbd831ad9a7b787d404265cee99a2be2",
+    "dev/T_S/seed02.json": "7d8ceb07c3a34febbecf88bfe917a636e3d73f7fa778887e42ab90ba5f80f8b3",
+    "dev/T_S/seed03.json": "e3641ec5298a1d13fd51ead653c8f7c45da66b2cf5932f8b461c5cbf3a348389",
+    "dev/T_S/seed04.json": "0b09e7992fe9240663c30798fa6c555c34b9ca2ca1568ba1bac5c981607c3ed9",
+    "dev/T_S/seed05.json": "d4d84085a45356b76702c9284f17a133f4dd49051a09029ab9acf90b0315614d",
+    "dev/T_S/seed06.json": "88f37ca1bf1e0b376a47a63a9fe855fead98511be49a35eacaf80c3308b30e9e",
+    "dev/T_S/seed07.json": "634e2ef4c85bdd883e495819b46db87e4f497061278517b145c90a669ed25e4e",
+    "dev/T_S/seed08.json": "a3fc2f4d43c8920346f839b71fdd816396f154a61cdd224f5bfc00d3a6918cd1",
+    "dev/T_S/seed09.json": "62a48afd5f3f9166d63051572267ea272d146411dba88d8dcda325c155ccc4da",
+    "dev/T_S/seed10.json": "a19f6984100e18c9a234ddc7a2fbb0e50bcbafd92bff41983f1fd9c2f7eeb4a9",
+    "dev/T_S/seed11.json": "8bebf5db00d7252195bf65b1cd0ae7db636cac1afa425453905666f0cbed8101",
+    "dev/T_S/seed12.json": "c44c880adb103331d55380247e2dc9c75cab50fabeda527c835e8ad336e1c6c4",
+    "dev/T_S/seed13.json": "18992490452b344f1ba8a5f33220114426c640ab4ef6889c46be40bfc1bf69a3",
+    "dev/T_S/seed14.json": "372c556c45cf7b4e78f4a4429fb34e91540faf997cd7e35b4b5d6a2915ac0b3c",
+    "dev/T_S/seed15.json": "cf90303730b5d644f96c466e39901ed2ed67f2eaadc153efe0530296dcae5f7e",
+    "dev/T_S/seed16.json": "54809bc66a46d77071f2826e280173f6af96d8fe18146da11428050877e0e898",
+    "dev/T_S/seed17.json": "4967a15cacfb6f0de815bdbd2c2717fb868be6615328a5c75fed9c5b3681f485",
+    "dev/T_S/seed18.json": "823dc93533cc1ecd5bd69a38acd0111a2651d9cbffa4aafa2d8ca0f595bdf1b8",
+    "dev/T_S/seed19.json": "2efebb7039276c24e76f9b7047f83acfa199d501b654d9f0ff995b208a63573b",
+    "dev/T_S/seed20.json": "0a702e303a18ebc3ff85e8581e0a776aacc3de40fa963690fa272978fdf398fc",
+    "dev/T_S/seed21.json": "07b990817d93db86b1f90bca8af9315e58f7958783b50e7db11a495bcfb5d5ad",
+    "dev/T_S/seed22.json": "661f479cbea860a802e075db24fa0a6affd524763cd51ca6e23679e423a43bf4",
+    "dev/T_S/seed23.json": "5de0ea17eadc5570b3e70a14bf3b1401db8303fc93172efa343f69c2c99ee2d3",
+    "dev/T_X/seed00.json": "640799ad2e98dea6d41083a327542d2faecec062a0a09f6b36947de89dfcfe2f",
+    "dev/T_X/seed01.json": "cba2efc82573bc6c8a10aea991c9d875d6b2dc62a3600b96bf09dccc1b3b622c",
+    "dev/T_X/seed02.json": "fba0f3c77cf500f7132a9b947b0436d99ec9ec11c977184afa79311025da044e",
+    "dev/T_X/seed03.json": "676efc177c89362ec765791f843d9ff50da6c48470345e7d5f2c4651e9894ecb",
+    "dev/T_X/seed04.json": "e47789a1c0b808975aeeb6bc93da2aff34b2228a6df3c60299fc6cabc25c81b4",
+    "dev/T_X/seed05.json": "2eda6113dde6931af5448e17bf3c6e97169605634db7f07cdcbeee2aba91685d",
+    "dev/T_X/seed06.json": "5d576c86dd336fac7b6b148f10fb184977279701e4beb18c35464488f6636e06",
+    "dev/T_X/seed07.json": "46091dad389f0908924efef81649eea02ec1bdc92c089b7da126ab8037043f63",
+    "dev/T_X/seed08.json": "fd552a7c16011f67996d6044f8199eee804841f172a32db1a5c5bb806511e107",
+    "dev/T_X/seed09.json": "da36d3a5ec4cebd6c65c77f16f691314addaf28550652dff209a9b3a6a94238d",
+    "dev/T_X/seed10.json": "e487930c9f93b10a81110ff34a4cc1c2a64120a7cc13ae1db18919425a5af839",
+    "dev/T_X/seed11.json": "48e3c7c9605286cbecb9334ce0c37118ca09e6ccaff8264bad1a832bd667c761",
+    "dev/T_X/seed12.json": "c7b80370193aa9584a8315dc7e426858e739296847af647f7f2f1ad9fdd56a3a",
+    "dev/T_X/seed13.json": "6dd516afb7047232f69acd403b79a4e73e11ae943a218e9bc2e2a22947611f0b",
+    "dev/T_X/seed14.json": "25c59d0fe21c8fa3e30e72d85cdf4e6075e54c14f59f9a40c3fb375cce26577a",
+    "dev/T_X/seed15.json": "3c21f28f1635d9e5aa1f35032668b21cb3b08507a73d614049761f4fdd64f6d3",
+    "dev/T_X/seed16.json": "964b76448dc550b665a16349fdf17e310e5630da9083ffd34a6f1cd969f6576a",
+    "dev/T_X/seed17.json": "ea18b7554cfbcfa5e0ee1f0377c8da5de0602b8d2e3fcce86c0ac03f0f8dd805",
+    "dev/T_X/seed18.json": "44cd41f5813d45f9b7f555aec901654e7af411e18f4cba78f78a24eeaa4321e7",
+    "dev/T_X/seed19.json": "19b97df47d24e93a275713819eb887939bf089af57eda86e8a3ab7bee3f75c3e",
+    "dev/T_X/seed20.json": "97fa2071764f746b33f4335e87eaef23dc90e1c89e1345133c34029e413b1b6f",
+    "dev/T_X/seed21.json": "a68da067ba21cb5076d54033a9a18ece3e4eb1507bf7cd1be0f8aadf122d6e32",
+    "dev/T_X/seed22.json": "fde84ec3a7ff37f0a1c97b62ec72b7c77dc1a5c4594d57c547821617bff366a6",
+    "dev/T_X/seed23.json": "95d36835befae675ee4bde796fc52f73e89ac6af39538f2903972ef92e9e4a33"
+  },
+  "tables": {
+    "T_E/F21_r0A": {
+      "a_supported_refinery_crop_available": 424,
+      "chose_quarry_instead_of_viable": 153,
+      "chose_unsupported_crop_instead_of_viable": 165,
+      "corn_or_incrementally_supported_crop_available": 616,
+      "corn_or_incrementally_supported_crop_chosen": 298,
+      "first_crop_for_own_refinery_available": 218,
+      "first_refinery_crop_chosen_when_available": 84,
+      "games": 96,
+      "games_with_ordinary_choice_over_first_refinery_crop": 41,
+      "games_with_ordinary_choice_without_nominal_production_while_viable": 87,
+      "missed_first_event_with_no_subsequent_production_of_any_missed_type": 28,
+      "ordinary_choice_over_first_refinery_crop": 54,
+      "ordinary_choice_without_nominal_production_while_viable": 165,
+      "pre_end_choices": 851
+    },
+    "T_E/s0M": {
+      "a_supported_refinery_crop_available": 575,
+      "chose_quarry_instead_of_viable": 210,
+      "chose_unsupported_crop_instead_of_viable": 158,
+      "corn_or_incrementally_supported_crop_available": 740,
+      "corn_or_incrementally_supported_crop_chosen": 372,
+      "first_crop_for_own_refinery_available": 320,
+      "first_refinery_crop_chosen_when_available": 113,
+      "games": 96,
+      "games_with_ordinary_choice_over_first_refinery_crop": 40,
+      "games_with_ordinary_choice_without_nominal_production_while_viable": 80,
+      "missed_first_event_with_no_subsequent_production_of_any_missed_type": 35,
+      "ordinary_choice_over_first_refinery_crop": 63,
+      "ordinary_choice_without_nominal_production_while_viable": 158,
+      "pre_end_choices": 913
+    },
+    "T_S/F21_r0A": {
+      "a_supported_refinery_crop_available": 187,
+      "chose_quarry_instead_of_viable": 11,
+      "chose_unsupported_crop_instead_of_viable": 146,
+      "corn_or_incrementally_supported_crop_available": 332,
+      "corn_or_incrementally_supported_crop_chosen": 175,
+      "first_crop_for_own_refinery_available": 84,
+      "first_refinery_crop_chosen_when_available": 39,
+      "games": 96,
+      "games_with_ordinary_choice_over_first_refinery_crop": 26,
+      "games_with_ordinary_choice_without_nominal_production_while_viable": 83,
+      "missed_first_event_with_no_subsequent_production_of_any_missed_type": 27,
+      "ordinary_choice_over_first_refinery_crop": 34,
+      "ordinary_choice_without_nominal_production_while_viable": 146,
+      "pre_end_choices": 631
+    },
+    "T_S/s0M": {
+      "a_supported_refinery_crop_available": 284,
+      "chose_quarry_instead_of_viable": 29,
+      "chose_unsupported_crop_instead_of_viable": 106,
+      "corn_or_incrementally_supported_crop_available": 389,
+      "corn_or_incrementally_supported_crop_chosen": 254,
+      "first_crop_for_own_refinery_available": 188,
+      "first_refinery_crop_chosen_when_available": 100,
+      "games": 96,
+      "games_with_ordinary_choice_over_first_refinery_crop": 34,
+      "games_with_ordinary_choice_without_nominal_production_while_viable": 71,
+      "missed_first_event_with_no_subsequent_production_of_any_missed_type": 24,
+      "ordinary_choice_over_first_refinery_crop": 42,
+      "ordinary_choice_without_nominal_production_while_viable": 106,
+      "pre_end_choices": 635
+    },
+    "T_X/F21_r0A": {
+      "a_supported_refinery_crop_available": 330,
+      "chose_quarry_instead_of_viable": 88,
+      "chose_unsupported_crop_instead_of_viable": 163,
+      "corn_or_incrementally_supported_crop_available": 476,
+      "corn_or_incrementally_supported_crop_chosen": 225,
+      "first_crop_for_own_refinery_available": 189,
+      "first_refinery_crop_chosen_when_available": 65,
+      "games": 96,
+      "games_with_ordinary_choice_over_first_refinery_crop": 39,
+      "games_with_ordinary_choice_without_nominal_production_while_viable": 81,
+      "missed_first_event_with_no_subsequent_production_of_any_missed_type": 40,
+      "ordinary_choice_over_first_refinery_crop": 54,
+      "ordinary_choice_without_nominal_production_while_viable": 163,
+      "pre_end_choices": 731
+    },
+    "T_X/s0M": {
+      "a_supported_refinery_crop_available": 474,
+      "chose_quarry_instead_of_viable": 155,
+      "chose_unsupported_crop_instead_of_viable": 147,
+      "corn_or_incrementally_supported_crop_available": 591,
+      "corn_or_incrementally_supported_crop_chosen": 289,
+      "first_crop_for_own_refinery_available": 313,
+      "first_refinery_crop_chosen_when_available": 113,
+      "games": 96,
+      "games_with_ordinary_choice_over_first_refinery_crop": 50,
+      "games_with_ordinary_choice_without_nominal_production_while_viable": 74,
+      "missed_first_event_with_no_subsequent_production_of_any_missed_type": 43,
+      "ordinary_choice_over_first_refinery_crop": 75,
+      "ordinary_choice_without_nominal_production_while_viable": 147,
+      "pre_end_choices": 758
+    }
+  }
+}
