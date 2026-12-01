@@ -1,0 +1,331 @@
+{
+  "binding": {
+    "centers_sha256": "4fe716f486bec886f4ecb88c9aa31bad18778bc0b57d5c0da9613449df771320",
+    "execution_manifest_sha256": "e87b2c1f6a313c2d9d461386fe1c5a33198637f512ccbbf8165780c83c9cec6d",
+    "n07_native_exit_sha256": "88013dbce5937759d098e5f25742c6d31968b7168c85e2c6a8d0724ce38e4a43",
+    "n07_source_commit": "ec70553a3f3a746646c56559da172e2e54659662",
+    "n07_summary_sha256": "b6ced8ea2b939318dca0637eb7ac84f6beaa4472089cc5d845bedf526f5f341b",
+    "production_admission_sha256": "dbb912fda3040dc6ba04809d8c305554991265ac9698159e7e2c8cd2614b6601",
+    "protocol": "pr-final-20261202-economic-confirm-n10",
+    "qualification_sha256": "5095857ae9342847b3759b9450b639b083ebc82962e3346b8e1de60331c0def8",
+    "runner_sha256_lf": "3e6f0c77145bf568c3b2ebd8fbbbc24d5fa6ced714d499be26faf6570cc76b8f",
+    "s0m_checkpoint_sha256": "f953857d8ec575c25b8d36004677d70092e813d2efae7c1ac78485380986b639",
+    "source_commit": "7e6576720b864704ef4c0f40f16ed7d61eadd94e"
+  },
+  "by_table": {
+    "T_S": {
+      "arm_means": {
+        "A": [
+          1.4713541666666667,
+          0.6888020833333334,
+          8.835069444444446
+        ],
+        "M": [
+          1.4270833333333333,
+          0.6953125,
+          8.796875000000002
+        ]
+      },
+      "contrasts": {
+        "M_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              -0.046875,
+              0.13541666666666666
+            ],
+            "point": 0.044270833333333336
+          },
+          "split_first_difference": {
+            "interval_95": [
+              -0.053385416666666664,
+              0.06640625
+            ],
+            "point": 0.006510416666666667
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              -0.9131944444444442,
+              0.8437499999999997
+            ],
+            "point": -0.038194444444444246
+          }
+        }
+      },
+      "recomputed_actions": {
+        "A": {
+          "additional_focal_microsteps": 1708,
+          "checked_economic_actions": 9214,
+          "choose_building_or_pass": 2658,
+          "choose_good_or_pass": 1324,
+          "choose_role": 5232,
+          "eligible_choose_building_or_pass": 2503,
+          "eligible_choose_good_or_pass": 1198,
+          "eligible_choose_role": 4996
+        },
+        "M": {
+          "additional_focal_microsteps": 1655,
+          "changed_choose_building_or_pass": 520,
+          "changed_choose_good_or_pass": 59,
+          "changed_choose_role": 926,
+          "checked_economic_actions": 9226,
+          "choose_building_or_pass": 2707,
+          "choose_good_or_pass": 1309,
+          "choose_role": 5210,
+          "eligible_choose_building_or_pass": 2544,
+          "eligible_choose_good_or_pass": 1208,
+          "eligible_choose_role": 4999
+        }
+      }
+    },
+    "T_X": {
+      "arm_means": {
+        "A": [
+          2.1380208333333335,
+          0.3619791666666667,
+          3.533854166666666
+        ],
+        "M": [
+          1.8098958333333333,
+          0.5013020833333334,
+          6.620659722222218
+        ]
+      },
+      "contrasts": {
+        "M_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              0.21875,
+              0.4427083333333333
+            ],
+            "point": 0.328125
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.08333333333333333,
+              0.19791666666666666
+            ],
+            "point": 0.13932291666666666
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              2.1484375000000004,
+              4.082552083333333
+            ],
+            "point": 3.0868055555555554
+          }
+        }
+      },
+      "recomputed_actions": {
+        "A": {
+          "additional_focal_microsteps": 2022,
+          "checked_economic_actions": 11043,
+          "choose_building_or_pass": 3747,
+          "choose_good_or_pass": 950,
+          "choose_role": 6346,
+          "eligible_choose_building_or_pass": 3562,
+          "eligible_choose_good_or_pass": 907,
+          "eligible_choose_role": 6150
+        },
+        "M": {
+          "additional_focal_microsteps": 1988,
+          "changed_choose_building_or_pass": 1009,
+          "changed_choose_good_or_pass": 65,
+          "changed_choose_role": 965,
+          "checked_economic_actions": 11334,
+          "choose_building_or_pass": 3923,
+          "choose_good_or_pass": 1052,
+          "choose_role": 6359,
+          "eligible_choose_building_or_pass": 3716,
+          "eligible_choose_good_or_pass": 1011,
+          "eligible_choose_role": 6153
+        }
+      }
+    }
+  },
+  "first_divergences": {
+    "T_S": {
+      "builder": 322,
+      "role": 60,
+      "unchanged": 2
+    },
+    "T_X": {
+      "builder": 368,
+      "role": 13,
+      "trader": 3
+    }
+  },
+  "formal_games": 0,
+  "frozen_theta": [
+    "-13/20",
+    "13/5",
+    "39/20",
+    "0",
+    "-143/40",
+    "39/20",
+    "-91/20",
+    "-39/20"
+  ],
+  "fully_replayed_by_table": {
+    "T_S": 768,
+    "T_X": 768
+  },
+  "games": 1536,
+  "gates": {
+    "M_passes_vs_s0M": false,
+    "direct_if_run": null,
+    "primary": true,
+    "product": true,
+    "retention": {
+      "T_S": {
+        "rank": true,
+        "split_first": false
+      },
+      "T_X": {
+        "rank": true,
+        "split_first": true
+      }
+    }
+  },
+  "human_games": 0,
+  "index_sha256": "e2b09e539f3543e2b8146cdf61f5b3c277ef0dde54168ce01add1e0b13ff89c5",
+  "native_closeout": {
+    "registered": 1156,
+    "survivors": [],
+    "unknown": [],
+    "verified_at": "2026-12-02T06:59:47+08:00"
+  },
+  "native_exit_sha256": "b892d2539b7b2e4bb61aa1a7e696e05f31e14900eab4e2bf07416bce854664a1",
+  "next_unverified": [],
+  "official_summary_sha256": "db49cd11b2167dd501d793130e4add17c142fed14364b67534b885d8800ce72a",
+  "pairs": 768,
+  "product_macro": {
+    "arm_means": {
+      "A": [
+        1.8046875,
+        0.525390625,
+        6.184461805555556
+      ],
+      "M": [
+        1.6184895833333333,
+        0.5983072916666666,
+        7.708767361111112
+      ]
+    },
+    "contrasts": {
+      "M_minus_A": {
+        "rank_improvement": {
+          "interval_95": [
+            0.11588541666666667,
+            0.2604166666666667
+          ],
+          "point": 0.18619791666666666
+        },
+        "split_first_difference": {
+          "interval_95": [
+            0.030598958333333332,
+            0.11588541666666667
+          ],
+          "point": 0.07291666666666667
+        },
+        "vp_vs_mean_opponents_difference": {
+          "interval_95": [
+            0.8532443576388895,
+            2.2356770833333335
+          ],
+          "point": 1.524305555555556
+        }
+      }
+    },
+    "recomputed_actions": {
+      "A": {
+        "additional_focal_microsteps": 3730,
+        "checked_economic_actions": 20257,
+        "choose_building_or_pass": 6405,
+        "choose_good_or_pass": 2274,
+        "choose_role": 11578,
+        "eligible_choose_building_or_pass": 6065,
+        "eligible_choose_good_or_pass": 2105,
+        "eligible_choose_role": 11146
+      },
+      "M": {
+        "additional_focal_microsteps": 3643,
+        "changed_choose_building_or_pass": 1529,
+        "changed_choose_good_or_pass": 124,
+        "changed_choose_role": 1891,
+        "checked_economic_actions": 20560,
+        "choose_building_or_pass": 6630,
+        "choose_good_or_pass": 2361,
+        "choose_role": 11569,
+        "eligible_choose_building_or_pass": 6260,
+        "eligible_choose_good_or_pass": 2219,
+        "eligible_choose_role": 11152
+      }
+    }
+  },
+  "qualification": {
+    "checked_actions": {
+      "additional_focal_microsteps": 1032,
+      "changed_choose_building_or_pass": 4,
+      "changed_choose_good_or_pass": 1,
+      "changed_choose_role": 11,
+      "checked_economic_actions": 181,
+      "choose_building_or_pass": 58,
+      "choose_good_or_pass": 25,
+      "choose_role": 98,
+      "eligible_choose_building_or_pass": 54,
+      "eligible_choose_good_or_pass": 24,
+      "eligible_choose_role": 95
+    },
+    "original_N07_replayed_games": 6,
+    "source_cases": [
+      {
+        "changed_phases": [
+          "builder",
+          "role"
+        ],
+        "game_sha256": {
+          "A": "b23dfb82bf89c325cccc7448c63d97061753229fa3796e83df3ad73a6291d316",
+          "M": "4e36014399f7fc2a04c6cabe743669b8f204e3e77df0142479340347a7c8e16b"
+        },
+        "n07_compressed_sha256": "5ab5a90775c8f4b5806c87ddc5f9621b0019d76be4d5e2f56e318072744e8db8",
+        "n07_receipt_sha256": "add74004665e046807f1e69df866ec7424e99677abfc41a6533e5622e7c3f256",
+        "seat": 0,
+        "seed_index": 0,
+        "table": "T_X"
+      },
+      {
+        "changed_phases": [
+          "builder",
+          "role",
+          "trader"
+        ],
+        "game_sha256": {
+          "A": "26256cdb88e0f65eaf6cdcdc19a7ff41c4b127498f21f1eca32ca22d3b2bca01",
+          "M": "6cdf3e2da5e9020ec73a06b704ae1bad4dfbb804f36c2049300bd8d7d07de6f7"
+        },
+        "n07_compressed_sha256": "5ab5a90775c8f4b5806c87ddc5f9621b0019d76be4d5e2f56e318072744e8db8",
+        "n07_receipt_sha256": "add74004665e046807f1e69df866ec7424e99677abfc41a6533e5622e7c3f256",
+        "seat": 1,
+        "seed_index": 0,
+        "table": "T_X"
+      },
+      {
+        "changed_phases": [
+          "builder",
+          "role"
+        ],
+        "game_sha256": {
+          "A": "bf9f19877ba2144f3e3dc6941ab1fa676e5b424d1483a7aadc4854ec19d77da6",
+          "M": "bf16a9ab484f30696be58ac8debf7ab04820e504ea43e280bc895f9df0361564"
+        },
+        "n07_compressed_sha256": "db2a356d10714677238848d9c84d919d7e2dc3b5d65d3b987ce67213abbccf43",
+        "n07_receipt_sha256": "3b30b92bf6928f99356ce2d9454c1c9e680837873b999df2187b3abbb5c3d0e7",
+        "seat": 0,
+        "seed_index": 0,
+        "table": "T_S"
+      }
+    ]
+  },
+  "seeds": 96,
+  "selected_candidate": "A"
+}
