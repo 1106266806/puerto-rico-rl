@@ -100,6 +100,15 @@ def test_real_model_api_full_game_and_semantic_replay(
     for action in session.semantic_actions:
         apply_action(rebuilt, action)
     assert session.env.state is not None
+    for version in ("ruleset_version", "action_schema_version", "observation_schema_version"):
+        assert (
+            payload["manifest"][version]
+            == payload["replay"][version]
+            == getattr(session.env.state.config, version)
+        )
+    assert payload["replay"]["ruleset_version"] == "basic-4p-v2"
+    assert payload["replay"]["engine_version"] == session.env.state.config.engine_version
+    assert payload["replay"]["state_hash"] == state_hash(rebuilt)
     assert state_hash(rebuilt) == state_hash(session.env.state)
     restored = HumanSessionStore(tmp_path, provider).get(identifier)
     assert restored.fingerprint() == session.fingerprint()

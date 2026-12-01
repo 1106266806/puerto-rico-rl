@@ -9,8 +9,9 @@ from threading import RLock
 from typing import Any, cast
 from uuid import uuid4
 
-from puerto_rico.core.actions import Action
+from puerto_rico.core.actions import Action, ChoosePlantation
 from puerto_rico.core.catalog import BUILDING_CATALOG
+from puerto_rico.core.enums import DecisionKind
 from puerto_rico.core.events import event_to_dict
 from puerto_rico.core.replay import Replay, action_to_dict, state_hash
 from puerto_rico.core.visibility import serialize_view
@@ -138,13 +139,15 @@ def target_label(target: str, env: PuertoRicoEnv) -> str:
 class HumanSession:
     """A single serialized action stream; rebuild after any uncommitted exception."""
 
-    def __init__(self, directory: Path, manifest: dict[str, Any], provider: Any) -> None:
+    def __init__(
+        self, directory: Path, manifest: dict[str, Any], provider: Any, env: PuertoRicoEnv
+    ) -> None:
         self.directory = directory
         self.manifest = manifest
         self.provider = provider
         self.lock = RLock()
         self.journal = SessionJournal(directory / "journal")
-        self.env = PuertoRicoEnv()
+        self.env = env
         self.env.reset(seed=manifest["seed"])
         self.sequence = 0
         self.chain = digest(manifest)
@@ -252,16 +255,17 @@ class HumanSession:
         self.chain = digest({"intent_sha256": digest(record), "result": result})
         self.requests[record["request_id"]] = record
         self.sequence += 1
-        if self.env.done:
-            write_once(
-                self.directory / "final.json",
-                {
-                    "chain": self.chain,
-                    "sequence": self.sequence,
-                    "final_scores": {str(k): v for k, v in self.env.final_scores.items()},
-                    "ranking_groups": self.env.ranking_groups,
-                },
-            )
+
+    def save_final(self) -> None:
+        write_once(
+            self.directory / "final.json",
+            {
+                "chain": self.chain,
+                "sequence": self.sequence,
+                "final_scores": {str(k): v for k, v in self.env.final_scores.items()},
+                "ranking_groups": self.env.ranking_groups,
+            },
+        )
 
     def apply(self, action_id: int, source: str, request_id: str, decision_seq: int) -> None:
         with self.lock:
@@ -285,13 +289,18 @@ class HumanSession:
                 result = self.execute(record)
                 self.journal.commit(record, result)
                 self.accept(record, result)
+                if self.env.done:
+                    self.save_final()
             except Exception:
                 self.recovery_required = True
                 raise
 
-    def recover(self) -> None:
+    def recover(self, *, legacy_ruleset_label: bool = False) -> None:
         """Replay exact saved micro-actions; never ask a policy to redo history."""
         sequences = self.journal.sequences()
+        proven_v2 = False
+        pending = None
+        quarry = self.env.codec.encode(ChoosePlantation(take_quarry=True))
         for sequence in sequences:
             intent_path = self.journal.path(sequence, "intent")
             record = read_verified(intent_path)
@@ -314,6 +323,16 @@ class HumanSession:
             )
             if canonical(record) != canonical(expected) or record["request_id"] in self.requests:
                 raise ValueError("session recovery identity differs")
+            assert self.env.state is not None
+            decision = self.env.state.pending_decision
+            # v1 suppressed this legal choice after the extra Hacienda draw.
+            v2_witness = (
+                legacy_ruleset_label
+                and decision is not None
+                and decision.kind is DecisionKind.CHOOSE_PLANTATION_OR_QUARRY
+                and decision.context.get("hacienda_used") is True
+                and quarry in record["legal_action_ids"]
+            )
             result = self.execute(record)
             commit_path = self.journal.path(sequence, "commit")
             if commit_path.exists():
@@ -322,13 +341,23 @@ class HumanSession:
                     {"intent_sha256": digest(record), "result": result}
                 ):
                     raise ValueError("session committed result differs")
+                proven_v2 |= v2_witness
             else:
                 if sequence != sequences[-1]:
                     raise ValueError("uncommitted gap in session")
-                self.journal.commit(record, result)
+                pending = record, result
             self.accept(record, result)
-        if (self.directory / "final.json").exists() and not self.env.done:
-            raise ValueError("unexpected session final result")
+        if legacy_ruleset_label and not proven_v2:
+            raise ValueError("legacy ruleset is unproven")
+        final_exists = (self.directory / "final.json").exists()
+        if final_exists:
+            if not self.env.done:
+                raise ValueError("unexpected session final result")
+            self.save_final()
+        if pending is not None:
+            self.journal.commit(*pending)
+        if self.env.done and not final_exists:
+            self.save_final()
 
     def pump(self) -> None:
         """Bound each HTTP request to 32 model decisions and two seconds of work."""
@@ -470,6 +499,24 @@ class HumanSessionStore:
         self.sessions: dict[str, HumanSession] = {}
         self.lock = RLock()
 
+    @staticmethod
+    def _manifest(
+        identifier: str, seed: int, identity: dict[str, Any], env: PuertoRicoEnv
+    ) -> dict[str, Any]:
+        return {
+            "protocol": PROTOCOL,
+            "session_id": identifier,
+            "purpose": "HUMAN_PLAY_REFERENCE",
+            "training_consumed": False,
+            "evaluation_holdout": False,
+            "model_identity": identity,
+            "seat_sources": ["HUMAN", "MODEL", "MODEL", "MODEL"],
+            "seed": seed,
+            "ruleset_version": env.ruleset_version,
+            "action_schema_version": env.action_schema_version,
+            "observation_schema_version": env.observation_schema_version,
+        }
+
     def create(self, seed: int | None = None) -> HumanSession:
         with self.lock:
             identity = self.provider.identity()
@@ -478,22 +525,11 @@ class HumanSessionStore:
             chosen_seed = secrets.randbits(63) if seed is None else seed
             if type(chosen_seed) is not int or not 0 <= chosen_seed < 2**63:
                 raise ValueError("invalid seed")
-            manifest = {
-                "protocol": PROTOCOL,
-                "session_id": identifier,
-                "purpose": "HUMAN_PLAY_REFERENCE",
-                "training_consumed": False,
-                "evaluation_holdout": False,
-                "model_identity": identity,
-                "seat_sources": ["HUMAN", "MODEL", "MODEL", "MODEL"],
-                "seed": chosen_seed,
-                "ruleset_version": "basic-4p-v1",
-                "action_schema_version": 3,
-                "observation_schema_version": 2,
-            }
+            env = PuertoRicoEnv()
+            manifest = self._manifest(identifier, chosen_seed, identity, env)
             directory = self.root / identifier
             write_once(directory / "manifest.json", manifest)
-            session = HumanSession(directory, manifest, self.provider)
+            session = HumanSession(directory, manifest, self.provider, env)
             self.sessions[identifier] = session
             session.pump()
             return session
@@ -512,22 +548,19 @@ class HumanSessionStore:
             manifest = read_verified(directory / "manifest.json")
             if type(manifest.get("seed")) is not int or not 0 <= manifest["seed"] < 2**63:
                 raise ValueError("invalid saved session seed")
-            expected = {
-                "protocol": PROTOCOL,
-                "session_id": identifier,
-                "purpose": "HUMAN_PLAY_REFERENCE",
-                "training_consumed": False,
-                "evaluation_holdout": False,
-                "model_identity": self.provider.identity(),
-                "seat_sources": ["HUMAN", "MODEL", "MODEL", "MODEL"],
-                "seed": manifest["seed"],
-                "ruleset_version": "basic-4p-v1",
-                "action_schema_version": 3,
-                "observation_schema_version": 2,
-            }
+            env = PuertoRicoEnv()
+            expected = self._manifest(identifier, manifest["seed"], self.provider.identity(), env)
+            legacy_ruleset_label = (
+                manifest.get("ruleset_version") == "basic-4p-v1"
+                and env.ruleset_version == "basic-4p-v2"
+            )
+            if legacy_ruleset_label:
+                expected["ruleset_version"] = "basic-4p-v1"
             if canonical(manifest) != canonical(expected):
                 raise ValueError("session manifest identity differs")
-            session = HumanSession(directory, manifest, self.provider)
-            session.recover()
+            if legacy_ruleset_label and not (directory / "journal").is_dir():
+                raise ValueError("legacy ruleset is unproven")
+            session = HumanSession(directory, manifest, self.provider, env)
+            session.recover(legacy_ruleset_label=legacy_ruleset_label)
             self.sessions[identifier] = session
             return session
