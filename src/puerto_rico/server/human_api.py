@@ -5,7 +5,7 @@ from __future__ import annotations
 from threading import RLock
 from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from puerto_rico.core.errors import PuertoRicoError
@@ -72,7 +72,17 @@ def human_router(store: HumanSessionStore | None = None) -> APIRouter:
             with game.lock:
                 return dict(game.view())
         except (ValueError, OSError, RuntimeError) as exc:
-            raise HTTPException(503, "冻结r0A模型加载或对局保存失败；未切换其他Bot") from exc
+            raise HTTPException(503, "冻结模型加载或对局保存失败") from exc
+
+    @router.get("/model")
+    def model(request: Request, response: Response) -> dict[str, Any]:
+        forbid_query(request)
+        try:
+            identity = dict(get_store().provider.identity())
+        except (ValueError, OSError, RuntimeError) as exc:
+            raise HTTPException(503, "冻结模型文件核验失败") from exc
+        response.headers["Cache-Control"] = "no-store"
+        return identity
 
     @router.get("/{identifier}")
     def get(identifier: str, request: Request) -> dict[str, Any]:

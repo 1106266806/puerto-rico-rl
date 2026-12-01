@@ -47,6 +47,7 @@ h2 { font-family: Georgia, serif; font-size: 20px; }
 .session-controls input { width: min(100%, 400px); padding: 8px; }
 .session-controls, .annotation-panel, .public-board { padding: 18px; background: #fffdf7; color: #17382f; border: 1px solid #d9d0bc; border-radius: 12px; }
 .model-banner, .pending-banner { padding: 12px; background: #e5efe8; color: #17382f; border-radius: 8px; }
+.model-banner code { overflow-wrap: anywhere; }
 .public-board { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .tile-chip { display: inline-block; padding: 6px 10px; margin: 4px; background: #ece4d3; border-radius: 6px; }
 .used-role { opacity: .5; }

@@ -494,7 +494,14 @@ class HumanSessionStore:
     """Recover server-owned sessions lazily from an isolated local directory."""
 
     def __init__(self, root: Path | None = None, provider: Any = None) -> None:
-        self.root = root or ROOT / "runs/human_play"
+        default_root = ROOT / "runs/human_play"
+        if (
+            isinstance(provider, FrozenPolicyProvider)
+            and provider.requires_separate_save_path
+            and (root is None or root.resolve() == default_root.resolve())
+        ):
+            raise ValueError("an explicit candidate requires a separate save directory")
+        self.root = root if root is not None else default_root
         self.provider = provider if provider is not None else FrozenPolicyProvider()
         self.sessions: dict[str, HumanSession] = {}
         self.lock = RLock()

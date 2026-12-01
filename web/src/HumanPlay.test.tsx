@@ -23,16 +23,27 @@ function response(value: unknown, status = 200) {
   return new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } });
 }
 
+function gameResponse(url: string, value = game) {
+  return response(url.endsWith("/model") ? value.model : value);
+}
+
 describe("Frozen model human play", () => {
   beforeEach(() => { localStorage.clear(); vi.restoreAllMocks(); });
   afterEach(cleanup);
 
   it("does not create a game on mount and displays the actual model", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(response(game));
+    const candidateModel = { model_id: "s1M", checkpoint_sha256: "a".repeat(64), inference_mode: "deterministic", evaluation_scope: "T_S DEV" };
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async url => gameResponse(String(url), { ...game, model: candidateModel }));
     render(<HumanPlay />);
-    expect(fetchMock).not.toHaveBeenCalled();
+    await screen.findByRole("heading", { level: 1, name: /s1M/ });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(["/api/human-games/model"]);
+    expect(document.title).toContain("s1M");
+    expect(screen.getByText(candidateModel.checkpoint_sha256)).toBeTruthy();
+    expect(screen.getByText(/评测范围：T_S DEV/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "新建冻结模型对局" }));
-    await screen.findByText(/F21_r0A/);
+    await screen.findByRole("heading", { name: "座位2 · s1M" });
+    expect(screen.getByRole("heading", { name: "座位3 · s1M" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "座位4 · s1M" })).toBeTruthy();
     expect(screen.getByText(/1号船：2\/5/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "选择市长" })).toBeTruthy();
     expect(localStorage.getItem("puerto-rico-human-session-v1")).toBe(game.game_id);
@@ -40,7 +51,7 @@ describe("Frozen model human play", () => {
 
   it("restores a saved session and persists one idempotent action request", async () => {
     localStorage.setItem("puerto-rico-human-session-v1", game.game_id);
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => response(game));
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async url => gameResponse(String(url)));
     render(<HumanPlay />);
     const choose = await screen.findByRole("button", { name: "选择市长" });
     fireEvent.click(choose); fireEvent.click(choose);
@@ -59,7 +70,7 @@ describe("Frozen model human play", () => {
     let lost = true;
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async url => {
       if (String(url).endsWith("/actions") && lost) { lost = false; throw new Error("lost response"); }
-      return response(game);
+      return gameResponse(String(url));
     });
     render(<HumanPlay />);
     fireEvent.click(await screen.findByRole("button", { name: "选择市长" }));
@@ -75,7 +86,7 @@ describe("Frozen model human play", () => {
 
   it("renders composite choices and submits an optional annotation", async () => {
     localStorage.setItem("puerto-rico-human-session-v1", game.game_id);
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => response({ ...game, micro: { kind: "mayor", values: [1], index: 1, total: 4, remaining: 3, targets: [{ label: "工厂", capacity: 1 }] } }));
+    vi.spyOn(globalThis, "fetch").mockImplementation(async url => String(url).endsWith("/model") ? response(game.model) : response({ ...game, micro: { kind: "mayor", values: [1], index: 1, total: 4, remaining: 3, targets: [{ label: "工厂", capacity: 1 }] } }));
     render(<HumanPlay />);
     await screen.findByText(/共有4人，剩余3人/);
     fireEvent.change(screen.getByLabelText("批注对应动作"), { target: { value: "2" } });

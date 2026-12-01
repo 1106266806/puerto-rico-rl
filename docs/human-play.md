@@ -27,6 +27,10 @@ npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
 - SHA-256 `580CBF55FA05022F126656E28758B0445D2E8E1DBF94BEFAC44F0B5AB2A6D349`
 - 严格原配置 `configs/ppo_stage_c.json`；配置SHA也固定。
 
+候选入口显式传入 `FrozenPolicySpec` 的模型 ID、原始权重文件及 SHA-256、配置文件
+及 SHA-256。P0/P1 M 族使用 `checkpoint_format="expert_pool_model"`，和筛查使用
+相同的 CPU 掩码 argmax。候选使用单独的 `HumanSessionStore(root=..., provider=...)` 保存路径。
+
 ## 对局和恢复
 
 真人和模型通过同一个RL环境和动作codec推进。市长分配、船长存储为有界微动作，
@@ -56,6 +60,7 @@ npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
 | 路由 | 行为 |
 |---|---|
 | POST `/api/human-games` | 固定座位及模型开局，不接受seed/模型覆盖 |
+| GET `/api/human-games/model` | 开局前核验并返回实际模型 ID、权重 SHA-256 与可用的评测范围 |
 | GET `/api/human-games/{id}` | 返回固定真人视图，短批次推进待行动模型 |
 | POST `/api/human-games/{id}/actions` | `request_id`、`decision_seq`、`action_id` |
 | POST `/api/human-games/{id}/annotations` | 已保存真人动作的编号及文字批注 |

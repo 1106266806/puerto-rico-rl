@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type NamedAction = { action_id: number; label: string };
+type ModelIdentity = {
+  model_id: string; checkpoint_sha256: string; inference_mode: string;
+  evaluation_scope?: string;
+};
 type Player = {
   seat: number; name: string; doubloons: number; secret_vp: number | null;
   goods: Record<string, number>; plantations: { kind: string; colonists: number }[];
@@ -9,7 +13,7 @@ type Player = {
 };
 type Game = {
   game_id: string; decision_seq: number; bot_pending: boolean;
-  model: { model_id: string; checkpoint_sha256: string; inference_mode: string };
+  model: ModelIdentity;
   actions: NamedAction[];
   human_decisions: { sequence: number; label: string }[];
   annotations: { sequence: number; text: string }[];
@@ -64,6 +68,8 @@ function eventText(event: Game["view"]["events"][number], buildingNames: Record<
 
 export default function HumanPlay() {
   const [game, setGame] = useState<Game | null>(null);
+  const [configuredModel, setConfiguredModel] = useState<ModelIdentity | null>(null);
+  const model = game?.model ?? configuredModel;
   const [sessionId, setSessionId] = useState(() => localStorage.getItem(LAST_SESSION) ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -96,6 +102,22 @@ export default function HumanPlay() {
     if (saved) void refresh(saved);
     return () => { mounted.current = false; };
   }, [refresh]);
+
+  useEffect(() => {
+    let active = true;
+    void api<ModelIdentity>("/api/human-games/model")
+      .then(identity => { if (active) setConfiguredModel(identity); })
+      .catch(() => { if (active) setConfiguredModel(null); });
+    return () => { active = false; };
+  }, []);
+
+  const modelId = model?.model_id;
+  useEffect(() => {
+    if (!modelId) return;
+    const previousTitle = document.title;
+    document.title = `波多黎各 · ${modelId}`;
+    return () => { document.title = previousTitle; };
+  }, [modelId]);
 
   useEffect(() => {
     if (!game?.bot_pending || busy || error) return;
@@ -135,9 +157,10 @@ export default function HumanPlay() {
   const view = game?.view;
   const buildingNames = Object.fromEntries((view?.building_supply ?? []).map(item => [item.kind, item.name]));
   return <main className="table-shell human-play">
-    <header className="masthead"><div><p className="eyebrow">标准四人局 · 真人对战</p><h1>波多黎各</h1></div>
+    <header className="masthead"><div><p className="eyebrow">标准四人局 · 真人对战</p><h1>波多黎各{modelId ? ` · ${modelId}` : ""}</h1></div>
       <div className="header-actions"><a href="/">原随机Bot桌</a><button disabled={busy} onClick={() => void newGame()}>新建冻结模型对局</button></div>
     </header>
+    {model && <p className="model-banner">对手：{model.model_id} · SHA-256 <code>{model.checkpoint_sha256}</code> · 确定性行动{model.evaluation_scope ? ` · 评测范围：${model.evaluation_scope}` : ""}</p>}
     <section className="session-controls"><label>会话编号 <input aria-label="会话编号" value={sessionId} onChange={event => setSessionId(event.target.value)} /></label>
       <button disabled={busy || !sessionId} onClick={() => { currentSession.current = sessionId; setError(null); void refresh(sessionId); }}>继续 / 刷新对局</button>
       <p>每一步自动保存。刷新页面继续最近一局；新建对局不会删除旧局。</p>
@@ -145,20 +168,19 @@ export default function HumanPlay() {
     {error && <div className="error-banner" role="alert">{error}</div>}
     {pending && <div className="pending-banner">上次动作尚未收到确认。<button disabled={busy} onClick={() => void submit(pending)}>重试同一动作</button>
       <button disabled={busy} onClick={() => { localStorage.removeItem(PENDING); setPending(null); }}>保留对局，取消客户端重试</button></div>}
-    {!game || !view ? <p>点击“新建冻结模型对局”开始。对手为固定F21 r0A；模型不可用时会明确报错。</p> : <>
-      <p className="model-banner">对手：{game.model.model_id} · 固定版本 {game.model.checkpoint_sha256.slice(0, 12)} · 确定性行动 · 本局不更新模型</p>
+    {!game || !view ? <p>点击“新建冻结模型对局”开始。</p> : <>
       <section className="resource-strip"><div><span>轮次 / 总督</span><strong>{view.round} / 座位{view.governor + 1}</strong></div><div><span>殖民者 / 殖民船</span><strong>{view.colonist_supply} / {view.colonist_ship}</strong></div><div><span>公共VP / 采石场</span><strong>{view.vp_supply} / {view.quarry_supply}</strong></div><div><span>当前角色</span><strong>{roles[view.current_role ?? ""] ?? "选择角色"}</strong></div></section>
       <section className="role-row">{Object.entries(view.role_doubloon_bonuses).map(([role, bonus]) => <article className={`role-card ${view.role_availability[role] ? "" : "used-role"}`} key={role}><h2>{roles[role]}</h2><p>奖励钱 {bonus} · {view.role_availability[role] ? "可选" : "已选"}</p></article>)}</section>
       <section className="public-board"><div><h3>种植园市场</h3>{view.visible_plantations.map((good, index) => <span className="tile-chip" key={index}>{index + 1}：{goods[good]}</span>)}<h3>商品供应</h3>{Object.entries(view.goods_supply).map(([good, count]) => <span className="tile-chip" key={good}>{goods[good]} {count}</span>)}</div>
         <div><h3>交易所</h3><p>{view.trading_house.map(good => goods[good]).join(" · ") || "空"}</p><h3>货船</h3>{view.cargo_ships.map(ship => <p key={ship.ship_id}>{ship.ship_id + 1}号船：{ship.load}/{ship.capacity} · {ship.good ? goods[ship.good] : "空船"}</p>)}</div></section>
-      <section className="action-panel"><h2>{view.game_over ? "对局结束" : game.bot_pending ? `座位${(view.current_actor ?? 0) + 1}模型正在行动…` : "轮到你（座位1）"}</h2>
+      <section className="action-panel"><h2>{view.game_over ? "对局结束" : game.bot_pending ? `座位${(view.current_actor ?? 0) + 1} · ${game.model.model_id} 正在行动…` : "轮到你（座位1）"}</h2>
         {game.micro?.kind === "mayor" && <div><p>逐项分配殖民者：共有{game.micro.total}人，剩余{game.micro.remaining}人。</p><p>{game.micro.targets?.map((target, index) => `${target.label}：${game.micro!.values[index]}/${target.label === "圣胡安" ? "不限" : target.capacity}`).join(" · ")}</p></div>}
         {game.micro?.kind === "storage" && <div><p>逐项选择保留数量，最后确认；未保留的商品将丢弃。</p><p>{game.micro.goods?.map((good, index) => `${good}：保留${game.micro!.values[index]} / 持有${game.micro!.current?.[index]}`).join(" · ")}</p></div>}
         <div className="action-list">{game.actions.map(action => <button key={action.action_id} disabled={busy || Boolean(pending)} onClick={() => void submit({ game_id: game.game_id, request: { request_id: crypto.randomUUID(), decision_seq: game.decision_seq, action_id: action.action_id } })}>{action.label}</button>)}</div>
         {view.game_over && <div>{view.ranking_groups?.map((group, index) => <p key={index}>第{1 + (view.ranking_groups?.slice(0, index).reduce((count, prior) => count + prior.length, 0) ?? 0)}名{group.length > 1 ? "（并列）" : ""}：{group.map(seat => `座位${seat + 1}（${view.final_scores?.[String(seat)]}分）`).join("、")}</p>)}<button disabled={busy} onClick={() => void exportReplay()}>下载完整回放与训练参考记录</button></div>}
       </section>
       <section className="players-grid">{view.players.map(player => <article className={`player-card ${player.seat === view.current_actor ? "active" : ""}`} key={player.seat}>
-        <h2>座位{player.seat + 1} · {player.seat === 0 ? "你" : "r0A"}{view.governor === player.seat ? " · 总督" : ""}</h2><p>金钱 {player.doubloons} · VP {player.seat === 0 ? player.secret_vp : "隐藏"} · 圣胡安 {player.san_juan_colonists}人</p>
+        <h2>座位{player.seat + 1} · {player.seat === 0 ? "你" : game.model.model_id}{view.governor === player.seat ? " · 总督" : ""}</h2><p>金钱 {player.doubloons} · VP {player.seat === 0 ? player.secret_vp : "隐藏"} · 圣胡安 {player.san_juan_colonists}人</p>
         <p>本轮角色：{roles[player.selected_role ?? ""] ?? "尚未选择"}</p><p>{Object.entries(player.goods).map(([good, count]) => `${goods[good]} ${count}`).join(" · ")}</p>
         <h3>岛屿</h3><p>{player.plantations.map((tile, index) => `${index + 1}.${goods[tile.kind]}（${tile.colonists}人）`).join(" · ") || "无种植园"}</p><p>{player.quarries.map((tile, index) => `采石场${index + 1}（${tile.colonists}人）`).join(" · ")}</p>
         <h3>城市</h3>{player.buildings.map(building => <p key={building.kind}>{buildingNames[building.kind] ?? building.kind} · {building.colonists}人 / {view.building_supply.find(item => item.kind === building.kind)?.capacity ?? "?"}格</p>)}
