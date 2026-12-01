@@ -1,0 +1,402 @@
+{
+  "independently_replayed_existing_games": {
+    "T_1E6": 384,
+    "T_E6": 384,
+    "T_X": 576
+  },
+  "method": "Four-person game placement order including the goods-plus-doubloons tiebreak. A pairwise win earns one, an exact tie earns one half. Combine seats and repeated opponents within each seed. Exploratory contrasts stratify the N02 and N06 cohorts, retaining all paired seats, with 10000 random.Random(2026120211) draws. Opponents and positions follow the registered lineup.",
+  "results": {
+    "T_1E6": {
+      "E6": {
+        "focal_pairwise_point_share": {
+          "F21_r0A": 0.057291666666666664,
+          "s0M": 0.15364583333333334
+        },
+        "focal_vp_minus_specific_opponent": {
+          "F21_r0A": -17.109375,
+          "s0M": -12.21875
+        },
+        "focal_wins_ties_losses": {
+          "F21_r0A": {
+            "losses": 181,
+            "ties": 0,
+            "wins": 11
+          },
+          "s0M": {
+            "losses": 162,
+            "ties": 1,
+            "wins": 29
+          }
+        },
+        "s0M_minus_r0A_pairwise_share": {
+          "interval_95": [
+            0.0390625,
+            0.15625
+          ],
+          "point": 0.09635416666666669
+        },
+        "s0M_minus_r0A_vp_margin": {
+          "interval_95": [
+            3.005208333333334,
+            6.838671874999999
+          ],
+          "point": 4.890625
+        }
+      },
+      "Strategic": {
+        "focal_pairwise_point_share": {
+          "F21_r0A": 0.4361979166666667,
+          "s0M": 0.69140625
+        },
+        "focal_vp_minus_specific_opponent": {
+          "F21_r0A": -1.2682291666666667,
+          "s0M": 4.411458333333333
+        },
+        "focal_wins_ties_losses": {
+          "F21_r0A": {
+            "losses": 216,
+            "ties": 1,
+            "wins": 167
+          },
+          "s0M": {
+            "losses": 117,
+            "ties": 3,
+            "wins": 264
+          }
+        },
+        "s0M_minus_r0A_pairwise_share": {
+          "interval_95": [
+            0.1796875,
+            0.3268229166666667
+          ],
+          "point": 0.2552083333333333
+        },
+        "s0M_minus_r0A_vp_margin": {
+          "interval_95": [
+            3.9609375,
+            7.372395833333333
+          ],
+          "point": 5.6796875
+        }
+      }
+    },
+    "T_E6": {
+      "E6": {
+        "focal_pairwise_point_share": {
+          "F21_r0A": 0.022569444444444444,
+          "s0M": 0.039930555555555546
+        },
+        "focal_vp_minus_specific_opponent": {
+          "F21_r0A": -20.548611111111107,
+          "s0M": -16.697916666666668
+        },
+        "focal_wins_ties_losses": {
+          "F21_r0A": {
+            "losses": 563,
+            "ties": 0,
+            "wins": 13
+          },
+          "s0M": {
+            "losses": 553,
+            "ties": 0,
+            "wins": 23
+          }
+        },
+        "s0M_minus_r0A_pairwise_share": {
+          "interval_95": [
+            -0.0017361111111111119,
+            0.038194444444444454
+          ],
+          "point": 0.0173611111111111
+        },
+        "s0M_minus_r0A_vp_margin": {
+          "interval_95": [
+            2.432118055555557,
+            5.296918402777781
+          ],
+          "point": 3.8506944444444393
+        }
+      }
+    },
+    "T_X": {
+      "E1973": {
+        "focal_pairwise_point_share": {
+          "F21_r0A": 0.7986111111111112,
+          "s0M": 0.7569444444444444
+        },
+        "focal_vp_minus_specific_opponent": {
+          "F21_r0A": 9.3125,
+          "s0M": 7.503472222222222
+        },
+        "focal_wins_ties_losses": {
+          "F21_r0A": {
+            "losses": 58,
+            "ties": 0,
+            "wins": 230
+          },
+          "s0M": {
+            "losses": 70,
+            "ties": 0,
+            "wins": 218
+          }
+        },
+        "s0M_minus_r0A_pairwise_share": {
+          "interval_95": [
+            -0.10069444444444442,
+            0.01736111111111105
+          ],
+          "point": -0.04166666666666674
+        },
+        "s0M_minus_r0A_vp_margin": {
+          "interval_95": [
+            -3.295225694444445,
+            -0.34375
+          ],
+          "point": -1.8090277777777777
+        }
+      },
+      "Strategic": {
+        "focal_pairwise_point_share": {
+          "F21_r0A": 0.5243055555555556,
+          "s0M": 0.609375
+        },
+        "focal_vp_minus_specific_opponent": {
+          "F21_r0A": 0.21875,
+          "s0M": 2.6944444444444446
+        },
+        "focal_wins_ties_losses": {
+          "F21_r0A": {
+            "losses": 136,
+            "ties": 2,
+            "wins": 150
+          },
+          "s0M": {
+            "losses": 112,
+            "ties": 1,
+            "wins": 175
+          }
+        },
+        "s0M_minus_r0A_pairwise_share": {
+          "interval_95": [
+            0.0,
+            0.16840277777777773
+          ],
+          "point": 0.08506944444444442
+        },
+        "s0M_minus_r0A_vp_margin": {
+          "interval_95": [
+            1.0104166666666667,
+            3.8715277777777777
+          ],
+          "point": 2.4756944444444446
+        }
+      },
+      "s0M": {
+        "focal_pairwise_point_share": {
+          "F21_r0A": 0.5642361111111112,
+          "s0M": 0.5104166666666666
+        },
+        "focal_vp_minus_specific_opponent": {
+          "F21_r0A": 0.8958333333333334,
+          "s0M": 0.09027777777777778
+        },
+        "focal_wins_ties_losses": {
+          "F21_r0A": {
+            "losses": 125,
+            "ties": 1,
+            "wins": 162
+          },
+          "s0M": {
+            "losses": 140,
+            "ties": 2,
+            "wins": 146
+          }
+        },
+        "s0M_minus_r0A_pairwise_share": {
+          "interval_95": [
+            -0.12152777777777773,
+            0.015625
+          ],
+          "point": -0.05381944444444453
+        },
+        "s0M_minus_r0A_vp_margin": {
+          "interval_95": [
+            -2.34375,
+            0.78125
+          ],
+          "point": -0.8055555555555556
+        }
+      }
+    }
+  },
+  "source_blocks": {
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed00.json": "640799ad2e98dea6d41083a327542d2faecec062a0a09f6b36947de89dfcfe2f",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed01.json": "cba2efc82573bc6c8a10aea991c9d875d6b2dc62a3600b96bf09dccc1b3b622c",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed02.json": "fba0f3c77cf500f7132a9b947b0436d99ec9ec11c977184afa79311025da044e",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed03.json": "676efc177c89362ec765791f843d9ff50da6c48470345e7d5f2c4651e9894ecb",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed04.json": "e47789a1c0b808975aeeb6bc93da2aff34b2228a6df3c60299fc6cabc25c81b4",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed05.json": "2eda6113dde6931af5448e17bf3c6e97169605634db7f07cdcbeee2aba91685d",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed06.json": "5d576c86dd336fac7b6b148f10fb184977279701e4beb18c35464488f6636e06",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed07.json": "46091dad389f0908924efef81649eea02ec1bdc92c089b7da126ab8037043f63",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed08.json": "fd552a7c16011f67996d6044f8199eee804841f172a32db1a5c5bb806511e107",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed09.json": "da36d3a5ec4cebd6c65c77f16f691314addaf28550652dff209a9b3a6a94238d",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed10.json": "e487930c9f93b10a81110ff34a4cc1c2a64120a7cc13ae1db18919425a5af839",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed11.json": "48e3c7c9605286cbecb9334ce0c37118ca09e6ccaff8264bad1a832bd667c761",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed12.json": "c7b80370193aa9584a8315dc7e426858e739296847af647f7f2f1ad9fdd56a3a",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed13.json": "6dd516afb7047232f69acd403b79a4e73e11ae943a218e9bc2e2a22947611f0b",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed14.json": "25c59d0fe21c8fa3e30e72d85cdf4e6075e54c14f59f9a40c3fb375cce26577a",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed15.json": "3c21f28f1635d9e5aa1f35032668b21cb3b08507a73d614049761f4fdd64f6d3",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed16.json": "964b76448dc550b665a16349fdf17e310e5630da9083ffd34a6f1cd969f6576a",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed17.json": "ea18b7554cfbcfa5e0ee1f0377c8da5de0602b8d2e3fcce86c0ac03f0f8dd805",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed18.json": "44cd41f5813d45f9b7f555aec901654e7af411e18f4cba78f78a24eeaa4321e7",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed19.json": "19b97df47d24e93a275713819eb887939bf089af57eda86e8a3ab7bee3f75c3e",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed20.json": "97fa2071764f746b33f4335e87eaef23dc90e1c89e1345133c34029e413b1b6f",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed21.json": "a68da067ba21cb5076d54033a9a18ece3e4eb1507bf7cd1be0f8aadf122d6e32",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed22.json": "fde84ec3a7ff37f0a1c97b62ec72b7c77dc1a5c4594d57c547821617bff366a6",
+    "FINAL_PROJECT_20261214_N02_S0M_REPLICATION/dev/T_X/seed23.json": "95d36835befae675ee4bde796fc52f73e89ac6af39538f2903972ef92e9e4a33",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed00.json.gz": "75be1a68145bc45f6b3916a4ee655047af4055808b6d0266d8c412bcaed5a417",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed01.json.gz": "5599d68d4713f4409938f4c444788314189dedf5964549e31c63f3440ad45330",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed02.json.gz": "18aa2063689cd2a0c2a0ac708f0b1343de5912cd9eb03795c68a4b0c3e5e583b",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed03.json.gz": "ed8014c8fa207463e2b5b1d69e68d4bd4e8594d85b7e02d67a8938d15de9a830",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed04.json.gz": "82c4a39cc8609927968cc348a173c03c75e3346ff6af0e88292039aa593410d9",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed05.json.gz": "cd5e70bd499b8d04d34759f1a285b2f68741ed531841f6b859c661b82bd13af7",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed06.json.gz": "70e4961194cffd89b70050dd2a9293dad3abf717e1f50ba6c475457f1d231d43",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed07.json.gz": "2df90fdb77334a9283a3e57c4dbb1b2af519ac3068fd95d9c46ef3db7dba8bf7",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed08.json.gz": "ffac6f76ddd2dcb00509aea6935332ce9e7a566e23b48195b0e6bc5f78d59a0d",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed09.json.gz": "fdadc247015100c4f783895ec91a4eb38ebdd7143bd943dab7c34f88aee7c311",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed10.json.gz": "c155df0425fa3c852e9fab233ec078a2beb90d7ecc18558f09199f86b8a8fddf",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed11.json.gz": "429cd4cc7e0237976fb1e64305d4f1bf6e4ee29644bd5f75eaa19f8ce69ff539",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed12.json.gz": "a3b39e02b2109e8f372d7e080ed2edfdd4b54daadf6971c25f8e3c50b520fb8f",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed13.json.gz": "06822ce046be13ae8e1bd7aa448268e5cb95e53c6b45cec9b34d1f7047826978",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed14.json.gz": "f822c9d3969ca4d4457ef0d87b019faa4b340e270a36755c012678d35b29d9fd",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed15.json.gz": "fb6c1d78e09abe2e8f7c14d0a0cebec31455be7b3e0853919e9a675a4da1d4dc",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed16.json.gz": "a12f8d1984ea12b09b6c820eb547962037d7dfce102b9c06ec47722744cf3143",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed17.json.gz": "ba75ecc1a89bde375ce6b9d422191c301a88017458a3236da5efc4c15f92f71e",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed18.json.gz": "8c14680037a3f04f0e7c66fb0b74b7dc2aee6321e5647b312814c5c1e3726e31",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed19.json.gz": "af9c2a651f6a71cf58694a78b8ac43880ac6d909fd7dd2197471b7ab2636e121",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed20.json.gz": "9db93b78428ea8b31152036be945b518c0311f27487e88738749379d585d07bf",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed21.json.gz": "461f73270aa2b8ea029927a88416a13a7afc008283facfa61f521aa9a725dfe1",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed22.json.gz": "2041716101112c279330c7f8590cf17782423b946ddf50fa2c7a41c01ebd9b22",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed23.json.gz": "6efe1a39812bc894b8f6ec174e9a81bd8a530caa0a52c2cbf38c9f2ed26ed03a",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed24.json.gz": "ce89f2e363c3992f8a59f5ec0f98f82b0eed50486042b98e5a39720f5d84d6f6",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed25.json.gz": "807232aebfdda2418321160354eb5a4200d716510cdd9ba1adc7e83afc08af03",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed26.json.gz": "2f9261036276237ff5374a4cd9cee2b120165540fc8c487534fdb37cec25d760",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed27.json.gz": "0cb5f6f12b36d2b11315b4205cb6cea69b2aa1d6ddb7cb448987c32c17eeae52",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed28.json.gz": "6a7cfdc55eb680208392e7248b92a8e83e5f23a89614b35078bc911e85e6d9fe",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed29.json.gz": "68b6e51f28fe53232193c2545a5fc8480066ab90b12b4b783e2e32a2d20fc6fa",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed30.json.gz": "e9597037ad4bd14e096fb83ae010326c8cab12fb2101533bfa779cbe3bd80d20",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed31.json.gz": "b50297b28ee6db72798586f7bdddf0fcd0228e8492d82fb8e1018e15b428e01d",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed32.json.gz": "2f1532bfe67f6ce2cfd0c1378ab72416d3ce75b4590e50008374cbeddc5462c2",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed33.json.gz": "45b4acf8619d741dab985403645c5d23ab33444c2cc3c4bbc2f8b6f1bd0f3008",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed34.json.gz": "b47d298ebc8f2f039121b8c1de034ac8d2faa6e6da962a8def5cf2d979bd2d34",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed35.json.gz": "712c96dcde1c8c20904e0bc4b2ce42b5d24630b6910af83c1a5cb8e5cfc5d617",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed36.json.gz": "04874ac99825dc1fb0fcb13d183315ab8e1dd6d776f2aeb12320615a5fca7bba",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed37.json.gz": "bfa13769f1c2febba22cb9803c3f1208c7dc1d38afe93c543efb42a158143d60",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed38.json.gz": "56093086bf614915cca2dea009bff53c0490c8a8b261c89c8f12675f87b7bf6f",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed39.json.gz": "c9af687330287875273b93fc422656ebe3c30d6afbb0049ffb977fecd0c1d48d",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed40.json.gz": "89e16c07158cb50a86267afba2c49b4aa7b93299116a10c831cc009d9bee3a94",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed41.json.gz": "0c5dd136982a78f2041dd497fcc225fbd33f5e90b384cf8beb9570c97d6c9c25",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed42.json.gz": "b9eb306446fce56593ba9f120a3f71a984bd8fdbdc87ff55d47262b4ac509445",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed43.json.gz": "74ef525ab0372ce53f8980bee580390ebe4fdba190175a92fecab4a53e62d2f1",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed44.json.gz": "41d8a27381c3f01528e9d996ac2d01936186b0eebf43586e115711068772a745",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed45.json.gz": "51fd0026dad0bda7f33ed83af3d03bf1ea52656add243aa605cc03f33448f5b6",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed46.json.gz": "a8ee4b3b1115b58a9fd4259141ef29e5d7d13e9510ba856863779aab287d3e25",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_1E6/seed47.json.gz": "ca2e8e0f82989f3c2f979a401f0026b0fcca5df4bc6646858bf0a2baa4bf6722",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed00.json.gz": "2879d5a5b67d874f8ee5aac404545f33de042e8d149fee21e02b5ee98e9ba85e",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed01.json.gz": "438313d7755bb89340d10fbb3248fb1b72222e22af828dd4c2f2f444d7035266",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed02.json.gz": "5aefaf020ec63ddf1b46fc806d00d09a34ac3466e8e2847ee8c07671ae47c160",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed03.json.gz": "0bdbe5cb51b005a9f9279674643f64a201f0d87190ca82b6c39be9d7b9338206",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed04.json.gz": "7d2a65f70a3263363a9e9afbe1b874a56c42b40216a127db269125a7bbddcab7",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed05.json.gz": "8702960f19e6129ed4e87a9d78b1c1ae39a0268ec9c480074a8600810a2b2ff2",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed06.json.gz": "ff2f44501cb2fd0026a9f2270ef8012dbab732815011e0a30bb643080877c219",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed07.json.gz": "ff667b871d060afae5fd37ad73d803618800e23936739d7cf62b0a477744bcc9",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed08.json.gz": "0bebdaea8b8feb4fdde70b1190a1f5e8f386024c9d8294bbc33d6175179b06be",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed09.json.gz": "a7a914930f87b2bb5c77e88e95c5622a7166918c64ef8968c9e5536c8927db68",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed10.json.gz": "e5040fb025ca89acce2ceb19e6b857c2e98387e099c83dd55649383feb845a4d",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed11.json.gz": "212fa8d7a7cacae40141b068f07dc53350c1dc1fc71d41e066e9774e8e45c2f8",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed12.json.gz": "ebef13389e15fe10a228a0eb8d04e1928557839f81fd9e58bd8bb1d7192cc6cd",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed13.json.gz": "54c6043cb7b9bf7e6c3809200deff9884a3c9ceca0039c1b810c1b6337a11b4f",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed14.json.gz": "01ffb13a5ed94d513e5a99ceafab83aa4b4f887cdb042e94ac750a6e6766998c",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed15.json.gz": "d7b94221139d9e2555937f216919ddfcf161c81fd2a7194858150426960ae2cd",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed16.json.gz": "6444606494d86a0791f80a3bf0f5be0d61bdc232d1fdd37808921b6d6f0ba536",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed17.json.gz": "ee1aa973efff204d93e7dceef50b2c5475e1b9058541861efa4bac191daff5b1",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed18.json.gz": "ea805c19df926f5b95dbfc7f7fa55f5accf1d6ee102a84652ec68544ca13bdb4",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed19.json.gz": "209711255bd7f77ebb7368064d6e73019629d70237a1dc2c56ed5f3382a8eb2e",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed20.json.gz": "afb8cda3cf5fee94cf524e7b1944569484f0d5de026bc2ce715a016f0244142b",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed21.json.gz": "db0d0ad065dd92d7dbab2b9e7f3fa36b260d119261e4a5cf99373fca647a811f",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed22.json.gz": "ac19c81eaf4b146def6611244ad80e38a09549e824b5ca8828f568f4ba422c8a",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed23.json.gz": "3af165927aff318a243418bdd7fce14cdc31242337a00f660e7bc0f5c9823f00",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed24.json.gz": "c33c7d6d056bc6da086425609df4eb7596b8d01d538ffc6f713d00d3f4e4dad4",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed25.json.gz": "aad7853246fc2484e48a2aaa0bea607031daf5d785b26b683459afa165fe6825",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed26.json.gz": "02aa2e2d5f86f1d2961b37e41b158df57ca73a5da984377d0db120cc55885a35",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed27.json.gz": "2250cf725c833c4b7abca6f87fef7a0777b7a5d51aff33ec5a67c1092801d019",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed28.json.gz": "ad7114aedbb78a00f280de33d1e27bdd6dc738675b00bb8fc7d0e897b70a535d",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed29.json.gz": "4e08e0780d113b444338c891b9544f39c7865e81b76faec85a40f2dfcc3e5f21",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed30.json.gz": "50f1845c54f640877d1bf7d5ea5ca127c40ba97e96ec8c0fba9605b7728540a5",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed31.json.gz": "5b4fe3f935a90b03064f43fe2f6c62bc047bc38da624e54945ee045e8dae1110",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed32.json.gz": "c666c7840d1f5dc48c9a3548130260449f1d831d5a0970a7f385ce3e179f7432",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed33.json.gz": "1d77ae0f15810216c14da04f61bf6a6b4c224a71458b8b8ea7f23b1a38cafd30",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed34.json.gz": "d24932ea3fd3ba0a54c3bfc45d87d020a4dce286e9d5ad71b426af1db901ec53",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed35.json.gz": "9d7da6791d625c0e75fed60cef93fa8f4cdfe6b2a972bd8405a549ffaef02c4f",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed36.json.gz": "6238b076a0c49405aa43f5c1a0d3bcc86b57794f3e2bc5fddbffc363381e01d5",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed37.json.gz": "9e3363d3899fe9996062c99bad690d9ea9041b6d7615d9b2693ef1e50a5eb687",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed38.json.gz": "df4b9582a90a6d0db2ef963818eb65fa4b5a0f662b1e6de5a9f01158d25a01b1",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed39.json.gz": "46f5b4429c420f84fc10b1b3d53dd251029aa9f4996397613af609869289fdb6",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed40.json.gz": "cfff1668e9bbad49db5da6a10d938c74d1da82276d14967062b7fbe1bcff68d1",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed41.json.gz": "9751a3d1f802fa92b0877f2c0ab50a728b6dadda975e4a47aab1481b538a1411",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed42.json.gz": "e9a5ef19ad4f9425bfa58548c25a7a65b57f65d81b48f66f08b9fdb604ca210b",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed43.json.gz": "831836dbe0ce69e1679fedcba8e45588ee2af5adc864e8d88e302a6501a100ad",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed44.json.gz": "fedabb4f1f6ad84b291dd7e383271b5d6344afbe4ee08dcecefa754ab8c4257e",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed45.json.gz": "e28ae190c8d93dd1edeb504038791d7c208f43a5398933d669feac79964543a3",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed46.json.gz": "074326fa6aa829b64837306a401a3be6cba534b68acf45e4c1968fa37a1c1e09",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_E6/seed47.json.gz": "526362f1b6acf863b568e976d4164757c4e39e4e222687e30604c8e19afe940b",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed00.json.gz": "c9ed06f86f92c41799de5e281a16ffda197694cf343dac3ae2078220a699a012",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed01.json.gz": "171b2be9aae7bbb28787d5517e7b4c85d229cc2284f3f173211cb003da47c947",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed02.json.gz": "ca990d605f2ce30df91bfef66293b21317197be9fd831b927d003072df1fb0f6",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed03.json.gz": "cc2aefad5238c6c6d997d3163af004f360ca6891e8ec48b8fa60db244fcba58d",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed04.json.gz": "ec10f13284ed2296da8d2e74f8487cd35bc82a06604e5666d0a2f9368cb2950d",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed05.json.gz": "7ae2b7e3d64b9f3d468c09da38675ba23dacbac5d55744dd723d2ba475170680",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed06.json.gz": "fbf27097d31260e25299b82c5229de4cd7929c6ea8d75422640ee1768d217277",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed07.json.gz": "3a86447d31721f6683068707b5f5b29b5e2ff33d8e63b7e7de219aeda6b7cc58",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed08.json.gz": "bb82262de8428f7aa3e8bfb3bece65adf3e9b988d0e38e4e524821faebfda81c",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed09.json.gz": "69c98cca24f9538e895702bfbb955afb13964c41eb3ed8b872374a618de32f01",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed10.json.gz": "3830b52e800ec202a925f7d1201c71c1cf04f880c528f4a4fb5067904fa0f67a",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed11.json.gz": "8482a441aae8daa7926a4df80f5ba107c4a49ea512430f99c89f7bc2ea13ee0e",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed12.json.gz": "e406d614e144174d083f19e0f7d7988324255bbefb233bed3879f103124bdf0d",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed13.json.gz": "f6621f6f540312f5a10f915e1314c70c464f9052da92cb9ba4f552595e03425d",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed14.json.gz": "a17b432f45c6acd433dbdf4a8d425b22beeb32475cd5a071eca1e71653f832f5",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed15.json.gz": "c9f2eff42d4f2bcb65c754ee85ae26ccce2e34e463e974a83eac06eb0a6a204e",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed16.json.gz": "9613e7688b80e81aabe943fa7fbca1b2ad367f61ca4b6ac0d26c812feca0d550",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed17.json.gz": "43701b2bcdc05102126f8b3d9c4fc5a834b55cd1cb94462babeb30f9c80c4a3e",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed18.json.gz": "ce6abef0abec76a638b28ab88b3d07af7cc791b8bc84843833014d24033be721",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed19.json.gz": "334a04e26db4aec910524693eb5adaf51f46d9cb9d2aab36492f77679ba05a80",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed20.json.gz": "f6002c42f7926f8b418109099d8c3d8857d452a83bc85b4ad4ff7e02ce0ad0ac",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed21.json.gz": "f0b027f71a58c084b466540e8a2a5c57356fc6430e978fffe4fdbda026f34802",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed22.json.gz": "c63e86313eb8eb794a48f0a2d59bd141df64016ea5a309f76e63ff9fd8470928",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed23.json.gz": "7810656ced40f28df04e5a61f6f8cc1413098f8d4aadd2f1755b2c0a39d0d48d",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed24.json.gz": "3d6eda52bba27e9c493b8b0fd437ac7501b56be3f6fc654180180785d422f580",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed25.json.gz": "8ba25130f21f3ea8e4c8a36733032ddb75f249ed368e4eab0067503e73de5923",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed26.json.gz": "432dffe054305d7cc83cc7ced8325b5eee103a8e1b4f688c64f61b8f6aba342e",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed27.json.gz": "3cf4cf31e77b079a41d6d1551c67250be9704a248d972123ea5bcd978369f6e6",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed28.json.gz": "c8ff7f6ef4a768b0becd01dade22e68acf314ff6c89a424ff0fdcccc36b61629",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed29.json.gz": "f1f569850f9d0b045767807abd2f5c07d790f52057cd27bb81e883bc678e2e6e",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed30.json.gz": "8610d2061f45b5273ddbb886af63d762f155e76c71c82d42e809cbdd400e59bd",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed31.json.gz": "60ebdbc39af11b5d567f5a1652cadd87bc968b6b8e3739c0c96df19b80e07002",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed32.json.gz": "59fec0ece2192a806375807f2256e654e1db5bd591ad1fb09147fba3df14fb2c",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed33.json.gz": "a761bfc998563b31d43a4656a8ed74fe26c640da32ff9a3048ee9d05828d6307",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed34.json.gz": "ff47a78fea3de492a1c19063b933b77165d4d699e1042f9abff43047aef1d9df",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed35.json.gz": "456dd7bd3e53e5f5a290c25f5353b39db75ea069d6935508a9769a8de17f9513",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed36.json.gz": "918feb0f576fb627b1cc3ba551703df893858889b15836c6e838f75cab002495",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed37.json.gz": "615a4fbeb5e2a6de7c1124fe4e709b216fd43044b595f2bf308f4cd5923ab863",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed38.json.gz": "6da74e277e6addd8347361fb302a28d6c1a3c32012d6d7ee62c89a9d8467dacd",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed39.json.gz": "68956d2c45f00e8c2b131a6b84aaf3952db8f30e79505b17faf123d3fe78cd5a",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed40.json.gz": "c8d6857e6e57f0b4146fc367a68ddaae138558a6fc31f831b63f1eabddd879c0",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed41.json.gz": "129744987a393894c47a8f16481a3afd8b78dddac23905abb9f0d71fa63dbe65",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed42.json.gz": "5939fa2091fc071f42e21ecbfe7fa132818ae9826782520508036cf79a7b538e",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed43.json.gz": "fadf484196b21e3c794dc26a10e2010a00ac744fecf8599f27e281b77e5f82a2",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed44.json.gz": "5437e346a1c1322f775c67f62c7d5aaa1f29738980f4d496b0899eb4604b6da7",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed45.json.gz": "4eb8981128d4a21d1709ab0b7aad87caf65df2971bb34d00ffc8a86d260c4f65",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed46.json.gz": "0d2836f2c4222f3705abdff45385d17e344012314e804b27db45df7d478a9687",
+    "FINAL_PROJECT_20261214_N06_ROLE_ROUTER/dev/T_X/seed47.json.gz": "7747abcbe4a04ce6e08be94cdedb89f92b846e06b1dd9709dafd11a029eb3836"
+  }
+}
