@@ -1,0 +1,328 @@
+{
+  "study": "FINAL_PROJECT_20261214_N02_S0M_REPLICATION",
+  "ruleset": "basic-4p-v2",
+  "models": [
+    "F21_r0A",
+    "s0M"
+  ],
+  "directions": "Positive rank gain (r0A rank minus s0M rank) and split-first gain favor s0M.",
+  "completed_last_compute_at": "2026-12-02T01:26:59+08:00",
+  "primary_scope": "T_S and T_X equally weighted; T_E separate",
+  "within_seed": "four rotated focal seats, paired opponents and streams",
+  "bootstrap_draws": 10000,
+  "bootstrap_seed": 2026120201,
+  "independent_games": 576,
+  "unique_game_seeds": 24,
+  "paired_scenarios": 288,
+  "raw_table_seed_blocks": 72,
+  "numerical_readback": {
+    "games_replayed": 576,
+    "paired_blocks": 72,
+    "game_seeds": 24,
+    "by_table": {
+      "T_S": {
+        "policies": {
+          "F21_r0A": {
+            "mean_rank": 2.1354166666666665,
+            "split_first": 0.375,
+            "vp_margin": 2.305555555555556
+          },
+          "s0M": {
+            "mean_rank": 1.4270833333333333,
+            "split_first": 0.7083333333333334,
+            "vp_margin": 10.923611111111112
+          }
+        },
+        "rank_gain": {
+          "point": 0.7083333333333334,
+          "paired_95": [
+            0.39583333333333337,
+            1.0520833333333335
+          ]
+        },
+        "split_first_change": {
+          "point": 0.3333333333333333,
+          "paired_95": [
+            0.21875,
+            0.4583333333333333
+          ]
+        },
+        "vp_margin_change": {
+          "point": 8.618055555555555,
+          "paired_95": [
+            6.194357638888889,
+            11.316059027777778
+          ]
+        }
+      },
+      "T_X": {
+        "policies": {
+          "F21_r0A": {
+            "mean_rank": 2.2083333333333335,
+            "split_first": 0.34375,
+            "vp_margin": 2.444444444444444
+          },
+          "s0M": {
+            "mean_rank": 2.2604166666666665,
+            "split_first": 0.3020833333333333,
+            "vp_margin": 2.3854166666666665
+          }
+        },
+        "rank_gain": {
+          "point": -0.052083333333333336,
+          "paired_95": [
+            -0.33333333333333337,
+            0.21875
+          ]
+        },
+        "split_first_change": {
+          "point": -0.041666666666666664,
+          "paired_95": [
+            -0.15625,
+            0.06770833333333334
+          ]
+        },
+        "vp_margin_change": {
+          "point": -0.059027777777777714,
+          "paired_95": [
+            -2.1944444444444446,
+            2.045138888888889
+          ]
+        }
+      },
+      "T_E": {
+        "policies": {
+          "F21_r0A": {
+            "mean_rank": 2.0625,
+            "split_first": 0.3802083333333333,
+            "vp_margin": 3.2118055555555554
+          },
+          "s0M": {
+            "mean_rank": 1.8229166666666667,
+            "split_first": 0.4322916666666667,
+            "vp_margin": 5.722222222222221
+          }
+        },
+        "rank_gain": {
+          "point": 0.23958333333333334,
+          "paired_95": [
+            0.020833333333333336,
+            0.46875
+          ]
+        },
+        "split_first_change": {
+          "point": 0.052083333333333336,
+          "paired_95": [
+            -0.057291666666666664,
+            0.16666666666666669
+          ]
+        },
+        "vp_margin_change": {
+          "point": 2.5104166666666665,
+          "paired_95": [
+            0.8193576388888886,
+            4.2118923611111105
+          ]
+        }
+      }
+    },
+    "ordinary_mixed_equal": {
+      "policies": {
+        "F21_r0A": {
+          "mean_rank": 2.171875,
+          "split_first": 0.359375,
+          "vp_margin": 2.375
+        },
+        "s0M": {
+          "mean_rank": 1.84375,
+          "split_first": 0.5052083333333334,
+          "vp_margin": 6.654513888888889
+        }
+      },
+      "rank_gain": {
+        "point": 0.328125,
+        "paired_95": [
+          0.10416666666666667,
+          0.5625
+        ]
+      },
+      "split_first_change": {
+        "point": 0.14583333333333334,
+        "paired_95": [
+          0.0546875,
+          0.23697916666666666
+        ]
+      },
+      "vp_margin_change": {
+        "point": 4.279513888888889,
+        "paired_95": [
+          2.4687500000000004,
+          6.041666666666666
+        ]
+      }
+    },
+    "guards": {
+      "T_S": {
+        "rank": true,
+        "split_first": true
+      },
+      "T_X": {
+        "rank": false,
+        "split_first": false
+      }
+    },
+    "primary_gain_pass": true,
+    "target_mean_rank_pass": true,
+    "all_guards_pass": false,
+    "block_inventory_sha256": "2319e7d47826161fb5f4b969bed0b6e33470459c40d79c624fcca3c43119f6a3",
+    "source": {
+      "source_commit": "1966bddf9f1b0a108d697f987ddbf5626afe0f9b",
+      "runner_sha256_lf": "28010a957defc97dde3da058264c7469dc1feae08adc3a5edb536669156d748c",
+      "input_map_sha256": "6b9c3985301c40e07bb4b3bbb85b0d26b69d87038c0913c3df85ce74570cfa6f"
+    }
+  },
+  "full_preregistered_replication_pass": false,
+  "seed_provenance": {
+    "verified_historical_files": 34,
+    "historical_numbers_compared": 1302,
+    "previous_dev_seeds": 12,
+    "new_dev_seeds": 24,
+    "historical_or_enrolled_final_collisions": 0,
+    "official_games": 0,
+    "canonical_new_seed_sha256": "efa309d3882726817ebfbf50611d908870a16c50645dbd83908ada29fcaae17a",
+    "worker_seed_audit_sha256": "e4d3508a67eebfb73ceb03678da2d1d2578d9d9f60e38256fb77b98e2fe020e9",
+    "provenance": "verified against the known worker Git object and archived registry bytes"
+  },
+  "sampled_action_identity": {
+    "games": 6,
+    "matched_focal_semantic_actions": 427,
+    "recomputed_focal_micro_decisions": 1163
+  },
+  "observed_economic_decisions": {
+    "T_E/F21_r0A": {
+      "completed_seats": 96,
+      "cost_two_plus_cost": 370,
+      "cost_two_plus_games": 71,
+      "cost_two_plus_no_later_production": 52,
+      "cost_two_plus_purchases": 105,
+      "had_a_large_option": 18,
+      "no_plantation_at_purchase_or_end": 45,
+      "no_plantation_production_purchases": 145,
+      "paid_when_no_later_production_of_that_good": 208,
+      "production_purchases": 466,
+      "staffed_large_final": 16,
+      "total_large_final": 18,
+      "trade_pass_with_positive_sale": 0,
+      "trade_with_sale": 357,
+      "trader_sales": 357,
+      "unmatched_purchases_with_no_later_production_of_that_good": 57
+    },
+    "T_E/s0M": {
+      "completed_seats": 96,
+      "cost_two_plus_cost": 384,
+      "cost_two_plus_games": 75,
+      "cost_two_plus_no_later_production": 71,
+      "cost_two_plus_purchases": 118,
+      "had_a_large_option": 9,
+      "no_plantation_at_purchase_or_end": 73,
+      "no_plantation_production_purchases": 194,
+      "paid_when_no_later_production_of_that_good": 272,
+      "production_purchases": 461,
+      "staffed_large_final": 7,
+      "total_large_final": 9,
+      "trade_pass_with_positive_sale": 115,
+      "trade_with_sale": 281,
+      "trader_sales": 155,
+      "unmatched_purchases_with_no_later_production_of_that_good": 87
+    },
+    "T_S/F21_r0A": {
+      "completed_seats": 96,
+      "cost_two_plus_cost": 265,
+      "cost_two_plus_games": 55,
+      "cost_two_plus_no_later_production": 33,
+      "cost_two_plus_purchases": 63,
+      "had_a_large_option": 90,
+      "no_plantation_at_purchase_or_end": 45,
+      "no_plantation_production_purchases": 88,
+      "paid_when_no_later_production_of_that_good": 149,
+      "production_purchases": 355,
+      "staffed_large_final": 124,
+      "total_large_final": 144,
+      "trade_pass_with_positive_sale": 0,
+      "trade_with_sale": 253,
+      "trader_sales": 253,
+      "unmatched_purchases_with_no_later_production_of_that_good": 52
+    },
+    "T_S/s0M": {
+      "completed_seats": 96,
+      "cost_two_plus_cost": 399,
+      "cost_two_plus_games": 71,
+      "cost_two_plus_no_later_production": 50,
+      "cost_two_plus_purchases": 102,
+      "had_a_large_option": 84,
+      "no_plantation_at_purchase_or_end": 57,
+      "no_plantation_production_purchases": 160,
+      "paid_when_no_later_production_of_that_good": 230,
+      "production_purchases": 428,
+      "staffed_large_final": 103,
+      "total_large_final": 131,
+      "trade_pass_with_positive_sale": 18,
+      "trade_with_sale": 352,
+      "trader_sales": 318,
+      "unmatched_purchases_with_no_later_production_of_that_good": 62
+    },
+    "T_X/F21_r0A": {
+      "completed_seats": 96,
+      "cost_two_plus_cost": 326,
+      "cost_two_plus_games": 76,
+      "cost_two_plus_no_later_production": 59,
+      "cost_two_plus_purchases": 95,
+      "had_a_large_option": 54,
+      "no_plantation_at_purchase_or_end": 57,
+      "no_plantation_production_purchases": 140,
+      "paid_when_no_later_production_of_that_good": 225,
+      "production_purchases": 425,
+      "staffed_large_final": 57,
+      "total_large_final": 69,
+      "trade_pass_with_positive_sale": 0,
+      "trade_with_sale": 301,
+      "trader_sales": 301,
+      "unmatched_purchases_with_no_later_production_of_that_good": 77
+    },
+    "T_X/s0M": {
+      "completed_seats": 96,
+      "cost_two_plus_cost": 469,
+      "cost_two_plus_games": 75,
+      "cost_two_plus_no_later_production": 85,
+      "cost_two_plus_purchases": 145,
+      "had_a_large_option": 26,
+      "no_plantation_at_purchase_or_end": 101,
+      "no_plantation_production_purchases": 228,
+      "paid_when_no_later_production_of_that_good": 321,
+      "production_purchases": 489,
+      "staffed_large_final": 20,
+      "total_large_final": 30,
+      "trade_pass_with_positive_sale": 56,
+      "trade_with_sale": 221,
+      "trader_sales": 150,
+      "unmatched_purchases_with_no_later_production_of_that_good": 116
+    }
+  },
+  "economic_count_note": "A paid production building may provide printed points or future options even if that crop is never produced. These counts are descriptive.",
+  "trigger_N03": "The frozen policy initially chooses a production building costing at least two actual doubloons, and owns no matching plantation.",
+  "official_final_test_games": 0,
+  "primary_root": "D:\\PuertoRicoArtifacts\\FINAL_PROJECT_20261214_N02_S0M_REPLICATION",
+  "separate_backup_root": "F:\\puertorico\\PuertoRicoArtifactBackup\\FINAL_PROJECT_20261214_N02_S0M_REPLICATION",
+  "mirrored_evidence_sha256": {
+    "evidence/execution-manifest.json": "8be690728d75156d80b40b0546889fd583b527527a7acce2e81c69a6d4bee9fc",
+    "evidence/seed-audit.json": "e4d3508a67eebfb73ceb03678da2d1d2578d9d9f60e38256fb77b98e2fe020e9",
+    "evidence/native-exit.json": "c765e131930b0eca9dd12e4b150ba2dbde935f0a2cb7b7d446368d1b72c4231e",
+    "evidence/n02-s0m-replication-summary.json": "dfbba12528d94d5ee064462b85e422e3d5fa3100420900c5820727153dd73172"
+  },
+  "independent_readbacks": {
+    "audit-n02-replication.json": "a456bf5f7d8206bf733a88205c92be7f02d34b63c34f4ff51c390cddd8ab2c90",
+    "audit-n02-economic-opportunities.json": "dc552a4e4d54c5e2c270471d043b17ec5f709b9defa92bb4d64e56feaf544082",
+    "n02-frozen-policy-actions.json": "6413f0581f04dce63b735399be526abc75da6c0fc6ba811cc41f5e3c49bc00d1",
+    "n01-builder-trigger.json": "c1cf30c22d9370c0ff4992377ea55553e25edb4a3b31067f8d0423a3a0caeb3d"
+  }
+}
