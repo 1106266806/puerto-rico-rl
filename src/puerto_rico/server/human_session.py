@@ -377,11 +377,20 @@ class HumanSession:
                     policy = self.provider.get()
                 assert self.env.state is not None
                 actor = self.env.agent_selection
-                action = policy.act(
-                    self.env.observe(actor),
-                    self.env.state.pending_decision,
-                    self.env.action_mask(actor),
-                )
+                decision = self.env.state.pending_decision
+                assert decision is not None
+                observation = self.env.observe(actor)
+                mask = self.env.action_mask(actor)
+                act_with_public_view = getattr(policy, "act_with_public_view", None)
+                if act_with_public_view is None:
+                    action = policy.act(observation, decision, mask)
+                else:
+                    action = act_with_public_view(
+                        observation,
+                        decision,
+                        mask,
+                        lambda actor=actor: self.env.observe_structured(actor),
+                    )
                 self.apply(int(action), "MODEL", f"model-{self.sequence}", self.sequence)
 
     def view(self) -> dict[str, Any]:
@@ -495,12 +504,11 @@ class HumanSessionStore:
 
     def __init__(self, root: Path | None = None, provider: Any = None) -> None:
         default_root = ROOT / "runs/human_play"
-        if (
-            isinstance(provider, FrozenPolicyProvider)
-            and provider.requires_separate_save_path
-            and (root is None or root.resolve() == default_root.resolve())
-        ):
-            raise ValueError("an explicit candidate requires a separate save directory")
+        if getattr(provider, "requires_separate_save_path", False):
+            default_path = default_root.resolve()
+            chosen_path = root.resolve() if root is not None else default_path
+            if chosen_path.is_relative_to(default_path) or default_path.is_relative_to(chosen_path):
+                raise ValueError("an explicit candidate requires a separate save directory")
         self.root = root if root is not None else default_root
         self.provider = provider if provider is not None else FrozenPolicyProvider()
         self.sessions: dict[str, HumanSession] = {}
