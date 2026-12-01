@@ -1,0 +1,73 @@
+{
+  "AI_action_ids_individually_verified": {
+    "1": 198,
+    "2": 203,
+    "3": 200
+  },
+  "AI_actions_different_from_raw_s0M": {
+    "1": 9,
+    "2": 6,
+    "3": 9
+  },
+  "actual_HTTP_export_sha256": "5e0f8aec94c16068ce92c677e48ce4655fe880973a0c4eab0e9ee1d08620e6f9",
+  "actual_human_participants": 0,
+  "archive_name": "Puerto-Rico-v2-N08-Y-DEV.zip",
+  "browser_acceptance": {
+    "client_javascript_errors": [],
+    "displayed_model": "N08_Y",
+    "displayed_opponent_seats": [
+      "\u5ea7\u4f4d2 \u00b7 N08_Y",
+      "\u5ea7\u4f4d3 \u00b7 N08_Y",
+      "\u5ea7\u4f4d4 \u00b7 N08_Y"
+    ],
+    "downloaded_replay_state_hash": "555c4586a03e3a83e182538a8a6c721460ccc8e4881cc9dae4e1d27d8141d33b",
+    "mode": "headless Chromium through an isolated package",
+    "model_sha256": "f953857d8ec575c25b8d36004677d70092e813d2efae7c1ac78485380986b639",
+    "new_session": "human-971fdeff5fd4423799c3f1bdd887e5d2",
+    "opponent_vp_labels_hidden": 3,
+    "public_move_and_reload": true,
+    "restored_complete_session": "human-9d5ec686cc6a454bbc9b25bc2ff697b5"
+  },
+  "browser_receipt_sha256": "502da0f163781d4dff42e74e530a0ad5f9fb01ba86f2781c3a7cdd357230b57b",
+  "browser_screenshot_sha256": "21c1a542b0ffdeaa3cbd8c161cd47a5e266b58923d9d3c473c639b911ea455a5",
+  "candidate": "N08_Y",
+  "cold_start_after_restart": true,
+  "descriptor_sha256": "80707fb9b043ff2fc916f9f817ea5d4fa4b8e9c93e5df4997a61268fa425c4c8",
+  "final_scores": [
+    [
+      0,
+      2
+    ],
+    [
+      1,
+      22
+    ],
+    [
+      2,
+      25
+    ],
+    [
+      3,
+      17
+    ]
+  ],
+  "manifest_sha256": "b9fb06b2302bcad02b81023e0706a5f1f97ef5f8ab1fbcacc897175a65802426",
+  "member_checkpoint_sha256": {
+    "s0M": "F953857D8EC575C25B8D36004677D70092E813D2EFAE7C1AC78485380986B639",
+    "s1M": "7F386EF58341033CBBCD2A08719CB7D22334092BA8D84DDB253A986F5B4AD3D5",
+    "s2M": "69EA691E43E0DA612F0C3CD603B4343FC0649AC97B96C978B93BECC7DC5F9E4C"
+  },
+  "original_live_journal": {
+    "final_record_sha256": "a8c0e501fbd9d693ba8bfcfd43bbc006d71d29922799790ee6f816a1fa83ae34",
+    "full_commit_chain_sha256": "f94e75f9556aea437d4a19666c594641fe0e9c4bd6ed2582d699043d86d162cd",
+    "hash_verified_commits": 761,
+    "hash_verified_intents": 761,
+    "session_manifest_sha256": "23f653d17d9720a8cebb697fb2dc38d5b281875d997e4ac1ef883518dd40143c"
+  },
+  "receipt_sha256": "c02733ba4b86b4726f21b6e34f24a70496840e3d6f175f735784d03689ea84d7",
+  "scripted_human_actions": 160,
+  "semantic_actions": 231,
+  "terminal_hash": "555c4586a03e3a83e182538a8a6c721460ccc8e4881cc9dae4e1d27d8141d33b",
+  "total_journal_entries": 761,
+  "zip_sha256": "222e3c501c94b0a9113a3ca97134ddbb8b39573d76cdf7a947992696e34737a8"
+}
