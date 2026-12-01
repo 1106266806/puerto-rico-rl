@@ -1,0 +1,2747 @@
+{
+  "D_F_source_sha256": {
+    "evidence/execution-manifest.json": "6b4d377060617301862fcbf7a1f6fcdb2709dbf43efe68494d5ed08a646fa6ec",
+    "evidence/incumbent-selection.json": "3c97ce4051eb2882e2dd4c069a9c84144514042cb6f61b2b7cc5f3d4f5f506e6",
+    "evidence/n08-ensemble-core-summary.json": "2f693c75c24788da5f4a45daa7867cbe0765ff06ce85eb9be58a32323f245b82",
+    "evidence/n08-ensemble-final-summary.json": "4c0a75b0b8139de9f9598fa185bccfe931389c01e4d418dc7c65ec60f5ca9b7e",
+    "evidence/n08-seed-audit.json": "e44d4d7fd569eb98078651b1ef297333c36c1e39029bc772cd4fa95e973501a8",
+    "evidence/native-exit.json": "9399e666abc4cde1fed42913cce1670771cd82be68f0a0e698e3ebfd4a4c7530",
+    "evidence/production-admission.json": "612f8684007efa2c0ea7279006d1d8daa4f1baadfa3d8e2a2ae0f037bfb31199",
+    "evidence/qualification.json": "59155ec0d276be93e646a75354e34776aea56ad7a1261fc27084295237c19cde"
+  },
+  "all_table_macro": {
+    "arm_means": {
+      "A": [
+        2.33984375,
+        0.365234375,
+        0.537326388888889
+      ],
+      "V": [
+        2.2799479166666665,
+        0.39453125,
+        1.3229166666666667
+      ],
+      "Y": [
+        2.2265625,
+        0.4192708333333333,
+        1.442274305555556
+      ]
+    },
+    "conformance": {
+      "A": {
+        "by_kind": {
+          "choose_building_or_pass": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 6763,
+            "micro_steps": 6763,
+            "nonforced_micro": 6763,
+            "post_public_end": 286,
+            "post_public_end_micro": 286
+          },
+          "choose_craftsman_production": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 6636,
+            "micro_steps": 6636,
+            "nonforced_micro": 6636,
+            "post_public_end": 350,
+            "post_public_end_micro": 350
+          },
+          "choose_good_or_pass": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 2316,
+            "micro_steps": 2316,
+            "nonforced_micro": 2316,
+            "post_public_end": 133,
+            "post_public_end_micro": 133
+          },
+          "choose_plantation_or_quarry": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 6182,
+            "micro_steps": 6182,
+            "nonforced_micro": 6182,
+            "post_public_end": 176,
+            "post_public_end_micro": 176
+          },
+          "choose_role": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 12198,
+            "micro_steps": 12198,
+            "nonforced_micro": 12198,
+            "post_public_end": 390,
+            "post_public_end_micro": 390
+          },
+          "choose_shipment": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 9770,
+            "micro_steps": 9770,
+            "nonforced_micro": 5115,
+            "post_public_end": 441,
+            "post_public_end_micro": 441
+          },
+          "colonist_allocation": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 7980,
+            "micro_steps": 92561,
+            "nonforced_micro": 42187,
+            "post_public_end": 173,
+            "post_public_end_micro": 3024
+          },
+          "hospice_option": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 125,
+            "micro_steps": 125,
+            "nonforced_micro": 125,
+            "post_public_end": 18,
+            "post_public_end_micro": 18
+          },
+          "storage_plan": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 1888,
+            "micro_steps": 11328,
+            "nonforced_micro": 2015,
+            "post_public_end": 229,
+            "post_public_end_micro": 1374
+          },
+          "university_option": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 6,
+            "micro_steps": 6,
+            "nonforced_micro": 6,
+            "post_public_end": 3,
+            "post_public_end_micro": 3
+          }
+        },
+        "total": {
+          "disagreements_on_this_path": 0,
+          "ensemble_micro": 0,
+          "focal_semantic": 53864,
+          "micro_steps": 147885,
+          "nonforced_micro": 83543,
+          "post_public_end": 2199,
+          "post_public_end_micro": 6195
+        }
+      },
+      "V": {
+        "by_kind": {
+          "choose_building_or_pass": {
+            "different_complete_decisions": 1056,
+            "disagreements_on_this_path": 1056,
+            "ensemble_micro": 6626,
+            "focal_semantic": 6626,
+            "micro_steps": 6626,
+            "nonforced_micro": 6626,
+            "post_public_end": 297,
+            "post_public_end_micro": 297
+          },
+          "choose_craftsman_bonus_good": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 5,
+            "focal_semantic": 5,
+            "micro_steps": 5,
+            "nonforced_micro": 5
+          },
+          "choose_craftsman_production": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 6662,
+            "focal_semantic": 6662,
+            "micro_steps": 6662,
+            "nonforced_micro": 6662,
+            "post_public_end": 346,
+            "post_public_end_micro": 346
+          },
+          "choose_good_or_pass": {
+            "different_complete_decisions": 149,
+            "disagreements_on_this_path": 149,
+            "ensemble_micro": 2315,
+            "focal_semantic": 2315,
+            "micro_steps": 2315,
+            "nonforced_micro": 2315,
+            "post_public_end": 157,
+            "post_public_end_micro": 157
+          },
+          "choose_plantation_or_quarry": {
+            "different_complete_decisions": 1718,
+            "disagreements_on_this_path": 1718,
+            "ensemble_micro": 6188,
+            "focal_semantic": 6188,
+            "micro_steps": 6188,
+            "nonforced_micro": 6188,
+            "post_public_end": 162,
+            "post_public_end_micro": 162
+          },
+          "choose_role": {
+            "different_complete_decisions": 2035,
+            "disagreements_on_this_path": 2035,
+            "ensemble_micro": 12267,
+            "focal_semantic": 12267,
+            "micro_steps": 12267,
+            "nonforced_micro": 12267,
+            "post_public_end": 420,
+            "post_public_end_micro": 420
+          },
+          "choose_shipment": {
+            "different_complete_decisions": 286,
+            "disagreements_on_this_path": 286,
+            "ensemble_micro": 10329,
+            "focal_semantic": 10329,
+            "micro_steps": 10329,
+            "nonforced_micro": 5466,
+            "post_public_end": 464,
+            "post_public_end_micro": 464
+          },
+          "colonist_allocation": {
+            "different_complete_decisions": 3934,
+            "disagreements_on_this_path": 4963,
+            "ensemble_micro": 90805,
+            "focal_semantic": 7789,
+            "micro_steps": 90805,
+            "nonforced_micro": 42912,
+            "post_public_end": 182,
+            "post_public_end_micro": 3183
+          },
+          "hospice_option": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 288,
+            "focal_semantic": 288,
+            "micro_steps": 288,
+            "nonforced_micro": 288,
+            "post_public_end": 44,
+            "post_public_end_micro": 44
+          },
+          "storage_plan": {
+            "different_complete_decisions": 58,
+            "disagreements_on_this_path": 60,
+            "ensemble_micro": 6498,
+            "focal_semantic": 1083,
+            "micro_steps": 6498,
+            "nonforced_micro": 1394,
+            "post_public_end": 151,
+            "post_public_end_micro": 906
+          },
+          "university_option": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 1,
+            "focal_semantic": 1,
+            "micro_steps": 1,
+            "nonforced_micro": 1,
+            "post_public_end": 1,
+            "post_public_end_micro": 1
+          }
+        },
+        "total": {
+          "different_complete_decisions": 9236,
+          "disagreements_on_this_path": 10267,
+          "ensemble_micro": 141984,
+          "focal_semantic": 53553,
+          "micro_steps": 141984,
+          "nonforced_micro": 84124,
+          "post_public_end": 2224,
+          "post_public_end_micro": 5980
+        }
+      },
+      "Y": {
+        "by_kind": {
+          "choose_building_or_pass": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 6741,
+            "micro_steps": 6741,
+            "nonforced_micro": 6741,
+            "post_public_end": 293,
+            "post_public_end_micro": 293
+          },
+          "choose_craftsman_production": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 6577,
+            "micro_steps": 6577,
+            "nonforced_micro": 6577,
+            "post_public_end": 329,
+            "post_public_end_micro": 329
+          },
+          "choose_good_or_pass": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 2378,
+            "micro_steps": 2378,
+            "nonforced_micro": 2378,
+            "post_public_end": 121,
+            "post_public_end_micro": 121
+          },
+          "choose_plantation_or_quarry": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 6151,
+            "micro_steps": 6151,
+            "nonforced_micro": 6151,
+            "post_public_end": 153,
+            "post_public_end_micro": 153
+          },
+          "choose_role": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 12094,
+            "micro_steps": 12094,
+            "nonforced_micro": 12094,
+            "post_public_end": 412,
+            "post_public_end_micro": 412
+          },
+          "choose_shipment": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 10005,
+            "micro_steps": 10005,
+            "nonforced_micro": 5279,
+            "post_public_end": 485,
+            "post_public_end_micro": 485
+          },
+          "colonist_allocation": {
+            "different_complete_decisions": 3903,
+            "disagreements_on_this_path": 5049,
+            "ensemble_micro": 90944,
+            "focal_semantic": 7877,
+            "micro_steps": 90944,
+            "nonforced_micro": 42622,
+            "post_public_end": 171,
+            "post_public_end_micro": 2988
+          },
+          "hospice_option": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 98,
+            "micro_steps": 98,
+            "nonforced_micro": 98,
+            "post_public_end": 16,
+            "post_public_end_micro": 16
+          },
+          "storage_plan": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 2066,
+            "micro_steps": 12396,
+            "nonforced_micro": 2207,
+            "post_public_end": 248,
+            "post_public_end_micro": 1488
+          },
+          "university_option": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 3,
+            "micro_steps": 3,
+            "nonforced_micro": 3,
+            "post_public_end": 2,
+            "post_public_end_micro": 2
+          }
+        },
+        "total": {
+          "different_complete_decisions": 3903,
+          "disagreements_on_this_path": 5049,
+          "ensemble_micro": 90944,
+          "focal_semantic": 53990,
+          "micro_steps": 147387,
+          "nonforced_micro": 84150,
+          "post_public_end": 2230,
+          "post_public_end_micro": 6287
+        }
+      }
+    },
+    "contrasts": {
+      "V_minus_A": {
+        "rank_improvement": {
+          "interval_95": [
+            0.005208333333333333,
+            0.11458333333333333
+          ],
+          "interval_97_5": [
+            -0.00390625,
+            0.12239583333333333
+          ],
+          "point": 0.059895833333333336
+        },
+        "split_first_difference": {
+          "interval_95": [
+            -0.0032552083333333335,
+            0.061197916666666664
+          ],
+          "interval_97_5": [
+            -0.008463541666666666,
+            0.06575520833333333
+          ],
+          "point": 0.029296875
+        },
+        "vp_vs_mean_opponents_difference": {
+          "interval_95": [
+            0.20182291666666674,
+            1.4236436631944438
+          ],
+          "interval_97_5": [
+            0.12498914930555566,
+            1.5160915798611132
+          ],
+          "point": 0.7855902777777777
+        }
+      },
+      "V_minus_Y": {
+        "rank_improvement": {
+          "interval_95": [
+            -0.1171875,
+            0.014322916666666666
+          ],
+          "interval_97_5": [
+            -0.12630208333333334,
+            0.0234375
+          ],
+          "point": -0.053385416666666664
+        },
+        "split_first_difference": {
+          "interval_95": [
+            -0.057942708333333336,
+            0.009114583333333334
+          ],
+          "interval_97_5": [
+            -0.06315104166666667,
+            0.013671875
+          ],
+          "point": -0.024739583333333332
+        },
+        "vp_vs_mean_opponents_difference": {
+          "interval_95": [
+            -0.771267361111111,
+            0.5542643229166665
+          ],
+          "interval_97_5": [
+            -0.860677083333333,
+            0.6419325086805561
+          ],
+          "point": -0.11935763888888899
+        }
+      },
+      "Y_minus_A": {
+        "rank_improvement": {
+          "interval_95": [
+            0.048177083333333336,
+            0.17578125
+          ],
+          "interval_97_5": [
+            0.037760416666666664,
+            0.18489583333333334
+          ],
+          "point": 0.11328125
+        },
+        "split_first_difference": {
+          "interval_95": [
+            0.0234375,
+            0.08333333333333333
+          ],
+          "interval_97_5": [
+            0.01953125,
+            0.087890625
+          ],
+          "point": 0.054036458333333336
+        },
+        "vp_vs_mean_opponents_difference": {
+          "interval_95": [
+            0.3828016493055556,
+            1.4266493055555554
+          ],
+          "interval_97_5": [
+            0.31900499131944454,
+            1.4952311197916675
+          ],
+          "point": 0.9049479166666666
+        }
+      }
+    }
+  },
+  "by_table": {
+    "T_E": {
+      "arm_means": {
+        "A": [
+          1.7760416666666667,
+          0.4765625,
+          5.840277777777779
+        ],
+        "V": [
+          1.890625,
+          0.4296875,
+          4.6163194444444455
+        ],
+        "Y": [
+          1.7291666666666667,
+          0.5,
+          6.36111111111111
+        ]
+      },
+      "conformance": {
+        "A": {
+          "by_kind": {
+            "choose_building_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1970,
+              "micro_steps": 1970,
+              "nonforced_micro": 1970,
+              "post_public_end": 29,
+              "post_public_end_micro": 29
+            },
+            "choose_craftsman_production": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1238,
+              "micro_steps": 1238,
+              "nonforced_micro": 1238,
+              "post_public_end": 58,
+              "post_public_end_micro": 58
+            },
+            "choose_good_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 562,
+              "micro_steps": 562,
+              "nonforced_micro": 562,
+              "post_public_end": 21,
+              "post_public_end_micro": 21
+            },
+            "choose_plantation_or_quarry": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1833,
+              "micro_steps": 1833,
+              "nonforced_micro": 1833,
+              "post_public_end": 23,
+              "post_public_end_micro": 23
+            },
+            "choose_role": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 3309,
+              "micro_steps": 3309,
+              "nonforced_micro": 3309,
+              "post_public_end": 98,
+              "post_public_end_micro": 98
+            },
+            "choose_shipment": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2029,
+              "micro_steps": 2029,
+              "nonforced_micro": 1196,
+              "post_public_end": 105,
+              "post_public_end_micro": 105
+            },
+            "colonist_allocation": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2179,
+              "micro_steps": 28869,
+              "nonforced_micro": 17250,
+              "post_public_end": 9,
+              "post_public_end_micro": 176
+            },
+            "hospice_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 37,
+              "micro_steps": 37,
+              "nonforced_micro": 37,
+              "post_public_end": 2,
+              "post_public_end_micro": 2
+            },
+            "storage_plan": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 246,
+              "micro_steps": 1476,
+              "nonforced_micro": 284,
+              "post_public_end": 25,
+              "post_public_end_micro": 150
+            }
+          },
+          "total": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 13403,
+            "micro_steps": 41323,
+            "nonforced_micro": 27679,
+            "post_public_end": 370,
+            "post_public_end_micro": 662
+          }
+        },
+        "V": {
+          "by_kind": {
+            "choose_building_or_pass": {
+              "different_complete_decisions": 287,
+              "disagreements_on_this_path": 287,
+              "ensemble_micro": 1875,
+              "focal_semantic": 1875,
+              "micro_steps": 1875,
+              "nonforced_micro": 1875,
+              "post_public_end": 32,
+              "post_public_end_micro": 32
+            },
+            "choose_craftsman_bonus_good": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 3,
+              "focal_semantic": 3,
+              "micro_steps": 3,
+              "nonforced_micro": 3
+            },
+            "choose_craftsman_production": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 1190,
+              "focal_semantic": 1190,
+              "micro_steps": 1190,
+              "nonforced_micro": 1190,
+              "post_public_end": 37,
+              "post_public_end_micro": 37
+            },
+            "choose_good_or_pass": {
+              "different_complete_decisions": 66,
+              "disagreements_on_this_path": 66,
+              "ensemble_micro": 538,
+              "focal_semantic": 538,
+              "micro_steps": 538,
+              "nonforced_micro": 538,
+              "post_public_end": 23,
+              "post_public_end_micro": 23
+            },
+            "choose_plantation_or_quarry": {
+              "different_complete_decisions": 561,
+              "disagreements_on_this_path": 561,
+              "ensemble_micro": 1874,
+              "focal_semantic": 1874,
+              "micro_steps": 1874,
+              "nonforced_micro": 1874,
+              "post_public_end": 24,
+              "post_public_end_micro": 24
+            },
+            "choose_role": {
+              "different_complete_decisions": 459,
+              "disagreements_on_this_path": 459,
+              "ensemble_micro": 3329,
+              "focal_semantic": 3329,
+              "micro_steps": 3329,
+              "nonforced_micro": 3329,
+              "post_public_end": 105,
+              "post_public_end_micro": 105
+            },
+            "choose_shipment": {
+              "different_complete_decisions": 53,
+              "disagreements_on_this_path": 53,
+              "ensemble_micro": 2025,
+              "focal_semantic": 2025,
+              "micro_steps": 2025,
+              "nonforced_micro": 1196,
+              "post_public_end": 117,
+              "post_public_end_micro": 117
+            },
+            "colonist_allocation": {
+              "different_complete_decisions": 1358,
+              "disagreements_on_this_path": 1817,
+              "ensemble_micro": 28931,
+              "focal_semantic": 2161,
+              "micro_steps": 28931,
+              "nonforced_micro": 16907,
+              "post_public_end": 5,
+              "post_public_end_micro": 102
+            },
+            "hospice_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 96,
+              "focal_semantic": 96,
+              "micro_steps": 96,
+              "nonforced_micro": 96,
+              "post_public_end": 9,
+              "post_public_end_micro": 9
+            },
+            "storage_plan": {
+              "different_complete_decisions": 4,
+              "disagreements_on_this_path": 4,
+              "ensemble_micro": 852,
+              "focal_semantic": 142,
+              "micro_steps": 852,
+              "nonforced_micro": 178,
+              "post_public_end": 22,
+              "post_public_end_micro": 132
+            }
+          },
+          "total": {
+            "different_complete_decisions": 2788,
+            "disagreements_on_this_path": 3247,
+            "ensemble_micro": 40713,
+            "focal_semantic": 13233,
+            "micro_steps": 40713,
+            "nonforced_micro": 27186,
+            "post_public_end": 374,
+            "post_public_end_micro": 581
+          }
+        },
+        "Y": {
+          "by_kind": {
+            "choose_building_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1950,
+              "micro_steps": 1950,
+              "nonforced_micro": 1950,
+              "post_public_end": 18,
+              "post_public_end_micro": 18
+            },
+            "choose_craftsman_production": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1206,
+              "micro_steps": 1206,
+              "nonforced_micro": 1206,
+              "post_public_end": 43,
+              "post_public_end_micro": 43
+            },
+            "choose_good_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 566,
+              "micro_steps": 566,
+              "nonforced_micro": 566,
+              "post_public_end": 11,
+              "post_public_end_micro": 11
+            },
+            "choose_plantation_or_quarry": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1842,
+              "micro_steps": 1842,
+              "nonforced_micro": 1842,
+              "post_public_end": 21,
+              "post_public_end_micro": 21
+            },
+            "choose_role": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 3282,
+              "micro_steps": 3282,
+              "nonforced_micro": 3282,
+              "post_public_end": 103,
+              "post_public_end_micro": 103
+            },
+            "choose_shipment": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2063,
+              "micro_steps": 2063,
+              "nonforced_micro": 1213,
+              "post_public_end": 118,
+              "post_public_end_micro": 118
+            },
+            "colonist_allocation": {
+              "different_complete_decisions": 1331,
+              "disagreements_on_this_path": 1811,
+              "ensemble_micro": 28287,
+              "focal_semantic": 2139,
+              "micro_steps": 28287,
+              "nonforced_micro": 16788,
+              "post_public_end": 7,
+              "post_public_end_micro": 149
+            },
+            "hospice_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 26,
+              "micro_steps": 26,
+              "nonforced_micro": 26
+            },
+            "storage_plan": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 258,
+              "micro_steps": 1548,
+              "nonforced_micro": 290,
+              "post_public_end": 26,
+              "post_public_end_micro": 156
+            }
+          },
+          "total": {
+            "different_complete_decisions": 1331,
+            "disagreements_on_this_path": 1811,
+            "ensemble_micro": 28287,
+            "focal_semantic": 13332,
+            "micro_steps": 40770,
+            "nonforced_micro": 27163,
+            "post_public_end": 347,
+            "post_public_end_micro": 619
+          }
+        }
+      },
+      "contrasts": {
+        "V_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              -0.24479166666666666,
+              0.020833333333333332
+            ],
+            "interval_97_5": [
+              -0.2604166666666667,
+              0.036458333333333336
+            ],
+            "point": -0.11458333333333333
+          },
+          "split_first_difference": {
+            "interval_95": [
+              -0.12239583333333333,
+              0.03125
+            ],
+            "interval_97_5": [
+              -0.1328125,
+              0.044270833333333336
+            ],
+            "point": -0.046875
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              -2.0573350694444446,
+              -0.3784722222222223
+            ],
+            "interval_97_5": [
+              -2.1944661458333337,
+              -0.2568793402777738
+            ],
+            "point": -1.2239583333333333
+          }
+        },
+        "V_minus_Y": {
+          "rank_improvement": {
+            "interval_95": [
+              -0.3125,
+              -0.015625
+            ],
+            "interval_97_5": [
+              -0.328125,
+              0.005208333333333333
+            ],
+            "point": -0.16145833333333334
+          },
+          "split_first_difference": {
+            "interval_95": [
+              -0.171875,
+              0.033854166666666664
+            ],
+            "interval_97_5": [
+              -0.18489583333333334,
+              0.046875
+            ],
+            "point": -0.0703125
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              -2.8333333333333335,
+              -0.6493055555555555
+            ],
+            "interval_97_5": [
+              -2.9722222222222228,
+              -0.48263888888888884
+            ],
+            "point": -1.7447916666666667
+          }
+        },
+        "Y_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              -0.0625,
+              0.15625
+            ],
+            "interval_97_5": [
+              -0.078125,
+              0.171875
+            ],
+            "point": 0.046875
+          },
+          "split_first_difference": {
+            "interval_95": [
+              -0.041666666666666664,
+              0.08854166666666667
+            ],
+            "interval_97_5": [
+              -0.04951171874999997,
+              0.09895833333333333
+            ],
+            "point": 0.0234375
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              -0.3819444444444444,
+              1.4166666666666663
+            ],
+            "interval_97_5": [
+              -0.5260633680555555,
+              1.5434027777777777
+            ],
+            "point": 0.5208333333333331
+          }
+        }
+      }
+    },
+    "T_E6": {
+      "arm_means": {
+        "A": [
+          3.9010416666666665,
+          0.0,
+          -16.925347222222225
+        ],
+        "V": [
+          3.84375,
+          0.0,
+          -15.675347222222221
+        ],
+        "Y": [
+          3.8333333333333335,
+          0.0,
+          -16.378472222222218
+        ]
+      },
+      "conformance": {
+        "A": {
+          "by_kind": {
+            "choose_building_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1565,
+              "micro_steps": 1565,
+              "nonforced_micro": 1565,
+              "post_public_end": 79,
+              "post_public_end_micro": 79
+            },
+            "choose_craftsman_production": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1472,
+              "micro_steps": 1472,
+              "nonforced_micro": 1472,
+              "post_public_end": 70,
+              "post_public_end_micro": 70
+            },
+            "choose_good_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 613,
+              "micro_steps": 613,
+              "nonforced_micro": 613,
+              "post_public_end": 21,
+              "post_public_end_micro": 21
+            },
+            "choose_plantation_or_quarry": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1484,
+              "micro_steps": 1484,
+              "nonforced_micro": 1484,
+              "post_public_end": 55,
+              "post_public_end_micro": 55
+            },
+            "choose_role": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 3063,
+              "micro_steps": 3063,
+              "nonforced_micro": 3063,
+              "post_public_end": 81,
+              "post_public_end_micro": 81
+            },
+            "choose_shipment": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2086,
+              "micro_steps": 2086,
+              "nonforced_micro": 993,
+              "post_public_end": 75,
+              "post_public_end_micro": 75
+            },
+            "colonist_allocation": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2098,
+              "micro_steps": 23211,
+              "nonforced_micro": 7962,
+              "post_public_end": 50,
+              "post_public_end_micro": 865
+            },
+            "hospice_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 40,
+              "micro_steps": 40,
+              "nonforced_micro": 40,
+              "post_public_end": 9,
+              "post_public_end_micro": 9
+            },
+            "storage_plan": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 441,
+              "micro_steps": 2646,
+              "nonforced_micro": 473,
+              "post_public_end": 46,
+              "post_public_end_micro": 276
+            },
+            "university_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 3,
+              "micro_steps": 3,
+              "nonforced_micro": 3,
+              "post_public_end": 1,
+              "post_public_end_micro": 1
+            }
+          },
+          "total": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 12865,
+            "micro_steps": 36183,
+            "nonforced_micro": 17668,
+            "post_public_end": 487,
+            "post_public_end_micro": 1532
+          }
+        },
+        "V": {
+          "by_kind": {
+            "choose_building_or_pass": {
+              "different_complete_decisions": 280,
+              "disagreements_on_this_path": 280,
+              "ensemble_micro": 1550,
+              "focal_semantic": 1550,
+              "micro_steps": 1550,
+              "nonforced_micro": 1550,
+              "post_public_end": 84,
+              "post_public_end_micro": 84
+            },
+            "choose_craftsman_bonus_good": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 2,
+              "focal_semantic": 2,
+              "micro_steps": 2,
+              "nonforced_micro": 2
+            },
+            "choose_craftsman_production": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 1507,
+              "focal_semantic": 1507,
+              "micro_steps": 1507,
+              "nonforced_micro": 1507,
+              "post_public_end": 84,
+              "post_public_end_micro": 84
+            },
+            "choose_good_or_pass": {
+              "different_complete_decisions": 28,
+              "disagreements_on_this_path": 28,
+              "ensemble_micro": 561,
+              "focal_semantic": 561,
+              "micro_steps": 561,
+              "nonforced_micro": 561,
+              "post_public_end": 32,
+              "post_public_end_micro": 32
+            },
+            "choose_plantation_or_quarry": {
+              "different_complete_decisions": 408,
+              "disagreements_on_this_path": 408,
+              "ensemble_micro": 1478,
+              "focal_semantic": 1478,
+              "micro_steps": 1478,
+              "nonforced_micro": 1478,
+              "post_public_end": 46,
+              "post_public_end_micro": 46
+            },
+            "choose_role": {
+              "different_complete_decisions": 492,
+              "disagreements_on_this_path": 492,
+              "ensemble_micro": 3088,
+              "focal_semantic": 3088,
+              "micro_steps": 3088,
+              "nonforced_micro": 3088,
+              "post_public_end": 87,
+              "post_public_end_micro": 87
+            },
+            "choose_shipment": {
+              "different_complete_decisions": 28,
+              "disagreements_on_this_path": 28,
+              "ensemble_micro": 2343,
+              "focal_semantic": 2343,
+              "micro_steps": 2343,
+              "nonforced_micro": 1175,
+              "post_public_end": 81,
+              "post_public_end_micro": 81
+            },
+            "colonist_allocation": {
+              "different_complete_decisions": 801,
+              "disagreements_on_this_path": 948,
+              "ensemble_micro": 22287,
+              "focal_semantic": 2012,
+              "micro_steps": 22287,
+              "nonforced_micro": 8442,
+              "post_public_end": 63,
+              "post_public_end_micro": 1078
+            },
+            "hospice_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 85,
+              "focal_semantic": 85,
+              "micro_steps": 85,
+              "nonforced_micro": 85,
+              "post_public_end": 18,
+              "post_public_end_micro": 18
+            },
+            "storage_plan": {
+              "different_complete_decisions": 8,
+              "disagreements_on_this_path": 8,
+              "ensemble_micro": 1308,
+              "focal_semantic": 218,
+              "micro_steps": 1308,
+              "nonforced_micro": 286,
+              "post_public_end": 29,
+              "post_public_end_micro": 174
+            },
+            "university_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 1,
+              "focal_semantic": 1,
+              "micro_steps": 1,
+              "nonforced_micro": 1,
+              "post_public_end": 1,
+              "post_public_end_micro": 1
+            }
+          },
+          "total": {
+            "different_complete_decisions": 2045,
+            "disagreements_on_this_path": 2192,
+            "ensemble_micro": 34210,
+            "focal_semantic": 12845,
+            "micro_steps": 34210,
+            "nonforced_micro": 18175,
+            "post_public_end": 525,
+            "post_public_end_micro": 1685
+          }
+        },
+        "Y": {
+          "by_kind": {
+            "choose_building_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1593,
+              "micro_steps": 1593,
+              "nonforced_micro": 1593,
+              "post_public_end": 83,
+              "post_public_end_micro": 83
+            },
+            "choose_craftsman_production": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1488,
+              "micro_steps": 1488,
+              "nonforced_micro": 1488,
+              "post_public_end": 79,
+              "post_public_end_micro": 79
+            },
+            "choose_good_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 625,
+              "micro_steps": 625,
+              "nonforced_micro": 625,
+              "post_public_end": 26,
+              "post_public_end_micro": 26
+            },
+            "choose_plantation_or_quarry": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1466,
+              "micro_steps": 1466,
+              "nonforced_micro": 1466,
+              "post_public_end": 42,
+              "post_public_end_micro": 42
+            },
+            "choose_role": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 3055,
+              "micro_steps": 3055,
+              "nonforced_micro": 3055,
+              "post_public_end": 86,
+              "post_public_end_micro": 86
+            },
+            "choose_shipment": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2164,
+              "micro_steps": 2164,
+              "nonforced_micro": 1061,
+              "post_public_end": 95,
+              "post_public_end_micro": 95
+            },
+            "colonist_allocation": {
+              "different_complete_decisions": 786,
+              "disagreements_on_this_path": 959,
+              "ensemble_micro": 22697,
+              "focal_semantic": 2064,
+              "micro_steps": 22697,
+              "nonforced_micro": 8237,
+              "post_public_end": 50,
+              "post_public_end_micro": 870
+            },
+            "hospice_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 34,
+              "micro_steps": 34,
+              "nonforced_micro": 34,
+              "post_public_end": 8,
+              "post_public_end_micro": 8
+            },
+            "storage_plan": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 476,
+              "micro_steps": 2856,
+              "nonforced_micro": 519,
+              "post_public_end": 51,
+              "post_public_end_micro": 306
+            },
+            "university_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2,
+              "micro_steps": 2,
+              "nonforced_micro": 2,
+              "post_public_end": 1,
+              "post_public_end_micro": 1
+            }
+          },
+          "total": {
+            "different_complete_decisions": 786,
+            "disagreements_on_this_path": 959,
+            "ensemble_micro": 22697,
+            "focal_semantic": 12967,
+            "micro_steps": 35980,
+            "nonforced_micro": 18080,
+            "post_public_end": 521,
+            "post_public_end_micro": 1596
+          }
+        }
+      },
+      "contrasts": {
+        "V_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              0.0,
+              0.11458333333333333
+            ],
+            "interval_97_5": [
+              -0.005208333333333333,
+              0.125
+            ],
+            "point": 0.057291666666666664
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.0,
+              0.0
+            ],
+            "interval_97_5": [
+              0.0,
+              0.0
+            ],
+            "point": 0.0
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              0.09023437500000094,
+              2.4149739583333334
+            ],
+            "interval_97_5": [
+              -0.08856336805555494,
+              2.5642578125000015
+            ],
+            "point": 1.2500000000000007
+          }
+        },
+        "V_minus_Y": {
+          "rank_improvement": {
+            "interval_95": [
+              -0.08333333333333333,
+              0.0625
+            ],
+            "interval_97_5": [
+              -0.09375,
+              0.07291666666666667
+            ],
+            "point": -0.010416666666666666
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.0,
+              0.0
+            ],
+            "interval_97_5": [
+              0.0,
+              0.0
+            ],
+            "point": 0.0
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              -0.39236111111111094,
+              1.776041666666667
+            ],
+            "interval_97_5": [
+              -0.5590277777777778,
+              1.9218749999999993
+            ],
+            "point": 0.7031249999999999
+          }
+        },
+        "Y_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              0.010416666666666666,
+              0.125
+            ],
+            "interval_97_5": [
+              0.0,
+              0.13020833333333334
+            ],
+            "point": 0.06770833333333333
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.0,
+              0.0
+            ],
+            "interval_97_5": [
+              0.0,
+              0.0
+            ],
+            "point": 0.0
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              -0.34201388888888795,
+              1.404557291666667
+            ],
+            "interval_97_5": [
+              -0.4756944444444438,
+              1.508680555555556
+            ],
+            "point": 0.5468750000000004
+          }
+        }
+      }
+    },
+    "T_S": {
+      "arm_means": {
+        "A": [
+          1.5364583333333333,
+          0.65625,
+          9.737847222222223
+        ],
+        "V": [
+          1.375,
+          0.7526041666666666,
+          11.624999999999998
+        ],
+        "Y": [
+          1.4427083333333333,
+          0.7109375,
+          9.815972222222221
+        ]
+      },
+      "conformance": {
+        "A": {
+          "by_kind": {
+            "choose_building_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1338,
+              "micro_steps": 1338,
+              "nonforced_micro": 1338,
+              "post_public_end": 85,
+              "post_public_end_micro": 85
+            },
+            "choose_craftsman_production": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2150,
+              "micro_steps": 2150,
+              "nonforced_micro": 2150,
+              "post_public_end": 123,
+              "post_public_end_micro": 123
+            },
+            "choose_good_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 698,
+              "micro_steps": 698,
+              "nonforced_micro": 698,
+              "post_public_end": 72,
+              "post_public_end_micro": 72
+            },
+            "choose_plantation_or_quarry": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1315,
+              "micro_steps": 1315,
+              "nonforced_micro": 1315,
+              "post_public_end": 49,
+              "post_public_end_micro": 49
+            },
+            "choose_role": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2631,
+              "micro_steps": 2631,
+              "nonforced_micro": 2631,
+              "post_public_end": 119,
+              "post_public_end_micro": 119
+            },
+            "choose_shipment": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2933,
+              "micro_steps": 2933,
+              "nonforced_micro": 1513,
+              "post_public_end": 171,
+              "post_public_end_micro": 171
+            },
+            "colonist_allocation": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1623,
+              "micro_steps": 17045,
+              "nonforced_micro": 6156,
+              "post_public_end": 69,
+              "post_public_end_micro": 1139
+            },
+            "hospice_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 6,
+              "micro_steps": 6,
+              "nonforced_micro": 6
+            },
+            "storage_plan": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 763,
+              "micro_steps": 4578,
+              "nonforced_micro": 782,
+              "post_public_end": 116,
+              "post_public_end_micro": 696
+            },
+            "university_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2,
+              "micro_steps": 2,
+              "nonforced_micro": 2,
+              "post_public_end": 1,
+              "post_public_end_micro": 1
+            }
+          },
+          "total": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 13459,
+            "micro_steps": 32696,
+            "nonforced_micro": 16591,
+            "post_public_end": 805,
+            "post_public_end_micro": 2455
+          }
+        },
+        "V": {
+          "by_kind": {
+            "choose_building_or_pass": {
+              "different_complete_decisions": 198,
+              "disagreements_on_this_path": 198,
+              "ensemble_micro": 1355,
+              "focal_semantic": 1355,
+              "micro_steps": 1355,
+              "nonforced_micro": 1355,
+              "post_public_end": 86,
+              "post_public_end_micro": 86
+            },
+            "choose_craftsman_production": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 2184,
+              "focal_semantic": 2184,
+              "micro_steps": 2184,
+              "nonforced_micro": 2184,
+              "post_public_end": 130,
+              "post_public_end_micro": 130
+            },
+            "choose_good_or_pass": {
+              "different_complete_decisions": 4,
+              "disagreements_on_this_path": 4,
+              "ensemble_micro": 716,
+              "focal_semantic": 716,
+              "micro_steps": 716,
+              "nonforced_micro": 716,
+              "post_public_end": 79,
+              "post_public_end_micro": 79
+            },
+            "choose_plantation_or_quarry": {
+              "different_complete_decisions": 355,
+              "disagreements_on_this_path": 355,
+              "ensemble_micro": 1298,
+              "focal_semantic": 1298,
+              "micro_steps": 1298,
+              "nonforced_micro": 1298,
+              "post_public_end": 47,
+              "post_public_end_micro": 47
+            },
+            "choose_role": {
+              "different_complete_decisions": 518,
+              "disagreements_on_this_path": 518,
+              "ensemble_micro": 2636,
+              "focal_semantic": 2636,
+              "micro_steps": 2636,
+              "nonforced_micro": 2636,
+              "post_public_end": 117,
+              "post_public_end_micro": 117
+            },
+            "choose_shipment": {
+              "different_complete_decisions": 121,
+              "disagreements_on_this_path": 121,
+              "ensemble_micro": 3160,
+              "focal_semantic": 3160,
+              "micro_steps": 3160,
+              "nonforced_micro": 1639,
+              "post_public_end": 172,
+              "post_public_end_micro": 172
+            },
+            "colonist_allocation": {
+              "different_complete_decisions": 773,
+              "disagreements_on_this_path": 980,
+              "ensemble_micro": 16558,
+              "focal_semantic": 1572,
+              "micro_steps": 16558,
+              "nonforced_micro": 7231,
+              "post_public_end": 62,
+              "post_public_end_micro": 1031
+            },
+            "hospice_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 16,
+              "focal_semantic": 16,
+              "micro_steps": 16,
+              "nonforced_micro": 16,
+              "post_public_end": 3,
+              "post_public_end_micro": 3
+            },
+            "storage_plan": {
+              "different_complete_decisions": 22,
+              "disagreements_on_this_path": 23,
+              "ensemble_micro": 2922,
+              "focal_semantic": 487,
+              "micro_steps": 2922,
+              "nonforced_micro": 601,
+              "post_public_end": 63,
+              "post_public_end_micro": 378
+            }
+          },
+          "total": {
+            "different_complete_decisions": 1991,
+            "disagreements_on_this_path": 2199,
+            "ensemble_micro": 30845,
+            "focal_semantic": 13424,
+            "micro_steps": 30845,
+            "nonforced_micro": 17676,
+            "post_public_end": 759,
+            "post_public_end_micro": 2043
+          }
+        },
+        "Y": {
+          "by_kind": {
+            "choose_building_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1344,
+              "micro_steps": 1344,
+              "nonforced_micro": 1344,
+              "post_public_end": 92,
+              "post_public_end_micro": 92
+            },
+            "choose_craftsman_production": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2139,
+              "micro_steps": 2139,
+              "nonforced_micro": 2139,
+              "post_public_end": 119,
+              "post_public_end_micro": 119
+            },
+            "choose_good_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 703,
+              "micro_steps": 703,
+              "nonforced_micro": 703,
+              "post_public_end": 70,
+              "post_public_end_micro": 70
+            },
+            "choose_plantation_or_quarry": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1304,
+              "micro_steps": 1304,
+              "nonforced_micro": 1304,
+              "post_public_end": 42,
+              "post_public_end_micro": 42
+            },
+            "choose_role": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2611,
+              "micro_steps": 2611,
+              "nonforced_micro": 2611,
+              "post_public_end": 120,
+              "post_public_end_micro": 120
+            },
+            "choose_shipment": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 3005,
+              "micro_steps": 3005,
+              "nonforced_micro": 1571,
+              "post_public_end": 172,
+              "post_public_end_micro": 172
+            },
+            "colonist_allocation": {
+              "different_complete_decisions": 700,
+              "disagreements_on_this_path": 913,
+              "ensemble_micro": 16886,
+              "focal_semantic": 1613,
+              "micro_steps": 16886,
+              "nonforced_micro": 6545,
+              "post_public_end": 72,
+              "post_public_end_micro": 1174
+            },
+            "hospice_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 8,
+              "micro_steps": 8,
+              "nonforced_micro": 8,
+              "post_public_end": 1,
+              "post_public_end_micro": 1
+            },
+            "storage_plan": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 842,
+              "micro_steps": 5052,
+              "nonforced_micro": 853,
+              "post_public_end": 118,
+              "post_public_end_micro": 708
+            }
+          },
+          "total": {
+            "different_complete_decisions": 700,
+            "disagreements_on_this_path": 913,
+            "ensemble_micro": 16886,
+            "focal_semantic": 13569,
+            "micro_steps": 33052,
+            "nonforced_micro": 17078,
+            "post_public_end": 806,
+            "post_public_end_micro": 2498
+          }
+        }
+      },
+      "contrasts": {
+        "V_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              0.03125,
+              0.296875
+            ],
+            "interval_97_5": [
+              0.010416666666666666,
+              0.3177083333333333
+            ],
+            "point": 0.16145833333333334
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.020833333333333332,
+              0.17447916666666666
+            ],
+            "interval_97_5": [
+              0.0078125,
+              0.1875
+            ],
+            "point": 0.09635416666666667
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              0.4253472222222225,
+              3.414973958333333
+            ],
+            "interval_97_5": [
+              0.23437500000000014,
+              3.6459635416666747
+            ],
+            "point": 1.887152777777778
+          }
+        },
+        "V_minus_Y": {
+          "rank_improvement": {
+            "interval_95": [
+              -0.07291666666666667,
+              0.21354166666666666
+            ],
+            "interval_97_5": [
+              -0.08854166666666667,
+              0.234375
+            ],
+            "point": 0.06770833333333333
+          },
+          "split_first_difference": {
+            "interval_95": [
+              -0.033854166666666664,
+              0.11979166666666667
+            ],
+            "interval_97_5": [
+              -0.044270833333333336,
+              0.1328125
+            ],
+            "point": 0.041666666666666664
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              0.28815104166666716,
+              3.336805555555556
+            ],
+            "interval_97_5": [
+              0.09370659722222292,
+              3.5486979166666726
+            ],
+            "point": 1.809027777777778
+          }
+        },
+        "Y_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              -0.010416666666666666,
+              0.19791666666666666
+            ],
+            "interval_97_5": [
+              -0.026041666666666668,
+              0.21354166666666666
+            ],
+            "point": 0.09375
+          },
+          "split_first_difference": {
+            "interval_95": [
+              -0.0026041666666666665,
+              0.11458333333333333
+            ],
+            "interval_97_5": [
+              -0.013020833333333334,
+              0.12239583333333333
+            ],
+            "point": 0.0546875
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              -0.7899305555555555,
+              0.9479166666666666
+            ],
+            "interval_97_5": [
+              -0.9166666666666665,
+              1.0555772569444457
+            ],
+            "point": 0.07812500000000004
+          }
+        }
+      }
+    },
+    "T_X": {
+      "arm_means": {
+        "A": [
+          2.1458333333333335,
+          0.328125,
+          3.496527777777778
+        ],
+        "V": [
+          2.0104166666666665,
+          0.3958333333333333,
+          4.725694444444444
+        ],
+        "Y": [
+          1.9010416666666667,
+          0.4661458333333333,
+          5.97048611111111
+        ]
+      },
+      "conformance": {
+        "A": {
+          "by_kind": {
+            "choose_building_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1890,
+              "micro_steps": 1890,
+              "nonforced_micro": 1890,
+              "post_public_end": 93,
+              "post_public_end_micro": 93
+            },
+            "choose_craftsman_production": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1776,
+              "micro_steps": 1776,
+              "nonforced_micro": 1776,
+              "post_public_end": 99,
+              "post_public_end_micro": 99
+            },
+            "choose_good_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 443,
+              "micro_steps": 443,
+              "nonforced_micro": 443,
+              "post_public_end": 19,
+              "post_public_end_micro": 19
+            },
+            "choose_plantation_or_quarry": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1550,
+              "micro_steps": 1550,
+              "nonforced_micro": 1550,
+              "post_public_end": 49,
+              "post_public_end_micro": 49
+            },
+            "choose_role": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 3195,
+              "micro_steps": 3195,
+              "nonforced_micro": 3195,
+              "post_public_end": 92,
+              "post_public_end_micro": 92
+            },
+            "choose_shipment": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2722,
+              "micro_steps": 2722,
+              "nonforced_micro": 1413,
+              "post_public_end": 90,
+              "post_public_end_micro": 90
+            },
+            "colonist_allocation": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2080,
+              "micro_steps": 23436,
+              "nonforced_micro": 10819,
+              "post_public_end": 45,
+              "post_public_end_micro": 844
+            },
+            "hospice_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 42,
+              "micro_steps": 42,
+              "nonforced_micro": 42,
+              "post_public_end": 7,
+              "post_public_end_micro": 7
+            },
+            "storage_plan": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 438,
+              "micro_steps": 2628,
+              "nonforced_micro": 476,
+              "post_public_end": 42,
+              "post_public_end_micro": 252
+            },
+            "university_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1,
+              "micro_steps": 1,
+              "nonforced_micro": 1,
+              "post_public_end": 1,
+              "post_public_end_micro": 1
+            }
+          },
+          "total": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 14137,
+            "micro_steps": 37683,
+            "nonforced_micro": 21605,
+            "post_public_end": 537,
+            "post_public_end_micro": 1546
+          }
+        },
+        "V": {
+          "by_kind": {
+            "choose_building_or_pass": {
+              "different_complete_decisions": 291,
+              "disagreements_on_this_path": 291,
+              "ensemble_micro": 1846,
+              "focal_semantic": 1846,
+              "micro_steps": 1846,
+              "nonforced_micro": 1846,
+              "post_public_end": 95,
+              "post_public_end_micro": 95
+            },
+            "choose_craftsman_production": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 1781,
+              "focal_semantic": 1781,
+              "micro_steps": 1781,
+              "nonforced_micro": 1781,
+              "post_public_end": 95,
+              "post_public_end_micro": 95
+            },
+            "choose_good_or_pass": {
+              "different_complete_decisions": 51,
+              "disagreements_on_this_path": 51,
+              "ensemble_micro": 500,
+              "focal_semantic": 500,
+              "micro_steps": 500,
+              "nonforced_micro": 500,
+              "post_public_end": 23,
+              "post_public_end_micro": 23
+            },
+            "choose_plantation_or_quarry": {
+              "different_complete_decisions": 394,
+              "disagreements_on_this_path": 394,
+              "ensemble_micro": 1538,
+              "focal_semantic": 1538,
+              "micro_steps": 1538,
+              "nonforced_micro": 1538,
+              "post_public_end": 45,
+              "post_public_end_micro": 45
+            },
+            "choose_role": {
+              "different_complete_decisions": 566,
+              "disagreements_on_this_path": 566,
+              "ensemble_micro": 3214,
+              "focal_semantic": 3214,
+              "micro_steps": 3214,
+              "nonforced_micro": 3214,
+              "post_public_end": 111,
+              "post_public_end_micro": 111
+            },
+            "choose_shipment": {
+              "different_complete_decisions": 84,
+              "disagreements_on_this_path": 84,
+              "ensemble_micro": 2801,
+              "focal_semantic": 2801,
+              "micro_steps": 2801,
+              "nonforced_micro": 1456,
+              "post_public_end": 94,
+              "post_public_end_micro": 94
+            },
+            "colonist_allocation": {
+              "different_complete_decisions": 1002,
+              "disagreements_on_this_path": 1218,
+              "ensemble_micro": 23029,
+              "focal_semantic": 2044,
+              "micro_steps": 23029,
+              "nonforced_micro": 10332,
+              "post_public_end": 52,
+              "post_public_end_micro": 972
+            },
+            "hospice_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 91,
+              "focal_semantic": 91,
+              "micro_steps": 91,
+              "nonforced_micro": 91,
+              "post_public_end": 14,
+              "post_public_end_micro": 14
+            },
+            "storage_plan": {
+              "different_complete_decisions": 24,
+              "disagreements_on_this_path": 25,
+              "ensemble_micro": 1416,
+              "focal_semantic": 236,
+              "micro_steps": 1416,
+              "nonforced_micro": 329,
+              "post_public_end": 37,
+              "post_public_end_micro": 222
+            }
+          },
+          "total": {
+            "different_complete_decisions": 2412,
+            "disagreements_on_this_path": 2629,
+            "ensemble_micro": 36216,
+            "focal_semantic": 14051,
+            "micro_steps": 36216,
+            "nonforced_micro": 21087,
+            "post_public_end": 566,
+            "post_public_end_micro": 1671
+          }
+        },
+        "Y": {
+          "by_kind": {
+            "choose_building_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1854,
+              "micro_steps": 1854,
+              "nonforced_micro": 1854,
+              "post_public_end": 100,
+              "post_public_end_micro": 100
+            },
+            "choose_craftsman_production": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1744,
+              "micro_steps": 1744,
+              "nonforced_micro": 1744,
+              "post_public_end": 88,
+              "post_public_end_micro": 88
+            },
+            "choose_good_or_pass": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 484,
+              "micro_steps": 484,
+              "nonforced_micro": 484,
+              "post_public_end": 14,
+              "post_public_end_micro": 14
+            },
+            "choose_plantation_or_quarry": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1539,
+              "micro_steps": 1539,
+              "nonforced_micro": 1539,
+              "post_public_end": 48,
+              "post_public_end_micro": 48
+            },
+            "choose_role": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 3146,
+              "micro_steps": 3146,
+              "nonforced_micro": 3146,
+              "post_public_end": 103,
+              "post_public_end_micro": 103
+            },
+            "choose_shipment": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 2773,
+              "micro_steps": 2773,
+              "nonforced_micro": 1434,
+              "post_public_end": 100,
+              "post_public_end_micro": 100
+            },
+            "colonist_allocation": {
+              "different_complete_decisions": 1086,
+              "disagreements_on_this_path": 1366,
+              "ensemble_micro": 23074,
+              "focal_semantic": 2061,
+              "micro_steps": 23074,
+              "nonforced_micro": 11052,
+              "post_public_end": 42,
+              "post_public_end_micro": 795
+            },
+            "hospice_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 30,
+              "micro_steps": 30,
+              "nonforced_micro": 30,
+              "post_public_end": 7,
+              "post_public_end_micro": 7
+            },
+            "storage_plan": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 490,
+              "micro_steps": 2940,
+              "nonforced_micro": 545,
+              "post_public_end": 53,
+              "post_public_end_micro": 318
+            },
+            "university_option": {
+              "disagreements_on_this_path": 0,
+              "ensemble_micro": 0,
+              "focal_semantic": 1,
+              "micro_steps": 1,
+              "nonforced_micro": 1,
+              "post_public_end": 1,
+              "post_public_end_micro": 1
+            }
+          },
+          "total": {
+            "different_complete_decisions": 1086,
+            "disagreements_on_this_path": 1366,
+            "ensemble_micro": 23074,
+            "focal_semantic": 14122,
+            "micro_steps": 37585,
+            "nonforced_micro": 21829,
+            "post_public_end": 556,
+            "post_public_end_micro": 1574
+          }
+        }
+      },
+      "contrasts": {
+        "V_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              -0.026041666666666668,
+              0.3020833333333333
+            ],
+            "interval_97_5": [
+              -0.046875,
+              0.3229166666666667
+            ],
+            "point": 0.13541666666666666
+          },
+          "split_first_difference": {
+            "interval_95": [
+              -0.020833333333333332,
+              0.15625
+            ],
+            "interval_97_5": [
+              -0.036458333333333336,
+              0.171875
+            ],
+            "point": 0.06770833333333333
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              -0.013932291666667197,
+              2.4583333333333326
+            ],
+            "interval_97_5": [
+              -0.18229166666666688,
+              2.6268229166666717
+            ],
+            "point": 1.2291666666666663
+          }
+        },
+        "V_minus_Y": {
+          "rank_improvement": {
+            "interval_95": [
+              -0.265625,
+              0.052083333333333336
+            ],
+            "interval_97_5": [
+              -0.2864583333333333,
+              0.078125
+            ],
+            "point": -0.109375
+          },
+          "split_first_difference": {
+            "interval_95": [
+              -0.14583333333333334,
+              0.0078125
+            ],
+            "interval_97_5": [
+              -0.15625,
+              0.020833333333333332
+            ],
+            "point": -0.0703125
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              -2.5347656250000004,
+              0.03645833333333315
+            ],
+            "interval_97_5": [
+              -2.7222656250000004,
+              0.18233506944444683
+            ],
+            "point": -1.2447916666666667
+          }
+        },
+        "Y_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              0.11445312500000011,
+              0.375
+            ],
+            "interval_97_5": [
+              0.09375,
+              0.3958333333333333
+            ],
+            "point": 0.24479166666666666
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.06510416666666667,
+              0.21354166666666666
+            ],
+            "interval_97_5": [
+              0.0546875,
+              0.22395833333333334
+            ],
+            "point": 0.13802083333333334
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              1.4114149305555552,
+              3.562543402777777
+            ],
+            "interval_97_5": [
+              1.2534722222222223,
+              3.7100911458333345
+            ],
+            "point": 2.473958333333333
+          }
+        }
+      }
+    }
+  },
+  "core_selection": "Y",
+  "engineering_QA": [
+    {
+      "different_Y_mayor_plans": 8,
+      "hashes": [
+        "903da0ef921beb1967e7ff7c524e2d4f646d7280ed3805faad5ee2a16d10e68d",
+        "8bbc7ce609145cfde48eb2e26851533939abb85a4d0070b17f9b2b0c05e93aba",
+        "5b807e97dd9d0e17683404f3fde6af1e5989043ace23551b6a07cd8d1b4147e7"
+      ],
+      "other_V_changes": 3,
+      "self_equality": true,
+      "spec": {
+        "episode": 0,
+        "index": 0,
+        "opponents": [
+          "E1973",
+          "s0M",
+          "Strategic"
+        ],
+        "seat": 0,
+        "seed": 296586877516775075,
+        "stream": "pr-final-20261202-policy-ensemble-n8/engineering",
+        "table": "T_X"
+      }
+    }
+  ],
+  "formal_games": 0,
+  "frozen_identity": {
+    "checkpoint_sha256": {
+      "s0M": "f953857d8ec575c25b8d36004677d70092e813d2efae7c1ac78485380986b639",
+      "s1M": "7f386ef58341033cbbcd2a08719cb7d22334092ba8d84ddb253a986f5b4ad3d5",
+      "s2M": "69ea691e43e0da612f0c3cd603b4343fc0649ac97b96c978b93becc7dc5f9e4c"
+    },
+    "execution_manifest_sha256": "6b4d377060617301862fcbf7a1f6fcdb2709dbf43efe68494d5ed08a646fa6ec",
+    "policy_sha256_lf": "0183d6493a220544a72702172714f8aa6632553e4103edc9c9b04fdefcdc222b",
+    "production_admission_sha256": "612f8684007efa2c0ea7279006d1d8daa4f1baadfa3d8e2a2ae0f037bfb31199",
+    "protocol": "pr-final-20261202-policy-ensemble-n8",
+    "qualification_sha256": "59155ec0d276be93e646a75354e34776aea56ad7a1261fc27084295237c19cde",
+    "runner_sha256_lf": "7b44711a5446f75a8836ca2ea3e6302c897e82c04f4fb3ba532442bb2ebf1780",
+    "source_commit": "6bfc9b46b784af38b023ec461581f9543022d32c"
+  },
+  "games": 2304,
+  "gates": {
+    "V": {
+      "passed": false,
+      "primary": false,
+      "product": true,
+      "retention": {
+        "T_S": {
+          "rank": true,
+          "split_first": true
+        },
+        "T_X": {
+          "rank": true,
+          "split_first": true
+        }
+      }
+    },
+    "Y": {
+      "passed": true,
+      "primary": true,
+      "product": true,
+      "retention": {
+        "T_S": {
+          "rank": true,
+          "split_first": true
+        },
+        "T_X": {
+          "rank": true,
+          "split_first": true
+        }
+      }
+    }
+  },
+  "human_games": 0,
+  "incoming_candidate": "A",
+  "native_closeout": {
+    "counts": [
+      {
+        "ABSENT": 3728,
+        "PID_REUSED": 46
+      },
+      {
+        "ABSENT": 3728,
+        "PID_REUSED": 46
+      }
+    ],
+    "registered": 3774,
+    "survivors": [],
+    "unknown": [],
+    "verified_at": "2026-12-02T07:12:51+08:00"
+  },
+  "paired_seeds": 48,
+  "paired_triplets": 768,
+  "product_macro": {
+    "arm_means": {
+      "A": [
+        1.8411458333333333,
+        0.4921875,
+        6.6171875
+      ],
+      "V": [
+        1.6927083333333333,
+        0.57421875,
+        8.175347222222223
+      ],
+      "Y": [
+        1.671875,
+        0.5885416666666666,
+        7.893229166666668
+      ]
+    },
+    "conformance": {
+      "A": {
+        "by_kind": {
+          "choose_building_or_pass": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 3228,
+            "micro_steps": 3228,
+            "nonforced_micro": 3228,
+            "post_public_end": 178,
+            "post_public_end_micro": 178
+          },
+          "choose_craftsman_production": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 3926,
+            "micro_steps": 3926,
+            "nonforced_micro": 3926,
+            "post_public_end": 222,
+            "post_public_end_micro": 222
+          },
+          "choose_good_or_pass": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 1141,
+            "micro_steps": 1141,
+            "nonforced_micro": 1141,
+            "post_public_end": 91,
+            "post_public_end_micro": 91
+          },
+          "choose_plantation_or_quarry": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 2865,
+            "micro_steps": 2865,
+            "nonforced_micro": 2865,
+            "post_public_end": 98,
+            "post_public_end_micro": 98
+          },
+          "choose_role": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 5826,
+            "micro_steps": 5826,
+            "nonforced_micro": 5826,
+            "post_public_end": 211,
+            "post_public_end_micro": 211
+          },
+          "choose_shipment": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 5655,
+            "micro_steps": 5655,
+            "nonforced_micro": 2926,
+            "post_public_end": 261,
+            "post_public_end_micro": 261
+          },
+          "colonist_allocation": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 3703,
+            "micro_steps": 40481,
+            "nonforced_micro": 16975,
+            "post_public_end": 114,
+            "post_public_end_micro": 1983
+          },
+          "hospice_option": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 48,
+            "micro_steps": 48,
+            "nonforced_micro": 48,
+            "post_public_end": 7,
+            "post_public_end_micro": 7
+          },
+          "storage_plan": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 1201,
+            "micro_steps": 7206,
+            "nonforced_micro": 1258,
+            "post_public_end": 158,
+            "post_public_end_micro": 948
+          },
+          "university_option": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 3,
+            "micro_steps": 3,
+            "nonforced_micro": 3,
+            "post_public_end": 2,
+            "post_public_end_micro": 2
+          }
+        },
+        "total": {
+          "disagreements_on_this_path": 0,
+          "ensemble_micro": 0,
+          "focal_semantic": 27596,
+          "micro_steps": 70379,
+          "nonforced_micro": 38196,
+          "post_public_end": 1342,
+          "post_public_end_micro": 4001
+        }
+      },
+      "V": {
+        "by_kind": {
+          "choose_building_or_pass": {
+            "different_complete_decisions": 489,
+            "disagreements_on_this_path": 489,
+            "ensemble_micro": 3201,
+            "focal_semantic": 3201,
+            "micro_steps": 3201,
+            "nonforced_micro": 3201,
+            "post_public_end": 181,
+            "post_public_end_micro": 181
+          },
+          "choose_craftsman_production": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 3965,
+            "focal_semantic": 3965,
+            "micro_steps": 3965,
+            "nonforced_micro": 3965,
+            "post_public_end": 225,
+            "post_public_end_micro": 225
+          },
+          "choose_good_or_pass": {
+            "different_complete_decisions": 55,
+            "disagreements_on_this_path": 55,
+            "ensemble_micro": 1216,
+            "focal_semantic": 1216,
+            "micro_steps": 1216,
+            "nonforced_micro": 1216,
+            "post_public_end": 102,
+            "post_public_end_micro": 102
+          },
+          "choose_plantation_or_quarry": {
+            "different_complete_decisions": 749,
+            "disagreements_on_this_path": 749,
+            "ensemble_micro": 2836,
+            "focal_semantic": 2836,
+            "micro_steps": 2836,
+            "nonforced_micro": 2836,
+            "post_public_end": 92,
+            "post_public_end_micro": 92
+          },
+          "choose_role": {
+            "different_complete_decisions": 1084,
+            "disagreements_on_this_path": 1084,
+            "ensemble_micro": 5850,
+            "focal_semantic": 5850,
+            "micro_steps": 5850,
+            "nonforced_micro": 5850,
+            "post_public_end": 228,
+            "post_public_end_micro": 228
+          },
+          "choose_shipment": {
+            "different_complete_decisions": 205,
+            "disagreements_on_this_path": 205,
+            "ensemble_micro": 5961,
+            "focal_semantic": 5961,
+            "micro_steps": 5961,
+            "nonforced_micro": 3095,
+            "post_public_end": 266,
+            "post_public_end_micro": 266
+          },
+          "colonist_allocation": {
+            "different_complete_decisions": 1775,
+            "disagreements_on_this_path": 2198,
+            "ensemble_micro": 39587,
+            "focal_semantic": 3616,
+            "micro_steps": 39587,
+            "nonforced_micro": 17563,
+            "post_public_end": 114,
+            "post_public_end_micro": 2003
+          },
+          "hospice_option": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 107,
+            "focal_semantic": 107,
+            "micro_steps": 107,
+            "nonforced_micro": 107,
+            "post_public_end": 17,
+            "post_public_end_micro": 17
+          },
+          "storage_plan": {
+            "different_complete_decisions": 46,
+            "disagreements_on_this_path": 48,
+            "ensemble_micro": 4338,
+            "focal_semantic": 723,
+            "micro_steps": 4338,
+            "nonforced_micro": 930,
+            "post_public_end": 100,
+            "post_public_end_micro": 600
+          }
+        },
+        "total": {
+          "different_complete_decisions": 4403,
+          "disagreements_on_this_path": 4828,
+          "ensemble_micro": 67061,
+          "focal_semantic": 27475,
+          "micro_steps": 67061,
+          "nonforced_micro": 38763,
+          "post_public_end": 1325,
+          "post_public_end_micro": 3714
+        }
+      },
+      "Y": {
+        "by_kind": {
+          "choose_building_or_pass": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 3198,
+            "micro_steps": 3198,
+            "nonforced_micro": 3198,
+            "post_public_end": 192,
+            "post_public_end_micro": 192
+          },
+          "choose_craftsman_production": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 3883,
+            "micro_steps": 3883,
+            "nonforced_micro": 3883,
+            "post_public_end": 207,
+            "post_public_end_micro": 207
+          },
+          "choose_good_or_pass": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 1187,
+            "micro_steps": 1187,
+            "nonforced_micro": 1187,
+            "post_public_end": 84,
+            "post_public_end_micro": 84
+          },
+          "choose_plantation_or_quarry": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 2843,
+            "micro_steps": 2843,
+            "nonforced_micro": 2843,
+            "post_public_end": 90,
+            "post_public_end_micro": 90
+          },
+          "choose_role": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 5757,
+            "micro_steps": 5757,
+            "nonforced_micro": 5757,
+            "post_public_end": 223,
+            "post_public_end_micro": 223
+          },
+          "choose_shipment": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 5778,
+            "micro_steps": 5778,
+            "nonforced_micro": 3005,
+            "post_public_end": 272,
+            "post_public_end_micro": 272
+          },
+          "colonist_allocation": {
+            "different_complete_decisions": 1786,
+            "disagreements_on_this_path": 2279,
+            "ensemble_micro": 39960,
+            "focal_semantic": 3674,
+            "micro_steps": 39960,
+            "nonforced_micro": 17597,
+            "post_public_end": 114,
+            "post_public_end_micro": 1969
+          },
+          "hospice_option": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 38,
+            "micro_steps": 38,
+            "nonforced_micro": 38,
+            "post_public_end": 8,
+            "post_public_end_micro": 8
+          },
+          "storage_plan": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 1332,
+            "micro_steps": 7992,
+            "nonforced_micro": 1398,
+            "post_public_end": 171,
+            "post_public_end_micro": 1026
+          },
+          "university_option": {
+            "disagreements_on_this_path": 0,
+            "ensemble_micro": 0,
+            "focal_semantic": 1,
+            "micro_steps": 1,
+            "nonforced_micro": 1,
+            "post_public_end": 1,
+            "post_public_end_micro": 1
+          }
+        },
+        "total": {
+          "different_complete_decisions": 1786,
+          "disagreements_on_this_path": 2279,
+          "ensemble_micro": 39960,
+          "focal_semantic": 27691,
+          "micro_steps": 70637,
+          "nonforced_micro": 38907,
+          "post_public_end": 1362,
+          "post_public_end_micro": 4072
+        }
+      }
+    },
+    "contrasts": {
+      "V_minus_A": {
+        "rank_improvement": {
+          "interval_95": [
+            0.0546875,
+            0.24739583333333334
+          ],
+          "interval_97_5": [
+            0.0390625,
+            0.2604166666666667
+          ],
+          "point": 0.1484375
+        },
+        "split_first_difference": {
+          "interval_95": [
+            0.0234375,
+            0.140625
+          ],
+          "interval_97_5": [
+            0.015625,
+            0.1484375
+          ],
+          "point": 0.08203125
+        },
+        "vp_vs_mean_opponents_difference": {
+          "interval_95": [
+            0.6276041666666666,
+            2.561631944444444
+          ],
+          "interval_97_5": [
+            0.5008680555555558,
+            2.7040147569444457
+          ],
+          "point": 1.5581597222222223
+        }
+      },
+      "V_minus_Y": {
+        "rank_improvement": {
+          "interval_95": [
+            -0.12239583333333333,
+            0.08854166666666667
+          ],
+          "interval_97_5": [
+            -0.13802083333333334,
+            0.10677083333333333
+          ],
+          "point": -0.020833333333333332
+        },
+        "split_first_difference": {
+          "interval_95": [
+            -0.06770833333333333,
+            0.041666666666666664
+          ],
+          "interval_97_5": [
+            -0.07552083333333333,
+            0.05078125
+          ],
+          "point": -0.014322916666666666
+        },
+        "vp_vs_mean_opponents_difference": {
+          "interval_95": [
+            -0.6406467013888889,
+            1.2682508680555549
+          ],
+          "interval_97_5": [
+            -0.7656358506944448,
+            1.4227539062500005
+          ],
+          "point": 0.2821180555555554
+        }
+      },
+      "Y_minus_A": {
+        "rank_improvement": {
+          "interval_95": [
+            0.08333333333333333,
+            0.2552083333333333
+          ],
+          "interval_97_5": [
+            0.0703125,
+            0.2708333333333333
+          ],
+          "point": 0.16927083333333334
+        },
+        "split_first_difference": {
+          "interval_95": [
+            0.048177083333333336,
+            0.14583333333333334
+          ],
+          "interval_97_5": [
+            0.040364583333333336,
+            0.15234375
+          ],
+          "point": 0.09635416666666667
+        },
+        "vp_vs_mean_opponents_difference": {
+          "interval_95": [
+            0.5980685763888887,
+            1.9523220486111104
+          ],
+          "interval_97_5": [
+            0.505197482638889,
+            2.042556423611113
+          ],
+          "point": 1.276041666666667
+        }
+      }
+    }
+  },
+  "source_index_sha256": "d40500bd1b247f1716d11ceaf8ffb1e92c94706560e69315f53fcafdfb1662b8",
+  "supplement_games": 0,
+  "verified_next_candidate": "Y"
+}
