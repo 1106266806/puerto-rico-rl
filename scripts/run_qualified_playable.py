@@ -25,7 +25,8 @@ EXPECTED_CANDIDATE = "@QUALIFIED_CANDIDATE@"
 EXPECTED_DESCRIPTOR_SHA256 = "@QUALIFIED_DESCRIPTOR_SHA256@"
 FORMAT = "local-course-playable-v2-qualified-01"
 DESCRIPTOR = "candidate-descriptor.json"
-PORTS = {"N07_M": 8771, "N08_Y": 8772, "N08_V": 8773, "N09_P": 8774}
+PORTS = {"N07_M": 8771, "N08_Y": 8772, "N08_V": 8773, "N09_P": 8774, "N10_M": 8775}
+N10_PROTOCOL = "pr-final-20261202-economic-confirm-n10"
 
 
 def file_sha(path: Path) -> str:
@@ -41,6 +42,50 @@ def bundle_file(name: str) -> Path:
     if path.absolute() != path.resolve(strict=True) or not path.is_file():
         raise ValueError(f"Linked or missing bundle file: {name}")
     return path
+
+
+def n10_requirements(descriptor: dict[str, Any]) -> dict[str, str]:
+    summary = json.loads(bundle_file("evidence/selection-summary.json").read_bytes())
+    execution = json.loads(bundle_file("evidence/execution-manifest.json").read_bytes())
+    closed = json.loads(bundle_file("evidence/native-exit.json").read_bytes())
+    upstream = execution["n07"]
+    selection = summary["selection"]
+    totals = closed["domain_totals"]["dev"]
+    if (
+        summary["protocol"] != N10_PROTOCOL
+        or (summary["games"], summary["paired_scenes"], summary["table_seed_blocks"])
+        != (1536, 768, 192)
+        or summary["source_commit"] != descriptor["source_commit"]
+        or (execution["status"], execution["protocol"], execution["source_commit"])
+        != ("PASS", N10_PROTOCOL, summary["source_commit"])
+        or summary["arms"] != ["A", "M"]
+        or descriptor["theta"] != summary["frozen_theta"]
+        or execution["frozen_theta"] != summary["frozen_theta"]
+        or selection["selected_candidate"] != "M"
+        or selection["M_passed_all_required_gates"] is not True
+        or any(selection[key]["passed"] is not True for key in ("primary", "retention", "product"))
+        or execution["checkpoint_sha256"] != descriptor["weights"]["s0M"]["sha256"]
+        or execution["config_sha256"] != descriptor["config"]["sha256"]
+        or upstream["summary_sha256"] != summary["n07_summary_sha256"]
+        or upstream["native_exit_sha256"] != summary["n07_native_exit_sha256"]
+        or upstream["source_commit"] != summary["n07_source_commit"]
+        or upstream["centers_sha256"] != summary["centers_sha256"]
+        or (closed["status"], closed["phase"], closed["source_commit"])
+        != ("PASS", "all", summary["source_commit"])
+        or closed["survivors"] != []
+        or closed["unknown"] != []
+        or (totals["complete_double_blocks"], totals["actual_complete_games"]) != (192, 1536)
+    ):
+        raise ValueError("N10 package differs from the independent accepted confirmation")
+    return {
+        "evidence/production-admission.json": summary["production_admission_sha256"],
+        "evidence/qualification.json": summary["qualification_sha256"],
+        "evidence/n07-raw-summary.json": upstream["summary_sha256"],
+        "evidence/n07-native-exit.json": upstream["native_exit_sha256"],
+        "evidence/n07-execution-manifest.json": upstream["execution_manifest_sha256"],
+        "evidence/n07-dev-plan.json": upstream["dev_plan_sha256"],
+        "evidence/centers.json": upstream["centers_sha256"],
+    }
 
 
 def verified_bundle() -> tuple[dict[str, Any], dict[str, Any]]:
@@ -88,6 +133,8 @@ def verified_bundle() -> tuple[dict[str, Any], dict[str, Any]]:
             }
         )
         scaffolding.add("experiment_ops/__init__.py")
+    elif EXPECTED_CANDIDATE == "N10_M":
+        requirements.update(n10_requirements(descriptor))
     verified = set()
     size = 0
     for row in manifest["files"]:

@@ -4,10 +4,13 @@ from pathlib import Path
 
 import pytest
 from scripts import assemble_qualified_playable as pack
+from scripts import check_qualified_playable_http as http_check
 from scripts import run_qualified_playable as launch
 
 
-def inventory(domain: str, count: int, prefix: str) -> list[dict[str, object]]:
+def inventory(
+    domain: str, count: int, prefix: str, tables: tuple[str, ...] = pack.TABLES
+) -> list[dict[str, object]]:
     return [
         {
             "table": table,
@@ -15,7 +18,7 @@ def inventory(domain: str, count: int, prefix: str) -> list[dict[str, object]]:
             "seed": int(pack.fingerprint(f"{prefix}/{index}".encode())[:15], 16),
             "file": f"{domain}/{table}/seed{index:02d}.json.gz",
         }
-        for table in pack.TABLES
+        for table in tables
         for index in range(count)
     ]
 
@@ -174,6 +177,180 @@ def test_n09_inherited_kernel_uses_the_frozen_dependency_hash(
     )
     with pytest.raises(ValueError, match="frozen dependency checksum"):
         pack.n09_policy_source(study, "a" * 40, inherited, {}, {inherited: "b" * 64})
+
+
+def n10_documents() -> tuple[pack.Document, pack.Document, pack.Document]:
+    upstream = {
+        "source_commit": "b" * 40,
+        "summary_sha256": "c" * 64,
+        "native_exit_sha256": "d" * 64,
+        "execution_manifest_sha256": "e" * 64,
+        "dev_plan_sha256": "f" * 64,
+        "centers_sha256": pack.N10_CENTERS_SHA,
+    }
+    summary = {
+        "protocol": pack.N10.protocol,
+        "source_commit": "a" * 40,
+        "arms": ["A", "M"],
+        "games": 1536,
+        "paired_scenes": 768,
+        "seed_blocks": 96,
+        "table_seed_blocks": 192,
+        "inventory": inventory("dev", 96, pack.N10.protocol, pack.N10_TABLES),
+        "s0m_checkpoint_sha256": pack.WEIGHT_SHA["s0M"],
+        "frozen_theta": list(pack.N10_THETA),
+        "centers_sha256": pack.N10_CENTERS_SHA,
+        "n07_source_commit": upstream["source_commit"],
+        "n07_summary_sha256": upstream["summary_sha256"],
+        "n07_native_exit_sha256": upstream["native_exit_sha256"],
+        "production_admission_sha256": "1" * 64,
+        "qualification_sha256": "2" * 64,
+        "selection": {
+            "selected_candidate": "M",
+            "M_passed_all_required_gates": True,
+            **{key: {"passed": True} for key in ("primary", "retention", "product")},
+        },
+    }
+    execution = {
+        "status": "PASS",
+        "protocol": pack.N10.protocol,
+        "source_commit": summary["source_commit"],
+        "checkpoint_sha256": pack.WEIGHT_SHA["s0M"],
+        "config_sha256": pack.CONFIG_SHA,
+        "frozen_theta": list(pack.N10_THETA),
+        "n07": upstream,
+    }
+    closed = {
+        "status": "PASS",
+        "phase": "all",
+        "source_commit": summary["source_commit"],
+        "survivors": [],
+        "unknown": [],
+        "domain_totals": {"dev": {"complete_double_blocks": 192, "actual_complete_games": 1536}},
+    }
+    return summary, execution, closed
+
+
+def test_n10_requires_all_192_new_blocks_own_passing_decision_and_native_exit() -> None:
+    summary, _, closed = n10_documents()
+    assert pack.validate_n10(summary, closed) == 1536
+    summary["inventory"][0]["seed"] += 1
+    with pytest.raises(ValueError, match="seed/block identity"):
+        pack.validate_n10(summary, closed)
+    summary["inventory"][0]["seed"] -= 1
+    closed["domain_totals"]["dev"]["complete_double_blocks"] = 191
+    with pytest.raises(ValueError, match="complete dev"):
+        pack.validate_n10(summary, closed)
+    closed["domain_totals"]["dev"]["complete_double_blocks"] = 192
+    closed["survivors"] = [{"pid": 42}]
+    with pytest.raises(ValueError, match="surviving workers"):
+        pack.validate_n10(summary, closed)
+    closed["survivors"] = []
+    summary["selection"]["retention"]["passed"] = False
+    with pytest.raises(ValueError, match="independent DEV qualification"):
+        pack.validate_n10(summary, closed)
+
+
+def test_n10_frozen_median_uses_raw_n07_identity_even_when_old_selection_stays_a(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    summary, execution, _ = n10_documents()
+    upstream = execution["n07"]
+    old = {
+        "protocol": pack.N07.protocol,
+        "source_commit": upstream["source_commit"],
+        "centers_sha256": pack.N10_CENTERS_SHA,
+        "execution_manifest_sha256": upstream["execution_manifest_sha256"],
+        "dev_plan_sha256": upstream["dev_plan_sha256"],
+        "frozen_centers": {"M": list(pack.N10_THETA)},
+        "selection": {"selected_candidate": "A", "M_passed_all_required_gates": False},
+        "games": 2560,
+        "paired_scenes": 512,
+        "table_seed_blocks": 128,
+    }
+    original_execution = {
+        "status": "PASS",
+        "protocol": pack.N07.protocol,
+        "source_commit": upstream["source_commit"],
+        "s0m_checkpoint_sha256": pack.WEIGHT_SHA["s0M"],
+    }
+    closed = {
+        "status": "PASS",
+        "source_commit": upstream["source_commit"],
+        "phase": "all",
+        "generations": 24,
+        "domain_totals": {
+            "train": {"complete_double_blocks": 144, "actual_complete_games": 2880},
+            "dev": {"complete_double_blocks": 128, "actual_complete_games": 2560},
+        },
+    }
+    docs = {pack.N07.summary: old, pack.CLOSED: closed, pack.MANIFEST: original_execution}
+    monkeypatch.setattr(pack, "paired_json", lambda roots, path, expected: (docs[path], expected))
+    payload = tmp_path / "synthetic-mirror.json"
+    payload.write_bytes(b"{}")
+    monkeypatch.setattr(pack, "pair", lambda roots, path, expected: (payload, expected))
+    monkeypatch.setattr(
+        pack, "read_theta", lambda *args: (list(pack.N10_THETA), pack.N10_CENTERS_SHA)
+    )
+
+    def promotion(*args: object) -> None:
+        pytest.fail("N10 never calls N07's original promotion gate")
+
+    monkeypatch.setattr(pack, "validate_n07", promotion)
+    theta, frozen, payloads = pack.n10_frozen_median(summary, execution)
+    assert theta == list(pack.N10_THETA) and frozen is original_execution
+    assert pack.N10_N07_SUMMARY in payloads and pack.N10_CENTERS in payloads
+    assert old["selection"]["selected_candidate"] == "A"
+    summary["n07_summary_sha256"] = "9" * 64
+    with pytest.raises(ValueError, match="N07 source binding"):
+        pack.n10_frozen_median(summary, execution)
+
+
+def test_n10_launcher_requires_its_own_evidence_and_http_pins(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    summary, execution, closed = n10_documents()
+    docs = {
+        "evidence/selection-summary.json": summary,
+        "evidence/execution-manifest.json": execution,
+        "evidence/native-exit.json": closed,
+    }
+    for name, doc in docs.items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(pack.encoded(doc))
+    monkeypatch.setattr(launch, "bundle_file", lambda name: tmp_path / name)
+    descriptor = {
+        "schema": 1,
+        "candidate": "N10_M",
+        "source_commit": summary["source_commit"],
+        "selection_sha256": "a" * 64,
+        "theta": list(pack.N10_THETA),
+        "weights": {"s0M": {"path": "s0M.pt", "sha256": pack.WEIGHT_SHA["s0M"]}},
+        "config": {"path": "ppo_config.json", "sha256": pack.CONFIG_SHA},
+        "policy_sources": {},
+        "qualification_scope": "N10 independent confirmation",
+    }
+    required = launch.n10_requirements(descriptor)
+    assert required[pack.N10_N07_SUMMARY] == summary["n07_summary_sha256"]
+    assert required[pack.N10_CENTERS] == pack.N10_CENTERS_SHA
+    assert launch.PORTS["N10_M"] == 8775
+    bad = {**descriptor, "theta": ["0"] * 8}
+    with pytest.raises(ValueError, match="accepted confirmation"):
+        launch.n10_requirements(bad)
+    # Exercise the HTTP harness metadata without opening a socket or loading a model.
+    for name, data in (("s0M.pt", b"synthetic"), ("ppo_config.json", b"{}")):
+        (tmp_path / name).write_bytes(data)
+    descriptor["weights"]["s0M"]["sha256"] = pack.fingerprint(b"synthetic")
+    descriptor["config"]["sha256"] = pack.fingerprint(b"{}")
+    data = pack.encoded(descriptor)
+    (tmp_path / "candidate-descriptor.json").write_bytes(data)
+    pins = http_check.candidate_pins(
+        tmp_path, Path("candidate-descriptor.json"), "N10_M", pack.fingerprint(data)
+    )
+    assert pins["model_id"] == "N10_M"
+    assert pins["action_selection"] == "public_theta_masked_argmax"
+    assert set(pins["member_checkpoint_sha256"]) == {"s0M"}
 
 
 def test_mirrored_input_refuses_alias_and_changed_content(tmp_path: Path) -> None:

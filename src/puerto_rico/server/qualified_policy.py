@@ -230,7 +230,7 @@ class QualifiedPolicyProvider:
         ):
             raise ValueError("unsupported qualified runtime descriptor")
         candidate = descriptor["candidate"]
-        if candidate not in ("N07_M", "N08_Y", "N08_V", "N09_P"):
+        if candidate not in ("N07_M", "N08_Y", "N08_V", "N09_P", "N10_M"):
             raise ValueError("unknown qualified playable candidate")
         self._base_arm = descriptor["base_policy"] if n09 else candidate[-1]
         if self._base_arm not in ("A", "M", "Y", "V"):

@@ -46,6 +46,14 @@ CORE_N08 = "evidence/n08-ensemble-core-summary.json"
 N08_INCUMBENT = "evidence/incumbent-selection.json"
 N09_ADMISSION = "evidence/production-admission.json"
 N09_BASE = "evidence/incumbent-selection.json"
+N10_TABLES = ("T_S", "T_X")
+N10_CENTERS_SHA = "4fe716f486bec886f4ecb88c9aa31bad18778bc0b57d5c0da9613449df771320"
+N10_THETA = ("-13/20", "13/5", "39/20", "0", "-143/40", "39/20", "-91/20", "-39/20")
+N10_N07_SUMMARY = "evidence/n07-raw-summary.json"
+N10_N07_EXIT = "evidence/n07-native-exit.json"
+N10_N07_EXECUTION = "evidence/n07-execution-manifest.json"
+N10_N07_DEV_PLAN = "evidence/n07-dev-plan.json"
+N10_CENTERS = "evidence/centers.json"
 HexSha = str
 Document = dict[str, Any]
 Roots = tuple[Path, Path]
@@ -89,7 +97,15 @@ N09 = Study(
     ("s0M",),
     ("scripts/n09_settler_policy.py", "experiment_ops/core.py", *N07.policy_sources),
 )
-STUDIES = {"N07_M": N07, "N08_Y": N08, "N08_V": N08, "N09_P": N09}
+N10 = Study(
+    "pr-final-20261202-economic-confirm-n10",
+    "FINAL_PROJECT_20261214_N10_ECONOMIC_CONFIRM",
+    Path("F:/CodexWorktrees/puertorico-final-n10-economic-confirm/puertorico"),
+    "evidence/n10-economic-summary.json",
+    N07.members,
+    N07.policy_sources,
+)
+STUDIES = {"N07_M": N07, "N08_Y": N08, "N08_V": N08, "N09_P": N09, "N10_M": N10}
 
 
 def roots_for(name: str) -> Roots:
@@ -146,8 +162,10 @@ def exact_domain(row: Document, domain: str, blocks: int, games: int) -> None:
         raise ValueError(f"The native exit does not confirm complete {domain} results")
 
 
-def check_inventory(rows: list[Document], domain: str, count: int, *, prefix: str) -> None:
-    expected = {(table, i) for table in TABLES for i in range(count)}
+def check_inventory(
+    rows: list[Document], domain: str, count: int, *, prefix: str, tables: tuple[str, ...] = TABLES
+) -> None:
+    expected = {(table, i) for table in tables for i in range(count)}
     actual = {(row["table"], row["seed_index"]) for row in rows}
     if len(rows) != len(expected) or actual != expected:
         raise ValueError(f"Missing or duplicate complete {domain} seed blocks")
@@ -207,6 +225,36 @@ def validate_n07(summary: Document, closed: Document) -> int:
     exact_domain(closed, "dev", 128, games)
     check_inventory(summary["inventory"], "dev", 32, prefix=f"{N07.protocol}/dev")
     return games
+
+
+def validate_n10(summary: Document, closed: Document) -> int:
+    selection = summary["selection"]
+    if (
+        summary["protocol"] != N10.protocol
+        or summary["arms"] != ["A", "M"]
+        or tuple(summary["frozen_theta"]) != N10_THETA
+        or summary["centers_sha256"] != N10_CENTERS_SHA
+        or summary["s0m_checkpoint_sha256"] != WEIGHT_SHA["s0M"]
+        or (
+            summary["games"],
+            summary["paired_scenes"],
+            summary["table_seed_blocks"],
+            summary["seed_blocks"],
+        )
+        != (1536, 768, 192, 96)
+        or selection["selected_candidate"] != "M"
+        or selection["M_passed_all_required_gates"] is not True
+        or any(selection[key]["passed"] is not True for key in ("primary", "retention", "product"))
+    ):
+        raise ValueError(
+            "N10 M requires its complete independent DEV qualification and frozen median"
+        )
+    verify_closed(closed, summary["source_commit"])
+    if closed["phase"] != "all" or closed.get("unknown") != [] or closed.get("survivors") != []:
+        raise ValueError("N10 must have a complete native exit")
+    exact_domain(closed, "dev", 192, 1536)
+    check_inventory(summary["inventory"], "dev", 96, prefix=N10.protocol, tables=N10_TABLES)
+    return 1536
 
 
 def validate_n08(arm: str, final: Document, core: Document, incumbent: Document) -> int:
@@ -466,6 +514,77 @@ def verify_trained_generation(roots: Roots, receipt: Document) -> None:
         raise ValueError("N07 generation game slots are incomplete")
 
 
+def n10_frozen_median(
+    summary: Document, execution: Document
+) -> tuple[list[str], Document, dict[str, bytes]]:
+    upstream = execution["n07"]
+    expected = {
+        "source_commit": summary["n07_source_commit"],
+        "centers_sha256": N10_CENTERS_SHA,
+        "summary_sha256": summary["n07_summary_sha256"],
+        "native_exit_sha256": summary["n07_native_exit_sha256"],
+    }
+    if any(upstream[key] != value for key, value in expected.items()):
+        raise ValueError("N10 result and execution disagree on the N07 source binding")
+    roots = roots_for(N07.artifact)
+    old, _ = paired_json(roots, N07.summary, upstream["summary_sha256"])
+    closed, _ = paired_json(roots, CLOSED, upstream["native_exit_sha256"])
+    original_execution, _ = paired_json(roots, MANIFEST, upstream["execution_manifest_sha256"])
+    old_commit = upstream["source_commit"]
+    verify_closed(closed, old_commit)
+    if (
+        (old["protocol"], original_execution["protocol"]) != (N07.protocol, N07.protocol)
+        or (old["source_commit"], original_execution["source_commit"]) != (old_commit, old_commit)
+        or original_execution["status"] != "PASS"
+        or original_execution["s0m_checkpoint_sha256"] != WEIGHT_SHA["s0M"]
+        or old["centers_sha256"] != N10_CENTERS_SHA
+        or old["execution_manifest_sha256"] != upstream["execution_manifest_sha256"]
+        or old["dev_plan_sha256"] != upstream["dev_plan_sha256"]
+        or tuple(old["frozen_centers"]["M"]) != N10_THETA
+        or old["selection"]["selected_candidate"] != "A"
+        or (old["games"], old["paired_scenes"], old["table_seed_blocks"]) != (2560, 512, 128)
+        or (closed["phase"], closed["generations"]) != ("all", 24)
+    ):
+        raise ValueError("N10 requires the exact closed N07 study with its original A decision")
+    exact_domain(closed, "train", 144, 2880)
+    exact_domain(closed, "dev", 128, 2560)
+    theta, centers_sha = read_theta(roots, old, old_commit)
+    if tuple(theta) != N10_THETA or centers_sha != N10_CENTERS_SHA:
+        raise ValueError("N10 inference coefficients differ from the frozen N07 median")
+    paths = {
+        N10_N07_SUMMARY: (N07.summary, upstream["summary_sha256"]),
+        N10_N07_EXIT: (CLOSED, upstream["native_exit_sha256"]),
+        N10_N07_EXECUTION: (MANIFEST, upstream["execution_manifest_sha256"]),
+        N10_N07_DEV_PLAN: ("evidence/dev-plan.json", upstream["dev_plan_sha256"]),
+        N10_CENTERS: ("search/centers.json", N10_CENTERS_SHA),
+    }
+    return (
+        theta,
+        original_execution,
+        {
+            alias: pair(roots, original, fingerprint)[0].read_bytes()
+            for alias, (original, fingerprint) in paths.items()
+        },
+    )
+
+
+def n10_policy_source(
+    commit: str, relative: str, original_execution: Document
+) -> tuple[bytes, str]:
+    old_commit = original_execution["source_commit"]
+    raw = original_execution["sources"][relative]
+    expected = raw["sha256"] if isinstance(raw, dict) else raw
+    source = within(N07.checkout, relative).read_bytes()
+    old_blob = git(N07.checkout, "show", f"{old_commit}:{relative}")
+    if (
+        fingerprint(source) != expected
+        or source.replace(b"\r\n", b"\n") != old_blob
+        or git(N10.checkout, "show", f"{commit}:{relative}") != old_blob
+    ):
+        raise ValueError(f"N10 policy does not match the immutable N07 kernel: {relative}")
+    return source, expected
+
+
 @dataclass(frozen=True)
 class Approved:
     descriptor: Document
@@ -489,6 +608,7 @@ def qualify(candidate: str, summary_sha: HexSha, native_exit_sha: HexSha) -> App
     source_binding = summary
     base = None
     prior_sources = {}
+    original_execution = None
     members, policy_files = study.members, study.policy_sources
     if candidate == "N07_M":
         games = validate_n07(summary, closed)
@@ -516,6 +636,8 @@ def qualify(candidate: str, summary_sha: HexSha, native_exit_sha: HexSha) -> App
         extra["experiment_ops/__init__.py"] = git(
             study.checkout, "show", f"{commit}:experiment_ops/__init__.py"
         )
+    elif candidate == "N10_M":
+        games = validate_n10(summary, closed)
     else:
         core, _ = paired_json(roots, CORE_N08, summary["core_summary_sha256"])
         incumbent, _ = paired_json(roots, N08_INCUMBENT, summary["incumbent_selection_sha256"])
@@ -552,6 +674,53 @@ def qualify(candidate: str, summary_sha: HexSha, native_exit_sha: HexSha) -> App
     if study == N07:
         if execution["s0m_checkpoint_sha256"] != WEIGHT_SHA["s0M"]:
             raise ValueError("N07 checkpoint differs from the frozen s0M")
+    elif study == N10:
+        admission, _ = paired_json(roots, N09_ADMISSION, summary["production_admission_sha256"])
+        if (
+            execution["checkpoint_sha256"] != WEIGHT_SHA["s0M"]
+            or execution["config_sha256"] != CONFIG_SHA
+            or tuple(execution["frozen_theta"]) != N10_THETA
+            or execution["teacher"] is not False
+            or execution["arms"] != ["A", "M"]
+            or execution["budget"]
+            != {"dev_games": 1536, "dev_pairs": 768, "table_seed_blocks": 192}
+            or qualification.get("real_games", 0) < 2
+            or qualification["real_games"] != 2 * qualification["real_pairs"]
+            or qualification["real_pairs"] != len(qualification["cases"])
+            or qualification["case_source"] != "archived N07 DEV, native rerun of frozen A/M"
+            or {case["table"] for case in qualification["cases"]} != set(N10_TABLES)
+            or any(
+                qualification[key] != summary[key]
+                for key in (
+                    "n07_source_commit",
+                    "n07_summary_sha256",
+                    "n07_native_exit_sha256",
+                    "centers_sha256",
+                    "s0m_checkpoint_sha256",
+                    "runner_sha256_lf",
+                )
+            )
+            or admission.get("status") != "PASS"
+            or admission["n07"] != execution["n07"]
+            or admission["frozen_theta"] != execution["frozen_theta"]
+            or any(
+                admission.get(key) != summary[key]
+                for key in (
+                    "protocol",
+                    "source_commit",
+                    "execution_manifest_sha256",
+                    "qualification_sha256",
+                )
+            )
+        ):
+            raise ValueError(
+                "N10 production and qualification do not match the frozen source and model"
+            )
+        theta, original_execution, dependencies = n10_frozen_median(summary, execution)
+        extra.update(dependencies)
+        extra[N09_ADMISSION] = pair(roots, N09_ADMISSION, summary["production_admission_sha256"])[
+            0
+        ].read_bytes()
     elif execution["checkpoint_sha256"] != WEIGHT_SHA or execution["config_sha256"] != CONFIG_SHA:
         raise ValueError("Frozen ensemble checkpoint weights or shared config differ")
     if study == N09 and (
@@ -575,6 +744,11 @@ def qualify(candidate: str, summary_sha: HexSha, native_exit_sha: HexSha) -> App
     inputs[config["path"]] = pair(model_roots, "ppo_config.json", CONFIG_SHA)[0].read_bytes()
     policy_sources = {}
     for relative in policy_files:
+        if original_execution is not None:
+            inputs[relative], policy_sources[relative] = n10_policy_source(
+                commit, relative, original_execution
+            )
+            continue
         if study == N09:
             source, expected = n09_policy_source(
                 study,
@@ -605,7 +779,11 @@ def qualify(candidate: str, summary_sha: HexSha, native_exit_sha: HexSha) -> App
         "policy_sources": policy_sources,
         "selection_sha256": summary_sha,
         "source_commit": commit,
-        "qualification_scope": f"{candidate} qualified teacher-off matched four-seat DEV games",
+        "qualification_scope": (
+            "N10 independent teacher-off paired confirmation against raw s0M"
+            if study == N10
+            else f"{candidate} qualified teacher-off matched four-seat DEV games"
+        ),
     }
     if base is not None:
         descriptor["base_policy"] = base

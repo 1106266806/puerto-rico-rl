@@ -83,7 +83,40 @@ def _candidate_module(name: str, **values: Any) -> ModuleType:
     return result
 
 
-def test_n07_routes_only_registered_current_view(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_n10_reuses_theta_with_independent_evidence_and_save_identity(
+    tmp_path: Path, descriptor: dict[str, Any]
+) -> None:
+    n07 = qualified.build_qualified_provider(tmp_path, descriptor)
+    confirmation = {
+        **descriptor,
+        "candidate": "N10_M",
+        "selection_sha256": "c" * 64,
+        "source_commit": "d" * 40,
+        "qualification_scope": "N10 independent confirmation DEV",
+    }
+    n10 = qualified.build_qualified_provider(tmp_path, confirmation)
+    original, confirmed = n07.identity(), n10.identity()
+    for key in (
+        "checkpoint_sha256",
+        "member_checkpoint_sha256",
+        "config_sha256",
+        "action_selection",
+    ):
+        assert confirmed[key] == original[key]
+    assert n10._theta == n07._theta == (0.0,) * 7 + (0.5,)
+    assert confirmed["model_id"] == "N10_M"
+    assert confirmed["selection_sha256"] == "C" * 64
+    assert confirmed["source_commit"] == "d" * 40
+    assert confirmed["evaluation_scope"] == "N10 independent confirmation DEV"
+    assert confirmed["runtime_descriptor_sha256"] != original["runtime_descriptor_sha256"]
+    with pytest.raises(ValueError, match="coefficients"):
+        qualified.build_qualified_provider(tmp_path, {**confirmation, "theta": None})
+
+
+@pytest.mark.parametrize("candidate", ("N07_M", "N10_M"))
+def test_theta_policy_routes_only_registered_current_view(
+    candidate: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     role = DecisionKind.CHOOSE_ROLE
     trader = DecisionKind.CHOOSE_GOOD_OR_PASS
     storage = DecisionKind.STORAGE_PLAN
@@ -101,7 +134,7 @@ def test_n07_routes_only_registered_current_view(monkeypatch: pytest.MonkeyPatch
     kernel = _candidate_module(
         "n07", INTERVENTION_DECISIONS=(role, trader), select_public_action=choose
     )
-    policy = qualified.QualifiedPolicy("N07_M", {"s0M": base}, kernel, (0.25,) * 8)
+    policy = qualified.QualifiedPolicy(candidate, {"s0M": base}, kernel, (0.25,) * 8)
     monkeypatch.setattr(
         policy, "_forward", lambda *_: (2, {"s0M": np.array([0, 2, 4], np.float32)})
     )

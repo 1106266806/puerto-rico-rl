@@ -28,7 +28,7 @@ from puerto_rico.server.session_journal import canonical, read_verified, write_o
 API = "/api/human-games"
 MIN_FREE_RAM = 6 * 2**30
 RESPONSE_LIMIT = 64 * 2**20
-CANDIDATES = ("N07_M", "N08_Y", "N08_V", "N09_P")
+CANDIDATES = ("N07_M", "N08_Y", "N08_V", "N09_P", "N10_M")
 N09_BASES = ("A", "M", "Y", "V")
 N09_PROTOCOL = "pr-final-20261202-settler-capacity-n9"
 N09_SOURCES = {
@@ -228,7 +228,7 @@ def candidate_pins(
     elif base is not None:
         raise ValueError("explicit base selection applies only to N09_P")
     entries = descriptor["weights"]
-    want_single = candidate == "N07_M" or (n09 and base in ("A", "M"))
+    want_single = candidate in ("N07_M", "N10_M") or (n09 and base in ("A", "M"))
     wanted_members = {"s0M"} if want_single else {"s0M", "s1M", "s2M"}
     demand(set(entries) == wanted_members, "frozen descriptor has the wrong members")
     weights = {}
@@ -259,7 +259,9 @@ def candidate_pins(
         "device": "cpu",
         "inference_mode": "deterministic",
         "action_selection": (
-            "public_theta_masked_argmax" if candidate == "N07_M" else "masked_fp64_soft_vote"
+            "public_theta_masked_argmax"
+            if candidate in ("N07_M", "N10_M")
+            else "masked_fp64_soft_vote"
         ),
     }
     if n09:
