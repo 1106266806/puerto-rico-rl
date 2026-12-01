@@ -4,7 +4,7 @@
 
 ## 现在能交付什么
 
-- **可玩基线是 F21 r0A。** 在当前 `basic-4p-v2` 引擎上，已通过项目真实人机 API 走完一局并导出回放。测试在真人席放置脚本，三个 AI 席加载真实冻结权重；逐步验证对手秘密 VP 与未来牌堆的可见性，重演到相同终局并从对局档案恢复。连同回放和可见性单测，合计 9 项通过。主工作树的 `/human` 可用作 1 人 + 3 AI 入口。核对该局原始文件时发现，会话清单把实际使用的 v2 记成了 v1。已派给 Sol 修复并登记新旧存档恢复测试。另一个可自由选模型和安排 3 人 + 1 AI 的 `/battle` 运行 v1，且旧展示模式会向真人显示所有人的筹码 VP。12 月 3 日前验收 v2 演示路线、按席隐藏筹码和正确的版本证据，再采集正式真人对局。[人机测试](../tests/integration/test_human_policy_session.py) · [会话创建与恢复](../src/puerto_rico/server/human_session.py) · [启动说明](../docs/human-play.md)
+- **可玩基线是 F21 r0A。** 当前 `basic-4p-v2` 版本支持 1 人 + 3 AI。一次完整 API 测试用脚本代打真人席，三个对手加载真实冻结权重。测试检查了对手秘密 VP 和未来牌堆的可见性，并从存档恢复、重放到相同终局。连同回放和可见性单测，共 9 项通过。审计发现旧入口的会话清单将 v2 记成 v1，Sol 在独立分支修复后做成了可双击包，新局使用独立存档。另一个可安排 3 人 + 1 AI 的 `/battle` 运行 v1，旧展示设置会向真人显示所有人的筹码 VP。若期末采用这一阵容，12 月 3 日前须验证 v2、按席隐藏筹码和回放，再采集真人样本。[本机 v2 启动器](../runs/final_project_20261214/playable-v2/Start-Puerto-Rico-v2.cmd) · [启动说明](../runs/final_project_20261214/playable-v2/开始使用.md) · [人机测试](../tests/integration/test_human_policy_session.py)
 - **保底模型已有可解释的历史成绩。** 按旧报告的 72 个相同游戏种子、四座轮换，从 D/F 两份原始终局核对了 864 个四座事务、3,456 局。下表只描述旧 v1 较量。E 是三个内置规则专家，M2 混入 Strategic，S 是三个 Strategic；E 与本夜的 Evolver 强压力桌不同。F21 r0A 源权重及备份的 SHA-256 均为 `580cbf55…2a6d349`，可选桌上的导出权重也与其登记值相符。F21 M 家族的三个终点各有独立权重，已核对 D/F 三份权重及推理配置。[历史对局报告](162_F21_MIXED_REPAIR_RECHECK_REPORT.md) · [桌型与种子定义](../docs/f21-recheck-protocol.md)
 
 | 历史 v1 桌型 | F21 r0A 平均名次 | F21 r0A 第一名率（含并列） | F21 M 三终点平均名次 |
@@ -57,3 +57,10 @@ Sol 是唯一训练派发者。当前聊天按独立原始文件和新回放审�
 ## 课程报告的最小可交付版本
 
 一份可在同规则下试玩的模型、一张三类桌型的完整对局结果表、一项具备冻结对照的学习实验、两份可重放的对局和一个证据索引。报告依次回答研究问题、可见信息与策略方法、配对设计、结果与局限。无论实验结果正、负或未决，都可按已完成证据形成完整报告。课程提案中的学习人类棋谱属于单独问题，最终真人评测集留作检验。[课程提案](../runs/course_proposal/v3/Proposal-3036842492+3036842155+3036841436+3036841943.pdf) · [本次任务](../prompts/prompt200_FINAL_PROJECT_PLAN_AND_NIGHT_AUDIT.md)
+
+## 首夜独立复核记录
+
+- **v2 常规桌首批。** r0A 对三个 Strategic 跑完 12 个新游戏种子、每种子四座，共 48 局。独立从 D/F 原件按终局 VP 和并列时的钱币与货物重新排名。平均名次 2.292，分摊首位率 29.17%，焦点相对三对手平均分差 +1.257 VP。用 12 个种子块有放回重采样 20,000 次（随机数种子 20261201），平均名次的描述性 95% 区间为 1.94–2.67，首位率为 14.6%–43.8%。事前指定的第一种子、第一座由语义动作重演，终局哈希为 `efcb07ac…6b1f79ad1`。这是已知桌型的开发基准。[逐局核验摘要](../runs/final_project_20261214/night01/audit-strategic-first-tranche.json)
+- **v2 会话版本修复。** Sol 在独立开发分支 `codex/final-human-session-ruleset` 提交 `7eeba84`。新会话从引擎读取规则版本。独立对照修复前后的两份完整日志后，845 个操作的行动人和动作逐一相同。按修复后会话的规则和合法掩码重演，对应 302 个语义动作，四座得分为 45 / 39 / 51 / 27，终局哈希 `67e9e9fc2a852b99dca9a25b208da4fb3f89ea1e53d4c668e2be5e9835540585`。这局真人席由测试策略代打，计为产品验收。修复端还验证了真正 v1 的存档会被保留供原引擎使用。[验收凭证](../runs/final_project_20261214/night01/session-evidence/formal-r0a-replay.json) · [旧存档保护](../runs/final_project_20261214/night01/session-evidence/archived-v1/after.json)
+- **双击包独立整局。** 将 104 个包文件从交付目录复制到一个空目录，分别核验两份文件的 SHA，包清单 SHA-256 为 `09ce25ad02051f1c3060ee041ad75054944ed3f45cebd2d7dd1e64868c91beef`。用包内原样的 Windows 启动器运行，验证页面、JS 和 CSS，经过真实 HTTP 新建对局，从人类可见合法动作中代打 179 步。三个 AI 席加载了登记的 r0A。整局有 770 个微步、242 个语义动作，按当前 v2 独立重放得到 24 / 15 / 24 / 28 和相同终局哈希 `192b0d44…42ce94f`。此次验收使用隔离的玩家存档。两次模拟人机整局均不计入真人样本。[HTTP 与回放验收](../runs/final_project_20261214/night01/audit-playable/human-a591ce8255194b49b71818d1d04a0ee5-receipt.json) · [可重演的第二局](../runs/final_project_20261214/night01/audit-playable/human-a591ce8255194b49b71818d1d04a0ee5-replay.json)
+- **可恢复的交付件。** 已将 104 个文件和清单打成 3,035,068 字节的干净 ZIP，逐项解压比对内容。ZIP、清单和上述验收的回执与回放分别在 D 盘主资产与 F 盘备份逐文件核对，位于 `FINAL_PROJECT_20261214_PLAYABLE_V2_R0A`。ZIP 的 SHA-256 为 `6ea4f76e34f200322aec6d61331019153c3f65e6311477286c08ae7c8e844751`。包附带模型与网页，运行依赖见清单。[F 盘备用包](../PuertoRicoArtifactBackup/FINAL_PROJECT_20261214_PLAYABLE_V2_R0A/Puerto-Rico-v2-F21-r0A.zip)
