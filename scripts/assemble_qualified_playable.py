@@ -44,6 +44,8 @@ CLOSED = "evidence/native-exit.json"
 TABLES = ("T_S", "T_X", "T_E", "T_E6")
 CORE_N08 = "evidence/n08-ensemble-core-summary.json"
 N08_INCUMBENT = "evidence/incumbent-selection.json"
+N09_ADMISSION = "evidence/production-admission.json"
+N09_BASE = "evidence/incumbent-selection.json"
 HexSha = str
 Document = dict[str, Any]
 Roots = tuple[Path, Path]
@@ -79,7 +81,15 @@ N08 = Study(
     tuple(WEIGHT_SHA),
     ("scripts/n08_ensemble_policy.py",),
 )
-STUDIES = {"N07_M": N07, "N08_Y": N08, "N08_V": N08}
+N09 = Study(
+    "pr-final-20261202-settler-capacity-n9",
+    "FINAL_PROJECT_20261214_N09_SETTLER_CAPACITY",
+    Path("F:/CodexWorktrees/puertorico-final-n09-settler-capacity/puertorico"),
+    "evidence/n09-settler-summary.json",
+    ("s0M",),
+    ("scripts/n09_settler_policy.py", "experiment_ops/core.py", *N07.policy_sources),
+)
+STUDIES = {"N07_M": N07, "N08_Y": N08, "N08_V": N08, "N09_P": N09}
 
 
 def roots_for(name: str) -> Roots:
@@ -241,6 +251,120 @@ def validate_n08(arm: str, final: Document, core: Document, incumbent: Document)
     return 2304 + supplement
 
 
+def validate_n09(
+    summary: Document, closed: Document, admission: Document, incumbent: Document
+) -> str:
+    decision = summary["selection"]
+    base = incumbent["selected_incumbent"]
+    if (
+        (
+            summary["games"],
+            summary["paired_scenes"],
+            summary["table_seed_blocks"],
+            summary["seed_blocks"],
+        )
+        != (1536, 768, 192, 48)
+        or summary["arms"] != ["A", "P"]
+        or decision["selected_candidate"] != "P"
+        or decision["P_passed_all_required_gates"] is not True
+        or any(decision[key]["passed"] is not True for key in ("primary", "retention", "product"))
+        or closed["phase"] != "all"
+    ):
+        raise ValueError("N09 P needs every frozen candidate gate and complete closure")
+    if (
+        base not in ("A", "M", "Y", "V")
+        or (base != "M") != (incumbent["theta"] is None)
+        or (admission["selected_incumbent"], summary["selected_incumbent"]) != (base, base)
+        or (admission["status"], incumbent["status"]) != ("PASS", "PASS")
+        or (admission["protocol"], incumbent["protocol"]) != (N09.protocol, N09.protocol)
+        or admission["source_commit"] != summary["source_commit"]
+        or any(
+            admission[key] != summary[key]
+            for key in (
+                "execution_manifest_sha256",
+                "qualification_sha256",
+                "incumbent_selection_sha256",
+            )
+        )
+    ):
+        raise ValueError("N09 production and released policy must share one verified frozen base")
+    exact_domain(closed, "dev", 192, 1536)
+    check_inventory(summary["inventory"], "dev", 48, prefix=N09.protocol)
+    return base
+
+
+def n09_n07_provenance(incumbent: Document) -> tuple[list[str] | None, dict[str, Any]]:
+    upstream = incumbent["n07"]
+    base = incumbent["selected_incumbent"]
+    roots = roots_for(N07.artifact)
+    summary, _ = paired_json(roots, N07.summary, upstream["summary_sha256"])
+    closed, _ = paired_json(roots, CLOSED, upstream["native_exit_sha256"])
+    verify_closed(closed, upstream["source_commit"])
+    execution, _ = paired_json(roots, MANIFEST, summary["execution_manifest_sha256"])
+    if (
+        summary["protocol"] != N07.protocol
+        or execution["protocol"] != N07.protocol
+        or execution["status"] != "PASS"
+        or (summary["source_commit"], execution["source_commit"])
+        != (upstream["source_commit"],) * 2
+        or summary["selection"]["selected_candidate"] != upstream["candidate"]
+        or (base in ("A", "M") and upstream["candidate"] != base)
+        or summary["centers_sha256"] != upstream["centers_sha256"]
+        or closed["phase"] != "all"
+        or closed["generations"] != 24
+    ):
+        raise ValueError("N09 base depends on the exact closed N07 coefficients and kernel lineage")
+    exact_domain(closed, "train", 144, 2880)
+    exact_domain(closed, "dev", 128, summary["games"])
+    if base != "M":
+        return None, execution["sources"]
+    validate_n07(summary, closed)
+    theta, _ = read_theta(roots, summary, upstream["source_commit"])
+    if incumbent["theta"] != theta:
+        raise ValueError("N09 base contains different coefficients from its frozen N07 M")
+    return theta, execution["sources"]
+
+
+def verify_n09_ensemble_base(incumbent: Document) -> None:
+    upstream = incumbent["n08"]
+    roots = roots_for(N08.artifact)
+    core, _ = paired_json(roots, CORE_N08, upstream["core_summary_sha256"])
+    final, _ = paired_json(roots, N08.summary, upstream["final_summary_sha256"])
+    closed, _ = paired_json(roots, CLOSED, upstream["native_exit_sha256"])
+    verified_base, _ = paired_json(roots, N08_INCUMBENT, final["incumbent_selection_sha256"])
+    base = incumbent["selected_incumbent"]
+    verify_closed(closed, upstream["source_commit"])
+    if (
+        final["protocol"] != N08.protocol
+        or (final["source_commit"], core["source_commit"]) != (upstream["source_commit"],) * 2
+        or final["core_summary_sha256"] != upstream["core_summary_sha256"]
+        or upstream["core_candidate"] != base
+        or closed["phase"] != "all"
+    ):
+        raise ValueError("N09 ensemble base does not bind to a closed N08 replacement")
+    validate_n08(base, final, core, verified_base)
+    exact_domain(closed, "dev", 192, 2304)
+    supplemental = final["supplement_games"]
+    exact_domain(closed, "supplement", supplemental // 4, supplemental)
+
+
+def n09_policy_source(
+    study: Study, commit: str, relative: str, sources: Document, prior_sources: Document
+) -> tuple[bytes, str]:
+    blob = git(study.checkout, "show", f"{commit}:{relative}")
+    checkout = within(study.checkout, relative).read_bytes()
+    if checkout.replace(b"\r\n", b"\n") != blob:
+        raise ValueError(f"N09 packaged source differs from the admitted Git object: {relative}")
+    if relative == "experiment_ops/core.py" and relative not in sources:
+        return blob, fingerprint(blob)
+    recorded = sources[relative] if relative in sources else prior_sources[relative]
+    expected = recorded["sha256"] if isinstance(recorded, dict) else recorded
+    for data in (checkout, blob, blob.replace(b"\n", b"\r\n")):
+        if fingerprint(data) == expected:
+            return data, expected
+    raise ValueError(f"N09 packaged source differs from the frozen dependency checksum: {relative}")
+
+
 def read_theta(roots: Roots, summary: Document, commit: str) -> tuple[list[str], HexSha]:
     centers, centers_sha = paired_json(roots, "search/centers.json", summary["centers_sha256"])
     dev_plan, _ = paired_json(roots, "evidence/dev-plan.json", summary["dev_plan_sha256"])
@@ -363,12 +487,35 @@ def qualify(candidate: str, summary_sha: HexSha, native_exit_sha: HexSha) -> App
     theta = None
     extra = {}
     source_binding = summary
+    base = None
+    prior_sources = {}
+    members, policy_files = study.members, study.policy_sources
     if candidate == "N07_M":
         games = validate_n07(summary, closed)
         theta, centers_sha = read_theta(roots, summary, commit)
         extra["evidence/centers.json"] = pair(roots, "search/centers.json", centers_sha)[
             0
         ].read_bytes()
+    elif candidate == "N09_P":
+        admission, _ = paired_json(roots, N09_ADMISSION, summary["production_admission_sha256"])
+        incumbent, _ = paired_json(roots, N09_BASE, summary["incumbent_selection_sha256"])
+        base = validate_n09(summary, closed, admission, incumbent)
+        theta, prior_sources = n09_n07_provenance(incumbent)
+        if base in ("Y", "V"):
+            verify_n09_ensemble_base(incumbent)
+            members, policy_files = N08.members, (*policy_files, *N08.policy_sources)
+        games = summary["games"]
+        if summary["checkpoint_sha256"] != {name: WEIGHT_SHA[name] for name in members}:
+            raise ValueError("N09 summary model inventory differs from its admitted base policy")
+        extra[N09_ADMISSION] = pair(roots, N09_ADMISSION, summary["production_admission_sha256"])[
+            0
+        ].read_bytes()
+        extra[N09_BASE] = pair(roots, N09_BASE, summary["incumbent_selection_sha256"])[
+            0
+        ].read_bytes()
+        extra["experiment_ops/__init__.py"] = git(
+            study.checkout, "show", f"{commit}:experiment_ops/__init__.py"
+        )
     else:
         core, _ = paired_json(roots, CORE_N08, summary["core_summary_sha256"])
         incumbent, _ = paired_json(roots, N08_INCUMBENT, summary["incumbent_selection_sha256"])
@@ -406,10 +553,18 @@ def qualify(candidate: str, summary_sha: HexSha, native_exit_sha: HexSha) -> App
         if execution["s0m_checkpoint_sha256"] != WEIGHT_SHA["s0M"]:
             raise ValueError("N07 checkpoint differs from the frozen s0M")
     elif execution["checkpoint_sha256"] != WEIGHT_SHA or execution["config_sha256"] != CONFIG_SHA:
-        raise ValueError("N08 frozen ensemble checkpoint weights or shared config differ")
+        raise ValueError("Frozen ensemble checkpoint weights or shared config differ")
+    if study == N09 and (
+        qualification["selected_incumbent"] != "A"
+        or qualification["checkpoint_sha256"] != {"s0M": WEIGHT_SHA["s0M"]}
+        or qualification["changed_pairs"] < 1
+        or qualification["real_games"] != 2 * qualification["real_pairs"]
+    ):
+        raise ValueError(
+            "N09 engineering qualification lacks a changed same-seed real Settler pair"
+        )
     weights = {
-        name: {"path": f"frozen-model/{name}.pt", "sha256": WEIGHT_SHA[name]}
-        for name in study.members
+        name: {"path": f"frozen-model/{name}.pt", "sha256": WEIGHT_SHA[name]} for name in members
     }
     model_roots = roots_for(WEIGHT_DIR)
     inputs = {
@@ -419,7 +574,17 @@ def qualify(candidate: str, summary_sha: HexSha, native_exit_sha: HexSha) -> App
     config = {"path": "frozen-model/ppo_config.json", "sha256": CONFIG_SHA}
     inputs[config["path"]] = pair(model_roots, "ppo_config.json", CONFIG_SHA)[0].read_bytes()
     policy_sources = {}
-    for relative in study.policy_sources:
+    for relative in policy_files:
+        if study == N09:
+            source, expected = n09_policy_source(
+                study,
+                commit,
+                relative,
+                execution["sources"],
+                prior_sources,
+            )
+            inputs[relative], policy_sources[relative] = source, expected
+            continue
         recorded = execution["sources"][relative]
         expected = recorded["sha256"] if isinstance(recorded, dict) else recorded
         source = within(study.checkout, relative).read_bytes()
@@ -442,6 +607,8 @@ def qualify(candidate: str, summary_sha: HexSha, native_exit_sha: HexSha) -> App
         "source_commit": commit,
         "qualification_scope": f"{candidate} qualified teacher-off matched four-seat DEV games",
     }
+    if base is not None:
+        descriptor["base_policy"] = base
     inputs.update(extra)
     inputs["evidence/selection-summary.json"] = pair(roots, study.summary, summary_sha)[
         0

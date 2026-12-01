@@ -25,7 +25,7 @@ EXPECTED_CANDIDATE = "@QUALIFIED_CANDIDATE@"
 EXPECTED_DESCRIPTOR_SHA256 = "@QUALIFIED_DESCRIPTOR_SHA256@"
 FORMAT = "local-course-playable-v2-qualified-01"
 DESCRIPTOR = "candidate-descriptor.json"
-PORTS = {"N07_M": 8771, "N08_Y": 8772, "N08_V": 8773}
+PORTS = {"N07_M": 8771, "N08_Y": 8772, "N08_V": 8773, "N09_P": 8774}
 
 
 def file_sha(path: Path) -> str:
@@ -69,6 +69,25 @@ def verified_bundle() -> tuple[dict[str, Any], dict[str, Any]]:
         **{row["path"]: row["sha256"] for row in descriptor["weights"].values()},
         **descriptor["policy_sources"],
     }
+    scaffolding = {
+        "web/index.html",
+        "scripts/__init__.py",
+        "src/puerto_rico/server/qualified_policy.py",
+    }
+    if EXPECTED_CANDIDATE == "N09_P":
+        summary = json.loads(bundle_file("evidence/selection-summary.json").read_bytes())
+        if (
+            descriptor["base_policy"] not in ("A", "M", "Y", "V")
+            or summary["selected_incumbent"] != descriptor["base_policy"]
+        ):
+            raise ValueError("N09 selection summary and its base policy differ")
+        requirements.update(
+            {
+                "evidence/production-admission.json": summary["production_admission_sha256"],
+                "evidence/incumbent-selection.json": summary["incumbent_selection_sha256"],
+            }
+        )
+        scaffolding.add("experiment_ops/__init__.py")
     verified = set()
     size = 0
     for row in manifest["files"]:
@@ -83,13 +102,7 @@ def verified_bundle() -> tuple[dict[str, Any], dict[str, Any]]:
         verified.add(name)
         size += count
     if (
-        not {
-            *requirements,
-            "web/index.html",
-            "scripts/__init__.py",
-            "src/puerto_rico/server/qualified_policy.py",
-        }
-        <= verified
+        not {*requirements, *scaffolding} <= verified
         or manifest["file_count"] != len(verified)
         or manifest["size_bytes"] != size
     ):

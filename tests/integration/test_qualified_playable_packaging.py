@@ -103,6 +103,79 @@ def test_n08_requires_final_incumbent_resolution() -> None:
         pack.validate_n08("Y", final, core, incumbent)
 
 
+def test_n09_requires_the_complete_proposal_and_one_frozen_base() -> None:
+    bindings = {
+        "execution_manifest_sha256": "a" * 64,
+        "qualification_sha256": "b" * 64,
+        "incumbent_selection_sha256": "c" * 64,
+        "source_commit": "d" * 40,
+        "selected_incumbent": "M",
+    }
+    result = {
+        **bindings,
+        "games": 1536,
+        "paired_scenes": 768,
+        "table_seed_blocks": 192,
+        "seed_blocks": 48,
+        "arms": ["A", "P"],
+        "inventory": inventory("dev", 48, pack.N09.protocol),
+        "selection": {
+            "selected_candidate": "P",
+            "P_passed_all_required_gates": True,
+            **{key: {"passed": True} for key in ("primary", "retention", "product")},
+        },
+    }
+    admission = {**bindings, "status": "PASS", "protocol": pack.N09.protocol}
+    incumbent = {
+        "status": "PASS",
+        "protocol": pack.N09.protocol,
+        "selected_incumbent": "M",
+        "theta": ["1/2"] * 8,
+    }
+    closed = {
+        "phase": "all",
+        "domain_totals": {
+            "dev": {"complete_double_blocks": 192, "actual_complete_games": 1536},
+        },
+    }
+    assert pack.validate_n09(result, closed, admission, incumbent) == "M"
+    admission["selected_incumbent"] = "Y"
+    with pytest.raises(ValueError, match="share one verified frozen base"):
+        pack.validate_n09(result, closed, admission, incumbent)
+    admission["selected_incumbent"] = "M"
+    incumbent["theta"] = None
+    with pytest.raises(ValueError, match="share one verified frozen base"):
+        pack.validate_n09(result, closed, admission, incumbent)
+    incumbent["theta"] = ["1/2"] * 8
+    closed["domain_totals"]["dev"]["actual_complete_games"] -= 8
+    with pytest.raises(ValueError, match="does not confirm complete dev"):
+        pack.validate_n09(result, closed, admission, incumbent)
+    closed["domain_totals"]["dev"]["actual_complete_games"] += 8
+    result["selection"]["selected_candidate"] = "A"
+    with pytest.raises(ValueError, match="N09 P needs every frozen candidate gate"):
+        pack.validate_n09(result, closed, admission, incumbent)
+
+
+def test_n09_inherited_kernel_uses_the_frozen_dependency_hash(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    inherited = "scripts/n03_builder_gate.py"
+    shared = tmp_path / inherited
+    shared.parent.mkdir()
+    source = b"pass\n"
+    shared.write_bytes(source.replace(b"\n", b"\r\n"))
+    study = pack.Study(pack.N09.protocol, pack.N09.artifact, tmp_path, "", (), ())
+    monkeypatch.setattr(pack, "git", lambda *args: source)
+    digest = pack.fingerprint(source)
+    assert pack.n09_policy_source(study, "a" * 40, inherited, {}, {inherited: digest}) == (
+        source,
+        digest,
+    )
+    with pytest.raises(ValueError, match="frozen dependency checksum"):
+        pack.n09_policy_source(study, "a" * 40, inherited, {}, {inherited: "b" * 64})
+
+
 def test_mirrored_input_refuses_alias_and_changed_content(tmp_path: Path) -> None:
     primary, backup = tmp_path / "D", tmp_path / "F"
     for root in (primary, backup):

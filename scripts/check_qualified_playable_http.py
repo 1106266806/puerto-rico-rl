@@ -11,6 +11,7 @@ import re
 import sys
 import time
 from collections.abc import Callable
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
@@ -27,7 +28,16 @@ from puerto_rico.server.session_journal import canonical, read_verified, write_o
 API = "/api/human-games"
 MIN_FREE_RAM = 6 * 2**30
 RESPONSE_LIMIT = 64 * 2**20
-CANDIDATES = ("N07_M", "N08_Y", "N08_V")
+CANDIDATES = ("N07_M", "N08_Y", "N08_V", "N09_P")
+N09_BASES = ("A", "M", "Y", "V")
+N09_PROTOCOL = "pr-final-20261202-settler-capacity-n9"
+N09_SOURCES = {
+    "experiment_ops/core.py",
+    "scripts/n03_builder_gate.py",
+    "scripts/n05_role_economy_policy.py",
+    "scripts/n07_public_policy.py",
+    "scripts/n09_settler_policy.py",
+}
 SECRET_KEYS = {
     "seed",
     "game_seed",
@@ -122,8 +132,86 @@ class Loopback:
         return object_json(self.call(path, payload))
 
 
+def attest_n09_provenance(package: Path, descriptor: dict[str, Any], base: str) -> None:
+    """Bind local N09 acceptance to the admitted predecessor and qualified full DEV."""
+    theta = descriptor["theta"]
+    if base == "M":
+        demand(
+            isinstance(theta, list)
+            and len(theta) == 8
+            and all(type(value) is str for value in theta),
+            "N09 M requires eight exact predecessor coefficients",
+        )
+        exact = [Fraction(value) for value in theta]
+        demand(
+            all(
+                abs(value) <= 8 and str(value) == raw
+                for value, raw in zip(exact, theta, strict=True)
+            ),
+            "N09 M coefficients are outside the registered canonical representation",
+        )
+    else:
+        demand(theta is None, "N09 may carry M coefficients only with base M")
+    wanted_sources = N09_SOURCES | (
+        {"scripts/n08_ensemble_policy.py"} if base in ("Y", "V") else set()
+    )
+    demand(set(descriptor["policy_sources"]) == wanted_sources, "N09 policy sources differ")
+
+    def evidence(name: str, expected: Any) -> dict[str, Any]:
+        raw = local_file(package, f"evidence/{name}.json").read_bytes()
+        demand(sha(raw) == checked_sha(expected), f"N09 {name} evidence bytes differ")
+        payload = object_json(raw)
+        demand(payload["protocol"] == N09_PROTOCOL, f"N09 {name} scope differs")
+        return payload
+
+    summary = evidence("selection-summary", descriptor["selection_sha256"])
+    demand(
+        summary["source_commit"] == descriptor["source_commit"]
+        and summary["selected_incumbent"] == base
+        and summary["games"] == 1536
+        and summary["paired_scenes"] == 768
+        and summary["selection"]["selected_candidate"] == "P"
+        and summary["selection"]["P_passed_all_required_gates"] is True,
+        "N09 descriptor is outside the completed qualifying DEV comparison",
+    )
+    incumbent_sha = summary["incumbent_selection_sha256"]
+    incumbent = evidence("incumbent-selection", incumbent_sha)
+    demand(
+        incumbent["status"] == "PASS"
+        and incumbent["selected_incumbent"] == base
+        and incumbent["theta"] == theta,
+        "N09 packaged incumbent differs from its frozen policy",
+    )
+    admission = evidence("production-admission", summary["production_admission_sha256"])
+    demand(
+        admission["status"] == "PASS"
+        and admission["source_commit"] == summary["source_commit"]
+        and admission["selected_incumbent"] == base
+        and checked_sha(admission["incumbent_selection_sha256"]) == checked_sha(incumbent_sha)
+        and checked_sha(admission["execution_manifest_sha256"])
+        == checked_sha(summary["execution_manifest_sha256"])
+        and checked_sha(admission["qualification_sha256"])
+        == checked_sha(summary["qualification_sha256"]),
+        "N09 packaged production admission differs from its frozen evidence",
+    )
+    execution = evidence("execution-manifest", summary["execution_manifest_sha256"])
+    qualification = evidence("qualification", summary["qualification_sha256"])
+    demand(
+        execution["status"] == qualification["status"] == "PASS"
+        and execution["source_commit"] == qualification["source_commit"] == summary["source_commit"]
+        and checked_sha(qualification["execution_manifest_sha256"])
+        == checked_sha(summary["execution_manifest_sha256"])
+        and checked_sha(execution["config_sha256"]) == checked_sha(descriptor["config"]["sha256"])
+        and all(
+            checked_sha(execution["checkpoint_sha256"][name]) == checked_sha(weight["sha256"])
+            for name, weight in descriptor["weights"].items()
+        ),
+        "N09 packaged assets differ from the frozen execution and engineering qualification",
+    )
+
+
 def candidate_pins(
-    package: Path, descriptor_path: Path, candidate: str, raw_sha: str
+    package: Path, descriptor_path: Path, candidate: str, raw_sha: str, *, base: str | None = None
 ) -> dict[str, Any]:
     raw = local_file(package, descriptor_path).read_bytes()
     demand(sha(raw) == checked_sha(raw_sha), "candidate descriptor raw SHA differs")
@@ -132,8 +220,16 @@ def candidate_pins(
         descriptor["schema"] == 1 and descriptor["candidate"] == candidate,
         "candidate descriptor schema or identity differs",
     )
+    n09 = candidate == "N09_P"
+    if n09:
+        if base is None or base not in N09_BASES or descriptor.get("base_policy") != base:
+            raise ValueError("N09 descriptor differs from the explicitly selected base")
+        attest_n09_provenance(package, descriptor, base)
+    elif base is not None:
+        raise ValueError("explicit base selection applies only to N09_P")
     entries = descriptor["weights"]
-    wanted_members = {"s0M"} if candidate == "N07_M" else {"s0M", "s1M", "s2M"}
+    want_single = candidate == "N07_M" or (n09 and base in ("A", "M"))
+    wanted_members = {"s0M"} if want_single else {"s0M", "s1M", "s2M"}
     demand(set(entries) == wanted_members, "frozen descriptor has the wrong members")
     weights = {}
     for member, item in entries.items():
@@ -151,7 +247,7 @@ def candidate_pins(
             file_hash(local_file(package, path)) == checked_sha(expected),
             "qualified policy source bytes differ",
         )
-    return {
+    pins = {
         "model_id": candidate,
         "checkpoint_sha256": weights["s0M"],
         "member_checkpoint_sha256": weights,
@@ -166,6 +262,9 @@ def candidate_pins(
             "public_theta_masked_argmax" if candidate == "N07_M" else "masked_fp64_soft_vote"
         ),
     }
+    if n09:
+        pins.update(base_policy=base, action_selection="settler_capacity_masked_argmax")
+    return pins
 
 
 def attest_metadata(meta: dict[str, Any], expected: dict[str, Any]) -> None:
@@ -331,7 +430,9 @@ def run(args: argparse.Namespace) -> None:
     evidence = args.audit_root.resolve()
     demand(not evidence.is_relative_to(package), "audit outputs must be separate from the package")
     service = Loopback(args.port, args.seconds, args.max_requests)
-    expected = candidate_pins(package, args.descriptor, args.candidate, args.descriptor_sha256)
+    expected = candidate_pins(
+        package, args.descriptor, args.candidate, args.descriptor_sha256, base=args.base
+    )
     manifest_hash = file_hash(local_file(package, "bundle-manifest.json"))
     if args.bundle_sha256:
         demand(manifest_hash == checked_sha(args.bundle_sha256), "package manifest raw SHA differs")
@@ -440,6 +541,7 @@ def main() -> None:
         "--descriptor", required=True, type=Path, help="package-relative descriptor"
     )
     parser.add_argument("--candidate", required=True, choices=CANDIDATES)
+    parser.add_argument("--base", choices=N09_BASES, help="required frozen predecessor for N09_P")
     parser.add_argument(
         "--descriptor-sha256", required=True, help="expected raw descriptor SHA-256"
     )
@@ -454,6 +556,8 @@ def main() -> None:
         parser.error("invalid port or bounded request budget")
     if args.checkpoint_after is not None and args.checkpoint_after < 1:
         parser.error("restart checkpoint needs a positive number of human actions")
+    if (args.candidate == "N09_P") != (args.base is not None):
+        parser.error("pass --base exactly when validating N09_P")
     run(args)
 
 
