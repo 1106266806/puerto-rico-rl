@@ -1,0 +1,521 @@
+{
+  "cohort": "FINAL_PROJECT_20261214_N02_S0M_REPLICATION",
+  "complete_mayor_decisions": {
+    "T_E": {
+      "counts": {
+        "active_large_buildings_less": 0,
+        "active_large_buildings_more": 0,
+        "active_large_buildings_net": 0,
+        "active_quarries_less": 1,
+        "active_quarries_more": 2,
+        "active_quarries_net": 1,
+        "complete_allocations": 183,
+        "different_plans": 120,
+        "games_with_different_plan": 16,
+        "matched_own_production_slots_before_supply_less": 25,
+        "matched_own_production_slots_before_supply_more": 41,
+        "matched_own_production_slots_before_supply_net": 16
+      },
+      "first_two_disagreements": [
+        {
+          "ensemble": {
+            "building:0": 1,
+            "plantation:0": 1,
+            "plantation:3": 1
+          },
+          "ensemble_capacity": {
+            "active_large_buildings": 0,
+            "active_quarries": 0,
+            "matched_own_production_slots_before_supply": 1
+          },
+          "incumbent": {
+            "plantation:0": 1,
+            "plantation:2": 1,
+            "plantation:3": 1
+          },
+          "incumbent_capacity": {
+            "active_large_buildings": 0,
+            "active_quarries": 0,
+            "matched_own_production_slots_before_supply": 0
+          },
+          "index": 0,
+          "round": 3,
+          "seat": 0,
+          "semantic_offset": 47
+        },
+        {
+          "ensemble": {
+            "building:0": 1,
+            "building:1": 1,
+            "plantation:0": 1,
+            "plantation:3": 1,
+            "plantation:4": 1
+          },
+          "ensemble_capacity": {
+            "active_large_buildings": 0,
+            "active_quarries": 0,
+            "matched_own_production_slots_before_supply": 2
+          },
+          "incumbent": {
+            "building:0": 1,
+            "plantation:0": 1,
+            "plantation:2": 1,
+            "plantation:3": 1,
+            "plantation:4": 1
+          },
+          "incumbent_capacity": {
+            "active_large_buildings": 0,
+            "active_quarries": 0,
+            "matched_own_production_slots_before_supply": 1
+          },
+          "index": 0,
+          "round": 4,
+          "seat": 0,
+          "semantic_offset": 58
+        }
+      ],
+      "focal_games": 16
+    },
+    "T_S": {
+      "counts": {
+        "active_large_buildings_less": 1,
+        "active_large_buildings_more": 2,
+        "active_large_buildings_net": 1,
+        "active_quarries_less": 1,
+        "active_quarries_more": 0,
+        "active_quarries_net": -1,
+        "complete_allocations": 138,
+        "different_plans": 66,
+        "games_with_different_plan": 14,
+        "matched_own_production_slots_before_supply_less": 8,
+        "matched_own_production_slots_before_supply_more": 20,
+        "matched_own_production_slots_before_supply_net": 13
+      },
+      "first_two_disagreements": [
+        {
+          "ensemble": {
+            "building:0": 1,
+            "building:1": 1,
+            "plantation:0": 1
+          },
+          "ensemble_capacity": {
+            "active_large_buildings": 0,
+            "active_quarries": 0,
+            "matched_own_production_slots_before_supply": 1
+          },
+          "incumbent": {
+            "building:0": 1,
+            "plantation:0": 1,
+            "plantation:2": 1
+          },
+          "incumbent_capacity": {
+            "active_large_buildings": 0,
+            "active_quarries": 0,
+            "matched_own_production_slots_before_supply": 1
+          },
+          "index": 0,
+          "round": 2,
+          "seat": 0,
+          "semantic_offset": 32
+        },
+        {
+          "ensemble": {
+            "building:0": 1,
+            "building:1": 1,
+            "plantation:0": 1,
+            "plantation:1": 1,
+            "plantation:2": 1,
+            "plantation:3": 1,
+            "plantation:4": 1
+          },
+          "ensemble_capacity": {
+            "active_large_buildings": 0,
+            "active_quarries": 0,
+            "matched_own_production_slots_before_supply": 2
+          },
+          "incumbent": {
+            "building:0": 1,
+            "building:1": 1,
+            "building:2": 1,
+            "plantation:0": 1,
+            "plantation:2": 1,
+            "plantation:3": 1,
+            "plantation:4": 1
+          },
+          "incumbent_capacity": {
+            "active_large_buildings": 0,
+            "active_quarries": 0,
+            "matched_own_production_slots_before_supply": 3
+          },
+          "index": 0,
+          "round": 5,
+          "seat": 0,
+          "semantic_offset": 76
+        }
+      ],
+      "focal_games": 16
+    },
+    "T_X": {
+      "counts": {
+        "active_large_buildings_less": 0,
+        "active_large_buildings_more": 0,
+        "active_large_buildings_net": 0,
+        "active_quarries_less": 2,
+        "active_quarries_more": 0,
+        "active_quarries_net": -2,
+        "complete_allocations": 182,
+        "different_plans": 94,
+        "games_with_different_plan": 16,
+        "matched_own_production_slots_before_supply_less": 15,
+        "matched_own_production_slots_before_supply_more": 35,
+        "matched_own_production_slots_before_supply_net": 21
+      },
+      "first_two_disagreements": [
+        {
+          "ensemble": {
+            "building:0": 1,
+            "plantation:0": 1
+          },
+          "ensemble_capacity": {
+            "active_large_buildings": 0,
+            "active_quarries": 0,
+            "matched_own_production_slots_before_supply": 0
+          },
+          "incumbent": {
+            "plantation:0": 1,
+            "plantation:2": 1
+          },
+          "incumbent_capacity": {
+            "active_large_buildings": 0,
+            "active_quarries": 0,
+            "matched_own_production_slots_before_supply": 0
+          },
+          "index": 0,
+          "round": 2,
+          "seat": 0,
+          "semantic_offset": 28
+        },
+        {
+          "ensemble": {
+            "building:0": 1,
+            "building:1": 1,
+            "building:2": 1,
+            "building:4": 1,
+            "building:5": 1,
+            "building:6": 2,
+            "plantation:0": 1,
+            "plantation:1": 1,
+            "plantation:2": 1,
+            "plantation:3": 1,
+            "plantation:4": 1,
+            "quarry:0": 1
+          },
+          "ensemble_capacity": {
+            "active_large_buildings": 0,
+            "active_quarries": 1,
+            "matched_own_production_slots_before_supply": 4
+          },
+          "incumbent": {
+            "building:0": 1,
+            "building:1": 1,
+            "building:2": 1,
+            "building:4": 1,
+            "building:5": 1,
+            "building:6": 3,
+            "plantation:0": 1,
+            "plantation:2": 1,
+            "plantation:3": 1,
+            "plantation:4": 1,
+            "quarry:0": 1
+          },
+          "incumbent_capacity": {
+            "active_large_buildings": 0,
+            "active_quarries": 1,
+            "matched_own_production_slots_before_supply": 3
+          },
+          "index": 0,
+          "round": 10,
+          "seat": 0,
+          "semantic_offset": 169
+        }
+      ],
+      "focal_games": 16
+    }
+  },
+  "diagnostic_source_sha256": {
+    "frozen-mayor-disagreement.json": "e9922725238fa64da8ec91fdbe3717ca696ddcfb664e0396750a839cf5d21225",
+    "frozen-vote-disagreement.json": "c1e367baf0cd633da4cf3d0805df75bf6dad1b62b6270f62da91618198a1a170"
+  },
+  "frozen_weights": {
+    "s0M": "f953857d8ec575c25b8d36004677d70092e813d2efae7c1ac78485380986b639",
+    "s1M": "7f386ef58341033cbbcd2a08719cb7d22334092ba8d84ddb253a986f5b4ad3d5",
+    "s2M": "69ea691e43e0da612f0c3cd603b4343fc0649ac97b96c978b93becc7dc5f9e4c"
+  },
+  "full_plan_comparison": "At the same rules-visible Mayor root, generate each full bounded placement using s0M or equal masked probabilities from the three frozen checkpoints. Apply only the recorded s0M action to the replay. Capacity ignores common goods supply and role bonuses.",
+  "meaning": "Incumbent trajectories, same visible states and legal masks; a disagreement is not a counterfactual terminal or a strength effect.",
+  "micro_decisions": {
+    "T_E": {
+      "by_kind": {
+        "all": {
+          "all_three_different": 41,
+          "focal_microsteps": 3488,
+          "nonforced": 2307,
+          "probability_average_changes_s0M": 265,
+          "s1M_and_s2M_agree_against_s0M": 244,
+          "unanimous": 1416
+        },
+        "choose_building_or_pass": {
+          "all_three_different": 10,
+          "focal_microsteps": 168,
+          "nonforced": 168,
+          "probability_average_changes_s0M": 31,
+          "s1M_and_s2M_agree_against_s0M": 19,
+          "unanimous": 103
+        },
+        "choose_craftsman_production": {
+          "all_three_different": 0,
+          "focal_microsteps": 99,
+          "nonforced": 99,
+          "probability_average_changes_s0M": 0,
+          "s1M_and_s2M_agree_against_s0M": 0,
+          "unanimous": 99
+        },
+        "choose_good_or_pass": {
+          "all_three_different": 0,
+          "focal_microsteps": 55,
+          "nonforced": 55,
+          "probability_average_changes_s0M": 3,
+          "s1M_and_s2M_agree_against_s0M": 1,
+          "unanimous": 46
+        },
+        "choose_plantation_or_quarry": {
+          "all_three_different": 17,
+          "focal_microsteps": 158,
+          "nonforced": 158,
+          "probability_average_changes_s0M": 42,
+          "s1M_and_s2M_agree_against_s0M": 28,
+          "unanimous": 82
+        },
+        "choose_role": {
+          "all_three_different": 14,
+          "focal_microsteps": 280,
+          "nonforced": 280,
+          "probability_average_changes_s0M": 31,
+          "s1M_and_s2M_agree_against_s0M": 20,
+          "unanimous": 185
+        },
+        "choose_shipment": {
+          "all_three_different": 0,
+          "focal_microsteps": 158,
+          "nonforced": 93,
+          "probability_average_changes_s0M": 2,
+          "s1M_and_s2M_agree_against_s0M": 2,
+          "unanimous": 76
+        },
+        "colonist_allocation": {
+          "all_three_different": 0,
+          "focal_microsteps": 2454,
+          "nonforced": 1427,
+          "probability_average_changes_s0M": 156,
+          "s1M_and_s2M_agree_against_s0M": 174,
+          "unanimous": 799
+        },
+        "hospice_option": {
+          "all_three_different": 0,
+          "focal_microsteps": 8,
+          "nonforced": 8,
+          "probability_average_changes_s0M": 0,
+          "s1M_and_s2M_agree_against_s0M": 0,
+          "unanimous": 8
+        },
+        "storage_plan": {
+          "all_three_different": 0,
+          "focal_microsteps": 108,
+          "nonforced": 19,
+          "probability_average_changes_s0M": 0,
+          "s1M_and_s2M_agree_against_s0M": 0,
+          "unanimous": 18
+        }
+      },
+      "games": 16
+    },
+    "T_S": {
+      "by_kind": {
+        "all": {
+          "all_three_different": 29,
+          "focal_microsteps": 2778,
+          "nonforced": 1479,
+          "probability_average_changes_s0M": 177,
+          "s1M_and_s2M_agree_against_s0M": 169,
+          "unanimous": 974
+        },
+        "choose_building_or_pass": {
+          "all_three_different": 11,
+          "focal_microsteps": 122,
+          "nonforced": 122,
+          "probability_average_changes_s0M": 21,
+          "s1M_and_s2M_agree_against_s0M": 10,
+          "unanimous": 77
+        },
+        "choose_craftsman_production": {
+          "all_three_different": 0,
+          "focal_microsteps": 177,
+          "nonforced": 177,
+          "probability_average_changes_s0M": 0,
+          "s1M_and_s2M_agree_against_s0M": 0,
+          "unanimous": 177
+        },
+        "choose_good_or_pass": {
+          "all_three_different": 0,
+          "focal_microsteps": 59,
+          "nonforced": 59,
+          "probability_average_changes_s0M": 0,
+          "s1M_and_s2M_agree_against_s0M": 0,
+          "unanimous": 58
+        },
+        "choose_plantation_or_quarry": {
+          "all_three_different": 8,
+          "focal_microsteps": 110,
+          "nonforced": 110,
+          "probability_average_changes_s0M": 31,
+          "s1M_and_s2M_agree_against_s0M": 24,
+          "unanimous": 44
+        },
+        "choose_role": {
+          "all_three_different": 10,
+          "focal_microsteps": 222,
+          "nonforced": 222,
+          "probability_average_changes_s0M": 28,
+          "s1M_and_s2M_agree_against_s0M": 24,
+          "unanimous": 144
+        },
+        "choose_shipment": {
+          "all_three_different": 0,
+          "focal_microsteps": 266,
+          "nonforced": 133,
+          "probability_average_changes_s0M": 8,
+          "s1M_and_s2M_agree_against_s0M": 9,
+          "unanimous": 102
+        },
+        "colonist_allocation": {
+          "all_three_different": 0,
+          "focal_microsteps": 1479,
+          "nonforced": 594,
+          "probability_average_changes_s0M": 89,
+          "s1M_and_s2M_agree_against_s0M": 102,
+          "unanimous": 324
+        },
+        "hospice_option": {
+          "all_three_different": 0,
+          "focal_microsteps": 1,
+          "nonforced": 1,
+          "probability_average_changes_s0M": 0,
+          "s1M_and_s2M_agree_against_s0M": 0,
+          "unanimous": 1
+        },
+        "storage_plan": {
+          "all_three_different": 0,
+          "focal_microsteps": 342,
+          "nonforced": 61,
+          "probability_average_changes_s0M": 0,
+          "s1M_and_s2M_agree_against_s0M": 0,
+          "unanimous": 47
+        }
+      },
+      "games": 16
+    },
+    "T_X": {
+      "by_kind": {
+        "all": {
+          "all_three_different": 35,
+          "focal_microsteps": 3249,
+          "nonforced": 1860,
+          "probability_average_changes_s0M": 227,
+          "s1M_and_s2M_agree_against_s0M": 236,
+          "unanimous": 1167
+        },
+        "choose_building_or_pass": {
+          "all_three_different": 10,
+          "focal_microsteps": 152,
+          "nonforced": 152,
+          "probability_average_changes_s0M": 30,
+          "s1M_and_s2M_agree_against_s0M": 16,
+          "unanimous": 87
+        },
+        "choose_craftsman_production": {
+          "all_three_different": 0,
+          "focal_microsteps": 148,
+          "nonforced": 148,
+          "probability_average_changes_s0M": 0,
+          "s1M_and_s2M_agree_against_s0M": 0,
+          "unanimous": 148
+        },
+        "choose_good_or_pass": {
+          "all_three_different": 0,
+          "focal_microsteps": 36,
+          "nonforced": 36,
+          "probability_average_changes_s0M": 4,
+          "s1M_and_s2M_agree_against_s0M": 3,
+          "unanimous": 32
+        },
+        "choose_plantation_or_quarry": {
+          "all_three_different": 11,
+          "focal_microsteps": 136,
+          "nonforced": 136,
+          "probability_average_changes_s0M": 33,
+          "s1M_and_s2M_agree_against_s0M": 30,
+          "unanimous": 63
+        },
+        "choose_role": {
+          "all_three_different": 14,
+          "focal_microsteps": 266,
+          "nonforced": 266,
+          "probability_average_changes_s0M": 37,
+          "s1M_and_s2M_agree_against_s0M": 29,
+          "unanimous": 171
+        },
+        "choose_shipment": {
+          "all_three_different": 0,
+          "focal_microsteps": 217,
+          "nonforced": 118,
+          "probability_average_changes_s0M": 6,
+          "s1M_and_s2M_agree_against_s0M": 6,
+          "unanimous": 91
+        },
+        "colonist_allocation": {
+          "all_three_different": 0,
+          "focal_microsteps": 2064,
+          "nonforced": 954,
+          "probability_average_changes_s0M": 116,
+          "s1M_and_s2M_agree_against_s0M": 151,
+          "unanimous": 529
+        },
+        "hospice_option": {
+          "all_three_different": 0,
+          "focal_microsteps": 8,
+          "nonforced": 8,
+          "probability_average_changes_s0M": 0,
+          "s1M_and_s2M_agree_against_s0M": 0,
+          "unanimous": 8
+        },
+        "storage_plan": {
+          "all_three_different": 0,
+          "focal_microsteps": 222,
+          "nonforced": 42,
+          "probability_average_changes_s0M": 1,
+          "s1M_and_s2M_agree_against_s0M": 1,
+          "unanimous": 38
+        }
+      },
+      "games": 16
+    }
+  },
+  "new_evaluated_games": 0,
+  "seed_indices": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "true_games_reused": 48
+}
