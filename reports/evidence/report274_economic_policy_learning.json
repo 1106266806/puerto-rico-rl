@@ -1,0 +1,2240 @@
+{
+  "D_F_source_sha256": {
+    "evidence/dev-plan.json": "0f58ca99cb2e544e637c08da29a4474a477092bbb013be4c0035947a8b945ad5",
+    "evidence/execution-manifest.json": "ccbbca35aae1ddca9c07b40638445fc89434454c8f9c74b6900b7e0ad8cc4c37",
+    "evidence/n07-policy-summary.json": "b6ced8ea2b939318dca0637eb7ac84f6beaa4472089cc5d845bedf526f5f341b",
+    "evidence/n07-seed-audit.json": "b7e8e40df9115c1b711cb95a9c1514f149d6e7a15acd43add52a6ef8d50631b3",
+    "evidence/native-exit.json": "88013dbce5937759d098e5f25742c6d31968b7168c85e2c6a8d0724ce38e4a43",
+    "evidence/qualification.json": "620fba98108c912ebc6fff3e49596b0a38da7c22072ec9ff64bfbf5fe03c47fe",
+    "search/centers.json": "4fe716f486bec886f4ecb88c9aa31bad18778bc0b57d5c0da9613449df771320"
+  },
+  "development": {
+    "all_table_macro": {
+      "arm_means": {
+        "A": [
+          2.30078125,
+          0.3720703125,
+          0.9667968749999999
+        ],
+        "E0": [
+          2.18359375,
+          0.458984375,
+          2.259765625
+        ],
+        "E1": [
+          2.19140625,
+          0.4345703125,
+          1.8430989583333328
+        ],
+        "E2": [
+          2.1875,
+          0.4267578125,
+          1.7766927083333333
+        ],
+        "M": [
+          2.126953125,
+          0.451171875,
+          2.169921875
+        ]
+      },
+      "contrasts": {
+        "E0_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              0.048828125,
+              0.1875
+            ],
+            "point": 0.1171875
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.048828125,
+              0.125
+            ],
+            "point": 0.0869140625
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              0.6595052083333335,
+              1.9179850260416667
+            ],
+            "point": 1.29296875
+          }
+        },
+        "E1_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              0.02734375,
+              0.189453125
+            ],
+            "point": 0.109375
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.021484375,
+              0.103515625
+            ],
+            "point": 0.0625
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              0.11194661458333344,
+              1.6634114583333333
+            ],
+            "point": 0.8763020833333334
+          }
+        },
+        "E2_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              0.056640625,
+              0.171875
+            ],
+            "point": 0.11328125
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.0224609375,
+              0.08889160156249964
+            ],
+            "point": 0.0546875
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              0.12042643229166647,
+              1.4941731770833329
+            ],
+            "point": 0.8098958333333334
+          }
+        },
+        "M_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              0.109375,
+              0.2421875
+            ],
+            "point": 0.173828125
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.041015625,
+              0.1171875
+            ],
+            "point": 0.0791015625
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              0.5025878906249996,
+              1.9609537760416667
+            ],
+            "point": 1.203125
+          }
+        }
+      },
+      "phase_counts": {
+        "A": {
+          "builder": {
+            "eligible": 4299,
+            "games": 512,
+            "games_with_eligible_action": 512,
+            "games_with_override": 0,
+            "opportunities": 4481,
+            "overrides": 0
+          },
+          "role": {
+            "eligible": 7786,
+            "games": 512,
+            "games_with_eligible_action": 512,
+            "games_with_override": 0,
+            "opportunities": 8061,
+            "overrides": 0
+          },
+          "trader": {
+            "eligible": 1405,
+            "games": 512,
+            "games_with_eligible_action": 493,
+            "games_with_override": 0,
+            "opportunities": 1476,
+            "overrides": 0
+          }
+        },
+        "E0": {
+          "builder": {
+            "eligible": 4710,
+            "games": 512,
+            "games_with_eligible_action": 512,
+            "games_with_override": 507,
+            "opportunities": 4966,
+            "overrides": 2121
+          },
+          "role": {
+            "eligible": 7810,
+            "games": 512,
+            "games_with_eligible_action": 512,
+            "games_with_override": 491,
+            "opportunities": 8090,
+            "overrides": 1369
+          },
+          "trader": {
+            "eligible": 1487,
+            "games": 512,
+            "games_with_eligible_action": 493,
+            "games_with_override": 111,
+            "opportunities": 1551,
+            "overrides": 128
+          }
+        },
+        "E1": {
+          "builder": {
+            "eligible": 4414,
+            "games": 512,
+            "games_with_eligible_action": 512,
+            "games_with_override": 390,
+            "opportunities": 4600,
+            "overrides": 547
+          },
+          "role": {
+            "eligible": 7722,
+            "games": 512,
+            "games_with_eligible_action": 512,
+            "games_with_override": 457,
+            "opportunities": 7992,
+            "overrides": 1040
+          },
+          "trader": {
+            "eligible": 1520,
+            "games": 512,
+            "games_with_eligible_action": 490,
+            "games_with_override": 95,
+            "opportunities": 1593,
+            "overrides": 111
+          }
+        },
+        "E2": {
+          "builder": {
+            "eligible": 4880,
+            "games": 512,
+            "games_with_eligible_action": 512,
+            "games_with_override": 504,
+            "opportunities": 5087,
+            "overrides": 2481
+          },
+          "role": {
+            "eligible": 7825,
+            "games": 512,
+            "games_with_eligible_action": 512,
+            "games_with_override": 466,
+            "opportunities": 8094,
+            "overrides": 1223
+          },
+          "trader": {
+            "eligible": 1585,
+            "games": 512,
+            "games_with_eligible_action": 496,
+            "games_with_override": 181,
+            "opportunities": 1666,
+            "overrides": 225
+          }
+        },
+        "M": {
+          "builder": {
+            "eligible": 4558,
+            "games": 512,
+            "games_with_eligible_action": 512,
+            "games_with_override": 495,
+            "opportunities": 4764,
+            "overrides": 1467
+          },
+          "role": {
+            "eligible": 7794,
+            "games": 512,
+            "games_with_eligible_action": 512,
+            "games_with_override": 455,
+            "opportunities": 8059,
+            "overrides": 1006
+          },
+          "trader": {
+            "eligible": 1578,
+            "games": 512,
+            "games_with_eligible_action": 499,
+            "games_with_override": 114,
+            "opportunities": 1650,
+            "overrides": 137
+          }
+        }
+      }
+    },
+    "arms": [
+      "A",
+      "M",
+      "E0",
+      "E1",
+      "E2"
+    ],
+    "by_table": {
+      "T_E": {
+        "arm_means": {
+          "A": [
+            1.796875,
+            0.41015625,
+            5.388020833333332
+          ],
+          "E0": [
+            1.4375,
+            0.6875,
+            9.375
+          ],
+          "E1": [
+            1.625,
+            0.53125,
+            7.111979166666669
+          ],
+          "E2": [
+            1.5625,
+            0.5390625,
+            8.03125
+          ],
+          "M": [
+            1.5703125,
+            0.55078125,
+            8.1953125
+          ]
+        },
+        "contrasts": {
+          "E0_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                0.2109375,
+                0.5078125
+              ],
+              "point": 0.359375
+            },
+            "split_first_difference": {
+              "interval_95": [
+                0.1875,
+                0.3671875
+              ],
+              "point": 0.27734375
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                2.8359375000000004,
+                5.1015625
+              ],
+              "point": 3.986979166666666
+            }
+          },
+          "E1_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                -0.03125,
+                0.3671875
+              ],
+              "point": 0.171875
+            },
+            "split_first_difference": {
+              "interval_95": [
+                0.015625,
+                0.23046875
+              ],
+              "point": 0.12109375
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                0.341145833333334,
+                3.083398437499999
+              ],
+              "point": 1.7239583333333335
+            }
+          },
+          "E2_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                0.0546875,
+                0.40625
+              ],
+              "point": 0.234375
+            },
+            "split_first_difference": {
+              "interval_95": [
+                0.01953125,
+                0.23828125
+              ],
+              "point": 0.12890625
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                1.2655598958333334,
+                3.979166666666667
+              ],
+              "point": 2.643229166666667
+            }
+          },
+          "M_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                0.09375,
+                0.3671875
+              ],
+              "point": 0.2265625
+            },
+            "split_first_difference": {
+              "interval_95": [
+                0.0546875,
+                0.2265625
+              ],
+              "point": 0.140625
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                1.8254557291666669,
+                3.9115234374999988
+              ],
+              "point": 2.807291666666667
+            }
+          }
+        },
+        "phase_counts": {
+          "A": {
+            "builder": {
+              "eligible": 1278,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 0,
+              "opportunities": 1292,
+              "overrides": 0
+            },
+            "role": {
+              "eligible": 2109,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 0,
+              "opportunities": 2176,
+              "overrides": 0
+            },
+            "trader": {
+              "eligible": 350,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 0,
+              "opportunities": 356,
+              "overrides": 0
+            }
+          },
+          "E0": {
+            "builder": {
+              "eligible": 1535,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 128,
+              "opportunities": 1566,
+              "overrides": 768
+            },
+            "role": {
+              "eligible": 2156,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 125,
+              "opportunities": 2229,
+              "overrides": 349
+            },
+            "trader": {
+              "eligible": 445,
+              "games": 128,
+              "games_with_eligible_action": 127,
+              "games_with_override": 51,
+              "opportunities": 456,
+              "overrides": 61
+            }
+          },
+          "E1": {
+            "builder": {
+              "eligible": 1304,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 100,
+              "opportunities": 1318,
+              "overrides": 160
+            },
+            "role": {
+              "eligible": 2071,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 112,
+              "opportunities": 2139,
+              "overrides": 243
+            },
+            "trader": {
+              "eligible": 395,
+              "games": 128,
+              "games_with_eligible_action": 125,
+              "games_with_override": 44,
+              "opportunities": 409,
+              "overrides": 55
+            }
+          },
+          "E2": {
+            "builder": {
+              "eligible": 1505,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 128,
+              "opportunities": 1538,
+              "overrides": 872
+            },
+            "role": {
+              "eligible": 2132,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 118,
+              "opportunities": 2202,
+              "overrides": 353
+            },
+            "trader": {
+              "eligible": 442,
+              "games": 128,
+              "games_with_eligible_action": 126,
+              "games_with_override": 71,
+              "opportunities": 456,
+              "overrides": 98
+            }
+          },
+          "M": {
+            "builder": {
+              "eligible": 1413,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 126,
+              "opportunities": 1431,
+              "overrides": 523
+            },
+            "role": {
+              "eligible": 2124,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 114,
+              "opportunities": 2184,
+              "overrides": 235
+            },
+            "trader": {
+              "eligible": 428,
+              "games": 128,
+              "games_with_eligible_action": 127,
+              "games_with_override": 54,
+              "opportunities": 437,
+              "overrides": 68
+            }
+          }
+        }
+      },
+      "T_E6": {
+        "arm_means": {
+          "A": [
+            3.921875,
+            0.0078125,
+            -16.421875
+          ],
+          "E0": [
+            3.8828125,
+            0.0078125,
+            -15.125000000000002
+          ],
+          "E1": [
+            3.8515625,
+            0.0,
+            -15.851562500000002
+          ],
+          "E2": [
+            3.8984375,
+            0.0,
+            -16.583333333333332
+          ],
+          "M": [
+            3.8671875,
+            0.0,
+            -16.411458333333336
+          ]
+        },
+        "contrasts": {
+          "E0_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                -0.046875,
+                0.125
+              ],
+              "point": 0.0390625
+            },
+            "split_first_difference": {
+              "interval_95": [
+                -0.0234375,
+                0.0234375
+              ],
+              "point": 0.0
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                0.16927083333333348,
+                2.419270833333333
+              ],
+              "point": 1.2968750000000002
+            }
+          },
+          "E1_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                0.015625,
+                0.125
+              ],
+              "point": 0.0703125
+            },
+            "split_first_difference": {
+              "interval_95": [
+                -0.0234375,
+                0.0
+              ],
+              "point": -0.0078125
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                -0.4088541666666661,
+                1.5286458333333337
+              ],
+              "point": 0.5703125000000002
+            }
+          },
+          "E2_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                -0.0546875,
+                0.09375
+              ],
+              "point": 0.0234375
+            },
+            "split_first_difference": {
+              "interval_95": [
+                -0.0234375,
+                0.0
+              ],
+              "point": -0.0078125
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                -1.6042317708333338,
+                1.296940104166667
+              ],
+              "point": -0.16145833333333304
+            }
+          },
+          "M_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                0.0078125,
+                0.109375
+              ],
+              "point": 0.0546875
+            },
+            "split_first_difference": {
+              "interval_95": [
+                -0.0234375,
+                0.0
+              ],
+              "point": -0.0078125
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                -1.0286458333333326,
+                1.0833333333333335
+              ],
+              "point": 0.010416666666667074
+            }
+          }
+        },
+        "phase_counts": {
+          "A": {
+            "builder": {
+              "eligible": 1007,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 0,
+              "opportunities": 1055,
+              "overrides": 0
+            },
+            "role": {
+              "eligible": 1969,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 0,
+              "opportunities": 2027,
+              "overrides": 0
+            },
+            "trader": {
+              "eligible": 361,
+              "games": 128,
+              "games_with_eligible_action": 119,
+              "games_with_override": 0,
+              "opportunities": 374,
+              "overrides": 0
+            }
+          },
+          "E0": {
+            "builder": {
+              "eligible": 1086,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 128,
+              "opportunities": 1159,
+              "overrides": 598
+            },
+            "role": {
+              "eligible": 1995,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 118,
+              "opportunities": 2056,
+              "overrides": 293
+            },
+            "trader": {
+              "eligible": 373,
+              "games": 128,
+              "games_with_eligible_action": 119,
+              "games_with_override": 19,
+              "opportunities": 388,
+              "overrides": 20
+            }
+          },
+          "E1": {
+            "builder": {
+              "eligible": 1027,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 101,
+              "opportunities": 1076,
+              "overrides": 132
+            },
+            "role": {
+              "eligible": 1960,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 105,
+              "opportunities": 2019,
+              "overrides": 220
+            },
+            "trader": {
+              "eligible": 374,
+              "games": 128,
+              "games_with_eligible_action": 119,
+              "games_with_override": 18,
+              "opportunities": 383,
+              "overrides": 20
+            }
+          },
+          "E2": {
+            "builder": {
+              "eligible": 1142,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 128,
+              "opportunities": 1212,
+              "overrides": 667
+            },
+            "role": {
+              "eligible": 1981,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 113,
+              "opportunities": 2042,
+              "overrides": 281
+            },
+            "trader": {
+              "eligible": 419,
+              "games": 128,
+              "games_with_eligible_action": 125,
+              "games_with_override": 54,
+              "opportunities": 432,
+              "overrides": 65
+            }
+          },
+          "M": {
+            "builder": {
+              "eligible": 1054,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 128,
+              "opportunities": 1113,
+              "overrides": 430
+            },
+            "role": {
+              "eligible": 1969,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 104,
+              "opportunities": 2029,
+              "overrides": 193
+            },
+            "trader": {
+              "eligible": 379,
+              "games": 128,
+              "games_with_eligible_action": 122,
+              "games_with_override": 20,
+              "opportunities": 392,
+              "overrides": 23
+            }
+          }
+        }
+      },
+      "T_S": {
+        "arm_means": {
+          "A": [
+            1.4609375,
+            0.67578125,
+            10.138020833333332
+          ],
+          "E0": [
+            1.625,
+            0.625,
+            7.624999999999999
+          ],
+          "E1": [
+            1.5,
+            0.6796875,
+            9.2421875
+          ],
+          "E2": [
+            1.515625,
+            0.625,
+            8.611979166666666
+          ],
+          "M": [
+            1.4296875,
+            0.7109375,
+            9.4609375
+          ]
+        },
+        "contrasts": {
+          "E0_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                -0.3046875,
+                -0.015625
+              ],
+              "point": -0.1640625
+            },
+            "split_first_difference": {
+              "interval_95": [
+                -0.140625,
+                0.03515625
+              ],
+              "point": -0.05078125
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                -3.8932291666666665,
+                -1.1796875000000002
+              ],
+              "point": -2.513020833333333
+            }
+          },
+          "E1_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                -0.1953125,
+                0.1171875
+              ],
+              "point": -0.0390625
+            },
+            "split_first_difference": {
+              "interval_95": [
+                -0.08203125,
+                0.09375
+              ],
+              "point": 0.00390625
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                -2.4036458333333335,
+                0.6146484374999991
+              ],
+              "point": -0.8958333333333335
+            }
+          },
+          "E2_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                -0.171875,
+                0.0546875
+              ],
+              "point": -0.0546875
+            },
+            "split_first_difference": {
+              "interval_95": [
+                -0.12890625,
+                0.02734375
+              ],
+              "point": -0.05078125
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                -2.786458333333334,
+                -0.2682291666666674
+              ],
+              "point": -1.526041666666667
+            }
+          },
+          "M_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                -0.109375,
+                0.171875
+              ],
+              "point": 0.03125
+            },
+            "split_first_difference": {
+              "interval_95": [
+                -0.0390625,
+                0.109375
+              ],
+              "point": 0.03515625
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                -2.0130208333333335,
+                0.653645833333333
+              ],
+              "point": -0.6770833333333335
+            }
+          }
+        },
+        "phase_counts": {
+          "A": {
+            "builder": {
+              "eligible": 833,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 0,
+              "opportunities": 888,
+              "overrides": 0
+            },
+            "role": {
+              "eligible": 1672,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 0,
+              "opportunities": 1748,
+              "overrides": 0
+            },
+            "trader": {
+              "eligible": 392,
+              "games": 128,
+              "games_with_eligible_action": 127,
+              "games_with_override": 0,
+              "opportunities": 432,
+              "overrides": 0
+            }
+          },
+          "E0": {
+            "builder": {
+              "eligible": 805,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 123,
+              "opportunities": 878,
+              "overrides": 229
+            },
+            "role": {
+              "eligible": 1617,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 122,
+              "opportunities": 1687,
+              "overrides": 336
+            },
+            "trader": {
+              "eligible": 332,
+              "games": 128,
+              "games_with_eligible_action": 125,
+              "games_with_override": 15,
+              "opportunities": 357,
+              "overrides": 16
+            }
+          },
+          "E1": {
+            "builder": {
+              "eligible": 854,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 100,
+              "opportunities": 908,
+              "overrides": 120
+            },
+            "role": {
+              "eligible": 1665,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 123,
+              "opportunities": 1736,
+              "overrides": 305
+            },
+            "trader": {
+              "eligible": 409,
+              "games": 128,
+              "games_with_eligible_action": 127,
+              "games_with_override": 11,
+              "opportunities": 447,
+              "overrides": 11
+            }
+          },
+          "E2": {
+            "builder": {
+              "eligible": 867,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 120,
+              "opportunities": 910,
+              "overrides": 303
+            },
+            "role": {
+              "eligible": 1666,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 118,
+              "opportunities": 1739,
+              "overrides": 279
+            },
+            "trader": {
+              "eligible": 396,
+              "games": 128,
+              "games_with_eligible_action": 126,
+              "games_with_override": 13,
+              "opportunities": 434,
+              "overrides": 13
+            }
+          },
+          "M": {
+            "builder": {
+              "eligible": 842,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 114,
+              "opportunities": 899,
+              "overrides": 157
+            },
+            "role": {
+              "eligible": 1654,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 121,
+              "opportunities": 1729,
+              "overrides": 309
+            },
+            "trader": {
+              "eligible": 406,
+              "games": 128,
+              "games_with_eligible_action": 127,
+              "games_with_override": 10,
+              "opportunities": 446,
+              "overrides": 10
+            }
+          }
+        }
+      },
+      "T_X": {
+        "arm_means": {
+          "A": [
+            2.0234375,
+            0.39453125,
+            4.763020833333334
+          ],
+          "E0": [
+            1.7890625,
+            0.515625,
+            7.1640625
+          ],
+          "E1": [
+            1.7890625,
+            0.52734375,
+            6.869791666666668
+          ],
+          "E2": [
+            1.7734375,
+            0.54296875,
+            7.046875
+          ],
+          "M": [
+            1.640625,
+            0.54296875,
+            7.434895833333333
+          ]
+        },
+        "contrasts": {
+          "E0_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                0.03125,
+                0.453125
+              ],
+              "point": 0.234375
+            },
+            "split_first_difference": {
+              "interval_95": [
+                0.01953125,
+                0.2265625
+              ],
+              "point": 0.12109375
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                0.6171223958333335,
+                4.247460937499999
+              ],
+              "point": 2.4010416666666665
+            }
+          },
+          "E1_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                0.0390625,
+                0.4375
+              ],
+              "point": 0.234375
+            },
+            "split_first_difference": {
+              "interval_95": [
+                0.03125,
+                0.234375
+              ],
+              "point": 0.1328125
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                0.4009765624999998,
+                3.7995442708333327
+              ],
+              "point": 2.106770833333333
+            }
+          },
+          "E2_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                0.0078125,
+                0.5
+              ],
+              "point": 0.25
+            },
+            "split_first_difference": {
+              "interval_95": [
+                0.03125,
+                0.265625
+              ],
+              "point": 0.1484375
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                0.24472656250000013,
+                4.3828125
+              ],
+              "point": 2.283854166666667
+            }
+          },
+          "M_minus_A": {
+            "rank_improvement": {
+              "interval_95": [
+                0.1875,
+                0.5859375
+              ],
+              "point": 0.3828125
+            },
+            "split_first_difference": {
+              "interval_95": [
+                0.0390625,
+                0.26171875
+              ],
+              "point": 0.1484375
+            },
+            "vp_vs_mean_opponents_difference": {
+              "interval_95": [
+                0.851497395833333,
+                4.427083333333333
+              ],
+              "point": 2.671875
+            }
+          }
+        },
+        "phase_counts": {
+          "A": {
+            "builder": {
+              "eligible": 1181,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 0,
+              "opportunities": 1246,
+              "overrides": 0
+            },
+            "role": {
+              "eligible": 2036,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 0,
+              "opportunities": 2110,
+              "overrides": 0
+            },
+            "trader": {
+              "eligible": 302,
+              "games": 128,
+              "games_with_eligible_action": 119,
+              "games_with_override": 0,
+              "opportunities": 314,
+              "overrides": 0
+            }
+          },
+          "E0": {
+            "builder": {
+              "eligible": 1284,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 128,
+              "opportunities": 1363,
+              "overrides": 526
+            },
+            "role": {
+              "eligible": 2042,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 126,
+              "opportunities": 2118,
+              "overrides": 391
+            },
+            "trader": {
+              "eligible": 337,
+              "games": 128,
+              "games_with_eligible_action": 122,
+              "games_with_override": 26,
+              "opportunities": 350,
+              "overrides": 31
+            }
+          },
+          "E1": {
+            "builder": {
+              "eligible": 1229,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 89,
+              "opportunities": 1298,
+              "overrides": 135
+            },
+            "role": {
+              "eligible": 2026,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 117,
+              "opportunities": 2098,
+              "overrides": 272
+            },
+            "trader": {
+              "eligible": 342,
+              "games": 128,
+              "games_with_eligible_action": 119,
+              "games_with_override": 22,
+              "opportunities": 354,
+              "overrides": 25
+            }
+          },
+          "E2": {
+            "builder": {
+              "eligible": 1366,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 128,
+              "opportunities": 1427,
+              "overrides": 639
+            },
+            "role": {
+              "eligible": 2046,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 117,
+              "opportunities": 2111,
+              "overrides": 310
+            },
+            "trader": {
+              "eligible": 328,
+              "games": 128,
+              "games_with_eligible_action": 119,
+              "games_with_override": 43,
+              "opportunities": 344,
+              "overrides": 49
+            }
+          },
+          "M": {
+            "builder": {
+              "eligible": 1249,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 127,
+              "opportunities": 1321,
+              "overrides": 357
+            },
+            "role": {
+              "eligible": 2047,
+              "games": 128,
+              "games_with_eligible_action": 128,
+              "games_with_override": 116,
+              "opportunities": 2117,
+              "overrides": 269
+            },
+            "trader": {
+              "eligible": 365,
+              "games": 128,
+              "games_with_eligible_action": 123,
+              "games_with_override": 30,
+              "opportunities": 375,
+              "overrides": 36
+            }
+          }
+        }
+      }
+    },
+    "dev_plan_sha256": "0f58ca99cb2e544e637c08da29a4474a477092bbb013be4c0035947a8b945ad5",
+    "extra_focal_microsteps": 3236,
+    "full_games_replayed": 2560,
+    "gates": {
+      "direct_incumbent_if_applicable": true,
+      "primary": true,
+      "product": true,
+      "retention": {
+        "T_S": {
+          "rank": false,
+          "split_first": false
+        },
+        "T_X": {
+          "rank": true,
+          "split_first": true
+        }
+      }
+    },
+    "n06_incumbent": null,
+    "paired_scenes": 512,
+    "product_macro": {
+      "arm_means": {
+        "A": [
+          1.7421875,
+          0.53515625,
+          7.450520833333333
+        ],
+        "E0": [
+          1.70703125,
+          0.5703125,
+          7.394531250000001
+        ],
+        "E1": [
+          1.64453125,
+          0.603515625,
+          8.055989583333332
+        ],
+        "E2": [
+          1.64453125,
+          0.583984375,
+          7.829427083333334
+        ],
+        "M": [
+          1.53515625,
+          0.626953125,
+          8.447916666666668
+        ]
+      },
+      "contrasts": {
+        "E0_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              -0.08984375,
+              0.171875
+            ],
+            "point": 0.03515625
+          },
+          "split_first_difference": {
+            "interval_95": [
+              -0.01953125,
+              0.09375
+            ],
+            "point": 0.03515625
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              -1.0573242187499998,
+              0.9973958333333335
+            ],
+            "point": -0.05598958333333309
+          }
+        },
+        "E1_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              -0.03125,
+              0.2265625
+            ],
+            "point": 0.09765625
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.013671875,
+              0.123046875
+            ],
+            "point": 0.068359375
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              -0.6054687499999998,
+              1.8111979166666665
+            ],
+            "point": 0.6054687500000001
+          }
+        },
+        "E2_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              -0.03125,
+              0.2265625
+            ],
+            "point": 0.09765625
+          },
+          "split_first_difference": {
+            "interval_95": [
+              -0.013671875,
+              0.1171875
+            ],
+            "point": 0.048828125
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              -0.7916992187500005,
+              1.5690104166666663
+            ],
+            "point": 0.37890625000000006
+          }
+        },
+        "M_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              0.09375,
+              0.328125
+            ],
+            "point": 0.20703125
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.029296875,
+              0.15625
+            ],
+            "point": 0.091796875
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              -0.10553385416666726,
+              2.1041992187499994
+            ],
+            "point": 0.9973958333333333
+          }
+        }
+      },
+      "phase_counts": {
+        "A": {
+          "builder": {
+            "eligible": 2014,
+            "games": 256,
+            "games_with_eligible_action": 256,
+            "games_with_override": 0,
+            "opportunities": 2134,
+            "overrides": 0
+          },
+          "role": {
+            "eligible": 3708,
+            "games": 256,
+            "games_with_eligible_action": 256,
+            "games_with_override": 0,
+            "opportunities": 3858,
+            "overrides": 0
+          },
+          "trader": {
+            "eligible": 694,
+            "games": 256,
+            "games_with_eligible_action": 246,
+            "games_with_override": 0,
+            "opportunities": 746,
+            "overrides": 0
+          }
+        },
+        "E0": {
+          "builder": {
+            "eligible": 2089,
+            "games": 256,
+            "games_with_eligible_action": 256,
+            "games_with_override": 251,
+            "opportunities": 2241,
+            "overrides": 755
+          },
+          "role": {
+            "eligible": 3659,
+            "games": 256,
+            "games_with_eligible_action": 256,
+            "games_with_override": 248,
+            "opportunities": 3805,
+            "overrides": 727
+          },
+          "trader": {
+            "eligible": 669,
+            "games": 256,
+            "games_with_eligible_action": 247,
+            "games_with_override": 41,
+            "opportunities": 707,
+            "overrides": 47
+          }
+        },
+        "E1": {
+          "builder": {
+            "eligible": 2083,
+            "games": 256,
+            "games_with_eligible_action": 256,
+            "games_with_override": 189,
+            "opportunities": 2206,
+            "overrides": 255
+          },
+          "role": {
+            "eligible": 3691,
+            "games": 256,
+            "games_with_eligible_action": 256,
+            "games_with_override": 240,
+            "opportunities": 3834,
+            "overrides": 577
+          },
+          "trader": {
+            "eligible": 751,
+            "games": 256,
+            "games_with_eligible_action": 246,
+            "games_with_override": 33,
+            "opportunities": 801,
+            "overrides": 36
+          }
+        },
+        "E2": {
+          "builder": {
+            "eligible": 2233,
+            "games": 256,
+            "games_with_eligible_action": 256,
+            "games_with_override": 248,
+            "opportunities": 2337,
+            "overrides": 942
+          },
+          "role": {
+            "eligible": 3712,
+            "games": 256,
+            "games_with_eligible_action": 256,
+            "games_with_override": 235,
+            "opportunities": 3850,
+            "overrides": 589
+          },
+          "trader": {
+            "eligible": 724,
+            "games": 256,
+            "games_with_eligible_action": 245,
+            "games_with_override": 56,
+            "opportunities": 778,
+            "overrides": 62
+          }
+        },
+        "M": {
+          "builder": {
+            "eligible": 2091,
+            "games": 256,
+            "games_with_eligible_action": 256,
+            "games_with_override": 241,
+            "opportunities": 2220,
+            "overrides": 514
+          },
+          "role": {
+            "eligible": 3701,
+            "games": 256,
+            "games_with_eligible_action": 256,
+            "games_with_override": 237,
+            "opportunities": 3846,
+            "overrides": 578
+          },
+          "trader": {
+            "eligible": 771,
+            "games": 256,
+            "games_with_eligible_action": 250,
+            "games_with_override": 40,
+            "opportunities": 821,
+            "overrides": 46
+          }
+        }
+      }
+    },
+    "selected_candidate": "A",
+    "source_index_sha256": "3b188b5bed7452cbed84748de08be4e766000f3e2fac473bb2ed0852e4251f5c",
+    "unique_development_seeds": 32
+  },
+  "guardrails": {
+    "formal_games": 0,
+    "real_human_games": 0,
+    "sealed_tournament_opened": false
+  },
+  "native_closeout": {
+    "counts": [
+      {
+        "ABSENT": 10480,
+        "PID_REUSED": 132
+      },
+      {
+        "ABSENT": 10480,
+        "PID_REUSED": 132
+      }
+    ],
+    "maximum_observed_worker_tree_rss_bytes": 691204096,
+    "minimum_observed_system_free_bytes": 7228252160,
+    "registered": 10612,
+    "status": "PASS",
+    "verified_at": "2026-12-02T06:15:52+08:00"
+  },
+  "source_commit": "ec70553a3f3a746646c56559da172e2e54659662",
+  "training": {
+    "centers_fingerprint": "4fe716f486bec886f4ecb88c9aa31bad18778bc0b57d5c0da9613449df771320",
+    "counts": {
+      "additional_focal_microsteps": 9291,
+      "changed_choices": 16805,
+      "checked_economic_actions": 75664
+    },
+    "frozen_identity": {
+      "es_sha256_lf": "4c7341b624b584f44070e133ca2325431b7750bfaedc45e87a7aa72d98d8600b",
+      "execution_manifest_sha256": "ccbbca35aae1ddca9c07b40638445fc89434454c8f9c74b6900b7e0ad8cc4c37",
+      "policy_sha256_lf": "74c387bff93b12bfbe73f35dc0eb9611febb56b2a22890eb910ab747936a81ae",
+      "protocol": "pr-final-20261202-public-policy-search-n7",
+      "qualification_sha256": "620fba98108c912ebc6fff3e49596b0a38da7c22072ec9ff64bfbf5fe03c47fe",
+      "runner_sha256_lf": "4f4b4f79cccb87cee89350f6027fd4c92ea230de2bda9dcf59d2a367f62da453",
+      "s0m_checkpoint_sha256": "f953857d8ec575c25b8d36004677d70092e813d2efae7c1ac78485380986b639",
+      "source_commit": "ec70553a3f3a746646c56559da172e2e54659662"
+    },
+    "fully_replayed_training_games": 2880,
+    "generations": [
+      {
+        "fitness": {
+          "m0": "-13511/5760",
+          "m1": "-10597/5760",
+          "p0": "-1321/960",
+          "p1": "-6289/2880",
+          "parent": "-12353/5760"
+        },
+        "gain": "4427/5760",
+        "generation": 0,
+        "new_center": [
+          "-13/5",
+          "-13/5",
+          "13/5",
+          "-13/5",
+          "-13/5",
+          "-13/5",
+          "-13/5",
+          "-13/5"
+        ],
+        "replica": 0,
+        "updated": true,
+        "winner": "p0"
+      },
+      {
+        "fitness": {
+          "m0": "-255/128",
+          "m1": "-8987/5760",
+          "p0": "-1593/640",
+          "p1": "-6689/2880",
+          "parent": "-10259/5760"
+        },
+        "gain": "53/240",
+        "generation": 0,
+        "new_center": [
+          "-13/5",
+          "-13/5",
+          "13/5",
+          "13/5",
+          "13/5",
+          "-13/5",
+          "13/5",
+          "-13/5"
+        ],
+        "replica": 1,
+        "updated": true,
+        "winner": "m1"
+      },
+      {
+        "fitness": {
+          "m0": "-9581/5760",
+          "m1": "-8783/2880",
+          "p0": "-2029/720",
+          "p1": "-131/96",
+          "parent": "-601/288"
+        },
+        "gain": "13/18",
+        "generation": 0,
+        "new_center": [
+          "-13/5",
+          "13/5",
+          "13/5",
+          "13/5",
+          "-13/5",
+          "13/5",
+          "-13/5",
+          "13/5"
+        ],
+        "replica": 2,
+        "updated": true,
+        "winner": "p1"
+      },
+      {
+        "fitness": {
+          "m0": "-12841/5760",
+          "m1": "-2021/1152",
+          "p0": "-289/128",
+          "p1": "-2177/960",
+          "parent": "-8789/5760"
+        },
+        "gain": "0",
+        "generation": 1,
+        "new_center": [
+          "-13/5",
+          "-13/5",
+          "13/5",
+          "-13/5",
+          "-13/5",
+          "-13/5",
+          "-13/5",
+          "-13/5"
+        ],
+        "replica": 0,
+        "updated": false,
+        "winner": "parent"
+      },
+      {
+        "fitness": {
+          "m0": "-6823/2880",
+          "m1": "-4321/1920",
+          "p0": "-5369/2880",
+          "p1": "-2017/960",
+          "parent": "-2363/1152"
+        },
+        "gain": "359/1920",
+        "generation": 1,
+        "new_center": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "26/5",
+          "0",
+          "26/5",
+          "0"
+        ],
+        "replica": 1,
+        "updated": true,
+        "winner": "p0"
+      },
+      {
+        "fitness": {
+          "m0": "-3601/2880",
+          "m1": "-10801/5760",
+          "p0": "-2239/960",
+          "p1": "-677/384",
+          "parent": "-463/360"
+        },
+        "gain": "103/2880",
+        "generation": 1,
+        "new_center": [
+          "0",
+          "26/5",
+          "26/5",
+          "0",
+          "-26/5",
+          "26/5",
+          "-26/5",
+          "26/5"
+        ],
+        "replica": 2,
+        "updated": true,
+        "winner": "m0"
+      },
+      {
+        "fitness": {
+          "m0": "-13133/5760",
+          "m1": "-14209/5760",
+          "p0": "-5693/2880",
+          "p1": "-5051/2880",
+          "parent": "-10231/5760"
+        },
+        "gain": "43/1920",
+        "generation": 2,
+        "new_center": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "26/5",
+          "0",
+          "26/5",
+          "0"
+        ],
+        "replica": 1,
+        "updated": false,
+        "winner": "p1"
+      },
+      {
+        "fitness": {
+          "m0": "-2239/1152",
+          "m1": "-1643/960",
+          "p0": "-12901/5760",
+          "p1": "-12263/5760",
+          "parent": "-557/360"
+        },
+        "gain": "0",
+        "generation": 2,
+        "new_center": [
+          "-13/5",
+          "-13/5",
+          "13/5",
+          "-13/5",
+          "-13/5",
+          "-13/5",
+          "-13/5",
+          "-13/5"
+        ],
+        "replica": 0,
+        "updated": false,
+        "winner": "parent"
+      },
+      {
+        "fitness": {
+          "m0": "-183/128",
+          "m1": "-8327/5760",
+          "p0": "-4099/2880",
+          "p1": "-9869/5760",
+          "parent": "-2699/1920"
+        },
+        "gain": "0",
+        "generation": 2,
+        "new_center": [
+          "0",
+          "26/5",
+          "26/5",
+          "0",
+          "-26/5",
+          "26/5",
+          "-26/5",
+          "26/5"
+        ],
+        "replica": 2,
+        "updated": false,
+        "winner": "parent"
+      },
+      {
+        "fitness": {
+          "m0": "-13951/5760",
+          "m1": "-2359/960",
+          "p0": "-503/288",
+          "p1": "-301/192",
+          "parent": "-3383/1920"
+        },
+        "gain": "373/1920",
+        "generation": 3,
+        "new_center": [
+          "39/20",
+          "39/20",
+          "39/20",
+          "-39/20",
+          "13/4",
+          "39/20",
+          "13/4",
+          "-39/20"
+        ],
+        "replica": 1,
+        "updated": true,
+        "winner": "p1"
+      },
+      {
+        "fitness": {
+          "m0": "-15827/5760",
+          "m1": "-1177/480",
+          "p0": "-3131/1920",
+          "p1": "-1819/720",
+          "parent": "-12007/5760"
+        },
+        "gain": "1307/2880",
+        "generation": 3,
+        "new_center": [
+          "-13/20",
+          "-13/20",
+          "91/20",
+          "-91/20",
+          "-91/20",
+          "-13/20",
+          "-91/20",
+          "-91/20"
+        ],
+        "replica": 0,
+        "updated": true,
+        "winner": "p0"
+      },
+      {
+        "fitness": {
+          "m0": "-487/320",
+          "m1": "-1339/960",
+          "p0": "-9073/5760",
+          "p1": "-71/40",
+          "parent": "-59/60"
+        },
+        "gain": "0",
+        "generation": 3,
+        "new_center": [
+          "0",
+          "26/5",
+          "26/5",
+          "0",
+          "-26/5",
+          "26/5",
+          "-26/5",
+          "26/5"
+        ],
+        "replica": 2,
+        "updated": false,
+        "winner": "parent"
+      },
+      {
+        "fitness": {
+          "m0": "-191/128",
+          "m1": "-3439/1920",
+          "p0": "-5609/2880",
+          "p1": "-659/480",
+          "parent": "-4421/2880"
+        },
+        "gain": "467/2880",
+        "generation": 4,
+        "new_center": [
+          "13/4",
+          "13/4",
+          "13/20",
+          "-13/4",
+          "39/20",
+          "13/4",
+          "39/20",
+          "-13/20"
+        ],
+        "replica": 1,
+        "updated": true,
+        "winner": "p1"
+      },
+      {
+        "fitness": {
+          "m0": "-871/640",
+          "m1": "-213/128",
+          "p0": "-7319/5760",
+          "p1": "-8737/5760",
+          "parent": "-577/360"
+        },
+        "gain": "1913/5760",
+        "generation": 4,
+        "new_center": [
+          "-39/20",
+          "-39/20",
+          "13/4",
+          "-13/4",
+          "-117/20",
+          "13/20",
+          "-117/20",
+          "-13/4"
+        ],
+        "replica": 0,
+        "updated": true,
+        "winner": "p0"
+      },
+      {
+        "fitness": {
+          "m0": "-8867/5760",
+          "m1": "-2021/1440",
+          "p0": "-1921/1440",
+          "p1": "-9613/5760",
+          "parent": "-8401/5760"
+        },
+        "gain": "239/1920",
+        "generation": 4,
+        "new_center": [
+          "-13/10",
+          "13/2",
+          "39/10",
+          "-13/10",
+          "-39/10",
+          "39/10",
+          "-39/10",
+          "13/2"
+        ],
+        "replica": 2,
+        "updated": true,
+        "winner": "p0"
+      },
+      {
+        "fitness": {
+          "m0": "-13319/5760",
+          "m1": "-16051/5760",
+          "p0": "-11911/5760",
+          "p1": "-4037/1920",
+          "parent": "-12709/5760"
+        },
+        "gain": "133/960",
+        "generation": 5,
+        "new_center": [
+          "39/20",
+          "91/20",
+          "39/20",
+          "-39/20",
+          "13/20",
+          "39/20",
+          "13/4",
+          "-39/20"
+        ],
+        "replica": 1,
+        "updated": true,
+        "winner": "p0"
+      },
+      {
+        "fitness": {
+          "m0": "-62/45",
+          "m1": "-575/384",
+          "p0": "-359/288",
+          "p1": "-215/144",
+          "parent": "-861/640"
+        },
+        "gain": "569/5760",
+        "generation": 5,
+        "new_center": [
+          "-13/20",
+          "-13/4",
+          "91/20",
+          "-91/20",
+          "-91/20",
+          "-13/20",
+          "-143/20",
+          "-91/20"
+        ],
+        "replica": 0,
+        "updated": true,
+        "winner": "p0"
+      },
+      {
+        "fitness": {
+          "m0": "-4247/2880",
+          "m1": "-1057/720",
+          "p0": "-1705/1152",
+          "p1": "-1687/1152",
+          "parent": "-1951/1152"
+        },
+        "gain": "11/48",
+        "generation": 5,
+        "new_center": [
+          "-13/5",
+          "299/40",
+          "13/5",
+          "0",
+          "-26/5",
+          "13/5",
+          "-13/5",
+          "26/5"
+        ],
+        "replica": 2,
+        "updated": true,
+        "winner": "p1"
+      },
+      {
+        "fitness": {
+          "m0": "-9073/5760",
+          "m1": "-4427/2880",
+          "p0": "-1613/1152",
+          "p1": "-223/128",
+          "parent": "-1051/576"
+        },
+        "gain": "163/384",
+        "generation": 6,
+        "new_center": [
+          "39/40",
+          "143/40",
+          "117/40",
+          "-39/40",
+          "13/8",
+          "117/40",
+          "91/40",
+          "-117/40"
+        ],
+        "replica": 1,
+        "updated": true,
+        "winner": "p0"
+      },
+      {
+        "fitness": {
+          "m0": "-4933/2880",
+          "m1": "-2887/1920",
+          "p0": "-5531/2880",
+          "p1": "-9917/5760",
+          "parent": "-4291/2880"
+        },
+        "gain": "0",
+        "generation": 6,
+        "new_center": [
+          "-13/20",
+          "-13/4",
+          "91/20",
+          "-91/20",
+          "-91/20",
+          "-13/20",
+          "-143/20",
+          "-91/20"
+        ],
+        "replica": 0,
+        "updated": false,
+        "winner": "parent"
+      },
+      {
+        "fitness": {
+          "m0": "-2633/1920",
+          "m1": "-683/480",
+          "p0": "-2473/1440",
+          "p1": "-5027/2880",
+          "parent": "-9271/5760"
+        },
+        "gain": "343/1440",
+        "generation": 6,
+        "new_center": [
+          "-13/8",
+          "13/2",
+          "13/8",
+          "39/40",
+          "-247/40",
+          "143/40",
+          "-143/40",
+          "247/40"
+        ],
+        "replica": 2,
+        "updated": true,
+        "winner": "m0"
+      },
+      {
+        "fitness": {
+          "m0": "-6797/5760",
+          "m1": "-1801/1440",
+          "p0": "-153/128",
+          "p1": "-777/640",
+          "parent": "-2477/1920"
+        },
+        "gain": "317/2880",
+        "generation": 7,
+        "new_center": [
+          "0",
+          "13/5",
+          "39/20",
+          "0",
+          "13/20",
+          "39/20",
+          "13/4",
+          "-39/20"
+        ],
+        "replica": 1,
+        "updated": true,
+        "winner": "m0"
+      },
+      {
+        "fitness": {
+          "m0": "-2297/1440",
+          "m1": "-5539/2880",
+          "p0": "-2443/1440",
+          "p1": "-37/18",
+          "parent": "-709/384"
+        },
+        "gain": "1447/5760",
+        "generation": 7,
+        "new_center": [
+          "-13/8",
+          "-91/40",
+          "143/40",
+          "-221/40",
+          "-143/40",
+          "13/40",
+          "-247/40",
+          "-143/40"
+        ],
+        "replica": 0,
+        "updated": true,
+        "winner": "m0"
+      },
+      {
+        "fitness": {
+          "m0": "-169/120",
+          "m1": "-3481/1920",
+          "p0": "-3917/1920",
+          "p1": "-473/360",
+          "parent": "-4709/2880"
+        },
+        "gain": "185/576",
+        "generation": 7,
+        "new_center": [
+          "-13/20",
+          "299/40",
+          "13/20",
+          "39/20",
+          "-143/20",
+          "91/20",
+          "-91/20",
+          "143/20"
+        ],
+        "replica": 2,
+        "updated": true,
+        "winner": "p1"
+      }
+    ],
+    "median": [
+      "-13/20",
+      "13/5",
+      "39/20",
+      "0",
+      "-143/40",
+      "39/20",
+      "-91/20",
+      "-39/20"
+    ],
+    "replica_centers": {
+      "r0": [
+        "-13/8",
+        "-91/40",
+        "143/40",
+        "-221/40",
+        "-143/40",
+        "13/40",
+        "-247/40",
+        "-143/40"
+      ],
+      "r1": [
+        "0",
+        "13/5",
+        "39/20",
+        "0",
+        "13/20",
+        "39/20",
+        "13/4",
+        "-39/20"
+      ],
+      "r2": [
+        "-13/20",
+        "299/40",
+        "13/20",
+        "39/20",
+        "-143/20",
+        "91/20",
+        "-91/20",
+        "143/20"
+      ]
+    },
+    "source_index_sha256": "809a76ae8d60bbdcae2606a8a79b66ec342cf2a43253c2907f960f16c3036650",
+    "study": "FINAL_PROJECT_20261214_N07_PUBLIC_POLICY_SEARCH",
+    "verified_generations": 24
+  }
+}
