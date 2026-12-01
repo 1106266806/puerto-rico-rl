@@ -1,0 +1,406 @@
+{
+  "actual_DEV_games": 17760,
+  "actual_human_games": 0,
+  "actual_training_games": 2880,
+  "completed_formal_games": 0,
+  "hard_deadline": "2026-12-02T08:00:00+08:00",
+  "local_process_observations": [
+    {
+      "at": "2026-12-02T07:30:30+08:00",
+      "matching_python_processes": []
+    },
+    {
+      "at": "2026-12-02T07:30:33+08:00",
+      "matching_python_processes": []
+    }
+  ],
+  "local_time": "2026-12-02T07:30:55+08:00",
+  "per_study": {
+    "N02": {
+      "actual_DEV_games": 576,
+      "full_audit_in_git": true,
+      "independent_audit": "report274_s0m_replication.json",
+      "independent_audit_sha256": "54dfd2af0cba4365da4f27292635db34f59cf718a80d6bf5d61e3904e67e038d",
+      "native_exit": {
+        "closed_jobs": 27,
+        "registered": 299,
+        "sha256": "c765e131930b0eca9dd12e4b150ba2dbde935f0a2cb7b7d446368d1b72c4231e",
+        "status": "PASS",
+        "survivors": [],
+        "unknown": [],
+        "verified_at": "2026-12-02T01:27:21+08:00"
+      },
+      "registered_core_DEV_games": 576,
+      "study": "FINAL_PROJECT_20261214_N02_S0M_REPLICATION"
+    },
+    "N03": {
+      "actual_DEV_games": 1536,
+      "full_audit_in_git": true,
+      "independent_audit": "report274_builder_once.json",
+      "independent_audit_sha256": "dcd804980dc39cd3bb1d81526d0e774b74237073f0d0251b9fc1bb98515ce03b",
+      "native_exit": {
+        "closed_native_jobs": 71,
+        "registered": 1210,
+        "sha256": "e7d8202896a733ec87d0edc80195f7b168dea186548d275f85f35ec83f85f001",
+        "status": "PASS",
+        "successful_production_chunks": 68,
+        "survivors": [],
+        "unknown": [],
+        "verified_at": "2026-12-02T02:12:51+08:00"
+      },
+      "registered_core_DEV_games": 1536,
+      "study": "FINAL_PROJECT_20261214_N03_BUILDER_ONCE"
+    },
+    "N04": {
+      "actual_DEV_games": 1536,
+      "full_audit_in_git": true,
+      "independent_audit": "report274_builder_learned.json",
+      "independent_audit_sha256": "5e2e94a87f1835d03e71ad4cd7e7e9eef6554ce4e5a095196b7b74ddf06ba545",
+      "native_exit": {
+        "closed_native_jobs": 50,
+        "registered": 1819,
+        "sha256": "64e554120f153808b45ce07b197b8895e43a4b672cece1c424133974fc0e4540",
+        "status": "PASS",
+        "successful_production_chunks": 48,
+        "survivors": [],
+        "unknown": [],
+        "verified_at": "2026-12-02T02:40:36+08:00"
+      },
+      "registered_core_DEV_games": 1536,
+      "study": "FINAL_PROJECT_20261214_N04_BUILDER_GATE"
+    },
+    "N05": {
+      "actual_DEV_games": 3072,
+      "full_audit_in_git": true,
+      "independent_audit": "report274_role_factorial.json",
+      "independent_audit_sha256": "58ff1f5ed89f7d208b53594173c0114757994c578272dee5f61228a8000135fa",
+      "native_exit": {
+        "closed_native_jobs": 102,
+        "registered": 3767,
+        "sha256": "24cfd4f292668f0462a03777268b5d9785b8b868f1b9e35a37a220747f62b1e6",
+        "status": "PASS",
+        "successful_production_chunks": 100,
+        "survivors": [],
+        "unknown": [],
+        "verified_at": "2026-12-02T03:38:15+08:00"
+      },
+      "registered_core_DEV_games": 3072,
+      "study": "FINAL_PROJECT_20261214_N05_ROLE_ECONOMY"
+    },
+    "N06": {
+      "actual_DEV_games": 3840,
+      "full_audit_in_git": true,
+      "independent_audit": "report274_learned_role_confirmation.json",
+      "independent_audit_sha256": "3869615fce0d6eb230859f2582f51e6de55f3792f52d8d2a7c809420a12f8264",
+      "native_exit": {
+        "closed_native_jobs": 128,
+        "registered": 4679,
+        "sha256": "3c4b00d2b5130a69f8ee56d64bc16aa29d46055266046f61ddb68513c742551e",
+        "status": "PASS",
+        "successful_production_chunks": 125,
+        "survivors": [],
+        "unknown": [],
+        "verified_at": "2026-12-02T04:52:26+08:00"
+      },
+      "registered_core_DEV_games": 3840,
+      "study": "FINAL_PROJECT_20261214_N06_ROLE_ROUTER"
+    },
+    "N07": {
+      "actual_DEV_games": 2560,
+      "centers_sha256": "4fe716f486bec886f4ecb88c9aa31bad18778bc0b57d5c0da9613449df771320",
+      "core_DEV": {
+        "first_missing_table_seed": [],
+        "games": 2560,
+        "games_by_table": {
+          "T_E": 640,
+          "T_E6": 640,
+          "T_S": 640,
+          "T_X": 640
+        },
+        "missing_seed_indexes_by_table": {},
+        "paired_seed_table_blocks": 128,
+        "partly_saved_blocks": [],
+        "remaining_blocks": 0,
+        "scheduled_seed_table_blocks": 128,
+        "source_index_sha256": "d18336f8ab6981774f998e47837ddd1db057c71d36be46b7b42ad0e712fa1011"
+      },
+      "full_audit_in_git": true,
+      "independent_audit": "report274_economic_policy_learning.json",
+      "independent_audit_sha256": "39994bb006b722c9342564400dd7135fddb09e0966b492a27554c4a2d76973f0",
+      "native_exit": {
+        "registered": 10612,
+        "sha256": "88013dbce5937759d098e5f25742c6d31968b7168c85e2c6a8d0724ce38e4a43",
+        "status": "PASS",
+        "survivors": [],
+        "unknown": [],
+        "verified_at": "2026-12-02T06:15:52+08:00"
+      },
+      "registered_core_DEV_games": 2560,
+      "study": "FINAL_PROJECT_20261214_N07_PUBLIC_POLICY_SEARCH",
+      "training_games": 2880,
+      "training_generations": 24,
+      "training_native_exit": {
+        "registered": 5605,
+        "sha256": "93095ff14e7df19490fea1d620951951fa6b53698a5cdb226a16b8ef88c3a344",
+        "status": "PASS",
+        "survivors": [],
+        "unknown": [],
+        "verified_at": "2026-12-02T05:27:10+08:00"
+      }
+    },
+    "N08": {
+      "actual_DEV_games": 2304,
+      "core_DEV": {
+        "first_missing_table_seed": [],
+        "games": 2304,
+        "games_by_table": {
+          "T_E": 576,
+          "T_E6": 576,
+          "T_S": 576,
+          "T_X": 576
+        },
+        "missing_seed_indexes_by_table": {},
+        "paired_seed_table_blocks": 192,
+        "partly_saved_blocks": [],
+        "remaining_blocks": 0,
+        "scheduled_seed_table_blocks": 192,
+        "source_index_sha256": "02c8666c284118d0f3a522bd213a292a68589436e6d490f6f19a4910dc69fc0b"
+      },
+      "full_audit_in_git": true,
+      "independent_audit": "report274_frozen_ensemble.json",
+      "independent_audit_sha256": "758902008bb38878aa8a684dbc14e5c2ab9cba749f8c3691f7947dc1440e542c",
+      "native_exit": {
+        "registered": 3774,
+        "sha256": "9399e666abc4cde1fed42913cce1670771cd82be68f0a0e698e3ebfd4a4c7530",
+        "status": "PASS",
+        "survivors": [],
+        "unknown": [],
+        "verified_at": "2026-12-02T07:12:51+08:00"
+      },
+      "registered_core_DEV_games": 2304,
+      "study": "FINAL_PROJECT_20261214_N08_POLICY_ENSEMBLE",
+      "supplemental_DEV_games": 0
+    },
+    "N09": {
+      "actual_DEV_games": 800,
+      "core_DEV": {
+        "first_missing_table_seed": [
+          [
+            "T_S",
+            25
+          ]
+        ],
+        "games": 800,
+        "games_by_table": {
+          "T_E": 200,
+          "T_E6": 200,
+          "T_S": 200,
+          "T_X": 200
+        },
+        "missing_seed_indexes_by_table": {
+          "T_E": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47
+          ],
+          "T_E6": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47
+          ],
+          "T_S": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47
+          ],
+          "T_X": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47
+          ]
+        },
+        "paired_seed_table_blocks": 100,
+        "partly_saved_blocks": [],
+        "remaining_blocks": 92,
+        "scheduled_seed_table_blocks": 192,
+        "source_index_sha256": "9d4cdf8b96a788a5c5046fa4f897d81ae291ee65d069ea7b5b194d53e3824c68"
+      },
+      "frozen_source_receipts": {
+        "execution-manifest": "92a4d9d75d67832bd180b391f67d4619815214c8dfa559c7721d8dd131770882",
+        "incumbent-selection": "f492f6a3cf8497ff5c65b477bd9c464636776738fd090fad36ad547f307b79be",
+        "production-admission": "b51a080a152af19c882d4dc819dac9948681833901e4dd9ad515b3ce5012b564",
+        "qualification": "ddc2c6e12c9d051356615a1a2175626d1e722109585226f88e2b1bde208dc22c"
+      },
+      "full_audit_in_git": false,
+      "independent_engineering": [
+        {
+          "counts": {
+            "A": {
+              "no_alternative": 1,
+              "original_quarry": 1,
+              "original_viable": 6,
+              "other_viable": 2,
+              "recomputed_focal_microsteps": 229,
+              "settler_decisions": 10
+            },
+            "P": {
+              "changed_ordinary_draws": 2,
+              "no_alternative": 1,
+              "original_quarry": 1,
+              "original_viable": 6,
+              "other_viable": 2,
+              "recomputed_focal_microsteps": 234,
+              "settler_decisions": 10
+            }
+          },
+          "hashes": [
+            "d875f58c0c145bd6f28eba0c0c6831fb833e05d38d17fc3d489f1ffe378de8d9",
+            "9fc56bbbbfe3ec064135171ee8755e54105f6779d9431a313446044e7b4ac2ce",
+            "c93e54749f20c0cd09b0ec9aa4941e0f3239bfdcbdd884d7225f4942a92e7aa8"
+          ],
+          "seat": 0,
+          "seed": 0,
+          "table": "T_X"
+        }
+      ],
+      "independent_partial_replay": {
+        "games": 800,
+        "incumbent": "Y",
+        "matches_all_persisted_games": true,
+        "seed_table_blocks": 100,
+        "target": 192
+      },
+      "native_exit": {
+        "registered": 901,
+        "sha256": "92a907686dd5c40cc8746d46ccb422092f0f04ee59630607ffcb94d41403550e",
+        "status": "PASS",
+        "survivors": [],
+        "unknown": [],
+        "verified_at": "2026-12-02T07:28:34+08:00"
+      },
+      "operator_partial_replay_sha256": "f5f5d91912ecd51d3d5c0da98f7b0ef60caac499db71e18c07f4dac8c9562433",
+      "registered_core_DEV_games": 1536,
+      "study": "FINAL_PROJECT_20261214_N09_SETTLER_CAPACITY"
+    },
+    "N10": {
+      "actual_DEV_games": 1536,
+      "core_DEV": {
+        "first_missing_table_seed": [],
+        "games": 1536,
+        "games_by_table": {
+          "T_S": 768,
+          "T_X": 768
+        },
+        "missing_seed_indexes_by_table": {},
+        "paired_seed_table_blocks": 192,
+        "partly_saved_blocks": [],
+        "remaining_blocks": 0,
+        "scheduled_seed_table_blocks": 192,
+        "source_index_sha256": "d30c7d6298df2cf7842bed94502e05f4242a90279abef08841d177a872c3f290"
+      },
+      "full_audit_in_git": true,
+      "independent_audit": "report274_economic_confirmation_96.json",
+      "independent_audit_sha256": "dce345e72cce441c3f019e2d56addd46cbb2dfe79f4707703be5348fef17e4a1",
+      "native_exit": {
+        "registered": 1156,
+        "sha256": "b892d2539b7b2e4bb61aa1a7e696e05f31e14900eab4e2bf07416bce854664a1",
+        "status": "PASS",
+        "survivors": [],
+        "unknown": [],
+        "verified_at": "2026-12-02T06:59:47+08:00"
+      },
+      "registered_core_DEV_games": 1536,
+      "study": "FINAL_PROJECT_20261214_N10_ECONOMIC_CONFIRM",
+      "supplemental_DEV_games": 0
+    }
+  },
+  "production_deadline": "2026-12-02T07:30:00+08:00",
+  "scope": "Continuation requested after 00:27; previously counted night01, engineering fixtures, replays, diagnostic reaggregation and human-interface tests excluded.",
+  "total_new_training_and_DEV_games": 20640,
+  "verified_playable": {
+    "candidate": "N08_Y",
+    "evidence": "report274_playable_n08_y_actions.json",
+    "evidence_sha256": "de2c69f1beb843bad83f2cbc6e5ee8cc7c76b5c1aa909778ad4f9ecd195828b4",
+    "zip_sha256": "222e3c501c94b0a9113a3ca97134ddbb8b39573d76cdf7a947992696e34737a8"
+  }
+}

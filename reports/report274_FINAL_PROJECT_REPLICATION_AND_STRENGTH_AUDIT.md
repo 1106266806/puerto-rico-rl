@@ -195,7 +195,7 @@ N05 的 768 个共同场景产生 601 个合格训练根，其中常规 140、�
 
 在混合桌 128 对场景中，M 有 49 次名次提高、55 次相同、24 次下降。124 对最先在建造时作出不同选择，另有 3 对在选角、1 对在交易时分开。将焦点玩家的终分按来源重算，M 平均多得 **3.24 VP**，95% 整种子配对区间为 [+1.40, +5.09]。其中 VP 筹码增加 1.07 分，建筑印刷分增加 0.84 分，大建筑奖励增加 1.34 分。常规桌的筹码收入减少 2.05 分，总分变化为 −0.80 分，区间 [−2.21, +0.59]。这组分解包含两种策略自首次分歧一直打到终局的全部后续选择。[512 个已计入对局的终局分解](evidence/report274_economic_score_components.json) · [复算程序](../scripts/summarize_final_project_economy_outcomes.py)
 
-为演示选取两局，固定取按种子、席位排序后最先出现的双方各自单独夺冠案例。混合桌种子索引 0、第 1 席，第 7 轮手持 3 金币时，s0M 选船长，M 选淘金者。s0M 的整局打了 18 轮，以 49 分排第二；M 的整局在第 16 轮结束，以 48 分排第一。混合桌种子索引 1、第 3 席，第 1 轮同样手持 3 金币，s0M 建小糖厂，M 建小靛蓝厂，分别以 47 分第一和 44 分第二结束。案例记录中附有两条路径的三个得分组成及终局哈希。
+为演示选取两局，固定取按种子、席位排序后最先出现的双方各自单独夺冠案例。混合桌种子索引 0、席位索引 1（从 0 计），第 7 轮手持 3 金币时，s0M 选船长，M 选淘金者。s0M 的整局打了 18 轮，以 49 分排第二；M 的整局在第 16 轮结束，以 48 分排第一。混合桌种子索引 1、席位索引 3，第 1 轮同样手持 3 金币，s0M 建小糖厂，M 建小靛蓝厂，分别以 47 分第一和 44 分第二结束。案例记录中附有两条路径的三个得分组成及终局哈希。
 
 ### 在 96 个新种子上独立确认经济策略
 
@@ -293,3 +293,46 @@ N06 五桌实跑期间，预先确定一项补充统计。N02 和 N06 均在新�
 已从 D 盘主资产和 F 盘独立备份重新核对 s0M 试玩 ZIP、清单及 HTTP 验收回放。加载登记的冻结权重，在人机接口完成的原局上重算三个 AI 席的每个合法选择，分别为 138、165、158 个微动作，合计 **461 / 461** 与实盘一致。加上代打真人席的 127 个选择，得到原局 588 个微动作和终分 14 / 17 / 24 / 21。由此可以确认交付给玩家的三个席位实际执行了 s0M 策略。此局计入产品验收，真人参赛人数为零。[试玩包逐席推理和终局凭证](evidence/report274_playable_s0m_actions.json)
 
 12 月 2–3 日先确认可到场的熟练玩家和设备；12 月 10–12 日目标 **4–8 桌实际终局**。沿用已验收入口时，每局由一名真人面对三个相同版本的 AI。用匿名玩家编号记录经验、模型及哈希、实际起始总督、真人相对总督的座次、四席分数与并列组、会话和回放标识。同一人愿意打两局时，分别面对候选和 r0A，玩家之间轮换先后。当前公开入口由服务端生成新种子，真人固定在第一席，起始总督随机。组织者按实际相对总督位置报告分布；若要事前平衡，可先在同一 v2 会话库按指定种子建局，只把恢复用会话号交给玩家。报告逐桌列出真人名次和分摊首位；AI 每席平均分摊首位等于该桌 `（1 − 真人首位份额）/ 3`。四人同桌共享一个终局，统计重复观测时同时标明实际玩家数。若采用 1 AI + 3 真人，另列该阵容的焦点 AI 成绩，并先完成 v2 的三人按席可见性和整局回放验收。
+
+## 07:30 收尾与下一班移交
+
+此次从 00:27 开始的续班实际完成 2,880 个训练终局和 17,760 个开发评测终局，共 **20,640 局**。N02 至 N10 各实验均有 D/F 原件和退出凭证；统计排除了重复回放、工程样局、人机接口验收及首段夜班。正式封存局和熟练真人局均为 0。[逐项目双盘局数、退出凭证及可恢复位置](evidence/report274_night_closeout.json)
+
+| 实验 | 训练终局 | 开发评测终局 |
+| --- | ---: | ---: |
+| N02 s0M 对 r0A 复验 | 0 | 576 |
+| N03 单次建造改选 | 0 | 1,536 |
+| N04 学习建造改选 | 0 | 1,536 |
+| N05 选角因子对照 | 0 | 3,072 |
+| N06 学习选角 | 0 | 3,840 |
+| N07 公开经济策略 | 2,880 | 2,560 |
+| N08 市长与全阶段模型集成 | 0 | 2,304 |
+| N09 移民选地 | 0 | 800 |
+| N10 冻结经济策略新种子确认 | 0 | 1,536 |
+
+N09 以 N08_Y 为基线，四张开发桌各完成 200 局，两盘共保存 **800 / 1,536 局**，对应 100 / 192 个种子与桌型分块。独立审计用冻结权重重放全部已落盘局，逐局核对了市长分配和移民选地。
+
+余下 **736 局**由下一班 Sol xhigh 按原提交和相同对手随机流补齐。四桌均已完成种子索引 0–24，余下 25–47。下一登记执行单元为混合桌的种子索引 25–26。Astra high 将在全部 1,536 局重放后判断这一改动能否超过 N08_Y。
+
+N09 于北京时间 07:28:34 退出，登记的 901 个进程身份中，存活与身份不明均为零。N08 和 N10 分别于 07:12:51 和 06:59:47 退出。07:30:30 和 07:30:33 两次进程核查均为零，试玩用的本地测试服务已关闭。为维持运行空间，对已经结束的项目测试临时文件使用了 NTFS 无损压缩。最后一批逐文件核对 1,045 个 SHA-256，释放约 3.25 GiB。
+
+12 月 2–3 日先在新目录或第二台机器复验 N08_Y、s0M 和 r0A 的实际入口及回放，接续已冻结的移民实验。4–6 日在新开发种子上复验首选，7–9 日做固定对手联赛并冻结候选与回退版本。10–12 日计划完成 1,536 局正式盲测和 4–8 局熟练玩家试打。13 日冻结报告并彩排演示，14 日交付。[分日计划与 Astra high / Sol xhigh 分工](report272_FINAL_PROJECT_ROADMAP_AND_NIGHT_AUDIT.md)
+
+收尾回归共 **41 项通过**。试玩适配与打包的 25 项在交付源码 `0accf5a` 上运行，市长集成的 6 项覆盖合法掩码、概率等权、精确并列及市长阶段外的原策略，另有 10 项核对基础计分与含并列的规则排名。期末得分分解程序也通过了 Ruff 检查和格式核验。Sol 开发聊天已停工，后续按 Astra high 负责方案和独立审计、Sol xhigh 负责开发和实跑的分工继续。
+
+## 提示、报告与代码的归档位置
+
+本窗口保存了[总规划任务](../prompts/prompt200_FINAL_PROJECT_PLAN_AND_NIGHT_AUDIT.md)、[总路线与首段结果](report272_FINAL_PROJECT_ROADMAP_AND_NIGHT_AUDIT.md)、[续班任务](../prompts/prompt202_FINAL_PROJECT_NIGHT_CONTINUATION_AUDIT.md)及本报告。Sol 窗口各阶段的实际输入与结果可按下表取回。
+
+| 阶段 | 执行任务 | 开发报告 |
+| --- | --- | --- |
+| 首段夜间 RL | [prompt201_FINAL_RL_NIGHT01_DEVELOPMENT.md](https://github.com/1106266806/puerto-rico-rl/blob/e9690ca92b2f1aa80bf436d210d5f9ced80d767a/prompts/prompt201_FINAL_RL_NIGHT01_DEVELOPMENT.md) | [report273_FINAL_RL_NIGHT01_DEVELOPMENT.md](https://github.com/1106266806/puerto-rico-rl/blob/e9690ca92b2f1aa80bf436d210d5f9ced80d767a/reports/report273_FINAL_RL_NIGHT01_DEVELOPMENT.md) |
+| N02 新种子复验 | [prompt203_S0M_NEW_SEED_REPLICATION.md](https://github.com/1106266806/puerto-rico-rl/blob/b2ada31fe54a532fc203e2dc233fe90d045118d3/prompts/prompt203_S0M_NEW_SEED_REPLICATION.md) | [report275_S0M_NEW_SEED_REPLICATION.md](https://github.com/1106266806/puerto-rico-rl/blob/b2ada31fe54a532fc203e2dc233fe90d045118d3/reports/report275_S0M_NEW_SEED_REPLICATION.md) |
+| N03 建造改选 | [prompt204_N03_BUILDER_ONCE_DEV.md](https://github.com/1106266806/puerto-rico-rl/blob/b2ada31fe54a532fc203e2dc233fe90d045118d3/prompts/prompt204_N03_BUILDER_ONCE_DEV.md) | [report276_N03_PAIRED_BUILDER_RESULT.md](https://github.com/1106266806/puerto-rico-rl/blob/b2ada31fe54a532fc203e2dc233fe90d045118d3/reports/report276_N03_PAIRED_BUILDER_RESULT.md) |
+| N04 学习建造选择 | [prompt205_N04_BUILDER_RIDGE_GATE_DEV.md](https://github.com/1106266806/puerto-rico-rl/blob/b2ada31fe54a532fc203e2dc233fe90d045118d3/prompts/prompt205_N04_BUILDER_RIDGE_GATE_DEV.md) | [report277_N04_BUILDER_RIDGE_GATE_RESULT.md](https://github.com/1106266806/puerto-rico-rl/blob/b2ada31fe54a532fc203e2dc233fe90d045118d3/reports/report277_N04_BUILDER_RIDGE_GATE_RESULT.md) |
+| N05 选角对照 | [prompt206_N05_ROLE_ECONOMY_DEV.md](https://github.com/1106266806/puerto-rico-rl/blob/b2ada31fe54a532fc203e2dc233fe90d045118d3/prompts/prompt206_N05_ROLE_ECONOMY_DEV.md) | [report278_N05_FACTORIAL_PUBLIC_ROLES_RESULT.md](https://github.com/1106266806/puerto-rico-rl/blob/b2ada31fe54a532fc203e2dc233fe90d045118d3/reports/report278_N05_FACTORIAL_PUBLIC_ROLES_RESULT.md) |
+| N06 学习选角 | [prompt207_N06_PUBLIC_ROLE_ROUTER_DEV.md](https://github.com/1106266806/puerto-rico-rl/blob/b2ada31fe54a532fc203e2dc233fe90d045118d3/prompts/prompt207_N06_PUBLIC_ROLE_ROUTER_DEV.md) | [report279_N06_PUBLIC_ROLE_ROUTER_RESULT.md](https://github.com/1106266806/puerto-rico-rl/blob/b2ada31fe54a532fc203e2dc233fe90d045118d3/reports/report279_N06_PUBLIC_ROLE_ROUTER_RESULT.md) |
+| N07 经济策略训练 | [prompt208_N07_PUBLIC_POLICY_SEARCH_DEV.md](https://github.com/1106266806/puerto-rico-rl/blob/c6b43fd583597b56a7349f1ac2672c22604ab8b3/prompts/prompt208_N07_PUBLIC_POLICY_SEARCH_DEV.md) | [report280_N07_PUBLIC_POLICY_SEARCH_RESULT.md](https://github.com/1106266806/puerto-rico-rl/blob/c6b43fd583597b56a7349f1ac2672c22604ab8b3/reports/report280_N07_PUBLIC_POLICY_SEARCH_RESULT.md) |
+| N08 模型集成 | [prompt209_N08_FROZEN_POLICY_ENSEMBLE_DEV.md](https://github.com/1106266806/puerto-rico-rl/blob/87a09a2eff3912cb05e3cde1201556530d2a9f60/prompts/prompt209_N08_FROZEN_POLICY_ENSEMBLE_DEV.md) | [report281_N08_FROZEN_POLICY_ENSEMBLE_RESULT.md](https://github.com/1106266806/puerto-rico-rl/blob/87a09a2eff3912cb05e3cde1201556530d2a9f60/reports/report281_N08_FROZEN_POLICY_ENSEMBLE_RESULT.md) |
+| N09 移民选地 | [prompt210_N09_SETTLER_CAPACITY_DEV.md](https://github.com/1106266806/puerto-rico-rl/blob/a13b7c6671224d40f7fa7f63edf54c7ecb51ff38/prompts/prompt210_N09_SETTLER_CAPACITY_DEV.md) | [report282_N09_SETTLER_CAPACITY_RESULT.md](https://github.com/1106266806/puerto-rico-rl/blob/a13b7c6671224d40f7fa7f63edf54c7ecb51ff38/reports/report282_N09_SETTLER_CAPACITY_RESULT.md) |
+| N10 经济策略确认 | [prompt211_N10_ECONOMIC_CONFIRM_DEV.md](https://github.com/1106266806/puerto-rico-rl/blob/93dd1e686c9cada188a3d996b72abcaff8692e40/prompts/prompt211_N10_ECONOMIC_CONFIRM_DEV.md) | [report283_N10_ECONOMIC_CONFIRM_RESULT.md](https://github.com/1106266806/puerto-rico-rl/blob/93dd1e686c9cada188a3d996b72abcaff8692e40/reports/report283_N10_ECONOMIC_CONFIRM_RESULT.md) |
