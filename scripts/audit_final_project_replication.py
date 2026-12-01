@@ -54,11 +54,13 @@ def mirror_bytes(primary: Path, backup: Path) -> bytes:
     return raw
 
 
-def expected_opponents(table: str, index: int, focal: int) -> list[dict[str, Any]]:
+def expected_opponents(
+    table: str, index: int, focal: int, protocol: str = PROTOCOL
+) -> list[dict[str, Any]]:
     bindings = []
     for offset, model in enumerate(TABLES[table], 1):
         seat = (focal + offset) % 4
-        fields = ["P2_01", 9200000, "opponent", PROTOCOL, table, index * 4 + focal, seat]
+        fields = ["P2_01", 9200000, "opponent", protocol, table, index * 4 + focal, seat]
         encoded = json.dumps(fields, separators=(",", ":")).encode()
         rng = int.from_bytes(hashlib.sha256(encoded).digest()[1:4], "big")
         bindings.append(
@@ -67,7 +69,14 @@ def expected_opponents(table: str, index: int, focal: int) -> list[dict[str, Any
     return bindings
 
 
-def replay(game: dict[str, Any], table: str, index: int) -> tuple[str, int, Metrics]:
+def replay(
+    game: dict[str, Any],
+    table: str,
+    index: int,
+    *,
+    protocol: str = PROTOCOL,
+    seeds: tuple[int, ...] = SEEDS,
+) -> tuple[str, int, Metrics]:
     spec, policy = game["spec"], game["policy"]
     name, focal = policy["id"], spec["seat"]
     key = f"{name}/{table}/{index}/{focal}"
@@ -80,8 +89,8 @@ def replay(game: dict[str, Any], table: str, index: int) -> tuple[str, int, Metr
             "episode": index * 4 + focal,
             "seat": focal,
             "opponents": list(TABLES[table]),
-            "seed": SEEDS[index],
-            "stream": PROTOCOL,
+            "seed": seeds[index],
+            "stream": protocol,
         },
         key,
     )
@@ -95,7 +104,9 @@ def replay(game: dict[str, Any], table: str, index: int) -> tuple[str, int, Metr
         },
         key,
     )
-    require(game["opponents_by_absolute_seat"] == expected_opponents(table, index, focal), key)
+    require(
+        game["opponents_by_absolute_seat"] == expected_opponents(table, index, focal, protocol), key
+    )
     require(
         (
             game["protocol"],
@@ -105,10 +116,10 @@ def replay(game: dict[str, Any], table: str, index: int) -> tuple[str, int, Metr
             game["action_schema"],
             game["observation_schema"],
         )
-        == (PROTOCOL, "basic-4p-v2", False, "0.1.0", 3, 2),
+        == (protocol, "basic-4p-v2", False, "0.1.0", 3, 2),
         key,
     )
-    state = new_game(seed=SEEDS[index])
+    state = new_game(seed=seeds[index])
     for action in game["actions"]:
         apply_action(state, action_from_dict(action))
     require(
