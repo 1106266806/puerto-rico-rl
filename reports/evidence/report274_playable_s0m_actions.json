@@ -1,0 +1,78 @@
+{
+  "all_three_model_seats": {
+    "1": {
+      "actual_decisions": {
+        "disagreements_on_this_path": 0,
+        "ensemble_micro": 0,
+        "focal_semantic": 52,
+        "micro_steps": 138,
+        "nonforced_micro": 54
+      },
+      "metrics": [
+        3,
+        0.0,
+        -2.666666666666668
+      ]
+    },
+    "2": {
+      "actual_decisions": {
+        "disagreements_on_this_path": 0,
+        "ensemble_micro": 0,
+        "focal_semantic": 58,
+        "micro_steps": 165,
+        "nonforced_micro": 108
+      },
+      "metrics": [
+        1,
+        1.0,
+        6.666666666666668
+      ]
+    },
+    "3": {
+      "actual_decisions": {
+        "disagreements_on_this_path": 0,
+        "ensemble_micro": 0,
+        "focal_semantic": 58,
+        "micro_steps": 158,
+        "nonforced_micro": 110
+      },
+      "metrics": [
+        2,
+        0.0,
+        2.666666666666668
+      ]
+    }
+  },
+  "archive_sha256": "9c5de4066f9cad183f118066fecfd97b50f27ed13db191957c568b4258c1c0a6",
+  "http_receipt_sha256": "2011a8a0cca5e6b7b1f861a153e0dfff0f4de49fca936e4b999dccfbdd874891",
+  "human_participants": 0,
+  "manifest_sha256": "1a83a0f67a0c724e10424570eaa58b3478e6f5355b21aac6c56cd14eac8a976e",
+  "model_id": "s0M",
+  "model_sha256": "f953857d8ec575c25b8d36004677d70092e813d2efae7c1ac78485380986b639",
+  "policy": "s0M",
+  "ruleset": "basic-4p-v2",
+  "scores": [
+    [
+      0,
+      14
+    ],
+    [
+      1,
+      17
+    ],
+    [
+      2,
+      24
+    ],
+    [
+      3,
+      21
+    ]
+  ],
+  "scripted_human_choices": 127,
+  "semantic_replay_sha256": "e6ff7f0e4ccd494489504de9efa191bd843b90990a2c18c12656805e147e1678",
+  "terminal_hash": "4c2f340110f2b888a3f7a88233ac2db7cb7b2ad35237ed2a3709c18aaac24391",
+  "total_game_microsteps": 588,
+  "total_reinferred_AI_microsteps": 461,
+  "verified_package": "FINAL_PROJECT_20261214_PLAYABLE_V2_S0M"
+}
