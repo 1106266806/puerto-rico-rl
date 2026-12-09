@@ -13,11 +13,13 @@ from datetime import datetime
 from itertools import islice
 from pathlib import Path
 
-from experiment_ops.core import copy_verified, publish, sha
-from experiment_ops.native import Job, controller_lock
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import run_n08y_builder as study
-from scripts.training_process_safety import identity
+from experiment_ops.core import copy_verified, publish, sha  # noqa: E402
+from experiment_ops.native import Job, controller_lock  # noqa: E402
+
+import run_n08y_builder as study  # noqa: E402
+from scripts.training_process_safety import identity  # noqa: E402
 
 SOURCE = "053c632"
 
