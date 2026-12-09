@@ -98,6 +98,15 @@ def recycled_pool(
                     print(f"{split} {count}/{total} cases, {new_games} new games", flush=True)
 
 
+def live_identities(processes: set[tuple[int, int]]) -> list[int]:
+    survivors = []
+    for pid, ticks in sorted(processes):
+        item = identity(pid)
+        if item is not None and item.created_ticks == ticks:
+            survivors.append(pid)
+    return survivors
+
+
 def supervise(until: float) -> None:
     started = time.time()
     monotonic_end = time.monotonic() + until - started
@@ -140,11 +149,11 @@ def supervise(until: float) -> None:
         job.close()
         if child is not None:
             child.wait(timeout=5)
-        survivors = []
-        for pid, ticks in sorted(processes):
-            item = identity(pid)
-            if item is not None and item.created_ticks == ticks:
-                survivors.append(pid)
+        first_snapshot = survivors = live_identities(processes)
+        settle = min(time.monotonic() + 5, monotonic_end)
+        while survivors and time.monotonic() < settle:
+            time.sleep(0.1)
+            survivors = live_identities(processes)
         finish = {
             "cutoff": until,
             "started": started,
@@ -153,6 +162,7 @@ def supervise(until: float) -> None:
             "error": error,
             "output_sha256": sha(directory / "output.log"),
             "processes": sorted(processes),
+            "first_snapshot_survivors": first_snapshot,
             "survivors": survivors,
         }
         publish(directory / "exit.json", finish)
