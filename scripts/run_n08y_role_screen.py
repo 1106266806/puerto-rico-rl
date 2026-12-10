@@ -32,7 +32,7 @@ from finite_search.work import context_from  # noqa: E402
 from n08y_builder_heads import FrozenN08Y  # noqa: E402
 from puerto_rico.core.actions import ChooseRole  # noqa: E402
 from puerto_rico.core.catalog import FOUR_PLAYER_ROLES  # noqa: E402
-from puerto_rico.core.engine import apply_action, legal_actions  # noqa: E402
+from puerto_rico.core.engine import apply_action, legal_actions, new_game  # noqa: E402
 from puerto_rico.core.enums import DecisionKind  # noqa: E402
 from puerto_rico.core.replay import action_from_dict, state_hash  # noqa: E402
 from puerto_rico.rl.env import PuertoRicoEnv  # noqa: E402
@@ -59,6 +59,8 @@ SEEDS = 24
 MAX_CASE_SECONDS = 280
 QUALIFICATION_CASES = (("T_S", 0, 0), ("T_X", 0, 1), ("T_S", 1, 2), ("T_X", 1, 3))
 PROTOCOL_PATH = "reports/report287_N08_Y_ROLE_TRANSFORMER_DESIGN.md"
+PARENT_COMMIT = "efe72e09174426d367971c7455272bd37d696ff8"
+PARENT_EXIT_SHA = "fe8522cfa79d12f695bffba975765ae5937d3a373d13397841bf0e585608cec6"
 
 
 def seed(key: str) -> int:
@@ -220,8 +222,10 @@ class RoleLane(Lane):
 
     def step(self, action: int) -> None:
         self.deadline.check()
+        prefix = len(self.actions)
         super().step(action)
-        if self.memory is not None and self.env.state.event_sequence != self.memory.sequence:
+        # A pass can finish a phase and change the decision without emitting an event.
+        if self.memory is not None and len(self.actions) != prefix:
             self.memory.update(self.env.observe_structured(self.seat))
 
     def capture_bots(self) -> dict[str, str]:
@@ -589,9 +593,111 @@ def qualify(end: float, commit: str) -> dict[str, Any]:
     )
 
 
+def verify_parent_source(record: dict[str, Any], end: float) -> tuple[int, int]:
+    """Verify an inherited root and exercise role selection after an eventless transition."""
+    if record["commit"] != PARENT_COMMIT:
+        raise ValueError("unexpected parent case commit")
+    deadline = Deadline(end, MAX_CASE_SECONDS)
+    focus = record["spec"]["seat"]
+    env = ReplayEnv()
+    env.state = new_game(seed=record["spec"]["seed"])
+    memory = PublicMemory(env.observe_structured(focus))
+    root = record["root"]
+    eventless_role_boundaries = 0
+    root_verified = 0
+    for prefix, action in enumerate(record["source"]["actions"]):
+        deadline.check()
+        if prefix == root["prefix"]:
+            context = asdict(SearchContext.capture(memory, env.action_mask(), "choose_role"))
+            if encoded(context) != encoded(root["context"]):
+                raise ValueError("updated public tracker changed an inherited source context")
+            if observation(env, focus) != root["observation"]:
+                raise ValueError("inherited observation did not reproduce")
+            root_verified += 1
+        old_sequence, old_role = env.state.event_sequence, env.state.current_role
+        apply_action(env.state, action_from_dict(action))
+        visible = env.observe_structured(focus)
+        memory.update(visible)
+        if (
+            old_sequence == env.state.event_sequence
+            and old_role is not None
+            and env.state.pending_decision is not None
+            and env.state.pending_decision.kind == DecisionKind.CHOOSE_ROLE
+        ):
+            context = SearchContext.capture(memory, env.action_mask(), "choose_role")
+            rebuilt = world(context, seed(f"recheck/{record['spec']['seed']}/{prefix}"))
+            if list(candidates(env)) != list(candidates(rebuilt)) or observation(
+                env, env.agent_selection
+            ) != observation(rebuilt, env.agent_selection):
+                raise ValueError("eventless phase transition did not reconstruct")
+            eventless_role_boundaries += 1
+    if root_verified != 1 or state_hash(env.state) != record["source"]["state_hash"]:
+        raise ValueError("inherited source terminal or selected prefix did not cold-replay")
+    return root_verified, eventless_role_boundaries
+
+
+def requalify(
+    end: float,
+    commit: str,
+    parent: dict[str, Any],
+    specs: list[dict[str, Any]],
+) -> dict[str, Any]:
+    prior = load(Path("qualification.json.gz"))
+    if not prior or prior["commit"] != PARENT_COMMIT or not prior["qualified"]:
+        raise ValueError("missing parent qualification")
+    exit_receipts = sorted((BACKUP / RUN / "launches").glob("*/exit.json"))
+    failures = [
+        path
+        for path in exit_receipts
+        if json.loads(path.read_bytes())["output_sha256"] == PARENT_EXIT_SHA
+    ]
+    if len(failures) != 1:
+        raise ValueError("missing unique parent exit receipt")
+    relative = failures[0].relative_to(BACKUP / RUN)
+    failure = json.loads(mirror(relative))
+    if failure["exit_code"] != 1 or failure["survivors"] or failure["cutoff"] != end:
+        raise ValueError("parent failed exit or cutoff differs")
+    for target in (PRIMARY, BACKUP):
+        checked(target / RUN / relative.with_name("output.log"), PARENT_EXIT_SHA)
+
+    # Rebuild every saved root from its semantic source trace. Equality covers the
+    # public observation, exact unseen/discard ledger, and mask used by every old fork.
+    engineering = [specification("eng", t, i, s) for t, i, s in QUALIFICATION_CASES]
+    saved_eng = 0
+    inherited: dict[str, str] = {}
+    transitions = 0
+    for spec in [*engineering, *specs]:
+        path = case_path(spec)
+        record = load(path)
+        if record is None or record["commit"] == commit:
+            continue
+        if record["spec"] != spec:
+            raise ValueError("inherited source case specification differs")
+        _, silent = verify_parent_source(record, end)
+        transitions += silent
+        if spec["split"] == "eng":
+            saved_eng += 1
+        else:
+            rank_rows(record)
+            inherited[path.as_posix()] = sha(BACKUP / RUN / path)
+    if saved_eng != len(engineering) or not transitions:
+        raise ValueError("repair did not requalify inherited and eventless roots")
+    return dict(
+        **{k: v for k, v in prior.items() if k != "commit"},
+        commit=commit,
+        parent=parent["commit"],
+        parent_exit_sha=sha(failures[0]),
+        inherited=inherited,
+        eventless_boundaries=transitions,
+    )
+
+
 def calculate(until: float, workers: int) -> None:
     resources()
-    existing = load(Path("freeze.json.gz"))
+    parent = load(Path("freeze.json.gz"))
+    if not parent or parent["commit"] != PARENT_COMMIT:
+        raise ValueError("repair requires unchanged frozen parent run")
+    existing = load(Path("freeze-r2.json.gz"))
     commit = frozen_source() if existing is None else existing["commit"]
     if frozen_source() != commit:
         raise ValueError("checkout differs from frozen execution commit")
@@ -604,25 +710,32 @@ def calculate(until: float, workers: int) -> None:
         table_labels={t: TABLES[t] for t in MAIN_TABLES},
         max_workers=workers,
     )
-    save(Path("freeze.json.gz"), manifest)
-    result = load(Path("qualification.json.gz"))
-    if result is None:
-        result = qualify(until, commit)
-        save(Path("qualification.json.gz"), result)
-    if not result["qualified"] or result["commit"] != commit:
-        raise ValueError("qualification identity mismatch")
-    print(json.dumps(result), flush=True)
+    if encoded({k: v for k, v in manifest.items() if k != "commit"}) != encoded(
+        {k: v for k, v in parent.items() if k != "commit"}
+    ):
+        raise ValueError("engineering repair changed the frozen run schedule or identities")
+    save(Path("freeze-r2.json.gz"), manifest)
     specs = [
         specification("screen", table, index, seat)
         for index in range(SEEDS)
         for table in MAIN_TABLES
         for seat in range(4)
     ]
+    result = load(Path("qualification-r2.json.gz"))
+    if result is None:
+        result = requalify(until, commit, parent, specs)
+        save(Path("qualification-r2.json.gz"), result)
+    if not result["qualified"] or result["commit"] != commit:
+        raise ValueError("qualification identity mismatch")
+    print(json.dumps(result), flush=True)
     done = forks = 0
     pending = []
     for spec in specs:
         if record := load(case_path(spec)):
-            if record["commit"] != commit or record["spec"] != spec:
+            path = case_path(spec)
+            old_sha = result["inherited"].get(path.as_posix())
+            inherited = record["commit"] == PARENT_COMMIT and old_sha == sha(BACKUP / RUN / path)
+            if (record["commit"] != commit and not inherited) or record["spec"] != spec:
                 raise ValueError("saved screen case has another identity")
             rank_rows(record)
             done += 1
