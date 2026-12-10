@@ -169,11 +169,18 @@ def parameters(module: nn.Module) -> int:
 class RoleScorer(nn.Module):
     """Project identical entities and apply a shared readout to every role row."""
 
-    def __init__(self, arm: str, bottleneck: int | None = None) -> None:
+    def __init__(
+        self,
+        arm: str,
+        bottleneck: int | None = None,
+        *,
+        width: int = WIDTH,
+        layers: int = 2,
+    ) -> None:
         super().__init__()
         self.arm = arm
-        self.project = nn.Linear(INPUT_WIDTH, WIDTH)
-        self.readout = nn.Sequential(nn.Linear(2 * WIDTH, WIDTH), nn.ReLU(), nn.Linear(WIDTH, 1))
+        self.project = nn.Linear(INPUT_WIDTH, width)
+        self.readout = nn.Sequential(nn.Linear(2 * width, width), nn.ReLU(), nn.Linear(width, 1))
         nn.init.zeros_(self.readout[-1].weight)
         nn.init.zeros_(self.readout[-1].bias)
         if arm == "B" and bottleneck is not None:
@@ -183,18 +190,18 @@ class RoleScorer(nn.Module):
                 nn.Linear(bottleneck, WIDTH),
                 nn.ReLU(),
             )
-        elif arm == "C" and bottleneck is None:
+        elif arm in ("C", "S", "D", "W") and bottleneck is None:
             self.encoder = nn.Sequential(
                 *(
                     nn.TransformerEncoderLayer(
-                        d_model=WIDTH,
+                        d_model=width,
                         nhead=4,
-                        dim_feedforward=128,
+                        dim_feedforward=2 * width,
                         dropout=0.0,
                         batch_first=True,
                         norm_first=True,
                     )
-                    for _ in range(2)
+                    for _ in range(layers)
                 ),
             )
         else:

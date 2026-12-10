@@ -156,7 +156,7 @@ class Driver:
         torch.use_deterministic_algorithms(True)
         self.base = FrozenN08Y(self.assets)
         self.policies = {}
-        for arm in "BC":
+        for arm in manifest["architecture"]["parameters"]:
             models = []
             for row in sorted(manifest["ends"], key=lambda item: item["replica"]):
                 if row["arm"] != arm:

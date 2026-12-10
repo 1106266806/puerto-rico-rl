@@ -140,7 +140,8 @@ def register(end: float, workers: int, specs: list[dict[str, Any]]) -> dict[str,
 
 def model_for(arm: str, replica: int, arch: dict[str, Any]) -> RoleScorer:
     torch.manual_seed(replica)
-    model = RoleScorer(arm, arch["bottleneck"] if arm == "B" else None)
+    dimensions = arch.get("dimensions", {}).get(arm, {})
+    model = RoleScorer(arm, arch["bottleneck"] if arm == "B" else None, **dimensions)
     if sum(p.numel() for p in model.parameters() if p.requires_grad) != arch["parameters"][arm]:
         raise ValueError("architecture parameter count differs from registration")
     return model
@@ -640,10 +641,16 @@ def execute(end: float, workers: int) -> None:
     print(json.dumps(result), flush=True)
 
 
-def supervise(end: float) -> None:
+def supervise(
+    end: float,
+    *,
+    entrypoint: str = __file__,
+    stage: Path = STAGE,
+    label: str = "role_training_only",
+) -> None:
     started = time.time()
     cutoff = time.monotonic() + end - started
-    relative = STAGE / "launches" / str(int(started * 1000))
+    relative = stage / "launches" / str(int(started * 1000))
     directory = screen.BACKUP / screen.RUN / relative
     directory.mkdir(parents=True, exist_ok=False)
     child = None
@@ -652,7 +659,7 @@ def supervise(end: float) -> None:
     error = None
     try:
         with (directory / "output.log").open("xb") as output:
-            command = [sys.executable, "-u", __file__, *sys.argv[1:], "--inside-job"]
+            command = [sys.executable, "-u", entrypoint, *sys.argv[1:], "--inside-job"]
             environment = {
                 **os.environ,
                 "PYTHONUTF8": "1",
@@ -689,7 +696,7 @@ def supervise(end: float) -> None:
             time.sleep(0.1)
             victims = live_identities(process_ids)
         receipt = dict(
-            stage="role_training_only",
+            stage=label,
             started=started,
             finished=time.time(),
             cutoff=end,
