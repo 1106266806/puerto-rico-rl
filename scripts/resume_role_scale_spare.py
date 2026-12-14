@@ -19,6 +19,12 @@ s, tr = job.s, job.tr
 CONTROL = Path("spare")
 FROZEN = "482e827ab2cfec458990566754908c40422b47721fe15be42ab61d9cd26916f5"
 CAP = 7
+STOP = s.BACKUP / job.RUN / CONTROL / "stop35"
+
+
+def check_stop():
+    if STOP.exists():
+        raise InterruptedError("quota safety landing")
 
 
 def capacity(cpu, ram, live):
@@ -74,6 +80,7 @@ def collect(manifest, split):
     psutil.cpu_percent(0.5)
     with ProcessPoolExecutor(CAP, initializer=initialize, initargs=(commit, split)) as pool:
         while pending or live:
+            check_stop()
             if time.time() + 310 >= job.END:
                 raise TimeoutError("new supervision window needed")
             cpu = psutil.cpu_percent(0.25)
@@ -143,9 +150,18 @@ def execute():
     if "--qualify" in sys.argv:
         return
     collect(manifest, "train_add")
+    check_stop()
+    original_fit = tr.fit
+
+    def guarded_fit(*args, **kwargs):
+        check_stop()
+        return original_fit(*args, **kwargs)
+
+    tr.fit = guarded_fit
     if not job.fit(data, 4, manifest):
         raise TimeoutError("training incomplete")
     collect(manifest, "probe")
+    check_stop()
     job.evaluate(manifest)
     if s.load(job.CONTROL / "probe.json.gz")["passed"]:
         collect(manifest, "confirm")
@@ -154,7 +170,12 @@ def execute():
 
 if __name__ == "__main__":
     if "--inside-job" in sys.argv:
-        execute()
+        try:
+            execute()
+        except InterruptedError:
+            if not STOP.exists():
+                raise
+            print("quota stop, all active units drained")
     else:
         s.RUN = job.RUN
         end = time.time() + 86400
