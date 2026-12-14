@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="790" viewBox="0 0 1100 790">
+<title>Ranking estimates rose but gains at the decision threshold stayed small</title><rect width="100%" height="100%" fill="white"/><g font-family="Arial, sans-serif">
+<text x="38" y="44" font-size="27" fill="#172e47" font-weight="700" text-anchor="start">Ranking estimates rose but gains at the decision threshold stayed small</text>
+<text x="38" y="75" font-size="17" fill="#53667a" font-weight="400" text-anchor="start">New probe   /   768 positions   /   Three replicas per policy   /   2,048 updates</text>
+<text x="40" y="111" font-size="17" fill="#086e72" font-weight="700" text-anchor="start">2 layers</text>
+<text x="190" y="111" font-size="17" fill="#6354ab" font-weight="700" text-anchor="start">4 layers</text>
+<text x="370" y="111" font-size="15" fill="#53667a" font-weight="400" text-anchor="start">Vertical intervals show 98.75% paired seed bootstrap estimates</text>
+<text x="95" y="155" font-size="19" fill="#172e47" font-weight="700" text-anchor="start">Ranking on shared opportunities</text>
+<path d="M95 448.0h408" stroke="#dae4ea"/>
+<text x="85" y="453.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">-0.08</text>
+<path d="M95 404.0h408" stroke="#dae4ea"/>
+<text x="85" y="409.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">-0.04</text>
+<path d="M95 360h408" stroke="#53667a"/>
+<text x="85" y="365" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">+0.00</text>
+<path d="M95 316.0h408" stroke="#dae4ea"/>
+<text x="85" y="321.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">+0.04</text>
+<path d="M95 272.0h408" stroke="#dae4ea"/>
+<text x="85" y="277.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">+0.08</text>
+<path d="M95 228.0h408" stroke="#dae4ea"/>
+<text x="85" y="233.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">+0.12</text>
+<path d="M95 184.0h408" stroke="#dae4ea"/>
+<text x="85" y="189.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">+0.16</text>
+<path d="M142 333.14453125V234.67447916666666m-6 0h12M136 333.14453125h12" stroke="#086e72" stroke-width="2"/>
+<circle cx="142" cy="284.44661458333337" r="5" fill="#086e72"/>
+<text x="152" y="475" font-size="16" fill="#172e47" font-weight="400" text-anchor="middle">768</text>
+<path d="M288 317.7473958333333V214.26432291666669m-6 0h12M282 317.7473958333333h12" stroke="#086e72" stroke-width="2"/>
+<circle cx="288" cy="267.97526041666663" r="5" fill="#086e72"/>
+<text x="298" y="475" font-size="16" fill="#172e47" font-weight="400" text-anchor="middle">1,536</text>
+<path d="M434 318.2867431640625V214.08304850260404m-6 0h12M428 318.2867431640625h12" stroke="#086e72" stroke-width="2"/>
+<circle cx="434" cy="265.46875" r="5" fill="#086e72"/>
+<text x="444" y="475" font-size="16" fill="#172e47" font-weight="400" text-anchor="middle">3,072</text>
+<polyline points="142,284.45 288,267.98 434,265.47" stroke="#086e72" fill="none" stroke-width="2"/>
+<path d="M163 333.5026041666667V231.80989583333334m-6 0h12M157 333.5026041666667h12" stroke="#6354ab" stroke-width="2"/>
+<circle cx="163" cy="283.37239583333337" r="5" fill="#6354ab"/>
+<path d="M309 325.2669270833333V223.21614583333334m-6 0h12M303 325.2669270833333h12" stroke="#6354ab" stroke-width="2"/>
+<circle cx="309" cy="274.0625" r="5" fill="#6354ab"/>
+<path d="M455 301.9921875V206.74479166666669m-6 0h12M449 301.9921875h12" stroke="#6354ab" stroke-width="2"/>
+<circle cx="455" cy="255.08463541666666" r="5" fill="#6354ab"/>
+<polyline points="163,283.37 309,274.06 455,255.08" stroke="#6354ab" fill="none" stroke-width="2"/>
+<text x="630" y="155" font-size="19" fill="#172e47" font-weight="700" text-anchor="start">Actions above the +0.10 threshold</text>
+<path d="M630 448.0h408" stroke="#dae4ea"/>
+<text x="620" y="453.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">-0.08</text>
+<path d="M630 404.0h408" stroke="#dae4ea"/>
+<text x="620" y="409.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">-0.04</text>
+<path d="M630 360h408" stroke="#53667a"/>
+<text x="620" y="365" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">+0.00</text>
+<path d="M630 316.0h408" stroke="#dae4ea"/>
+<text x="620" y="321.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">+0.04</text>
+<path d="M630 272.0h408" stroke="#dae4ea"/>
+<text x="620" y="277.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">+0.08</text>
+<path d="M630 228.0h408" stroke="#dae4ea"/>
+<text x="620" y="233.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">+0.12</text>
+<path d="M630 184.0h408" stroke="#dae4ea"/>
+<text x="620" y="189.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">+0.16</text>
+<path d="M677 415.1432291666667V340.1247151692707m-6 0h12M671 415.1432291666667h12" stroke="#086e72" stroke-width="2"/>
+<circle cx="677" cy="378.26171875" r="5" fill="#086e72"/>
+<text x="687" y="475" font-size="16" fill="#172e47" font-weight="400" text-anchor="middle">768</text>
+<path d="M823 380.0520833333333V319.1796875m-6 0h12M817 380.0520833333333h12" stroke="#086e72" stroke-width="2"/>
+<circle cx="823" cy="350.33203125" r="5" fill="#086e72"/>
+<text x="833" y="475" font-size="16" fill="#172e47" font-weight="400" text-anchor="middle">1,536</text>
+<path d="M969 372.890625V344.9609375m-6 0h12M963 372.890625h12" stroke="#086e72" stroke-width="2"/>
+<circle cx="969" cy="359.2838541666667" r="5" fill="#086e72"/>
+<text x="979" y="475" font-size="16" fill="#172e47" font-weight="400" text-anchor="middle">3,072</text>
+<polyline points="677,378.26 823,350.33 969,359.28" stroke="#086e72" fill="none" stroke-width="2"/>
+<path d="M698 435.91145833333337V353.1966145833333m-6 0h12M692 435.91145833333337h12" stroke="#6354ab" stroke-width="2"/>
+<circle cx="698" cy="395.0911458333333" r="5" fill="#6354ab"/>
+<path d="M844 413.3528645833333V353.5546875m-6 0h12M838 413.3528645833333h12" stroke="#6354ab" stroke-width="2"/>
+<circle cx="844" cy="382.9166666666667" r="5" fill="#6354ab"/>
+<path d="M990 386.85546875V336.3671875m-6 0h12M984 386.85546875h12" stroke="#6354ab" stroke-width="2"/>
+<circle cx="990" cy="362.5065104166667" r="5" fill="#6354ab"/>
+<polyline points="698,395.09 844,382.92 990,362.51" stroke="#6354ab" fill="none" stroke-width="2"/>
+<text x="40" y="511" font-size="16" fill="#53667a" font-weight="400" text-anchor="start">Training positions on x-axis. Mean places gained over the frozen policy across all 768 probe positions on y-axis.</text>
+<text x="40" y="553" font-size="20" fill="#172e47" font-weight="700" text-anchor="start">Training Huber loss by update</text>
+<text x="212" y="586" font-size="16" fill="#172e47" font-weight="700" text-anchor="middle">768 training positions</text>
+<path d="M82 720.0h260" stroke="#dce4ea"/>
+<text x="74" y="725.0" font-size="13" fill="#53667a" font-weight="400" text-anchor="end">0.08</text>
+<path d="M82 672.0h260" stroke="#dce4ea"/>
+<text x="74" y="677.0" font-size="13" fill="#53667a" font-weight="400" text-anchor="end">0.12</text>
+<path d="M82 624.0h260" stroke="#dce4ea"/>
+<text x="74" y="629.0" font-size="13" fill="#53667a" font-weight="400" text-anchor="end">0.16</text>
+<polyline points="82.0,641.2 99.3,640.9 116.7,643.0 134.0,643.8 151.3,649.3 168.7,653.7 186.0,664.0 203.3,668.8 220.7,672.2 238.0,677.0 255.3,680.8 272.7,685.4 290.0,690.6 307.3,692.5 324.7,693.9 342.0,696.4" stroke="#086e72" fill="none" stroke-width="2.6"/>
+<polyline points="82.0,641.2 99.3,641.0 116.7,643.1 134.0,644.5 151.3,650.9 168.7,655.3 186.0,666.4 203.3,672.5 220.7,677.5 238.0,683.1 255.3,689.4 272.7,692.6 290.0,698.7 307.3,701.1 324.7,702.5 342.0,707.4" stroke="#6354ab" fill="none" stroke-width="2.6"/>
+<text x="82.0" y="746" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">128</text>
+<text x="203.33333333333331" y="746" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">1024</text>
+<text x="342.0" y="746" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">2048</text>
+<text x="562" y="586" font-size="16" fill="#172e47" font-weight="700" text-anchor="middle">1,536 training positions</text>
+<path d="M432 720.0h260" stroke="#dce4ea"/>
+<text x="424" y="725.0" font-size="13" fill="#53667a" font-weight="400" text-anchor="end">0.08</text>
+<path d="M432 672.0h260" stroke="#dce4ea"/>
+<text x="424" y="677.0" font-size="13" fill="#53667a" font-weight="400" text-anchor="end">0.12</text>
+<path d="M432 624.0h260" stroke="#dce4ea"/>
+<text x="424" y="629.0" font-size="13" fill="#53667a" font-weight="400" text-anchor="end">0.16</text>
+<polyline points="432.0,633.7 449.3,636.3 466.7,633.7 484.0,639.3 501.3,637.2 518.7,636.5 536.0,639.4 553.3,640.1 570.7,641.9 588.0,648.6 605.3,645.7 622.7,649.8 640.0,655.0 657.3,653.0 674.7,655.7 692.0,653.4" stroke="#086e72" fill="none" stroke-width="2.6"/>
+<polyline points="432.0,633.6 449.3,635.8 466.7,633.0 484.0,638.6 501.3,636.2 518.7,635.8 536.0,638.6 553.3,638.3 570.7,640.4 588.0,646.7 605.3,644.7 622.7,647.5 640.0,652.4 657.3,650.6 674.7,653.0 692.0,652.2" stroke="#6354ab" fill="none" stroke-width="2.6"/>
+<text x="432.0" y="746" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">128</text>
+<text x="553.3333333333334" y="746" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">1024</text>
+<text x="692.0" y="746" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">2048</text>
+<text x="912" y="586" font-size="16" fill="#172e47" font-weight="700" text-anchor="middle">3,072 training positions</text>
+<path d="M782 720.0h260" stroke="#dce4ea"/>
+<text x="774" y="725.0" font-size="13" fill="#53667a" font-weight="400" text-anchor="end">0.08</text>
+<path d="M782 672.0h260" stroke="#dce4ea"/>
+<text x="774" y="677.0" font-size="13" fill="#53667a" font-weight="400" text-anchor="end">0.12</text>
+<path d="M782 624.0h260" stroke="#dce4ea"/>
+<text x="774" y="629.0" font-size="13" fill="#53667a" font-weight="400" text-anchor="end">0.16</text>
+<polyline points="782.0,626.5 799.3,630.7 816.7,625.6 834.0,630.2 851.3,629.6 868.7,629.2 886.0,628.9 903.3,630.8 920.7,627.5 938.0,630.5 955.3,635.2 972.7,633.2 990.0,632.9 1007.3,631.3 1024.7,634.6 1042.0,629.1" stroke="#086e72" fill="none" stroke-width="2.6"/>
+<polyline points="782.0,626.5 799.3,630.8 816.7,625.7 834.0,630.5 851.3,630.1 868.7,629.6 886.0,629.5 903.3,631.5 920.7,628.6 938.0,631.4 955.3,635.8 972.7,633.8 990.0,633.7 1007.3,632.8 1024.7,636.1 1042.0,631.0" stroke="#6354ab" fill="none" stroke-width="2.6"/>
+<text x="782.0" y="746" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">128</text>
+<text x="903.3333333333334" y="746" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">1024</text>
+<text x="1042.0" y="746" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">2048</text>
+<text x="40" y="777" font-size="15" fill="#53667a" font-weight="400" text-anchor="start">Each point pools 128 consecutive updates. The same update budget gives fewer exposures per position in larger sets.</text>
+</g></svg>
