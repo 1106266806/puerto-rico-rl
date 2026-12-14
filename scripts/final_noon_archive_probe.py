@@ -72,7 +72,7 @@ def diagnostic():
                     model.load_state_dict(checkpoint["model"])
                     models.append(model.eval())
                 scores = depth.scores(models, rows, original)
-                panel = np.empty((48, 2, 4, 3))
+                panel = np.empty((48, 2, 4, 4))
                 for i, (orig, gain, eligible) in enumerate(labels):
                     spec = specs[i]
                     p = scores[i]
@@ -82,6 +82,7 @@ def diagnostic():
                         gain[forced] if eligible else 0,
                         gain[actual],
                         actual != orig,
+                        eligible,
                     )
                 key = f"{arm}{level}_{step}"
                 estimates[key] = panel.mean(axis=(1, 2))
@@ -89,6 +90,14 @@ def diagnostic():
                     forced=depth.effect(estimates[key][:, 0], draws, 0.05),
                     gated=depth.effect(estimates[key][:, 1], draws, 0.05),
                     changed=int(panel[..., 2].sum()),
+                    opportunities=int(panel[..., 3].sum()),
+                    changed_on_opportunity=int((panel[..., 2] * panel[..., 3]).sum()),
+                    gated_on_opportunity=float((panel[..., 1] * panel[..., 3]).mean()),
+                    gated_elsewhere=float((panel[..., 1] * (1 - panel[..., 3])).mean()),
+                    outcomes=[
+                        int(((panel[..., 2] > 0) & (np.sign(panel[..., 1]) == sign)).sum())
+                        for sign in (1, 0, -1)
+                    ],
                 )
                 if level == 1 and step == 512:
                     for metric, old in (("forced", "forced"), ("gated", "deployed")):
@@ -102,6 +111,14 @@ def diagnostic():
                     metric: depth.effect(p[:, i] - estimates[other][:, i], draws, 0.05)
                     for i, metric in enumerate(("forced", "gated"))
                 }
+    if "D2_2048" in estimates:
+        extra = (estimates["D2_2048"] - estimates["D1_2048"]) - (
+            estimates["S2_2048"] - estimates["S1_2048"]
+        )
+        differences["depth_data_interaction_2x"] = {
+            metric: depth.effect(extra[:, i], draws, 0.05)
+            for i, metric in enumerate(("forced", "gated"))
+        }
     return dict(
         scope="retrospective Report293 only",
         roots=len(labels),

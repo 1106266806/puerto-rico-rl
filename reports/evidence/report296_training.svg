@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="550" viewBox="0 0 1040 550">
+<title>Role selection under matched optimization budgets</title><rect width="1040" height="550" fill="white"/>
+<g font-family="Arial, sans-serif">
+<text x="32" y="47" fill="#19304c" font-size="29" font-weight="700" text-anchor="start">Role selection under matched optimization budgets</text>
+<text x="32" y="79" fill="#56687a" font-size="17" font-weight="400" text-anchor="start">Training Huber loss   /   Three replicas per architecture   /   128-update blocks</text>
+<line x1="91" y1="140" x2="1000" y2="140" stroke="#e0e6eb" stroke-width="1"/>
+<text x="22" y="145" fill="#56687a" font-size="15" font-weight="400" text-anchor="start">0.157</text>
+<line x1="91" y1="200" x2="1000" y2="200" stroke="#e0e6eb" stroke-width="1"/>
+<text x="22" y="205" fill="#56687a" font-size="15" font-weight="400" text-anchor="start">0.143</text>
+<line x1="91" y1="260" x2="1000" y2="260" stroke="#e0e6eb" stroke-width="1"/>
+<text x="22" y="265" fill="#56687a" font-size="15" font-weight="400" text-anchor="start">0.129</text>
+<line x1="91" y1="320" x2="1000" y2="320" stroke="#e0e6eb" stroke-width="1"/>
+<text x="22" y="325" fill="#56687a" font-size="15" font-weight="400" text-anchor="start">0.114</text>
+<line x1="91" y1="380" x2="1000" y2="380" stroke="#e0e6eb" stroke-width="1"/>
+<text x="22" y="385" fill="#56687a" font-size="15" font-weight="400" text-anchor="start">0.100</text>
+<line x1="91" y1="440" x2="1000" y2="440" stroke="#e0e6eb" stroke-width="1"/>
+<text x="22" y="445" fill="#56687a" font-size="15" font-weight="400" text-anchor="start">0.086</text>
+<text x="322.5" y="118" fill="#19304c" font-size="17" font-weight="700" text-anchor="middle">768 training positions</text>
+<text x="112.0" y="468" fill="#56687a" font-size="13" font-weight="400" text-anchor="middle">128</text>
+<text x="196.2" y="468" fill="#56687a" font-size="13" font-weight="400" text-anchor="middle">512</text>
+<text x="308.4666666666667" y="468" fill="#56687a" font-size="13" font-weight="400" text-anchor="middle">1024</text>
+<text x="420.73333333333335" y="468" fill="#56687a" font-size="13" font-weight="400" text-anchor="middle">1536</text>
+<text x="533.0" y="468" fill="#56687a" font-size="13" font-weight="400" text-anchor="middle">2048</text>
+<polyline points="112.0,189.2 140.1,188.3 168.1,195.4 196.2,198.4 224.3,217.5 252.3,232.6 280.4,268.6 308.5,285.1 336.5,296.9 364.6,313.7 392.7,326.9 420.7,342.8 448.8,360.8 476.9,367.4 504.9,372.6 533.0,381.0" stroke="#007768" stroke-width="3" fill="none"/>
+<polyline points="112.0,189.3 140.1,188.4 168.1,195.7 196.2,200.6 224.3,223.1 252.3,238.2 280.4,276.9 308.5,297.8 336.5,315.5 364.6,335.0 392.7,356.7 420.7,367.9 448.8,389.0 476.9,397.3 504.9,402.3 533.0,419.1" stroke="#ba5120" stroke-width="3" fill="none"/>
+<text x="767.5" y="118" fill="#19304c" font-size="17" font-weight="700" text-anchor="middle">1,536 training positions</text>
+<text x="557.0" y="468" fill="#56687a" font-size="13" font-weight="400" text-anchor="middle">128</text>
+<text x="641.2" y="468" fill="#56687a" font-size="13" font-weight="400" text-anchor="middle">512</text>
+<text x="753.4666666666667" y="468" fill="#56687a" font-size="13" font-weight="400" text-anchor="middle">1024</text>
+<text x="865.7333333333333" y="468" fill="#56687a" font-size="13" font-weight="400" text-anchor="middle">1536</text>
+<text x="978.0" y="468" fill="#56687a" font-size="13" font-weight="400" text-anchor="middle">2048</text>
+<polyline points="557.0,163.3 585.1,172.1 613.1,163.3 641.2,182.6 669.3,175.2 697.3,172.8 725.4,183.0 753.5,185.4 781.5,191.7 809.6,215.1 837.7,204.8 865.7,219.1 893.8,237.1 921.9,230.2 949.9,239.5 978.0,231.5" stroke="#007768" stroke-width="3" fill="none"/>
+<polyline points="557.0,162.7 585.1,170.4 613.1,160.9 641.2,180.2 669.3,171.7 697.3,170.4 725.4,180.0 753.5,179.1 781.5,186.5 809.6,208.3 837.7,201.2 865.7,211.0 893.8,228.2 921.9,221.8 949.9,230.2 978.0,227.4" stroke="#ba5120" stroke-width="3" fill="none"/>
+<text x="42" y="520" fill="#007768" font-size="17" font-weight="700" text-anchor="start">2 layers</text>
+<text x="155" y="520" fill="#ba5120" font-size="17" font-weight="700" text-anchor="start">4 layers</text>
+<text x="307" y="520" fill="#56687a" font-size="16" font-weight="400" text-anchor="start">Updates on x-axis. Training fit alone cannot establish playing strength.</text>
+</g></svg>
