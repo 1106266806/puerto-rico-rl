@@ -1,0 +1,1036 @@
+{
+  "E6": {
+    "A": [
+      18.192708333333332,
+      12.166666666666666,
+      0.375
+    ],
+    "Y": [
+      18.994791666666668,
+      12.328125,
+      0.3020833333333333
+    ]
+  },
+  "counts": {
+    "T_E": {
+      "better": 39,
+      "tie": 116,
+      "worse": 37
+    },
+    "T_E6": {
+      "better": 18,
+      "tie": 164,
+      "unchanged": 4,
+      "worse": 6
+    },
+    "T_S": {
+      "better": 28,
+      "tie": 134,
+      "unchanged": 14,
+      "worse": 16
+    },
+    "T_X": {
+      "better": 64,
+      "tie": 94,
+      "unchanged": 3,
+      "worse": 31
+    }
+  },
+  "examples": {
+    "better": {
+      "A": {
+        "after": [
+          [
+            4,
+            "build",
+            "tobacco_storage",
+            5
+          ],
+          [
+            5,
+            "produce",
+            {
+              "indigo": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            5,
+            "ship",
+            "indigo",
+            1,
+            1
+          ],
+          [
+            6,
+            "build",
+            "factory",
+            6
+          ],
+          [
+            6,
+            "produce",
+            {
+              "corn": 1,
+              "indigo": 1,
+              "tobacco": 2
+            }
+          ],
+          [
+            6,
+            "ship",
+            "corn",
+            1,
+            1
+          ],
+          [
+            6,
+            "ship",
+            "indigo",
+            1,
+            1
+          ],
+          [
+            7,
+            "produce",
+            {
+              "corn": 1,
+              "indigo": 1,
+              "tobacco": 2
+            }
+          ],
+          [
+            7,
+            "ship",
+            "tobacco",
+            3,
+            3
+          ],
+          [
+            8,
+            "produce",
+            {
+              "corn": 1,
+              "indigo": 1,
+              "tobacco": 2
+            }
+          ],
+          [
+            8,
+            "ship",
+            "indigo",
+            1,
+            2
+          ],
+          [
+            8,
+            "ship",
+            "tobacco",
+            2,
+            2
+          ],
+          [
+            8,
+            "build",
+            "large_indigo_plant",
+            3
+          ],
+          [
+            9,
+            "produce",
+            {
+              "corn": 1,
+              "indigo": 1,
+              "tobacco": 2
+            }
+          ],
+          [
+            9,
+            "ship",
+            "indigo",
+            1,
+            2
+          ],
+          [
+            9,
+            "ship",
+            "tobacco",
+            1,
+            1
+          ],
+          [
+            10,
+            "ship",
+            "corn",
+            1,
+            2
+          ],
+          [
+            10,
+            "produce",
+            {
+              "indigo": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            10,
+            "build",
+            "coffee_roaster",
+            6
+          ],
+          [
+            11,
+            "produce",
+            {
+              "corn": 1,
+              "indigo": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            12,
+            "ship",
+            "indigo",
+            2,
+            3
+          ],
+          [
+            12,
+            "ship",
+            "corn",
+            1,
+            1
+          ],
+          [
+            13,
+            "produce",
+            {
+              "corn": 1,
+              "indigo": 1
+            }
+          ],
+          [
+            13,
+            "ship",
+            "indigo",
+            1,
+            2
+          ],
+          [
+            13,
+            "ship",
+            "corn",
+            1,
+            1
+          ],
+          [
+            13,
+            "build",
+            "fortress",
+            10
+          ],
+          [
+            14,
+            "produce",
+            {
+              "coffee": 1,
+              "corn": 1,
+              "indigo": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            14,
+            "build",
+            "large_sugar_mill",
+            4
+          ],
+          [
+            15,
+            "produce",
+            {
+              "coffee": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            15,
+            "ship",
+            "coffee",
+            2,
+            2
+          ],
+          [
+            15,
+            "build",
+            "small_warehouse",
+            2
+          ]
+        ],
+        "allocation": {
+          "building:0": [
+            "small_sugar_mill",
+            1
+          ],
+          "plantation:0": [
+            "indigo",
+            1
+          ],
+          "plantation:2": [
+            "tobacco",
+            1
+          ]
+        },
+        "parts": [
+          24,
+          20,
+          4
+        ],
+        "rank": 2,
+        "round": 2,
+        "vp": 48
+      },
+      "Y": {
+        "after": [
+          [
+            3,
+            "produce",
+            {
+              "indigo": 1
+            }
+          ],
+          [
+            4,
+            "ship",
+            "indigo",
+            1,
+            1
+          ],
+          [
+            4,
+            "build",
+            "tobacco_storage",
+            5
+          ],
+          [
+            5,
+            "produce",
+            {
+              "indigo": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            5,
+            "ship",
+            "indigo",
+            1,
+            1
+          ],
+          [
+            6,
+            "build",
+            "factory",
+            6
+          ],
+          [
+            6,
+            "produce",
+            {
+              "corn": 1,
+              "indigo": 1,
+              "tobacco": 2
+            }
+          ],
+          [
+            6,
+            "ship",
+            "corn",
+            1,
+            1
+          ],
+          [
+            7,
+            "produce",
+            {
+              "corn": 1,
+              "indigo": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            7,
+            "ship",
+            "tobacco",
+            1,
+            1
+          ],
+          [
+            8,
+            "produce",
+            {
+              "corn": 1,
+              "indigo": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            8,
+            "ship",
+            "indigo",
+            1,
+            2
+          ],
+          [
+            8,
+            "ship",
+            "tobacco",
+            1,
+            1
+          ],
+          [
+            8,
+            "build",
+            "large_indigo_plant",
+            3
+          ],
+          [
+            9,
+            "produce",
+            {
+              "corn": 1,
+              "indigo": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            9,
+            "ship",
+            "indigo",
+            1,
+            2
+          ],
+          [
+            9,
+            "ship",
+            "tobacco",
+            1,
+            1
+          ],
+          [
+            10,
+            "ship",
+            "corn",
+            1,
+            2
+          ],
+          [
+            10,
+            "produce",
+            {
+              "indigo": 2,
+              "tobacco": 1
+            }
+          ],
+          [
+            10,
+            "build",
+            "coffee_roaster",
+            6
+          ],
+          [
+            11,
+            "ship",
+            "tobacco",
+            1,
+            1
+          ],
+          [
+            11,
+            "produce",
+            {
+              "corn": 1,
+              "indigo": 2,
+              "tobacco": 1
+            }
+          ],
+          [
+            12,
+            "produce",
+            {
+              "tobacco": 1
+            }
+          ],
+          [
+            12,
+            "ship",
+            "tobacco",
+            1,
+            1
+          ],
+          [
+            13,
+            "produce",
+            {
+              "corn": 2,
+              "indigo": 2,
+              "tobacco": 1
+            }
+          ],
+          [
+            13,
+            "ship",
+            "indigo",
+            2,
+            3
+          ],
+          [
+            13,
+            "ship",
+            "tobacco",
+            1,
+            1
+          ],
+          [
+            13,
+            "build",
+            "fortress",
+            10
+          ],
+          [
+            14,
+            "ship",
+            "corn",
+            1,
+            2
+          ],
+          [
+            14,
+            "produce",
+            {
+              "coffee": 1,
+              "corn": 1,
+              "indigo": 2,
+              "tobacco": 1
+            }
+          ],
+          [
+            14,
+            "build",
+            "customs_house",
+            10
+          ],
+          [
+            15,
+            "ship",
+            "corn",
+            1,
+            1
+          ],
+          [
+            15,
+            "produce",
+            {
+              "coffee": 1,
+              "corn": 2,
+              "indigo": 2,
+              "tobacco": 1
+            }
+          ],
+          [
+            15,
+            "build",
+            "large_sugar_mill",
+            3
+          ],
+          [
+            16,
+            "produce",
+            {
+              "coffee": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            16,
+            "ship",
+            "indigo",
+            3,
+            4
+          ]
+        ],
+        "allocation": {
+          "building:0": [
+            "small_sugar_mill",
+            1
+          ],
+          "building:1": [
+            "small_indigo_plant",
+            1
+          ],
+          "plantation:0": [
+            "indigo",
+            1
+          ]
+        },
+        "parts": [
+          25,
+          23,
+          12
+        ],
+        "rank": 1,
+        "round": 2,
+        "vp": 60
+      },
+      "index": 0,
+      "prefix": 33,
+      "seat": 1,
+      "table": "T_S"
+    },
+    "worse": {
+      "A": {
+        "after": [
+          [
+            5,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1
+            }
+          ],
+          [
+            5,
+            "ship",
+            "corn",
+            2,
+            3
+          ],
+          [
+            5,
+            "ship",
+            "sugar",
+            1,
+            1
+          ],
+          [
+            6,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1
+            }
+          ],
+          [
+            6,
+            "ship",
+            "corn",
+            1,
+            1
+          ],
+          [
+            6,
+            "ship",
+            "sugar",
+            1,
+            1
+          ],
+          [
+            7,
+            "build",
+            "large_indigo_plant",
+            2
+          ],
+          [
+            7,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1
+            }
+          ],
+          [
+            8,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1
+            }
+          ],
+          [
+            9,
+            "build",
+            "factory",
+            7
+          ],
+          [
+            10,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            10,
+            "ship",
+            "corn",
+            2,
+            2
+          ],
+          [
+            11,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            11,
+            "ship",
+            "tobacco",
+            1,
+            2
+          ],
+          [
+            11,
+            "ship",
+            "sugar",
+            2,
+            2
+          ],
+          [
+            11,
+            "build",
+            "coffee_roaster",
+            6
+          ],
+          [
+            12,
+            "ship",
+            "corn",
+            1,
+            2
+          ],
+          [
+            12,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            13,
+            "ship",
+            "corn",
+            1,
+            1
+          ],
+          [
+            13,
+            "ship",
+            "sugar",
+            1,
+            1
+          ],
+          [
+            13,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            13,
+            "build",
+            "fortress",
+            9
+          ],
+          [
+            14,
+            "ship",
+            "sugar",
+            1,
+            1
+          ],
+          [
+            14,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1,
+              "tobacco": 1
+            }
+          ],
+          [
+            15,
+            "ship",
+            "sugar",
+            1,
+            1
+          ],
+          [
+            15,
+            "build",
+            "customs_house",
+            9
+          ],
+          [
+            15,
+            "produce",
+            {
+              "coffee": 1,
+              "corn": 1,
+              "indigo": 1,
+              "sugar": 1,
+              "tobacco": 1
+            }
+          ]
+        ],
+        "allocation": {
+          "building:0": [
+            "small_sugar_mill",
+            1
+          ],
+          "building:1": [
+            "small_indigo_plant",
+            1
+          ],
+          "plantation:0": [
+            "corn",
+            1
+          ],
+          "plantation:2": [
+            "sugar",
+            1
+          ],
+          "plantation:3": [
+            "coffee",
+            1
+          ],
+          "plantation:4": [
+            "sugar",
+            1
+          ]
+        },
+        "parts": [
+          20,
+          21,
+          5
+        ],
+        "rank": 2,
+        "round": 5,
+        "vp": 46
+      },
+      "Y": {
+        "after": [
+          [
+            5,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1
+            }
+          ],
+          [
+            5,
+            "ship",
+            "corn",
+            2,
+            3
+          ],
+          [
+            5,
+            "ship",
+            "sugar",
+            1,
+            1
+          ],
+          [
+            6,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1
+            }
+          ],
+          [
+            6,
+            "ship",
+            "corn",
+            1,
+            1
+          ],
+          [
+            6,
+            "ship",
+            "sugar",
+            1,
+            1
+          ],
+          [
+            7,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1
+            }
+          ],
+          [
+            7,
+            "build",
+            "large_indigo_plant",
+            3
+          ],
+          [
+            8,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1
+            }
+          ],
+          [
+            8,
+            "ship",
+            "sugar",
+            1,
+            1
+          ],
+          [
+            9,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1
+            }
+          ],
+          [
+            9,
+            "ship",
+            "sugar",
+            1,
+            1
+          ],
+          [
+            9,
+            "build",
+            "fortress",
+            9
+          ],
+          [
+            10,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1
+            }
+          ],
+          [
+            10,
+            "ship",
+            "sugar",
+            1,
+            1
+          ],
+          [
+            11,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1
+            }
+          ],
+          [
+            11,
+            "ship",
+            "corn",
+            2,
+            3
+          ],
+          [
+            12,
+            "produce",
+            {
+              "corn": 1,
+              "sugar": 1
+            }
+          ],
+          [
+            12,
+            "ship",
+            "corn",
+            1,
+            1
+          ],
+          [
+            13,
+            "produce",
+            {
+              "corn": 2,
+              "sugar": 1
+            }
+          ],
+          [
+            13,
+            "ship",
+            "corn",
+            1,
+            1
+          ],
+          [
+            13,
+            "build",
+            "factory",
+            6
+          ]
+        ],
+        "allocation": {
+          "building:0": [
+            "small_sugar_mill",
+            1
+          ],
+          "plantation:0": [
+            "corn",
+            1
+          ],
+          "plantation:1": [
+            "sugar",
+            1
+          ],
+          "plantation:2": [
+            "sugar",
+            1
+          ],
+          "plantation:3": [
+            "coffee",
+            1
+          ],
+          "plantation:4": [
+            "sugar",
+            1
+          ]
+        },
+        "parts": [
+          16,
+          14,
+          5
+        ],
+        "rank": 4,
+        "round": 5,
+        "vp": 35
+      },
+      "index": 1,
+      "prefix": 72,
+      "seat": 1,
+      "table": "T_S"
+    }
+  }
+}

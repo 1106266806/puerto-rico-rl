@@ -15,8 +15,12 @@ BASE = "4895c03f26d00c6574e6c45e71c7542ce082ed6b"
 FILES = {
     "execution-manifest.json": "92a4d9d75d67832bd180b391f67d4619815214c8dfa559c7721d8dd131770882",
     "native-exit.json": "92a907686dd5c40cc8746d46ccb422092f0f04ee59630607ffcb94d41403550e",
-    "verified-partial-replays.json": "f5f5d91912ecd51d3d5c0da98f7b0ef60caac499db71e18c07f4dac8c9562433",
-    "operator/dev-result-20261202-072715-775203.json": "3fda3ed2a5e4a9ce0884900b492f1f6c3b3a1819d1c1b35d4b02a05ad2723436",
+    "verified-partial-replays.json": (
+        "f5f5d91912ecd51d3d5c0da98f7b0ef60caac499db71e18c07f4dac8c9562433"
+    ),
+    "operator/dev-result-20261202-072715-775203.json": (
+        "3fda3ed2a5e4a9ce0884900b492f1f6c3b3a1819d1c1b35d4b02a05ad2723436"
+    ),
 }
 
 
@@ -109,8 +113,10 @@ def main():
     if "--archive" in sys.argv:
         check_and_run()
         return
+    # isort: off
     import run_n08y_role_training as train
     from experiment_ops.native import controller_lock
+    # isort: on
 
     s = train.screen
     s.RUN = RUN

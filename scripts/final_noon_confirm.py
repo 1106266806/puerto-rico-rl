@@ -11,10 +11,12 @@ from pathlib import Path
 import numpy as np
 import torch
 
+# isort: off
 import run_n08y_role_depth_width as scale
 import run_n08y_role_training as train
 from experiment_ops.core import Deadline, checked
 from experiment_ops.native import controller_lock
+# isort: on
 
 s = train.screen
 RUN = "FINAL_PROJECT_20261214_CONFIRM_01"
@@ -119,7 +121,10 @@ def execute():
     assets = s.verify_assets()
     # Resume after RAM protection with the original scientific freeze intact.
     original = "cc56bf7042cfac314b075f7809ae58c3dd60f66f"
-    subprocess.run(["git", "diff", "--exit-code", original, commit, "--", *train.PATHS, *paths[1:]], check=True)
+    subprocess.run(
+        ["git", "diff", "--exit-code", original, commit, "--", *train.PATHS, *paths[1:]],
+        check=True,
+    )
     s.save(CONTROL / "resume-4.json.gz", dict(commit=commit, workers=4, original=original))
     s.save(
         CONTROL / "freeze.json.gz",

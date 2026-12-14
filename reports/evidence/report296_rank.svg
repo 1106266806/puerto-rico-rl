@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="550" viewBox="0 0 1040 550">
+<title>Mayor ensemble improves mean rank by 0.126 places</title><rect width="1040" height="550" fill="white"/>
+<g font-family="Arial, sans-serif">
+<text x="32" y="47" fill="#19304c" font-size="29" font-weight="700" text-anchor="start">Mayor ensemble improves mean rank by 0.126 places</text>
+<text x="32" y="79" fill="#56687a" font-size="17" font-weight="400" text-anchor="start">s0M versus N08_Y   /   48 paired seeds, four seats, four lineups   /   1,536 games</text>
+<line x1="289.0" y1="120" x2="289.0" y2="465" stroke="#dce4ea" stroke-width="1"/>
+<text x="289.0" y="491" fill="#56687a" font-size="15" font-weight="400" text-anchor="middle">-0.1</text>
+<line x1="383.0" y1="120" x2="383.0" y2="465" stroke="#56687a" stroke-width="1"/>
+<text x="383.0" y="491" fill="#56687a" font-size="15" font-weight="400" text-anchor="middle">0</text>
+<line x1="477.0" y1="120" x2="477.0" y2="465" stroke="#dce4ea" stroke-width="1"/>
+<text x="477.0" y="491" fill="#56687a" font-size="15" font-weight="400" text-anchor="middle">+0.1</text>
+<line x1="571.0" y1="120" x2="571.0" y2="465" stroke="#dce4ea" stroke-width="1"/>
+<text x="571.0" y="491" fill="#56687a" font-size="15" font-weight="400" text-anchor="middle">+0.2</text>
+<line x1="665.0" y1="120" x2="665.0" y2="465" stroke="#dce4ea" stroke-width="1"/>
+<text x="665.0" y="491" fill="#56687a" font-size="15" font-weight="400" text-anchor="middle">+0.3</text>
+<line x1="759.0" y1="120" x2="759.0" y2="465" stroke="#dce4ea" stroke-width="1"/>
+<text x="759.0" y="491" fill="#56687a" font-size="15" font-weight="400" text-anchor="middle">+0.4</text>
+<text x="34" y="149" fill="#19304c" font-size="18" font-weight="400" text-anchor="start">Strategic × 3</text>
+<line x1="319.35" y1="143" x2="495.6" y2="143" stroke="#56687a" stroke-width="3"/>
+<line x1="319.35" y1="137" x2="319.35" y2="149" stroke="#56687a" stroke-width="2"/>
+<line x1="495.6" y1="137" x2="495.6" y2="149" stroke="#56687a" stroke-width="2"/>
+<circle cx="402.58" cy="143" r="7" fill="#56687a"/>
+<text x="788" y="149" fill="#56687a" font-size="17" font-weight="400" text-anchor="start">+0.021   [-0.068, +0.120]</text>
+<text x="34" y="195" fill="#19304c" font-size="18" font-weight="400" text-anchor="start">Mixed</text>
+<line x1="417.27" y1="189" x2="725.71" y2="189" stroke="#007768" stroke-width="3"/>
+<line x1="417.27" y1="183" x2="417.27" y2="195" stroke="#007768" stroke-width="2"/>
+<line x1="725.71" y1="183" x2="725.71" y2="195" stroke="#007768" stroke-width="2"/>
+<circle cx="573.94" cy="189" r="7" fill="#007768"/>
+<text x="788" y="195" fill="#007768" font-size="17" font-weight="400" text-anchor="start">+0.203   [+0.036, +0.365]</text>
+<text x="34" y="241" fill="#19304c" font-size="18" font-weight="400" text-anchor="start">Held out 1</text>
+<line x1="529.88" y1="235" x2="720.81" y2="235" stroke="#007768" stroke-width="3"/>
+<line x1="529.88" y1="229" x2="529.88" y2="241" stroke="#007768" stroke-width="2"/>
+<line x1="720.81" y1="229" x2="720.81" y2="241" stroke="#007768" stroke-width="2"/>
+<circle cx="622.9" cy="235" r="7" fill="#007768"/>
+<text x="788" y="241" fill="#007768" font-size="17" font-weight="400" text-anchor="start">+0.255   [+0.156, +0.359]</text>
+<text x="34" y="287" fill="#19304c" font-size="18" font-weight="400" text-anchor="start">Held out 2</text>
+<line x1="324.25" y1="281" x2="490.71" y2="281" stroke="#56687a" stroke-width="3"/>
+<line x1="324.25" y1="275" x2="324.25" y2="287" stroke="#56687a" stroke-width="2"/>
+<line x1="490.71" y1="275" x2="490.71" y2="287" stroke="#56687a" stroke-width="2"/>
+<circle cx="407.48" cy="281" r="7" fill="#56687a"/>
+<text x="788" y="287" fill="#56687a" font-size="17" font-weight="400" text-anchor="start">+0.026   [-0.062, +0.115]</text>
+<text x="34" y="347" fill="#19304c" font-size="18" font-weight="700" text-anchor="start">Familiar mean</text>
+<line x1="402.58" y1="341" x2="569.04" y2="341" stroke="#007768" stroke-width="3"/>
+<line x1="402.58" y1="335" x2="402.58" y2="347" stroke="#007768" stroke-width="2"/>
+<line x1="569.04" y1="335" x2="569.04" y2="347" stroke="#007768" stroke-width="2"/>
+<circle cx="488.26" cy="341" r="7" fill="#007768"/>
+<text x="788" y="347" fill="#007768" font-size="17" font-weight="400" text-anchor="start">+0.112   [+0.021, +0.198]</text>
+<text x="34" y="393" fill="#19304c" font-size="18" font-weight="700" text-anchor="start">Held-out mean</text>
+<line x1="458.89" y1="387" x2="571.49" y2="387" stroke="#007768" stroke-width="3"/>
+<line x1="458.89" y1="381" x2="458.89" y2="393" stroke="#007768" stroke-width="2"/>
+<line x1="571.49" y1="381" x2="571.49" y2="393" stroke="#007768" stroke-width="2"/>
+<circle cx="515.19" cy="387" r="7" fill="#007768"/>
+<text x="788" y="393" fill="#007768" font-size="17" font-weight="400" text-anchor="start">+0.141   [+0.081, +0.201]</text>
+<text x="34" y="449" fill="#19304c" font-size="18" font-weight="700" text-anchor="start">All lineups</text>
+<line x1="445.42" y1="443" x2="556.8" y2="443" stroke="#007768" stroke-width="3"/>
+<line x1="445.42" y1="437" x2="445.42" y2="449" stroke="#007768" stroke-width="2"/>
+<line x1="556.8" y1="437" x2="556.8" y2="449" stroke="#007768" stroke-width="2"/>
+<circle cx="501.72" cy="443" r="7" fill="#007768"/>
+<text x="788" y="449" fill="#007768" font-size="17" font-weight="700" text-anchor="start">+0.126   [+0.066, +0.185]</text>
+<line x1="32" y1="307" x2="1000" y2="307" stroke="#e0e6eb" stroke-width="1"/>
+<line x1="32" y1="409" x2="1000" y2="409" stroke="#e0e6eb" stroke-width="1"/>
+<text x="788" y="112" fill="#56687a" font-size="15" font-weight="400" text-anchor="start">Estimate and 95% CI</text>
+<text x="32" y="529" fill="#56687a" font-size="16" font-weight="400" text-anchor="start">Positive favors N08_Y. Intervals resample seeds with all seats and lineups.</text>
+</g></svg>

@@ -1,0 +1,658 @@
+{
+  "all_table_macro": {
+    "arms": {
+      "A": {
+        "games": 768,
+        "mean_rank": 2.1901041666666665,
+        "split_first": 0.4459635416666667,
+        "vp_vs_mean_opponents": 1.789496527777778
+      },
+      "P": {
+        "games": 768,
+        "mean_rank": 1.9765625,
+        "split_first": 0.5397135416666666,
+        "vp_vs_mean_opponents": 4.489149305555555
+      }
+    },
+    "contrasts": {
+      "P_minus_A": {
+        "rank_improvement": {
+          "interval_95": [
+            0.16015625,
+            0.26822916666666663
+          ],
+          "point": 0.21354166666666666
+        },
+        "split_first_difference": {
+          "interval_95": [
+            0.06705729166666666,
+            0.12044270833333333
+          ],
+          "point": 0.09375
+        },
+        "vp_vs_mean_opponents_difference": {
+          "interval_95": [
+            2.203982204861111,
+            3.227018229166667
+          ],
+          "point": 2.699652777777778
+        }
+      }
+    },
+    "coverage": {
+      "arms": {
+        "A": {
+          "changed_choices": 0,
+          "changed_choices_by_tier": {
+            "corn_or_capacity": 0,
+            "first_match": 0
+          },
+          "changed_share_given_eligible": 0.0,
+          "eligibility_share": 0.9741084513922814,
+          "eligible_opportunities": 5982,
+          "games": 768,
+          "games_with_changed_choice": 0,
+          "games_with_eligible_opportunity": 768,
+          "games_with_opportunities": 768,
+          "opportunities_after_public_end": 159,
+          "ordinary_settler_opportunities": 6141
+        },
+        "P": {
+          "changed_choices": 1160,
+          "changed_choices_by_tier": {
+            "corn_or_capacity": 704,
+            "first_match": 456
+          },
+          "changed_share_given_eligible": 0.1932045303131246,
+          "eligibility_share": 0.9724651765468092,
+          "eligible_opportunities": 6004,
+          "games": 768,
+          "games_with_changed_choice": 622,
+          "games_with_eligible_opportunity": 768,
+          "games_with_opportunities": 768,
+          "opportunities_after_public_end": 170,
+          "ordinary_settler_opportunities": 6174
+        }
+      },
+      "games_with_first_semantic_divergence": 622
+    },
+    "equal_weight_tables": [
+      "T_S",
+      "T_X",
+      "T_E",
+      "T_E6"
+    ]
+  },
+  "bootstrap": {
+    "percentile_method": "linear interpolation",
+    "percentiles_95": [
+      2.5,
+      97.5
+    ],
+    "resamples": 10000,
+    "sampling_unit": "whole matched seed across all four seats and registered tables",
+    "seed": 2026120209
+  },
+  "by_table": {
+    "T_E": {
+      "arms": {
+        "A": {
+          "games": 192,
+          "mean_rank": 1.6354166666666667,
+          "split_first": 0.5572916666666666,
+          "vp_vs_mean_opponents": 7.163194444444445
+        },
+        "P": {
+          "games": 192,
+          "mean_rank": 1.4583333333333333,
+          "split_first": 0.6640625,
+          "vp_vs_mean_opponents": 8.661458333333334
+        }
+      },
+      "contrasts": {
+        "P_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              0.06770833333333334,
+              0.28645833333333337
+            ],
+            "point": 0.17708333333333334
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.03125,
+              0.17708333333333331
+            ],
+            "point": 0.10677083333333333
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              0.7256944444444446,
+              2.2726128472222227
+            ],
+            "point": 1.498263888888889
+          }
+        }
+      },
+      "coverage": {
+        "arms": {
+          "A": {
+            "changed_choices": 0,
+            "changed_choices_by_tier": {
+              "corn_or_capacity": 0,
+              "first_match": 0
+            },
+            "changed_share_given_eligible": 0.0,
+            "eligibility_share": 0.9886425094645754,
+            "eligible_opportunities": 1828,
+            "games": 192,
+            "games_with_changed_choice": 0,
+            "games_with_eligible_opportunity": 192,
+            "games_with_opportunities": 192,
+            "opportunities_after_public_end": 21,
+            "ordinary_settler_opportunities": 1849
+          },
+          "P": {
+            "changed_choices": 341,
+            "changed_choices_by_tier": {
+              "corn_or_capacity": 222,
+              "first_match": 119
+            },
+            "changed_share_given_eligible": 0.1855277475516866,
+            "eligibility_share": 0.990301724137931,
+            "eligible_opportunities": 1838,
+            "games": 192,
+            "games_with_changed_choice": 165,
+            "games_with_eligible_opportunity": 192,
+            "games_with_opportunities": 192,
+            "opportunities_after_public_end": 18,
+            "ordinary_settler_opportunities": 1856
+          }
+        },
+        "games_with_first_semantic_divergence": 165
+      },
+      "equal_weight_tables": [
+        "T_E"
+      ]
+    },
+    "T_E6": {
+      "arms": {
+        "A": {
+          "games": 192,
+          "mean_rank": 3.8697916666666665,
+          "split_first": 0.010416666666666666,
+          "vp_vs_mean_opponents": -16.27951388888889
+        },
+        "P": {
+          "games": 192,
+          "mean_rank": 3.71875,
+          "split_first": 0.015625,
+          "vp_vs_mean_opponents": -13.12326388888889
+        }
+      },
+      "contrasts": {
+        "P_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              0.06770833333333334,
+              0.24479166666666666
+            ],
+            "point": 0.15104166666666666
+          },
+          "split_first_difference": {
+            "interval_95": [
+              -0.010416666666666668,
+              0.020833333333333336
+            ],
+            "point": 0.005208333333333333
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              2.1631510416666666,
+              4.137196180555556
+            ],
+            "point": 3.15625
+          }
+        }
+      },
+      "coverage": {
+        "arms": {
+          "A": {
+            "changed_choices": 0,
+            "changed_choices_by_tier": {
+              "corn_or_capacity": 0,
+              "first_match": 0
+            },
+            "changed_share_given_eligible": 0.0,
+            "eligibility_share": 0.9684931506849315,
+            "eligible_opportunities": 1414,
+            "games": 192,
+            "games_with_changed_choice": 0,
+            "games_with_eligible_opportunity": 192,
+            "games_with_opportunities": 192,
+            "opportunities_after_public_end": 46,
+            "ordinary_settler_opportunities": 1460
+          },
+          "P": {
+            "changed_choices": 277,
+            "changed_choices_by_tier": {
+              "corn_or_capacity": 136,
+              "first_match": 141
+            },
+            "changed_share_given_eligible": 0.1943859649122807,
+            "eligibility_share": 0.9661016949152542,
+            "eligible_opportunities": 1425,
+            "games": 192,
+            "games_with_changed_choice": 149,
+            "games_with_eligible_opportunity": 192,
+            "games_with_opportunities": 192,
+            "opportunities_after_public_end": 50,
+            "ordinary_settler_opportunities": 1475
+          }
+        },
+        "games_with_first_semantic_divergence": 149
+      },
+      "equal_weight_tables": [
+        "T_E6"
+      ]
+    },
+    "T_S": {
+      "arms": {
+        "A": {
+          "games": 192,
+          "mean_rank": 1.4114583333333333,
+          "split_first": 0.7135416666666666,
+          "vp_vs_mean_opponents": 10.286458333333334
+        },
+        "P": {
+          "games": 192,
+          "mean_rank": 1.2083333333333333,
+          "split_first": 0.8333333333333334,
+          "vp_vs_mean_opponents": 13.239583333333334
+        }
+      },
+      "contrasts": {
+        "P_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              0.13541666666666669,
+              0.28125
+            ],
+            "point": 0.203125
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.078125,
+              0.16666666666666669
+            ],
+            "point": 0.11979166666666667
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              2.013888888888889,
+              3.899305555555555
+            ],
+            "point": 2.953125
+          }
+        }
+      },
+      "coverage": {
+        "arms": {
+          "A": {
+            "changed_choices": 0,
+            "changed_choices_by_tier": {
+              "corn_or_capacity": 0,
+              "first_match": 0
+            },
+            "changed_share_given_eligible": 0.0,
+            "eligibility_share": 0.968944099378882,
+            "eligible_opportunities": 1248,
+            "games": 192,
+            "games_with_changed_choice": 0,
+            "games_with_eligible_opportunity": 192,
+            "games_with_opportunities": 192,
+            "opportunities_after_public_end": 40,
+            "ordinary_settler_opportunities": 1288
+          },
+          "P": {
+            "changed_choices": 268,
+            "changed_choices_by_tier": {
+              "corn_or_capacity": 172,
+              "first_match": 96
+            },
+            "changed_share_given_eligible": 0.21578099838969403,
+            "eligibility_share": 0.9613003095975232,
+            "eligible_opportunities": 1242,
+            "games": 192,
+            "games_with_changed_choice": 156,
+            "games_with_eligible_opportunity": 192,
+            "games_with_opportunities": 192,
+            "opportunities_after_public_end": 50,
+            "ordinary_settler_opportunities": 1292
+          }
+        },
+        "games_with_first_semantic_divergence": 156
+      },
+      "equal_weight_tables": [
+        "T_S"
+      ]
+    },
+    "T_X": {
+      "arms": {
+        "A": {
+          "games": 192,
+          "mean_rank": 1.84375,
+          "split_first": 0.5026041666666666,
+          "vp_vs_mean_opponents": 5.987847222222222
+        },
+        "P": {
+          "games": 192,
+          "mean_rank": 1.5208333333333333,
+          "split_first": 0.6458333333333334,
+          "vp_vs_mean_opponents": 9.178819444444445
+        }
+      },
+      "contrasts": {
+        "P_minus_A": {
+          "rank_improvement": {
+            "interval_95": [
+              0.19270833333333331,
+              0.4583333333333333
+            ],
+            "point": 0.3229166666666667
+          },
+          "split_first_difference": {
+            "interval_95": [
+              0.06770833333333334,
+              0.21614583333333334
+            ],
+            "point": 0.14322916666666666
+          },
+          "vp_vs_mean_opponents_difference": {
+            "interval_95": [
+              1.9930555555555558,
+              4.418446180555556
+            ],
+            "point": 3.190972222222222
+          }
+        }
+      },
+      "coverage": {
+        "arms": {
+          "A": {
+            "changed_choices": 0,
+            "changed_choices_by_tier": {
+              "corn_or_capacity": 0,
+              "first_match": 0
+            },
+            "changed_share_given_eligible": 0.0,
+            "eligibility_share": 0.966321243523316,
+            "eligible_opportunities": 1492,
+            "games": 192,
+            "games_with_changed_choice": 0,
+            "games_with_eligible_opportunity": 192,
+            "games_with_opportunities": 192,
+            "opportunities_after_public_end": 52,
+            "ordinary_settler_opportunities": 1544
+          },
+          "P": {
+            "changed_choices": 274,
+            "changed_choices_by_tier": {
+              "corn_or_capacity": 174,
+              "first_match": 100
+            },
+            "changed_share_given_eligible": 0.1827885256837892,
+            "eligibility_share": 0.9664732430689877,
+            "eligible_opportunities": 1499,
+            "games": 192,
+            "games_with_changed_choice": 152,
+            "games_with_eligible_opportunity": 192,
+            "games_with_opportunities": 192,
+            "opportunities_after_public_end": 52,
+            "ordinary_settler_opportunities": 1551
+          }
+        },
+        "games_with_first_semantic_divergence": 152
+      },
+      "equal_weight_tables": [
+        "T_X"
+      ]
+    }
+  },
+  "first_change": {
+    "T_E": {
+      "mean": 0.20606060606060606,
+      "n": 165,
+      "outcomes": [
+        42,
+        107,
+        16
+      ]
+    },
+    "T_E6": {
+      "mean": 0.19463087248322147,
+      "n": 149,
+      "outcomes": [
+        28,
+        115,
+        6
+      ]
+    },
+    "T_S": {
+      "mean": 0.25,
+      "n": 156,
+      "outcomes": [
+        32,
+        120,
+        4
+      ]
+    },
+    "T_X": {
+      "mean": 0.40789473684210525,
+      "n": 152,
+      "outcomes": [
+        53,
+        81,
+        18
+      ]
+    },
+    "changed": {
+      "mean": 0.26366559485530544,
+      "n": 622,
+      "outcomes": [
+        155,
+        423,
+        44
+      ]
+    },
+    "corn_or_capacity": {
+      "mean": 0.3074626865671642,
+      "n": 335,
+      "outcomes": [
+        91,
+        219,
+        25
+      ]
+    },
+    "first_match": {
+      "mean": 0.21254355400696864,
+      "n": 287,
+      "outcomes": [
+        64,
+        204,
+        19
+      ]
+    },
+    "origin_no_capacity": {
+      "mean": 0.26366559485530544,
+      "n": 622,
+      "outcomes": [
+        155,
+        423,
+        44
+      ]
+    },
+    "target_capacity": {
+      "mean": 0.039473684210526314,
+      "n": 76,
+      "outcomes": [
+        8,
+        63,
+        5
+      ]
+    },
+    "target_corn": {
+      "mean": 0.3861003861003861,
+      "n": 259,
+      "outcomes": [
+        83,
+        156,
+        20
+      ]
+    },
+    "target_first_match": {
+      "mean": 0.21254355400696864,
+      "n": 287,
+      "outcomes": [
+        64,
+        204,
+        19
+      ]
+    },
+    "unchanged": {
+      "mean": 0.0,
+      "n": 146,
+      "outcomes": [
+        0,
+        146,
+        0
+      ]
+    }
+  },
+  "product_macro": {
+    "arms": {
+      "A": {
+        "games": 384,
+        "mean_rank": 1.6276041666666667,
+        "split_first": 0.6080729166666666,
+        "vp_vs_mean_opponents": 8.137152777777779
+      },
+      "P": {
+        "games": 384,
+        "mean_rank": 1.3645833333333333,
+        "split_first": 0.7395833333333334,
+        "vp_vs_mean_opponents": 11.20920138888889
+      }
+    },
+    "contrasts": {
+      "P_minus_A": {
+        "rank_improvement": {
+          "interval_95": [
+            0.18489583333333331,
+            0.34381510416666666
+          ],
+          "point": 0.2630208333333333
+        },
+        "split_first_difference": {
+          "interval_95": [
+            0.08850911458333334,
+            0.17447916666666669
+          ],
+          "point": 0.13151041666666666
+        },
+        "vp_vs_mean_opponents_difference": {
+          "interval_95": [
+            2.2768880208333333,
+            3.8793619791666663
+          ],
+          "point": 3.0720486111111107
+        }
+      }
+    },
+    "coverage": {
+      "arms": {
+        "A": {
+          "changed_choices": 0,
+          "changed_choices_by_tier": {
+            "corn_or_capacity": 0,
+            "first_match": 0
+          },
+          "changed_share_given_eligible": 0.0,
+          "eligibility_share": 0.9675141242937854,
+          "eligible_opportunities": 2740,
+          "games": 384,
+          "games_with_changed_choice": 0,
+          "games_with_eligible_opportunity": 384,
+          "games_with_opportunities": 384,
+          "opportunities_after_public_end": 92,
+          "ordinary_settler_opportunities": 2832
+        },
+        "P": {
+          "changed_choices": 542,
+          "changed_choices_by_tier": {
+            "corn_or_capacity": 346,
+            "first_match": 196
+          },
+          "changed_share_given_eligible": 0.19773805180591025,
+          "eligibility_share": 0.9641224059092508,
+          "eligible_opportunities": 2741,
+          "games": 384,
+          "games_with_changed_choice": 308,
+          "games_with_eligible_opportunity": 384,
+          "games_with_opportunities": 384,
+          "opportunities_after_public_end": 102,
+          "ordinary_settler_opportunities": 2843
+        }
+      },
+      "games_with_first_semantic_divergence": 308
+    },
+    "equal_weight_tables": [
+      "T_S",
+      "T_X"
+    ]
+  },
+  "selected_incumbent": "Y",
+  "selection": {
+    "P_passed_all_required_gates": true,
+    "primary": {
+      "contrast": "P_minus_A",
+      "effect": {
+        "interval_95": [
+          0.19270833333333331,
+          0.4583333333333333
+        ],
+        "point": 0.3229166666666667
+      },
+      "exclusive_lower_95": 0.0,
+      "minimum_point": 0.1,
+      "passed": true,
+      "table": "T_X"
+    },
+    "product": {
+      "P_mean_rank": 1.3645833333333333,
+      "maximum_mean_rank": 2.0,
+      "passed": true
+    },
+    "retention": {
+      "by_table": {
+        "T_S": {
+          "rank_lower_95": 0.13541666666666669,
+          "rank_retained": true,
+          "split_first_lower_95": 0.078125,
+          "split_first_retained": true
+        },
+        "T_X": {
+          "rank_lower_95": 0.19270833333333331,
+          "rank_retained": true,
+          "split_first_lower_95": 0.06770833333333334,
+          "split_first_retained": true
+        }
+      },
+      "minimum_rank_lower_95": -0.1,
+      "minimum_split_first_lower_95": -0.03,
+      "passed": true
+    },
+    "selected_candidate": "P"
+  },
+  "source_commit": "4895c03f26d00c6574e6c45e71c7542ce082ed6b"
+}
