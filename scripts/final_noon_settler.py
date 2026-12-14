@@ -68,7 +68,11 @@ def check_and_run():
     ctx = g.load_context()
     if ctx.selected_incumbent != "Y" or ctx.execution["source_commit"] != BASE:
         raise ValueError("incumbent")
-    g.verify_qualification(g.n05.dual_read(g.paths(g.QUALIFICATION_PATH))[0], ctx, replay=True)
+    g.verify_qualification(
+        g.n05.dual_read(g.paths(g.QUALIFICATION_PATH))[0],
+        g.load_context(production=False),
+        replay=True,
+    )
     old = records[2]["verified_blocks"]
     if {(r["table"], r["seed_index"]) for r in old} != {
         (t, i) for t in g.TABLES for i in range(25)
@@ -114,7 +118,13 @@ def main():
         train.PATHS += ("scripts/final_noon_settler.py",)
         commit = train.frozen_source()
         s.resources()
-        s.save(Path("noon/freeze.json.gz"), dict(commit=commit, base=BASE, files=FILES, end=END))
+        path = Path("noon/admission-v2.json.gz")
+        previous = s.load(path)
+        registered = previous["commit"] if previous else commit
+        subprocess.run(
+            ["git", "diff", "--exit-code", registered, commit, "--", *train.PATHS], check=True
+        )
+        s.save(path, dict(commit=registered, base=BASE, files=FILES, end=END))
         subprocess.run([sys.executable, "-Bu", __file__, "--archive", *sys.argv[1:]], check=True)
     else:
         with controller_lock(s.BACKUP / RUN):
