@@ -117,10 +117,14 @@ def execute():
     if subprocess.check_output(["git", "status", "--porcelain", "--", *paths]):
         raise ValueError("uncommitted execution files")
     assets = s.verify_assets()
+    # Resume after RAM protection with the original scientific freeze intact.
+    original = "cc56bf7042cfac314b075f7809ae58c3dd60f66f"
+    subprocess.run(["git", "diff", "--exit-code", original, commit, "--", *train.PATHS, *paths[1:]], check=True)
+    s.save(CONTROL / "resume-4.json.gz", dict(commit=commit, workers=4, original=original))
     s.save(
         CONTROL / "freeze.json.gz",
         dict(
-            commit=commit,
+            commit=original,
             assets=assets,
             tables=TABLES,
             end=END,
@@ -161,7 +165,7 @@ def execute():
         for t, opponents in TABLES.items()
         for seat in range(4)
     ]
-    with ProcessPoolExecutor(8, initializer=setup) as pool:
+    with ProcessPoolExecutor(4, initializer=setup) as pool:
         for i in range(0, len(specs), 32):
             s.resources()
             count = sum(pool.map(pair, specs[i : i + 32]))
