@@ -1,0 +1,13 @@
+{
+  "runs/ppo_baseline/stage_c_20260826_terminal_rank/metrics.csv": "e901067b0faebe9a5eeff08e8c9b0e9c1640de5ac17bf774208e6bda01f20259",
+  "runs/ppo_baseline/stage_c_20260826_terminal_rank/evaluation/formal_step_100000_random.json": "7a7d44e34f44075133c2bec11eb2be6576f4eb133de7a97755f9896c846b7fba",
+  "runs/ppo_baseline/stage_c_20260826_terminal_rank/evaluation/formal_step_500000_random.json": "62fa026fe6ce749ecfc7cbc725f59b3c15bc11c4942a78b8ddf504ce48f6c528",
+  "runs/ppo_baseline/stage_c_20260826_terminal_rank/evaluation/formal_step_1000000_random.json": "9ad5d54d8e79c22d919662925eaf9d6154ad6177b3116badabb91548fbbfc6e7",
+  "runs/ppo_baseline/stage_c_20260826_winner_only/metrics.csv": "db38abdbb6244075745c0d0ce607d5295ef493a83ff23f963a2f9ee0edc7063f",
+  "runs/ppo_baseline/stage_c_20260826_winner_only/evaluation/step_000500000.json": "8d5255f6676e5c9e07e3dac7dd10dd76d295c448a91f04b4e23496b4c217bb07",
+  "runs/ppo_baseline/stage_c_20260826_winner_only/evaluation/step_001000000.json": "c89cfea835141847acfc6f3fe7d086c5fba78010e26904243df31a95c858c0ec",
+  "runs/ppo_baseline/stage_c_20260826_score_margin/metrics.csv": "e19d728e02ece0cad5ae7c879e6e826097c68dcd0c2f8a87fd06b00d90f6898e",
+  "runs/ppo_baseline/stage_c_20260826_score_margin/evaluation/step_000500000.json": "3e4de9a896d5f95cf7a7b7b952432903b06a92bbc6aefc74d166db98eed67a28",
+  "runs/ppo_baseline/stage_c_20260826_score_margin/evaluation/step_001000000.json": "6e8c9ef194940e72fab36a6a5462af74766b659dab3178d0ac7ba50c2d6b203a",
+  "runs/ppo_baseline/stage_c_holdout/evaluation/strategic_holdout_1000_1062.json": "27fc683ad7671b4afe56ee964c8877e6f5587972232348b07a05df8c6af35467"
+}

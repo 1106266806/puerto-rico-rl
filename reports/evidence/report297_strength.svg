@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="540" viewBox="0 0 1100 540">
+<title>A stronger training curve can hide a weaker checkpoint</title><rect width="100%" height="100%" fill="white"/><g font-family="Arial, sans-serif">
+<text x="38" y="44" font-size="27" fill="#172e47" font-weight="700" text-anchor="start">A stronger training curve can hide a weaker checkpoint</text>
+<text x="38" y="75" font-size="17" fill="#53667a" font-weight="400" text-anchor="start">Deterministic first-place rate    /    63 seeds × 4 seats per point    /    Basic Game v1</text>
+<text x="50" y="141" font-size="19" fill="#086e72" font-weight="700" text-anchor="start">Rank</text>
+<text x="50" y="241" font-size="19" fill="#6354ab" font-weight="700" text-anchor="start">Winner</text>
+<text x="50" y="341" font-size="19" fill="#b84e24" font-weight="700" text-anchor="start">VP gap</text>
+<text x="210" y="115" font-size="16" fill="#172e47" font-weight="700" text-anchor="start">100k</text>
+<rect x="210" y="137" width="166" height="12" fill="#edf1f4"/><rect x="210" y="137" width="18.444444444444443" height="12" fill="#086e72"/>
+<text x="210" y="176" font-size="16" fill="#172e47" font-weight="400" text-anchor="start">11.11%   /   #3.00</text>
+<text x="210" y="252" font-size="15" fill="#53667a" font-weight="400" text-anchor="start">No evaluation</text>
+<text x="210" y="352" font-size="15" fill="#53667a" font-weight="400" text-anchor="start">No evaluation</text>
+<text x="422" y="115" font-size="16" fill="#172e47" font-weight="700" text-anchor="start">500k</text>
+<rect x="422" y="137" width="166" height="12" fill="#edf1f4"/><rect x="422" y="137" width="113.3015873015873" height="12" fill="#086e72"/>
+<text x="422" y="176" font-size="16" fill="#172e47" font-weight="400" text-anchor="start">68.25%   /   #1.46</text>
+<rect x="422" y="237" width="166" height="12" fill="#edf1f4"/><rect x="422" y="237" width="88.26984126984127" height="12" fill="#6354ab"/>
+<text x="422" y="276" font-size="16" fill="#172e47" font-weight="400" text-anchor="start">53.17%   /   #1.67</text>
+<rect x="422" y="337" width="166" height="12" fill="#edf1f4"/><rect x="422" y="337" width="96.83333333333334" height="12" fill="#b84e24"/>
+<text x="422" y="376" font-size="16" fill="#172e47" font-weight="400" text-anchor="start">58.33%   /   #1.71</text>
+<text x="634" y="115" font-size="16" fill="#172e47" font-weight="700" text-anchor="start">1000k</text>
+<rect x="634" y="137" width="166" height="12" fill="#edf1f4"/><rect x="634" y="137" width="73.11904761904762" height="12" fill="#086e72"/>
+<text x="634" y="176" font-size="16" fill="#172e47" font-weight="400" text-anchor="start">44.05%   /   #1.99</text>
+<rect x="634" y="237" width="166" height="12" fill="#edf1f4"/><rect x="634" y="237" width="103.42063492063492" height="12" fill="#6354ab"/>
+<text x="634" y="276" font-size="16" fill="#172e47" font-weight="400" text-anchor="start">62.30%   /   #1.61</text>
+<rect x="634" y="337" width="166" height="12" fill="#edf1f4"/><rect x="634" y="337" width="100.78571428571428" height="12" fill="#b84e24"/>
+<text x="634" y="376" font-size="16" fill="#172e47" font-weight="400" text-anchor="start">60.71%   /   #1.73</text>
+<text x="860" y="115" font-size="16" fill="#172e47" font-weight="700" text-anchor="start">Strategic holdout</text>
+<text x="860" y="249" font-size="15" fill="#53667a" font-weight="400" text-anchor="start">1000k checkpoint</text>
+<text x="860" y="276" font-size="16" fill="#172e47" font-weight="700" text-anchor="start">0.79%   /   #3.77</text>
+<text x="860" y="149" font-size="15" fill="#53667a" font-weight="400" text-anchor="start">500k checkpoint</text>
+<text x="860" y="176" font-size="16" fill="#172e47" font-weight="700" text-anchor="start">0.00%   /   #3.87</text>
+<text x="50" y="450" font-size="16" fill="#53667a" font-weight="400" text-anchor="start">Bars compare random-opponent tests on a 0–100% scale. Each cell gives first-place rate and mean rank.</text>
+<text x="50" y="481" font-size="16" fill="#53667a" font-weight="400" text-anchor="start">The holdout changed both opponents and seeds. Only the two selected checkpoints were tested there.</text>
+</g></svg>
