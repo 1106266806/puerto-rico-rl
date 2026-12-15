@@ -66,6 +66,10 @@ def contrasts(cases: list[dict]) -> dict:
 
 def main() -> None:
     store.low_priority()
+    verify()
+
+
+def verify() -> None:
     store.RUN = scale.RUN
     sys.path.insert(0, str(ROOT / "src"))
     import torch
