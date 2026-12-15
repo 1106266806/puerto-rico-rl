@@ -6,6 +6,7 @@ import json
 import random
 import sys
 from collections import Counter
+from collections.abc import Callable
 from statistics import mean
 
 import full_evolver_games as jobs
@@ -14,7 +15,9 @@ from n09_random_evolver import require
 from n09_random_evolver_audit import strategy
 
 
-def audit(game: dict, plan: dict, tag: str, arm: str, models: dict) -> dict:
+def audit(
+    game: dict, plan: dict, tag: str, arm: str, models: dict, verify_choice: Callable | None = None
+) -> dict:
     import torch
 
     import full_evolver_policy as f
@@ -45,6 +48,8 @@ def audit(game: dict, plan: dict, tag: str, arm: str, models: dict) -> dict:
                 trace.append(a)
                 if len(ids) > 1:
                     decisions[d.kind.value] += 1
+                    if verify_choice is not None:
+                        verify_choice(f.encode(state, micro, mask, ids), ids.index(a))
                     if arm in models:
                         inputs = [
                             torch.from_numpy(t[None]) for t in f.encode(state, micro, mask, ids)
