@@ -68,7 +68,7 @@ flowchart TD
 | Objective and critic controls | [目标与折扣](report234_OBJECTIVE_REFINEMENT_FINAL_DELIVERY.md)、[价值网络分离](report237_CRITIC_SEPARATION_FINAL_DELIVERY.md)、[GAE](report272_FINAL_PROJECT_ROADMAP_AND_NIGHT_AUDIT.md) | 7,040 局目标对照未晋级。独立 critic 比共享改善 0.122 名，95% CI [−0.011, +0.243]。λ=1 比 0.95 改善 −0.111 [−0.319, +0.111]。不能宣布这些改动有效。 |
 | Frozen-policy selection | [F21 的 r0A 与 s0M 等](report272_FINAL_PROJECT_ROADMAP_AND_NIGHT_AUDIT.md) | 多个历史终点重返 v2 同桌筛选。新开发种子复验 s0M 相对 r0A 在熟悉两桌改善 0.328 [0.104, 0.563]，混合桌留存未全过。[复验](report274_FINAL_PROJECT_REPLICATION_AND_STRENGTH_AUDIT.md) |
 | Mayor ensemble | s0M + s1M + s2M，仅工人分配平均合法动作概率，其余由 s0M 决定 | [正式四桌](report296_FINAL_PROJECT_NOON_RESULTS.md) 1,536 局，改善 0.126 名。预留两桌首位份额仍为 1.04%。 |
-| Settler capacity rule | N09 P，在 Y 上用公开产能修正选地 | 开发混合桌改善 0.323 名。未与正式赛程再次比较。 |
+| Settler capacity rule | N09 P，在 Y 上用公开产能修正选地 | 开发混合桌改善 0.323 名。固定三位 Evolver 桌的分摊首位率为 66.41%，[随机策略池补测](report299_N09_RANDOM_EVOLVER_PILOT.md)仅 1/64。两次对手适配和种子不同，不能分离选地改动的影响。 |
 | Builder scoring | [固定头及候选打分头](report285_N08_Y_BUILDER_SCORING_RESULT.md)，包括合法跳过 | 6,144 局，熟悉桌 Y / 固定头 / 候选头平均第 1.650 / 1.924 / 2.281。[回放](report286_N08_Y_BUILDER_REPLAY_DIAGNOSTICS.md) 显示差距主要出现在双方购买不同建筑的对局。 |
 | Role reranking | [MLP 与两层注意力模块](report290_N08_Y_ROLE_CONFIRMATION_RESULT.md) | 6,144 局，熟悉桌 Y / MLP / Transformer 平均第 1.661 / 1.666 / 1.663。[首次分歧分析](report291_N08_Y_ROLE_REPLAY_DIAGNOSTICS.md) 分离漏掉机会与改选损益。 |
 

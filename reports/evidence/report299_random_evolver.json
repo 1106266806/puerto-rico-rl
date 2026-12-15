@@ -1,0 +1,1180 @@
+{
+  "summary": {
+    "domain": "N09_RANDOM_EVOLVER_20261215_01",
+    "code": "bed992c2451af2b633cb630e22a06b8b77d10398",
+    "assets": "64b3eb0b72fd6560a41ae25fa4859e36a071f14e4f3bc45b6ce6a9751e983a32",
+    "ui": "0cbc8bea4fed3f3e4079b60f8176a1c1c2741886",
+    "model": {
+      "checkpoint_sha256": "f953857d8ec575c25b8d36004677d70092e813d2efae7c1ac78485380986b639",
+      "checkpoint_sha256_by_member": {
+        "s0M": "f953857d8ec575c25b8d36004677d70092e813d2efae7c1ac78485380986b639",
+        "s1M": "7f386ef58341033cbbcd2a08719cb7d22334092ba8d84ddb253a986f5b4ad3d5",
+        "s2M": "69ea691e43e0da612f0c3cd603b4343fc0649ac97b96c978b93becc7dc5f9e4c"
+      },
+      "config_sha256": "a5003f1a2c493c092ea424dff423b423a3fca77cb6280defb0391ea239984437",
+      "id": "s0M",
+      "incumbent_selection_sha256": "f492f6a3cf8497ff5c65b477bd9c464636776738fd090fad36ad547f307b79be",
+      "selected_incumbent": "Y",
+      "selection": "cpu-fp32-deterministic-argmax"
+    },
+    "n": 64,
+    "means": {
+      "first_share": 0.015625,
+      "rank": 3.5,
+      "vp": 33.828125,
+      "vp_margin": -9.979166666666666
+    },
+    "ci95": {
+      "first_share": [
+        0.0,
+        0.046875
+      ],
+      "rank": [
+        3.34375,
+        3.640625
+      ],
+      "vp": [
+        32.328125,
+        35.34375
+      ],
+      "vp_margin": [
+        -11.567708333333332,
+        -8.385416666666666
+      ]
+    },
+    "by_seat": [
+      {
+        "first_share": 0.0,
+        "rank": 3.5625,
+        "vp": 32.8125,
+        "vp_margin": -11.625
+      },
+      {
+        "first_share": 0.0625,
+        "rank": 3.25,
+        "vp": 36.875,
+        "vp_margin": -5.687499999999999
+      },
+      {
+        "first_share": 0.0,
+        "rank": 3.4375,
+        "vp": 33.125,
+        "vp_margin": -9.4375
+      },
+      {
+        "first_share": 0.0,
+        "rank": 3.75,
+        "vp": 32.5,
+        "vp_margin": -13.166666666666668
+      }
+    ],
+    "ranks": {
+      "4": 37,
+      "3": 23,
+      "1": 1,
+      "2": 3
+    },
+    "solo": 1,
+    "shared": 0,
+    "distinct_seat_rows": 189,
+    "distinct_rows": 181,
+    "games_with_v2_option": 6,
+    "games_taking_v2_option": 1,
+    "fixed_row_draws": {
+      "6": 0,
+      "1973": 0,
+      "1996": 0,
+      "1910": 0
+    }
+  },
+  "games": [
+    {
+      "index": 0,
+      "seat": 0,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 33,
+      "vp_margin": -14.0,
+      "opponent_rows": {
+        "1": 1042,
+        "2": 242,
+        "3": 661
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 3,
+      "terminal": "4ae453624338cca2f77a9efba85b26200216588ff1aef3be91fcf22459490581"
+    },
+    {
+      "index": 1,
+      "seat": 1,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 26,
+      "vp_margin": -15.666666666666664,
+      "opponent_rows": {
+        "0": 304,
+        "2": 708,
+        "3": 798
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 0,
+      "terminal": "f36aecd19b8c76f34fd15d47db0a7c387b165e906ea975f197584b52bc915435"
+    },
+    {
+      "index": 2,
+      "seat": 2,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 24,
+      "vp_margin": -10.666666666666664,
+      "opponent_rows": {
+        "0": 1928,
+        "1": 1394,
+        "3": 818
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "aba77a791397a2c220321cb63ff25f42783d28ab79a175ec58ec59a38b05e727"
+    },
+    {
+      "index": 3,
+      "seat": 3,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 28,
+      "vp_margin": -11.0,
+      "opponent_rows": {
+        "0": 638,
+        "1": 20,
+        "2": 1844
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "4b6aa7115d34d3856b66ec0b0ba1382fcf7c74a2428a396b070d3221156df4d9"
+    },
+    {
+      "index": 4,
+      "seat": 0,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 24,
+      "vp_margin": -16.0,
+      "opponent_rows": {
+        "1": 1357,
+        "2": 1610,
+        "3": 742
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "2c8c96b54c8f41c7e89d78b16e03b6d8f4706651e2f5dc78e8ee71fae014ce3d"
+    },
+    {
+      "index": 5,
+      "seat": 1,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 40,
+      "vp_margin": -0.6666666666666643,
+      "opponent_rows": {
+        "0": 1843,
+        "2": 1413,
+        "3": 615
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 4,
+      "terminal": "5bbc18460ee4e0cc0ade48e9077dd68ac4c66e6e1c8dbe5c389a2279a416289f"
+    },
+    {
+      "index": 6,
+      "seat": 2,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 31,
+      "vp_margin": -0.6666666666666679,
+      "opponent_rows": {
+        "0": 331,
+        "1": 1211,
+        "3": 1885
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 0,
+      "terminal": "5bbeb13dd61dfe497756a49a77e3456233d3ea235fc5fa6599961f8e41c0e20c"
+    },
+    {
+      "index": 7,
+      "seat": 3,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 28,
+      "vp_margin": -15.0,
+      "opponent_rows": {
+        "0": 191,
+        "1": 232,
+        "2": 870
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "70c655496431eace2e11d1cbce3d41c94b0896c2a50280f3e9cf3df57fef394c"
+    },
+    {
+      "index": 8,
+      "seat": 0,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 42,
+      "vp_margin": -8.666666666666664,
+      "opponent_rows": {
+        "1": 1581,
+        "2": 1344,
+        "3": 620
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "19237d6c2c3e710dec7c31584019ae5c07ba1bb9c1560c0a6e8b62f30e5f32c5"
+    },
+    {
+      "index": 9,
+      "seat": 1,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 35,
+      "vp_margin": -2.6666666666666643,
+      "opponent_rows": {
+        "0": 565,
+        "2": 140,
+        "3": 1967
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "b893684acf2d7984d7188ac92156ec5d34308e80bf7d3facb3b756e7e83f6396"
+    },
+    {
+      "index": 10,
+      "seat": 2,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 40,
+      "vp_margin": -11.0,
+      "opponent_rows": {
+        "0": 1608,
+        "1": 511,
+        "3": 708
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 0,
+      "terminal": "e482fe05a01ab66fb755d9e6d9a0086b26dcb29787a461fb3e28553cabc4e3dc"
+    },
+    {
+      "index": 11,
+      "seat": 3,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 26,
+      "vp_margin": -9.333333333333336,
+      "opponent_rows": {
+        "0": 1354,
+        "1": 613,
+        "2": 1069
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 0,
+      "terminal": "341442d80fa9c290fa5b3ec96f9686e9dff6645b32536af1afae100b1c605aef"
+    },
+    {
+      "index": 12,
+      "seat": 0,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 28,
+      "vp_margin": -21.0,
+      "opponent_rows": {
+        "1": 1578,
+        "2": 300,
+        "3": 1124
+      },
+      "quarry_offered_after_hacienda": 1,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 4,
+      "terminal": "f33b473fd5e9eb4abd5e7250728d563a9b8bd61a5c2b14d0400acbddbae80915"
+    },
+    {
+      "index": 13,
+      "seat": 1,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 42,
+      "vp_margin": -3.6666666666666643,
+      "opponent_rows": {
+        "0": 1118,
+        "2": 1033,
+        "3": 582
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "bf2fab1334766f198d31ec8b5251743bb63d2c89569aeb07d1d3e16865a9b633"
+    },
+    {
+      "index": 14,
+      "seat": 2,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 29,
+      "vp_margin": -12.333333333333336,
+      "opponent_rows": {
+        "0": 310,
+        "1": 1580,
+        "3": 83
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "e837fce66632002f5ba78f3e95c2361dcab7ac07193fcab8abcf7183bff0f365"
+    },
+    {
+      "index": 15,
+      "seat": 3,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 42,
+      "vp_margin": -10.666666666666664,
+      "opponent_rows": {
+        "0": 637,
+        "1": 1008,
+        "2": 118
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 0,
+      "terminal": "1b61010454b6a6550fe64c10c858af32989aa4fbef48c08b7fc15f95e2313b73"
+    },
+    {
+      "index": 16,
+      "seat": 0,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 26,
+      "vp_margin": -15.333333333333336,
+      "opponent_rows": {
+        "1": 22,
+        "2": 949,
+        "3": 654
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 0,
+      "terminal": "084413f25f365f4ae882bc763845d5dfd267ecd70e2804e4d64e16f748880b2e"
+    },
+    {
+      "index": 17,
+      "seat": 1,
+      "rank": 1,
+      "first_share": 1.0,
+      "vp": 46,
+      "vp_margin": 12.333333333333336,
+      "opponent_rows": {
+        "0": 1922,
+        "2": 834,
+        "3": 1846
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 3,
+      "terminal": "1e0b02632a4741ea42dfd4ea2c33a42c2319fedfe558a9167e7958fb8cc251a9"
+    },
+    {
+      "index": 18,
+      "seat": 2,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 38,
+      "vp_margin": -7.0,
+      "opponent_rows": {
+        "0": 936,
+        "1": 1581,
+        "3": 901
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "6e9f7c0efb4a2835a1d3ee2ab0359ba029d520249edd87ec309d6730e45a77e3"
+    },
+    {
+      "index": 19,
+      "seat": 3,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 28,
+      "vp_margin": -13.0,
+      "opponent_rows": {
+        "0": 1202,
+        "1": 1013,
+        "2": 1645
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "2baa56652536e3f6dd1bfcd4cbba6938328e584c5d8a7197818c1d57f844591e"
+    },
+    {
+      "index": 20,
+      "seat": 0,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 33,
+      "vp_margin": -11.0,
+      "opponent_rows": {
+        "1": 647,
+        "2": 1210,
+        "3": 230
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "6b7d318fc5a2bedf66d89e0d343f2786bcca85a4298a2c0a249d34757a823a99"
+    },
+    {
+      "index": 21,
+      "seat": 1,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 40,
+      "vp_margin": -2.3333333333333357,
+      "opponent_rows": {
+        "0": 1844,
+        "2": 979,
+        "3": 201
+      },
+      "quarry_offered_after_hacienda": 1,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 0,
+      "terminal": "34ed93798e1a98b56234d60735a3b74572381ce69f9932495652e07b57051155"
+    },
+    {
+      "index": 22,
+      "seat": 2,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 34,
+      "vp_margin": -15.666666666666664,
+      "opponent_rows": {
+        "0": 1335,
+        "1": 1173,
+        "3": 1577
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "66240176c8996fb840d282f7a8325235499fe82015208dce2501180d2472599c"
+    },
+    {
+      "index": 23,
+      "seat": 3,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 35,
+      "vp_margin": -13.333333333333336,
+      "opponent_rows": {
+        "0": 868,
+        "1": 143,
+        "2": 259
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "7007bad78d48a944787876147d9386259c9349aec05aae084d36ec316782e202"
+    },
+    {
+      "index": 24,
+      "seat": 0,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 20,
+      "vp_margin": -14.666666666666664,
+      "opponent_rows": {
+        "1": 1766,
+        "2": 1148,
+        "3": 718
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "a86594bd9a8a8fd6033f6a6262fdf5e8690e6482c845bac0b0a3e028b8834981"
+    },
+    {
+      "index": 25,
+      "seat": 1,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 30,
+      "vp_margin": -22.666666666666664,
+      "opponent_rows": {
+        "0": 12,
+        "2": 850,
+        "3": 868
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 0,
+      "terminal": "2c8ae17ec6288ba764cab8395ea4f764bf677610e614e45b0ccf81780fc72d72"
+    },
+    {
+      "index": 26,
+      "seat": 2,
+      "rank": 2,
+      "first_share": 0.0,
+      "vp": 32,
+      "vp_margin": -3.0,
+      "opponent_rows": {
+        "0": 1281,
+        "1": 1807,
+        "3": 1946
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "350f63440448f669780e50363cefff95d11e29cb432ea631a4a6294d4d59df26"
+    },
+    {
+      "index": 27,
+      "seat": 3,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 30,
+      "vp_margin": -10.0,
+      "opponent_rows": {
+        "0": 1575,
+        "1": 1662,
+        "2": 1924
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "a6d6ea6f18b1ce4add62c8f0ad578f8f1d35a2e26ae4ca01e54ae3bd7a869ae5"
+    },
+    {
+      "index": 28,
+      "seat": 0,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 25,
+      "vp_margin": -14.0,
+      "opponent_rows": {
+        "1": 245,
+        "2": 1860,
+        "3": 1393
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 3,
+      "terminal": "84ee4b0eb831235c853e5489c83a31f4b186e70f02e403d933628f0118f9c793"
+    },
+    {
+      "index": 29,
+      "seat": 1,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 30,
+      "vp_margin": -9.0,
+      "opponent_rows": {
+        "0": 1408,
+        "2": 1698,
+        "3": 1682
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "2c933c484a319fc7f1aa27fb54ce915576f5adbc9b30feefd1eb5a9e3b5203de"
+    },
+    {
+      "index": 30,
+      "seat": 2,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 38,
+      "vp_margin": -12.666666666666664,
+      "opponent_rows": {
+        "0": 1675,
+        "1": 588,
+        "3": 556
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 0,
+      "terminal": "568c5672b8d03e9a46ce8b892d49a022e24e2451b940e9d2b5feb7d7c51436a9"
+    },
+    {
+      "index": 31,
+      "seat": 3,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 35,
+      "vp_margin": -9.333333333333336,
+      "opponent_rows": {
+        "0": 1735,
+        "1": 1488,
+        "2": 914
+      },
+      "quarry_offered_after_hacienda": 1,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "3f47b144ce6c03251a2f43e4931683770efd91de2782dd7e78ff064353329f5b"
+    },
+    {
+      "index": 32,
+      "seat": 0,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 40,
+      "vp_margin": -9.0,
+      "opponent_rows": {
+        "1": 1431,
+        "2": 697,
+        "3": 239
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 3,
+      "terminal": "80dfeab2f63463ac53dbff90a6eb6de577e019638df9f901b9efc3ae1f6b86f2"
+    },
+    {
+      "index": 33,
+      "seat": 1,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 38,
+      "vp_margin": 3.0,
+      "opponent_rows": {
+        "0": 1974,
+        "2": 1573,
+        "3": 474
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 0,
+      "terminal": "abc4be68e05afbe9a221b685e586efdce3abdc9634dc688f27dc67487a61a73e"
+    },
+    {
+      "index": 34,
+      "seat": 2,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 24,
+      "vp_margin": -10.333333333333336,
+      "opponent_rows": {
+        "0": 198,
+        "1": 1724,
+        "3": 1196
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "b5513f9b104424ee68c08753fb928af910d645b1fedf1477e24232bf21891e9f"
+    },
+    {
+      "index": 35,
+      "seat": 3,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 24,
+      "vp_margin": -17.0,
+      "opponent_rows": {
+        "0": 1065,
+        "1": 1085,
+        "2": 1777
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "7dd1d493f22b3c1c570fbbf529637f474d82d66f429ba5491b16af56ef766e7d"
+    },
+    {
+      "index": 36,
+      "seat": 0,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 50,
+      "vp_margin": -4.0,
+      "opponent_rows": {
+        "1": 1601,
+        "2": 390,
+        "3": 1559
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "540e78f2176c29f56f9b448abfdb4f3fe79ee241a60e45abd24928283f06a346"
+    },
+    {
+      "index": 37,
+      "seat": 1,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 46,
+      "vp_margin": -0.6666666666666643,
+      "opponent_rows": {
+        "0": 1939,
+        "2": 1695,
+        "3": 585
+      },
+      "quarry_offered_after_hacienda": 2,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 3,
+      "terminal": "308f50ff16af954fa9cebe9d1b824f5d530b217ccf8a36c642d4c94e17748cdb"
+    },
+    {
+      "index": 38,
+      "seat": 2,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 37,
+      "vp_margin": -17.333333333333336,
+      "opponent_rows": {
+        "0": 1484,
+        "1": 1072,
+        "3": 1199
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "7dc7a5d07cb5a4662d6aa32005b26899c8395291019fea27f1531c5ec4e9281a"
+    },
+    {
+      "index": 39,
+      "seat": 3,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 30,
+      "vp_margin": -22.0,
+      "opponent_rows": {
+        "0": 373,
+        "1": 757,
+        "2": 608
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "c8bd7855d1f4db156c0aef44ab0b5e9203199237380bd075f8ae7164a795963f"
+    },
+    {
+      "index": 40,
+      "seat": 0,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 29,
+      "vp_margin": -15.0,
+      "opponent_rows": {
+        "1": 1702,
+        "2": 154,
+        "3": 1344
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "92eb3b81fe061a7a9de5b7620ab1090e83ea21da3526f5c819c1b3e8c5c354a2"
+    },
+    {
+      "index": 41,
+      "seat": 1,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 26,
+      "vp_margin": -19.666666666666664,
+      "opponent_rows": {
+        "0": 475,
+        "2": 1131,
+        "3": 1379
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "4e3c7d123770d934ccc352ca2dfe923d6d4aa8a5ddbcf57950848e4ff8dc612f"
+    },
+    {
+      "index": 42,
+      "seat": 2,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 37,
+      "vp_margin": -0.6666666666666643,
+      "opponent_rows": {
+        "0": 418,
+        "1": 1215,
+        "3": 1977
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "dee80a66edc4a26c92046cc66bdc78ce24b617d133b5f3bfd026c7526cc87623"
+    },
+    {
+      "index": 43,
+      "seat": 3,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 41,
+      "vp_margin": -7.333333333333336,
+      "opponent_rows": {
+        "0": 120,
+        "1": 1925,
+        "2": 1776
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "a20132c16cb8c3a82bff013e16ee3e649f5ad461d1646b002f74ccd0f429d872"
+    },
+    {
+      "index": 44,
+      "seat": 0,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 32,
+      "vp_margin": -11.666666666666664,
+      "opponent_rows": {
+        "1": 1874,
+        "2": 1417,
+        "3": 418
+      },
+      "quarry_offered_after_hacienda": 1,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "d36965a38d3b11120ccfffaa056eac0aaed47541ccce885d0c9347aef1bbc774"
+    },
+    {
+      "index": 45,
+      "seat": 1,
+      "rank": 2,
+      "first_share": 0.0,
+      "vp": 43,
+      "vp_margin": -2.0,
+      "opponent_rows": {
+        "0": 746,
+        "2": 792,
+        "3": 1962
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "948e10c6fe9ad6f0d236594f4112e5de324f4c7601ade37c911ac08183054c67"
+    },
+    {
+      "index": 46,
+      "seat": 2,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 32,
+      "vp_margin": -14.666666666666664,
+      "opponent_rows": {
+        "0": 783,
+        "1": 1448,
+        "3": 1066
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 0,
+      "terminal": "15488fc55d9c061d40082079835c64a69d25d2918bd1164cd8ac52c25a823be5"
+    },
+    {
+      "index": 47,
+      "seat": 3,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 30,
+      "vp_margin": -24.666666666666664,
+      "opponent_rows": {
+        "0": 1453,
+        "1": 1344,
+        "2": 945
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 0,
+      "terminal": "89f4b8b3b6c8530dff881f7c0f69a211101f81a007e986e921c140cd404e3460"
+    },
+    {
+      "index": 48,
+      "seat": 0,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 39,
+      "vp_margin": -2.3333333333333357,
+      "opponent_rows": {
+        "1": 1528,
+        "2": 685,
+        "3": 478
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "a6e5b04d1d88c631dd17a674d8a16ce6ecbd3c9ef40f41d1fc03c528ab7ad128"
+    },
+    {
+      "index": 49,
+      "seat": 1,
+      "rank": 2,
+      "first_share": 0.0,
+      "vp": 46,
+      "vp_margin": 7.0,
+      "opponent_rows": {
+        "0": 464,
+        "2": 1812,
+        "3": 1148
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "675457d1ed94a43b0a325069901d61f2988d077938686865234a6f2669a43c47"
+    },
+    {
+      "index": 50,
+      "seat": 2,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 36,
+      "vp_margin": -10.666666666666664,
+      "opponent_rows": {
+        "0": 245,
+        "1": 1869,
+        "3": 674
+      },
+      "quarry_offered_after_hacienda": 3,
+      "quarry_taken_after_hacienda": 1,
+      "settler_changes": 1,
+      "terminal": "84862e40b0e37d3c7285f3ea0510e7c92f0235296f25aaa59c38ccf56eb2ce36"
+    },
+    {
+      "index": 51,
+      "seat": 3,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 33,
+      "vp_margin": -8.333333333333336,
+      "opponent_rows": {
+        "0": 1242,
+        "1": 491,
+        "2": 1261
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 4,
+      "terminal": "26b141a64a54b3069e161b5b45edce51370d1315847d5818ab11eab9fb027a00"
+    },
+    {
+      "index": 52,
+      "seat": 0,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 36,
+      "vp_margin": -4.666666666666664,
+      "opponent_rows": {
+        "1": 1021,
+        "2": 1546,
+        "3": 661
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "c5e04a791b3f120948b16f106ce0234f5d5e947d7b4e35e8c8550351511ce83f"
+    },
+    {
+      "index": 53,
+      "seat": 1,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 32,
+      "vp_margin": -9.333333333333336,
+      "opponent_rows": {
+        "0": 275,
+        "2": 1037,
+        "3": 349
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "61138c37d943e48cd579c1365b3774237cd73d65a5f3348abf29daef8d544278"
+    },
+    {
+      "index": 54,
+      "seat": 2,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 38,
+      "vp_margin": -3.6666666666666643,
+      "opponent_rows": {
+        "0": 1285,
+        "1": 587,
+        "3": 1213
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 3,
+      "terminal": "0bbfddf31d6db7647f1950527657b18e47d8d287f8a5b16c7b6fca90251c7ddc"
+    },
+    {
+      "index": 55,
+      "seat": 3,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 37,
+      "vp_margin": -18.0,
+      "opponent_rows": {
+        "0": 439,
+        "1": 1609,
+        "2": 355
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "96fa000aaf9390a36901426b89301a70e2f1fc4d57913ed67e6eee0b4d15df8b"
+    },
+    {
+      "index": 56,
+      "seat": 0,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 31,
+      "vp_margin": -19.666666666666664,
+      "opponent_rows": {
+        "1": 1505,
+        "2": 1789,
+        "3": 339
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "aad665b1cd634948a023fa02f091b04a2299d197f7f5f81ecd924b1ed070c183"
+    },
+    {
+      "index": 57,
+      "seat": 1,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 31,
+      "vp_margin": -21.0,
+      "opponent_rows": {
+        "0": 761,
+        "2": 763,
+        "3": 1264
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "e1489ed90282c3f9b2333a7fc2441cecb6810aaa8c07930a461eb736f56dac7b"
+    },
+    {
+      "index": 58,
+      "seat": 2,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 29,
+      "vp_margin": -13.0,
+      "opponent_rows": {
+        "0": 606,
+        "1": 659,
+        "3": 208
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "e190b40640bd6672df8ea38e9491ec98687f5d60b056bf7707122d5a62eb85c4"
+    },
+    {
+      "index": 59,
+      "seat": 3,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 32,
+      "vp_margin": -14.666666666666664,
+      "opponent_rows": {
+        "0": 710,
+        "1": 998,
+        "2": 361
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "f4cf85347777e852e881194aceabe8e5a6cc290a13d0e6422364d652fc672505"
+    },
+    {
+      "index": 60,
+      "seat": 0,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 37,
+      "vp_margin": -5.0,
+      "opponent_rows": {
+        "1": 934,
+        "2": 1150,
+        "3": 1878
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "6e14c9f3ee6f51118df7004f54b39da4e0c819514e9ef88b21d7f2454cec0dad"
+    },
+    {
+      "index": 61,
+      "seat": 1,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 39,
+      "vp_margin": -4.0,
+      "opponent_rows": {
+        "0": 487,
+        "2": 233,
+        "3": 817
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "e8e8ab2e904cdabd8ed7535029c25606c326412736f9078b4b976879c7a2fdd3"
+    },
+    {
+      "index": 62,
+      "seat": 2,
+      "rank": 3,
+      "first_share": 0.0,
+      "vp": 31,
+      "vp_margin": -7.666666666666664,
+      "opponent_rows": {
+        "0": 1071,
+        "1": 883,
+        "3": 1863
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 2,
+      "terminal": "cf1399aac25841c443a246722a7f330ed20021095d76fa7c554bce3969436ea9"
+    },
+    {
+      "index": 63,
+      "seat": 3,
+      "rank": 4,
+      "first_share": 0.0,
+      "vp": 41,
+      "vp_margin": -7.0,
+      "opponent_rows": {
+        "0": 418,
+        "1": 704,
+        "2": 986
+      },
+      "quarry_offered_after_hacienda": 0,
+      "quarry_taken_after_hacienda": 0,
+      "settler_changes": 1,
+      "terminal": "0eb324b0acf010ac9d826a210ede923ad31d05de333fff3d875aefca33f3e538"
+    }
+  ]
+}
