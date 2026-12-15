@@ -189,7 +189,7 @@ def launch(old: Any, started: float) -> None:
     assets = UX / "runs/battle_evolver/package/assets"
     digest = loader.verify_evolver_assets(assets)
     g.n03.WORK_CUTOFF = time.time() + 3600
-    worker = g.Worker(3590, production=True)
+    worker = g.Worker(900, production=True)
     require(worker.context.selected_incumbent == "Y", "incumbent")
     roots = (g.dev.PRIMARY, g.dev.BACKUP)
     schedule = [spec(i) for i in range(COUNT)]
@@ -214,6 +214,7 @@ def launch(old: Any, started: float) -> None:
     )
     receipt(roots, "manifest", metadata)
     for i, plan in enumerate(schedule):
+        worker.core.lease = g.n03.Deadline(g.n03.WORK_CUTOFF, 240)
         worker.core.guard()
         name = f"games/{i:03d}"
         result = receipt(roots, name)
