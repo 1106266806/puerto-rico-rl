@@ -1,0 +1,862 @@
+{
+  "trained": {
+    "arrays": [
+      "b163d942580ae7f2c15615d3a2feefb912f76513c472f5e946268cc009288a5c",
+      "97575c6a5ee7e3fca51739a592fa9eb00e69362f0670bcc7e2a323a83bf0b238",
+      "4755aa54206c54564e0e0521eb9ecd087d3a445a1ff6f00ed9910c14b921a85b"
+    ],
+    "best": 24,
+    "code": "1e3c965a8bea4a9b90ae9194e3527ccf99a47dff",
+    "counts": [
+      45,
+      93,
+      138,
+      186,
+      231,
+      285,
+      330,
+      375,
+      423,
+      471,
+      516,
+      558,
+      609,
+      657,
+      702,
+      753,
+      798,
+      852,
+      903,
+      945,
+      987,
+      1035,
+      1086,
+      1134,
+      1176,
+      1227,
+      1281,
+      1332,
+      1380,
+      1422,
+      1473,
+      1521,
+      1569,
+      1614,
+      1653,
+      1698,
+      1749,
+      1806,
+      1854,
+      1902,
+      1953,
+      1998,
+      2046,
+      2097,
+      2145,
+      2193,
+      2241,
+      2289,
+      2337,
+      2385,
+      2433,
+      2478,
+      2532,
+      2574,
+      2619,
+      2667,
+      2712,
+      2763,
+      2808,
+      2853,
+      2901,
+      2943,
+      2985,
+      3033
+    ],
+    "epochs": 24,
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "heuristic_hits": 231,
+    "history": [
+      {
+        "dev_ce": 1.550562858581543,
+        "epoch": 1,
+        "hits": 210,
+        "sha256": "fbef96e0d94ac1232ededcba8d414e4f781f997eb425c1cae92fe00b57462c48",
+        "train_acc": 0.28692493946731235,
+        "train_ce": 1.6569158201548628
+      },
+      {
+        "dev_ce": 1.499107837677002,
+        "epoch": 2,
+        "hits": 257,
+        "sha256": "92d2111fabb9e5051144da7c1dadcf5e3bc1fce61386a75504606583dce5fced",
+        "train_acc": 0.41364003228410007,
+        "train_ce": 1.500522271772851
+      },
+      {
+        "dev_ce": 1.4069569110870361,
+        "epoch": 3,
+        "hits": 258,
+        "sha256": "7c38bb14825943e92d70db76073099693dfdb17da5242947955917e3ab61b3f1",
+        "train_acc": 0.4580306698950767,
+        "train_ce": 1.4337204509054682
+      },
+      {
+        "dev_ce": 1.400217056274414,
+        "epoch": 4,
+        "hits": 261,
+        "sha256": "8d35e8c2d5d9ce3917210b366e779bac1865b35dde12a06ff0c95f1350b53e92",
+        "train_acc": 0.47296206618240516,
+        "train_ce": 1.358882876343069
+      },
+      {
+        "dev_ce": 1.3240480422973633,
+        "epoch": 5,
+        "hits": 277,
+        "sha256": "65111a35f5f960f5d25b898ff25004434b9122aa37d6946d0f104b70c8b4d3dc",
+        "train_acc": 0.4794188861985472,
+        "train_ce": 1.3382056038450867
+      },
+      {
+        "dev_ce": 1.4063353538513184,
+        "epoch": 6,
+        "hits": 261,
+        "sha256": "c5eb414ead1d15184ac402d9f88ead5ca5499c5810f29ce905003a5f0ba7b2c2",
+        "train_acc": 0.4927360774818402,
+        "train_ce": 1.3058841634508676
+      },
+      {
+        "dev_ce": 1.2715586423873901,
+        "epoch": 7,
+        "hits": 288,
+        "sha256": "c6d6d59350ba3c0fbda640d49bcd3d43b02de600fa1ddd115182787cabfe9649",
+        "train_acc": 0.4923325262308313,
+        "train_ce": 1.301337019679429
+      },
+      {
+        "dev_ce": 1.2863248586654663,
+        "epoch": 8,
+        "hits": 273,
+        "sha256": "61c6c5d45977fcf1eaccdf69f4af952db369a1d8a1602a44adbaed77101cda85",
+        "train_acc": 0.5036319612590799,
+        "train_ce": 1.2739042046572338
+      },
+      {
+        "dev_ce": 1.2950096130371094,
+        "epoch": 9,
+        "hits": 280,
+        "sha256": "7935b5f3a5a2d78e3b64c0f72e27053337cd598573de18e39b0a8832b513504f",
+        "train_acc": 0.49919289749798224,
+        "train_ce": 1.2892763939858252
+      },
+      {
+        "dev_ce": 1.2791939973831177,
+        "epoch": 10,
+        "hits": 283,
+        "sha256": "e1e58b2a169ad93f58b8db7c69514855c837ee212ae196ed77ce1b408e202b52",
+        "train_acc": 0.5238095238095238,
+        "train_ce": 1.2278067501828591
+      },
+      {
+        "dev_ce": 1.2870550155639648,
+        "epoch": 11,
+        "hits": 278,
+        "sha256": "0754662cac8a6c8dc5fe571f26b0399b91ba5906b05ad599890c7372eea86a60",
+        "train_acc": 0.519774011299435,
+        "train_ce": 1.230151111027038
+      },
+      {
+        "dev_ce": 1.2616472244262695,
+        "epoch": 12,
+        "hits": 274,
+        "sha256": "98f1656aa137c8d004e61be1eff0a6e800c87119cfeb3ca454dbe68a8c848f62",
+        "train_acc": 0.5274414850686037,
+        "train_ce": 1.2150249342652846
+      },
+      {
+        "dev_ce": 1.220626711845398,
+        "epoch": 13,
+        "hits": 300,
+        "sha256": "6ee16b5a903d71429421e8543a88f0c5ae39156ad54a5dd3732c9235b44bf7f0",
+        "train_acc": 0.5520581113801453,
+        "train_ce": 1.1900685997717413
+      },
+      {
+        "dev_ce": 1.2155855894088745,
+        "epoch": 14,
+        "hits": 292,
+        "sha256": "ddc947c722fb665f0167f90efabcdfab3081ffeb4996d87a53a9edc9fa17d22d",
+        "train_acc": 0.5492332526230831,
+        "train_ce": 1.1622357803357042
+      },
+      {
+        "dev_ce": 1.2095941305160522,
+        "epoch": 15,
+        "hits": 275,
+        "sha256": "8f495fd7240923ac7b16af29e02cdf4e5d4d74e2a37f6c7e8d37b2ea1afe170b",
+        "train_acc": 0.5560936238902341,
+        "train_ce": 1.1406654930576574
+      },
+      {
+        "dev_ce": 1.208956003189087,
+        "epoch": 16,
+        "hits": 299,
+        "sha256": "d7e6b93abfda264577f39c253f4aad1e74b745793a6f4ded965f24d8ab6be1a3",
+        "train_acc": 0.559322033898305,
+        "train_ce": 1.139001632333283
+      },
+      {
+        "dev_ce": 1.1864495277404785,
+        "epoch": 17,
+        "hits": 295,
+        "sha256": "eb2e042f38d90a292d354942ba4acf6af288a63f43681f4517f053b1570bee06",
+        "train_acc": 0.5605326876513317,
+        "train_ce": 1.1191412161395278
+      },
+      {
+        "dev_ce": 1.176224946975708,
+        "epoch": 18,
+        "hits": 297,
+        "sha256": "0cc0ba2e9186d528f732a6563807a3627240f8883fe2513468ba7ddef5e55630",
+        "train_acc": 0.5807102502017756,
+        "train_ce": 1.07545176853183
+      },
+      {
+        "dev_ce": 1.1767386198043823,
+        "epoch": 19,
+        "hits": 293,
+        "sha256": "91f70bc2d48f4c74be6a1474dc517a816f847924c2cf5f7499d87c0f96ea4f4d",
+        "train_acc": 0.5738498789346247,
+        "train_ce": 1.0992598144925343
+      },
+      {
+        "dev_ce": 1.162856101989746,
+        "epoch": 20,
+        "hits": 304,
+        "sha256": "2972e551167a7cbefb018842930ddf3c4efbd7a3fb5fa4d048d85617871410d0",
+        "train_acc": 0.5815173527037933,
+        "train_ce": 1.0539026637535311
+      },
+      {
+        "dev_ce": 1.1656217575073242,
+        "epoch": 21,
+        "hits": 303,
+        "sha256": "f80c807fa9b59eb1f2315e79c243028c0ee3619df57c5ea3c812fe4caf2422e3",
+        "train_acc": 0.5980629539951574,
+        "train_ce": 1.024014058086158
+      },
+      {
+        "dev_ce": 1.169108510017395,
+        "epoch": 22,
+        "hits": 309,
+        "sha256": "2724963710b7839cad6834e62cc85f0d335013f34868c3d1957080094513496c",
+        "train_acc": 0.6142050040355125,
+        "train_ce": 1.0029960921736278
+      },
+      {
+        "dev_ce": 1.2000008821487427,
+        "epoch": 23,
+        "hits": 304,
+        "sha256": "ecfd2de54c2618b0fb0d4144fb39afa760c68e138b9988ad32e0b22cd929629b",
+        "train_acc": 0.6230831315577078,
+        "train_ce": 0.9667541159074858
+      },
+      {
+        "dev_ce": 1.1262059211730957,
+        "epoch": 24,
+        "hits": 307,
+        "sha256": "c9bd9aa217457069268f8a04c64656efa8f1b7f761a6fcf896e298da9c7407a5",
+        "train_acc": 0.6271186440677966,
+        "train_ce": 0.9513672466139528
+      }
+    ],
+    "peak_bytes": 117096448,
+    "seed": 20261215,
+    "sha256": "c9bd9aa217457069268f8a04c64656efa8f1b7f761a6fcf896e298da9c7407a5",
+    "source": "bed992c2451af2b633cb630e22a06b8b77d10398",
+    "torch": "2.9.1+cu130",
+    "train": 2478,
+    "validation": 555
+  },
+  "result": {
+    "A": {
+      "rank": 3.5416666666666665,
+      "first": 0.0,
+      "vp": 35.208333333333336,
+      "margin": -9.5
+    },
+    "B": {
+      "rank": 3.5416666666666665,
+      "first": 0.0,
+      "vp": 33,
+      "margin": -11.458333333333332
+    },
+    "gain": 0,
+    "ci95": [
+      -0.25,
+      0.25
+    ],
+    "eligible": false,
+    "improved": 3,
+    "same": 17,
+    "worse": 4,
+    "changes": 249,
+    "roles": 373,
+    "games_changed": 24
+  },
+  "match": "425eaf50fbe8616337fbeccf2510609de3039c9c",
+  "cases": [
+    {
+      "i": 0,
+      "seat": 0,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 26,
+        "margin": -17.0,
+        "roles": 15,
+        "changes": 0,
+        "hash": "6ae0f95af902983023845006e46364b0bf621ccd292071d4c98cf1f6fdcf879d"
+      },
+      "B": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 41,
+        "margin": -2.6666666666666643,
+        "roles": 15,
+        "changes": 12,
+        "hash": "262d74a66a9a889e02033dedb06c1aabc604f18b28327e4d776c682a0aa3c13a"
+      },
+      "gain": 1
+    },
+    {
+      "i": 1,
+      "seat": 1,
+      "A": {
+        "rank": 2,
+        "first": 0.0,
+        "vp": 46,
+        "margin": 3.0,
+        "roles": 18,
+        "changes": 0,
+        "hash": "99dd0c9cb556152583ce6d56ecff41b19300b6732d76e5cc5536f35fe5f83bb5"
+      },
+      "B": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 30,
+        "margin": -5.0,
+        "roles": 16,
+        "changes": 14,
+        "hash": "a699a8906e1a30494c6852d2ae10683912b718caaca077b6e2d2ab6c7e9dfd67"
+      },
+      "gain": -1
+    },
+    {
+      "i": 2,
+      "seat": 2,
+      "A": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 47,
+        "margin": 2.0,
+        "roles": 16,
+        "changes": 0,
+        "hash": "1608d8b27fda40be5c1a65d09cb9a495fa62bf04a028ab137deaa860273bdb63"
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 32,
+        "margin": -17.333333333333336,
+        "roles": 17,
+        "changes": 13,
+        "hash": "366779d063c243ba3ea8986e08c670cd696b110ed1440bd25a8ecddba936c96b"
+      },
+      "gain": -1
+    },
+    {
+      "i": 3,
+      "seat": 3,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 27,
+        "margin": -19.666666666666664,
+        "roles": 15,
+        "changes": 0,
+        "hash": "dc7ae047a652afab748f8df44f9b4bc4e6533a90c3bcfa5b2b17bce5393ced92"
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 31,
+        "margin": -17.666666666666664,
+        "roles": 15,
+        "changes": 7,
+        "hash": "bf1cc20d8d4e19fd266d25b09f8c4c6f1ac5bd71e7148a312f3abe3acca5d328"
+      },
+      "gain": 0
+    },
+    {
+      "i": 4,
+      "seat": 0,
+      "A": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 43,
+        "margin": -5.666666666666664,
+        "roles": 15,
+        "changes": 0,
+        "hash": "49f4fb861e52539ecd2b3660484ecbad1a78588394870f0109637e146bfbf0ce"
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 26,
+        "margin": -21.666666666666664,
+        "roles": 16,
+        "changes": 13,
+        "hash": "eee963586b40b798a1208a186b0f36d92fa4915671376dde8baa76fc488a4dc8"
+      },
+      "gain": -1
+    },
+    {
+      "i": 5,
+      "seat": 1,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 35,
+        "margin": -16.0,
+        "roles": 17,
+        "changes": 0,
+        "hash": "8cb4b46839aaacd4291a533beeae4d646fbe5b4f363d07dcc65bc58adaa0418a"
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 30,
+        "margin": -9.666666666666664,
+        "roles": 14,
+        "changes": 9,
+        "hash": "415a9c841ff1fdf74f67453de2e63c99ea360bb177cc34ebbf6e012d288837e5"
+      },
+      "gain": 0
+    },
+    {
+      "i": 6,
+      "seat": 2,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 40,
+        "margin": -5.0,
+        "roles": 15,
+        "changes": 0,
+        "hash": "eda71d415b0bd7dfeea7bff15cd679d82a8ddbed1b958ca1e19f1a0ca8ebf5eb"
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 37,
+        "margin": -14.0,
+        "roles": 15,
+        "changes": 7,
+        "hash": "ca9016117cf55e42ce2a1723a8b74722243d0061f728863adf6e90eaaa410eaa"
+      },
+      "gain": 0
+    },
+    {
+      "i": 7,
+      "seat": 3,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 30,
+        "margin": -14.0,
+        "roles": 15,
+        "changes": 0,
+        "hash": "fc051450e7d076fbbc05565913731d8d425520e74dd4748e615486a8a5a6c1fa"
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 46,
+        "margin": -7.333333333333336,
+        "roles": 16,
+        "changes": 10,
+        "hash": "081c21e18e4b6a231c219679b576ac8596a73d89314acc55701fc1aae876ea9c"
+      },
+      "gain": 0
+    },
+    {
+      "i": 8,
+      "seat": 0,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 33,
+        "margin": -16.0,
+        "roles": 16,
+        "changes": 0,
+        "hash": "e0cfe6201c7f02aee96a8bc48ddf643b66b343d538e58a58035505f94f96b053"
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 40,
+        "margin": -9.666666666666664,
+        "roles": 16,
+        "changes": 12,
+        "hash": "c531ae81f4449c5bfbfab4a44997a1073189b4e57224691040594ee2575b330f"
+      },
+      "gain": 0
+    },
+    {
+      "i": 9,
+      "seat": 1,
+      "A": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 39,
+        "margin": -10.333333333333336,
+        "roles": 17,
+        "changes": 0,
+        "hash": "fc4e42b9245aea9309cfd425ddb6501391b029a340664c74a88d7aa5dd994de0"
+      },
+      "B": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 33,
+        "margin": -8.666666666666664,
+        "roles": 17,
+        "changes": 14,
+        "hash": "6c539479abd876d683b43298ad0ef07492f5496e79d9b13f2c8128d2ae0c6e17"
+      },
+      "gain": 0
+    },
+    {
+      "i": 10,
+      "seat": 2,
+      "A": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 42,
+        "margin": -7.333333333333336,
+        "roles": 15,
+        "changes": 0,
+        "hash": "29a41f6903426e6225a875a674ff84b3e0e037d27c264dedbf541df5e866948c"
+      },
+      "B": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 33,
+        "margin": -7.666666666666664,
+        "roles": 15,
+        "changes": 9,
+        "hash": "c19b4d57e330cd40353fe7a20b2d3459b36bdad5c03446e0df59a05c86fc6911"
+      },
+      "gain": 0
+    },
+    {
+      "i": 11,
+      "seat": 3,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 34,
+        "margin": -8.333333333333336,
+        "roles": 15,
+        "changes": 0,
+        "hash": "3977062d4922e39d078dbd225ff5ff19bf4fbdf7a6a352f0d68e229ea0f74d31"
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 27,
+        "margin": -26.666666666666664,
+        "roles": 16,
+        "changes": 13,
+        "hash": "9cbb5155d996fe92a76fc9d96fa4f7f20f0cc679e0b11a7481739322581196ee"
+      },
+      "gain": 0
+    },
+    {
+      "i": 12,
+      "seat": 0,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 24,
+        "margin": -16.0,
+        "roles": 14,
+        "changes": 0,
+        "hash": "9df06891d7f11d0edd642e08d9eb77c5fe7d58069999c7ac7b67eab1fddee701"
+      },
+      "B": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 41,
+        "margin": -10.333333333333336,
+        "roles": 17,
+        "changes": 11,
+        "hash": "95e841c7002c18bf720a60dcbde8a51fa0a59a4de48f0343b296e3e6d5a30261"
+      },
+      "gain": 1
+    },
+    {
+      "i": 13,
+      "seat": 1,
+      "A": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 34,
+        "margin": -9.0,
+        "roles": 15,
+        "changes": 0,
+        "hash": "bf2a9b47977a0828bb83d0ab71697c80048f755182a061b1376cbef1c6398167"
+      },
+      "B": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 22,
+        "margin": -9.333333333333332,
+        "roles": 15,
+        "changes": 11,
+        "hash": "8496c904a3dc8ee9214e7e888aab2d34c850d687f40b5181e83c927196bbed40"
+      },
+      "gain": 0
+    },
+    {
+      "i": 14,
+      "seat": 2,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 34,
+        "margin": -12.0,
+        "roles": 15,
+        "changes": 0,
+        "hash": "556ebf5c1c3c5c60848e439df49654d1aef3c37c3706c2ea604b88c740d1385f"
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 34,
+        "margin": -11.333333333333336,
+        "roles": 16,
+        "changes": 11,
+        "hash": "becd4c71565967ab0fcd88b051b4f4c9181d6109f9330083582189d8caae8f2c"
+      },
+      "gain": 0
+    },
+    {
+      "i": 15,
+      "seat": 3,
+      "A": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 40,
+        "margin": 1.0,
+        "roles": 18,
+        "changes": 0,
+        "hash": "5acb2d32bbedee51924f9500046f4d03c584926d77ec4e317fe220340d69ab9a"
+      },
+      "B": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 29,
+        "margin": -1.6666666666666679,
+        "roles": 15,
+        "changes": 9,
+        "hash": "1bab644a11b2c6315db3e82562069a3baafa3f3a783ab2c817013c7fc5ba9f92"
+      },
+      "gain": 0
+    },
+    {
+      "i": 16,
+      "seat": 0,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 35,
+        "margin": -13.666666666666664,
+        "roles": 17,
+        "changes": 0,
+        "hash": "8ee51ef6f613a90825b9b544661c89b972ce97484a3650fa79e9ecd7bfef9770"
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 33,
+        "margin": -11.666666666666664,
+        "roles": 16,
+        "changes": 12,
+        "hash": "67ea7054908907dc361d4b4c8051bbd5dd684b6dd0b5aada00d6b1e17bcebffa"
+      },
+      "gain": 0
+    },
+    {
+      "i": 17,
+      "seat": 1,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 28,
+        "margin": -15.0,
+        "roles": 16,
+        "changes": 0,
+        "hash": "e09f4ce777d91058cd7cfe8958a7b7002f012493613a5287be84d03e12acf4a2"
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 28,
+        "margin": -26.666666666666664,
+        "roles": 15,
+        "changes": 9,
+        "hash": "b0d5cb8affb1cbd209ea8bcbf159d7ecf98f745adfe5f882dc73d8dd5a17db03"
+      },
+      "gain": 0
+    },
+    {
+      "i": 18,
+      "seat": 2,
+      "A": {
+        "rank": 2,
+        "first": 0.0,
+        "vp": 46,
+        "margin": 3.3333333333333357,
+        "roles": 16,
+        "changes": 0,
+        "hash": "b6889b8254d37a285ba05c7db056854204e88a00f0a8f6ffacf343f2b09c7229"
+      },
+      "B": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 37,
+        "margin": -1.0,
+        "roles": 15,
+        "changes": 9,
+        "hash": "e599730322366d58b335c873d2d06d60fa4dfc49e092df5dbcedb3d43f56b75d"
+      },
+      "gain": -1
+    },
+    {
+      "i": 19,
+      "seat": 3,
+      "A": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 23,
+        "margin": -11.666666666666664,
+        "roles": 14,
+        "changes": 0,
+        "hash": "2baf6c057a089d507e7b52cf15b5ae191df51b3342ed621c66f70c3317758134"
+      },
+      "B": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 34,
+        "margin": -6.0,
+        "roles": 16,
+        "changes": 10,
+        "hash": "0ecee15fe5063129feabecaf752aaa7e182da85a81c6ba311a9abb4666ca3d81"
+      },
+      "gain": 0
+    },
+    {
+      "i": 20,
+      "seat": 0,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 35,
+        "margin": -13.666666666666664,
+        "roles": 16,
+        "changes": 0,
+        "hash": "bb34985d61728fef644b3f2ea4805d726ad7fa907dca4042d9cfa6cdc720c0c7"
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 28,
+        "margin": -13.333333333333336,
+        "roles": 14,
+        "changes": 9,
+        "hash": "98492ccb6dd2dc88841c99e4b3957830ece07225381bb10a53746c10d4b6f94d"
+      },
+      "gain": 0
+    },
+    {
+      "i": 21,
+      "seat": 1,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 33,
+        "margin": -5.333333333333336,
+        "roles": 15,
+        "changes": 0,
+        "hash": "0ee95f71693b266389b2c10e09e262678ce307e7a77395425b28863b39a61efe"
+      },
+      "B": {
+        "rank": 2,
+        "first": 0.0,
+        "vp": 34,
+        "margin": 1.0,
+        "roles": 15,
+        "changes": 7,
+        "hash": "758c2870464de416a0de7dac8e00b533671e09df9b543292d3b424eda758cd31"
+      },
+      "gain": 2
+    },
+    {
+      "i": 22,
+      "seat": 2,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 37,
+        "margin": -7.666666666666664,
+        "roles": 15,
+        "changes": 0,
+        "hash": "3499d2ba7a01b62da2517e5db91249b023a01decfff2af9c6fdd911088bf1696"
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 28,
+        "margin": -21.0,
+        "roles": 16,
+        "changes": 12,
+        "hash": "66afb53625b781dde5dfd11cef85415a3bd3bde8b68d751a32a895ce06396f60"
+      },
+      "gain": 0
+    },
+    {
+      "i": 23,
+      "seat": 3,
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 34,
+        "margin": -14.0,
+        "roles": 16,
+        "changes": 0,
+        "hash": "f4cabce68870c2c40712bfc8200d9d7b48c335f570fbb3a1938a3d5a8e5ee4fd"
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 38,
+        "margin": -15.666666666666664,
+        "roles": 15,
+        "changes": 6,
+        "hash": "55525fa8937aed07aec03be28a6db9426447e7f790264b6e89d11ff8dbe004cb"
+      },
+      "gain": 0
+    }
+  ]
+}

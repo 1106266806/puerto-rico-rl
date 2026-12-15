@@ -1,5 +1,7 @@
 # Puerto Rico 课程报告材料｜从训练回报到未见阵容
 
+**随机对手与模仿学习**　[随机策略池补测](report299_N09_RANDOM_EVOLVER_PILOT.md)的 64 局后来用于开发四层选角模型。[新 24 对整局评测](report300_N09_FOUR_LAYER_EVOLVER_CLONING.md)中模型改变了 66.76% 的选角，两臂平均名次均为 3.54。该结果可以与下方的候选角色排序实验并列讨论，区分模仿对手和提高名次这两个目标。
+
 **选角数据量消融已完成**　[三档同预算训练、独立盲测与验收结果](report298_ROLE_DATA_SCALE_RESULT.md)提供对应图表和英文结果段。正文可将其放在选角整局实验之后，解释增加数据能否让更深的模型从中获益。
 
 **建议标题**　Learning to Play Four-Player Puerto Rico Under Partial Observation
