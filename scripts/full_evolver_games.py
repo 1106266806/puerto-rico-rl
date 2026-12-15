@@ -92,7 +92,9 @@ def full_game(worker: Any, ui: Any, assets: Path, plan: dict, model: Any, sample
         == ("basic-4p-v2", 3, 2),
         "engine",
     )
-    rng = torch.Generator().manual_seed(train.SEED + 1000 + plan["index"])
+    rng = torch.Generator().manual_seed(
+        plan.get("sampling_seed", train.SEED + 1000 + plan["index"])
+    )
     trajectory = []
     trace = []
     model.eval()
@@ -227,7 +229,7 @@ def optimize(model: Any, optimizer: Any, groups: list, step: int) -> dict:
     )
 
 
-def run(ctx: tuple, bc: dict, schedule: dict, start: float) -> None:
+def run(ctx: tuple, bc: dict, schedule: dict, start: float, scale: Any = None) -> None:
     from statistics import mean
 
     import torch
@@ -243,7 +245,9 @@ def run(ctx: tuple, bc: dict, schedule: dict, start: float) -> None:
     opt = torch.optim.AdamW(model.parameters(), lr=0.00003, weight_decay=0.01)
     cpu = Policy().eval()
     identity = frozen["sha"]
-    for j in range(UPDATES):
+    updates, remainder = divmod(len(schedule["ppo"]), 4)
+    require(updates > 0 and not remainder, "incomplete seat blocks")
+    for j in range(updates):
         unit = f"ppo/step{j + 1:02d}"
         info = store.record(unit)
         if info is None:
@@ -289,9 +293,12 @@ def run(ctx: tuple, bc: dict, schedule: dict, start: float) -> None:
         ),
         "no policy update",
     )
-    store.record("ppo/locked", dict(sha=identity, source=frozen["sha"], updates=UPDATES))
+    store.record("ppo/locked", dict(sha=identity, source=frozen["sha"], updates=updates))
     del obj, model, opt
     torch.cuda.empty_cache()
+    if scale is not None:
+        scale.evaluate(ctx, cpu, identity, schedule, start)
+        return
     for i, plan in enumerate(schedule["test"]):
         games = []
         for arm, net, tag in [
@@ -305,16 +312,18 @@ def run(ctx: tuple, bc: dict, schedule: dict, start: float) -> None:
         print("test triples", i + 1, "seconds", round(time.monotonic() - start), flush=True)
 
 
-def launch(old: Any) -> None:
+def launch(old: Any, scale: Any = None) -> None:
     import puerto_rico.server as srv
 
     start = time.monotonic()
     train.device()
-    code = pilot.source(ROOT, train.FILES + EXTRA)
+    bc_files = train.FILES + ([] if scale is None else scale.bc_files)
+    files = bc_files + EXTRA + ([] if scale is None else scale.files)
+    code = pilot.source(ROOT, files)
     bc = store.record("bc/done")
     require(bc is not None, "BC not complete")
     subprocess.run(
-        ["git", "diff", "--exit-code", bc["code"], code, "--", *train.FILES],
+        ["git", "diff", "--exit-code", bc["code"], code, "--", *bc_files],
         cwd=ROOT,
         check=True,
         timeout=30,
@@ -336,7 +345,7 @@ def launch(old: Any) -> None:
     g.n03.WORK_CUTOFF = time.time() + 7200
     w = g.Worker(900, production=True)
     require(g.policy_identity(w.context) == prior["policy"], "incumbent")
-    schedule = plans()
+    schedule = plans() if scale is None else scale.plans()
     for group in schedule.values():
         require(not set(g.SEEDS).intersection(p["seed"] for p in group), "old seed")
     fixture = pilot.play(g, w, ui, assets, pilot.spec(0))
@@ -346,7 +355,7 @@ def launch(old: Any) -> None:
     previous = store.record("schedule")
     if previous:
         subprocess.run(
-            ["git", "diff", "--exit-code", previous["code"], code, "--", *train.FILES, *EXTRA],
+            ["git", "diff", "--exit-code", previous["code"], code, "--", *files],
             cwd=ROOT,
             check=True,
             timeout=30,
@@ -365,7 +374,7 @@ def launch(old: Any) -> None:
         ),
     )
     print("verified baseline and random pool", flush=True)
-    run((g, w, ui, assets), bc, schedule, start)
+    run((g, w, ui, assets), bc, schedule, start, scale)
 
 
 def main() -> None:
