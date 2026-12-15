@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="851" viewBox="0 0 1200 851" role="img" font-family="Arial,Helvetica,sans-serif"><title>Does the selected policy transfer to other opponents?</title><desc>S (Elite) and each reference share initial conditions. Positive gains favor S.</desc><rect width="1200" height="851" fill="white"/>
+<text x="36" y="46" text-anchor="start" font-size="32" fill="#18353e" font-weight="700">Does the selected policy transfer to other opponents?</text>
+<text x="36" y="82" text-anchor="start" font-size="20" fill="#455e67" font-weight="400">S (Elite) and each reference share initial conditions. Positive gains favor S.</text>
+<polyline points="36.00,102.00 1164.00,102.00" stroke="#18353e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="48.00" cy="134.00" r="6" fill="#00675f" stroke="#00675f" stroke-width="2.5"/>
+<text x="67" y="141" text-anchor="start" font-size="19" fill="#18353e" font-weight="400">S vs B, previous Transformer</text>
+<rect x="397.00" y="128.00" width="12" height="12" transform="rotate(45 403.00 134.00)" fill="#b44c1b" stroke="#b44c1b" stroke-width="2.5"/>
+<text x="422" y="141" text-anchor="start" font-size="19" fill="#18353e" font-weight="400">S vs N, archived N09_P</text>
+<text x="1160" y="141" text-anchor="end" font-size="18" fill="#455e67" font-weight="400">Each lineup uses a separate sample.</text>
+<text x="43" y="187" text-anchor="start" font-size="19" fill="#18353e" font-weight="700">Opponents</text>
+<text x="349" y="187" text-anchor="middle" font-size="18" fill="#18353e" font-weight="700">Scenarios</text>
+<text x="620" y="187" text-anchor="middle" font-size="19" fill="#18353e" font-weight="700">Paired rank effect</text>
+<text x="1043" y="187" text-anchor="middle" font-size="19" fill="#18353e" font-weight="700">Gain [interval]</text>
+<rect x="36" y="205" width="1128" height="94" fill="#f1f6f6"/>
+<rect x="36" y="393" width="1128" height="94" fill="#f1f6f6"/>
+<rect x="36" y="581" width="1128" height="94" fill="#f1f6f6"/>
+<polyline points="445.00,205.00 445.00,675.00" stroke="#d6e0e1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="445" y="699" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">-1.75</text>
+<polyline points="534.25,205.00 534.25,675.00" stroke="#d6e0e1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="534.25" y="699" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">-0.875</text>
+<polyline points="623.50,205.00 623.50,675.00" stroke="#455e67" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="623.5" y="699" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">0</text>
+<polyline points="712.75,205.00 712.75,675.00" stroke="#d6e0e1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="712.75" y="699" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">0.875</text>
+<polyline points="802.00,205.00 802.00,675.00" stroke="#d6e0e1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="802" y="699" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">1.75</text>
+<text x="623.5" y="726" text-anchor="middle" font-size="19" fill="#18353e" font-weight="700">Rank gain (places)</text>
+<text x="43" y="249" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">Random Evolvers</text>
+<text x="43" y="274" text-anchor="start" font-size="17" fill="#455e67" font-weight="400">Three independent draws</text>
+<text x="349" y="249" text-anchor="middle" font-size="20" fill="#18353e" font-weight="700">256</text>
+<text x="349" y="274" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">98 1/3% CI</text>
+<polyline points="656.97,235.00 698.41,235.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="656.97,228.00 656.97,242.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="698.41,228.00 698.41,242.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="677.69" cy="235.00" r="6" fill="#00675f" stroke="#00675f" stroke-width="2.5"/>
+<text x="858" y="241" text-anchor="middle" font-size="17" fill="#00675f" font-weight="700">S vs B</text>
+<text x="1043" y="241" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">+0.531  [+0.328, +0.734]</text>
+<polyline points="727.36,269.00 762.95,269.00" stroke="#b44c1b" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="727.36,262.00 727.36,276.00" stroke="#b44c1b" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="762.95,262.00 762.95,276.00" stroke="#b44c1b" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="739.42" y="263.00" width="12" height="12" transform="rotate(45 745.42 269.00)" fill="#b44c1b" stroke="#b44c1b" stroke-width="2.5"/>
+<text x="858" y="275" text-anchor="middle" font-size="17" fill="#b44c1b" font-weight="700">S vs N</text>
+<text x="1043" y="275" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">+1.195  [+1.018, +1.367]</text>
+<text x="43" y="343" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">Fixed Evolvers</text>
+<text x="43" y="368" text-anchor="start" font-size="17" fill="#455e67" font-weight="400">E1973, E1996, E1910</text>
+<text x="349" y="343" text-anchor="middle" font-size="20" fill="#18353e" font-weight="700">64</text>
+<text x="349" y="368" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">99.375% CI</text>
+<polyline points="610.75,329.00 628.28,329.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="610.75,322.00 610.75,336.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="628.28,322.00 628.28,336.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="620.31" cy="329.00" r="6" fill="white" stroke="#00675f" stroke-width="2.5"/>
+<text x="858" y="335" text-anchor="middle" font-size="17" fill="#00675f" font-weight="700">S vs B</text>
+<text x="1043" y="335" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">-0.031  [-0.125, +0.047]</text>
+<polyline points="647.41,363.00 706.38,363.00" stroke="#b44c1b" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="647.41,356.00 647.41,370.00" stroke="#b44c1b" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="706.38,356.00 706.38,370.00" stroke="#b44c1b" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="670.09" y="357.00" width="12" height="12" transform="rotate(45 676.09 363.00)" fill="#b44c1b" stroke="#b44c1b" stroke-width="2.5"/>
+<text x="858" y="369" text-anchor="middle" font-size="17" fill="#b44c1b" font-weight="700">S vs N</text>
+<text x="1043" y="369" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">+0.516  [+0.234, +0.812]</text>
+<text x="43" y="437" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">Three E6 policies</text>
+<text x="43" y="462" text-anchor="start" font-size="17" fill="#455e67" font-weight="400">E6, E6, E6</text>
+<text x="349" y="437" text-anchor="middle" font-size="20" fill="#18353e" font-weight="700">64</text>
+<text x="349" y="462" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">99.375% CI</text>
+<polyline points="645.81,423.00 733.47,423.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="645.81,416.00 645.81,430.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="733.47,416.00 733.47,430.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="690.44" cy="423.00" r="6" fill="#00675f" stroke="#00675f" stroke-width="2.5"/>
+<text x="858" y="429" text-anchor="middle" font-size="17" fill="#00675f" font-weight="700">S vs B</text>
+<text x="1043" y="429" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">+0.656  [+0.219, +1.078]</text>
+<polyline points="717.53,457.00 798.81,457.00" stroke="#b44c1b" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="717.53,450.00 717.53,464.00" stroke="#b44c1b" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="798.81,450.00 798.81,464.00" stroke="#b44c1b" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="752.97" y="451.00" width="12" height="12" transform="rotate(45 758.97 457.00)" fill="#b44c1b" stroke="#b44c1b" stroke-width="2.5"/>
+<text x="858" y="463" text-anchor="middle" font-size="17" fill="#b44c1b" font-weight="700">S vs N</text>
+<text x="1043" y="463" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">+1.328  [+0.922, +1.719]</text>
+<text x="43" y="531" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">Three Strategic policies</text>
+<text x="43" y="556" text-anchor="start" font-size="17" fill="#455e67" font-weight="400">Heuristic opponents</text>
+<text x="349" y="531" text-anchor="middle" font-size="20" fill="#18353e" font-weight="700">64</text>
+<text x="349" y="556" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">99.375% CI</text>
+<polyline points="620.31,517.00 700.00,517.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="620.31,510.00 620.31,524.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="700.00,510.00 700.00,524.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="658.56" cy="517.00" r="6" fill="white" stroke="#00675f" stroke-width="2.5"/>
+<text x="858" y="523" text-anchor="middle" font-size="17" fill="#00675f" font-weight="700">S vs B</text>
+<text x="1043" y="523" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">+0.344  [-0.031, +0.750]</text>
+<polyline points="593.22,551.00 637.84,551.00" stroke="#b44c1b" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="593.22,544.00 593.22,558.00" stroke="#b44c1b" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="637.84,544.00 637.84,558.00" stroke="#b44c1b" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="609.53" y="545.00" width="12" height="12" transform="rotate(45 615.53 551.00)" fill="white" stroke="#b44c1b" stroke-width="2.5"/>
+<text x="858" y="557" text-anchor="middle" font-size="17" fill="#b44c1b" font-weight="700">S vs N</text>
+<text x="1043" y="557" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">-0.078  [-0.297, +0.141]</text>
+<text x="43" y="625" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">Mixed opponents</text>
+<text x="43" y="650" text-anchor="start" font-size="17" fill="#455e67" font-weight="400">E1973, s0M, Strategic</text>
+<text x="349" y="625" text-anchor="middle" font-size="20" fill="#18353e" font-weight="700">64</text>
+<text x="349" y="650" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">99.375% CI</text>
+<polyline points="598.00,611.00 639.44,611.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="598.00,604.00 598.00,618.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="639.44,604.00 639.44,618.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="620.31" cy="611.00" r="6" fill="white" stroke="#00675f" stroke-width="2.5"/>
+<text x="858" y="617" text-anchor="middle" font-size="17" fill="#00675f" font-weight="700">S vs B</text>
+<text x="1043" y="617" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">-0.031  [-0.250, +0.156]</text>
+<polyline points="631.47,645.00 691.24,645.00" stroke="#b44c1b" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="631.47,638.00 631.47,652.00" stroke="#b44c1b" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="691.24,638.00 691.24,652.00" stroke="#b44c1b" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="654.16" y="639.00" width="12" height="12" transform="rotate(45 660.16 645.00)" fill="#b44c1b" stroke="#b44c1b" stroke-width="2.5"/>
+<text x="858" y="651" text-anchor="middle" font-size="17" fill="#b44c1b" font-weight="700">S vs N</text>
+<text x="1043" y="651" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">+0.359  [+0.078, +0.664]</text>
+<polyline points="36.00,748.00 1164.00,748.00" stroke="#18353e" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="36" y="776" text-anchor="start" font-size="18" fill="#455e67" font-weight="400">Gain is reference rank minus S rank. Each interval uses 20,000 paired bootstrap draws stratified by seat.</text>
+<text x="36" y="801" text-anchor="start" font-size="18" fill="#455e67" font-weight="400">Bonferroni correction covers three random-pool tests and, separately, eight fixed-lineup tests.</text>
+<text x="36" y="826" text-anchor="start" font-size="18" fill="#455e67" font-weight="400">Filled markers require a gain of at least 0.10 and a lower limit above zero. Checkpoints are held fixed.</text>
+</svg>

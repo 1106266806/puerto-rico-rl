@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="953" viewBox="0 0 1200 953" role="img" font-family="Arial,Helvetica,sans-serif"><title>Method ablations on matched four-player games</title><desc>Eight contrasts on 256 shared scenarios. Positive gains favor the first policy.</desc><rect width="1200" height="953" fill="white"/>
+<text x="36" y="46" text-anchor="start" font-size="32" fill="#18353e" font-weight="700">Method ablations on matched four-player games</text>
+<text x="36" y="82" text-anchor="start" font-size="20" fill="#455e67" font-weight="400">Eight contrasts on 256 shared scenarios. Positive gains favor the first policy.</text>
+<polyline points="36.00,102.00 1164.00,102.00" stroke="#18353e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="43" y="139" text-anchor="start" font-size="19" fill="#18353e" font-weight="700">Policies and change</text>
+<text x="550" y="139" text-anchor="middle" font-size="19" fill="#18353e" font-weight="700">Paired rank effect</text>
+<text x="886" y="139" text-anchor="middle" font-size="19" fill="#18353e" font-weight="700">Gain [99.375% CI]</text>
+<text x="1097" y="139" text-anchor="middle" font-size="16" fill="#18353e" font-weight="700">Better / same / worse</text>
+<rect x="36" y="232" width="1128" height="74" fill="#f1f6f6"/>
+<rect x="36" y="380" width="1128" height="74" fill="#f1f6f6"/>
+<rect x="36" y="528" width="1128" height="74" fill="#f1f6f6"/>
+<rect x="36" y="676" width="1128" height="74" fill="#f1f6f6"/>
+<polyline points="361.00,158.00 361.00,750.00" stroke="#d6e0e1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="361" y="774" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">-0.5</text>
+<polyline points="455.50,158.00 455.50,750.00" stroke="#d6e0e1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="455.5" y="774" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">-0.25</text>
+<polyline points="550.00,158.00 550.00,750.00" stroke="#455e67" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="550" y="774" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">0</text>
+<polyline points="644.50,158.00 644.50,750.00" stroke="#d6e0e1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="644.5" y="774" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">0.25</text>
+<polyline points="739.00,158.00 739.00,750.00" stroke="#d6e0e1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="739" y="774" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">0.5</text>
+<text x="550" y="801" text-anchor="middle" font-size="19" fill="#18353e" font-weight="700">Rank gain (places)</text>
+<text x="43" y="191" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">Plain vs B</text>
+<text x="43" y="215" text-anchor="start" font-size="17" fill="#455e67" font-weight="400">More data, new recipe, no PPO</text>
+<polyline points="570.67,195.00 733.09,195.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="570.67,188.00 570.67,202.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="733.09,188.00 733.09,202.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="651.88" cy="195.00" r="6" fill="#00675f" stroke="#00675f" stroke-width="2.5"/>
+<text x="886" y="201" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">+0.270  [+0.055, +0.484]</text>
+<text x="1097" y="201" text-anchor="middle" font-size="17" fill="#18353e" font-weight="400">103 / 93 / 60</text>
+<text x="43" y="265" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">Public vs Plain</text>
+<text x="43" y="289" text-anchor="start" font-size="17" fill="#455e67" font-weight="400">Public production features</text>
+<polyline points="573.62,269.00 728.66,269.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="573.62,262.00 573.62,276.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="728.66,262.00 728.66,276.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="651.88" cy="269.00" r="6" fill="#00675f" stroke="#00675f" stroke-width="2.5"/>
+<text x="886" y="275" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">+0.270  [+0.062, +0.473]</text>
+<text x="1097" y="275" text-anchor="middle" font-size="17" fill="#18353e" font-weight="400">94 / 103 / 59</text>
+<text x="43" y="339" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">Repeat vs Public</text>
+<text x="43" y="363" text-anchor="start" font-size="17" fill="#455e67" font-weight="400">New training seed</text>
+<polyline points="444.42,343.00 600.20,343.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="444.42,336.00 444.42,350.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="600.20,336.00 600.20,350.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="521.95" cy="343.00" r="6" fill="white" stroke="#00675f" stroke-width="2.5"/>
+<text x="886" y="349" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">-0.074  [-0.279, +0.133]</text>
+<text x="1097" y="349" text-anchor="middle" font-size="17" fill="#18353e" font-weight="400">70 / 99 / 87</text>
+<text x="43" y="413" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">Elite vs Public</text>
+<text x="43" y="437" text-anchor="start" font-size="17" fill="#455e67" font-weight="400">Teacher rank weighting</text>
+<polyline points="467.31,417.00 626.78,417.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="467.31,410.00 467.31,424.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="626.78,410.00 626.78,424.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="547.05" cy="417.00" r="6" fill="white" stroke="#00675f" stroke-width="2.5"/>
+<text x="886" y="423" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">-0.008  [-0.219, +0.203]</text>
+<text x="1097" y="423" text-anchor="middle" font-size="17" fill="#18353e" font-weight="400">79 / 98 / 79</text>
+<text x="43" y="487" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">P64 vs Elite</text>
+<text x="43" y="511" text-anchor="start" font-size="17" fill="#455e67" font-weight="400">64 games of PPO</text>
+<polyline points="477.65,491.00 597.25,491.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="477.65,484.00 477.65,498.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="597.25,484.00 597.25,498.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="538.19" cy="491.00" r="6" fill="white" stroke="#00675f" stroke-width="2.5"/>
+<text x="886" y="497" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">-0.031  [-0.191, +0.125]</text>
+<text x="1097" y="497" text-anchor="middle" font-size="17" fill="#18353e" font-weight="400">53 / 146 / 57</text>
+<text x="43" y="561" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">P256 vs Elite</text>
+<text x="43" y="585" text-anchor="start" font-size="17" fill="#455e67" font-weight="400">256 games of PPO</text>
+<polyline points="525.63,565.00 674.77,565.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="525.63,558.00 525.63,572.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="674.77,558.00 674.77,572.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="600.20" cy="565.00" r="6" fill="white" stroke="#00675f" stroke-width="2.5"/>
+<text x="886" y="571" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">+0.133  [-0.064, +0.330]</text>
+<text x="1097" y="571" text-anchor="middle" font-size="17" fill="#18353e" font-weight="400">86 / 106 / 64</text>
+<text x="43" y="635" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">Pair vs Elite</text>
+<text x="43" y="659" text-anchor="start" font-size="17" fill="#455e67" font-weight="400">Pairwise preferences</text>
+<polyline points="524.90,639.00 606.85,639.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="524.90,632.00 524.90,646.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="606.85,632.00 606.85,646.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="564.77" cy="639.00" r="6" fill="white" stroke="#00675f" stroke-width="2.5"/>
+<text x="886" y="645" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">+0.039  [-0.066, +0.150]</text>
+<text x="1097" y="645" text-anchor="middle" font-size="17" fill="#18353e" font-weight="400">21 / 216 / 19</text>
+<text x="43" y="709" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">Distill vs Elite</text>
+<text x="43" y="733" text-anchor="start" font-size="17" fill="#455e67" font-weight="400">Three-teacher distillation</text>
+<polyline points="498.32,713.00 620.88,713.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="498.32,706.00 498.32,720.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="620.88,706.00 620.88,720.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="558.86" cy="713.00" r="6" fill="white" stroke="#00675f" stroke-width="2.5"/>
+<text x="886" y="719" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">+0.023  [-0.137, +0.188]</text>
+<text x="1097" y="719" text-anchor="middle" font-size="17" fill="#18353e" font-weight="400">50 / 156 / 50</text>
+<polyline points="36.00,825.00 1164.00,825.00" stroke="#18353e" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="36" y="853" text-anchor="start" font-size="18" fill="#455e67" font-weight="400">Gain is reference rank minus candidate rank. Counts compare finishing places.</text>
+<text x="36" y="878" text-anchor="start" font-size="18" fill="#455e67" font-weight="400">Intervals use 20,000 seat-stratified paired bootstrap draws and an eight-test Bonferroni correction.</text>
+<text x="36" y="903" text-anchor="start" font-size="18" fill="#455e67" font-weight="400">Filled markers require a gain of at least 0.10 and a lower limit above zero. Checkpoints are held fixed.</text>
+<text x="36" y="928" text-anchor="start" font-size="18" fill="#455e67" font-weight="400">B used 132 demonstration games and 32 PPO games. Plain also changes training settings.</text>
+</svg>

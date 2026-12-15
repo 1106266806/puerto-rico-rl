@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="856" viewBox="0 0 1200 856" role="img" font-family="Arial,Helvetica,sans-serif"><title>First construction decision with a matching crop</title><desc>Three legal alternatives in 256 matched openings. Only the first building action changes.</desc><rect width="1200" height="856" fill="white"/>
+<text x="36" y="46" text-anchor="start" font-size="32" fill="#18353e" font-weight="700">First construction decision with a matching crop</text>
+<text x="36" y="82" text-anchor="start" font-size="20" fill="#455e67" font-weight="400">Three legal alternatives in 256 matched openings. Only the first building action changes.</text>
+<polyline points="36.00,102.00 1164.00,102.00" stroke="#18353e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="40" y="141" text-anchor="start" font-size="19" fill="#18353e" font-weight="700">First action</text>
+<text x="520" y="141" text-anchor="middle" font-size="19" fill="#18353e" font-weight="700">Chosen originally</text>
+<text x="753" y="141" text-anchor="middle" font-size="19" fill="#18353e" font-weight="700">Mean rank</text>
+<text x="946" y="141" text-anchor="middle" font-size="19" fill="#18353e" font-weight="700">First share</text>
+<text x="1100" y="141" text-anchor="middle" font-size="19" fill="#18353e" font-weight="700">Mean VP</text>
+<text x="40" y="190" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">M    Matching small mill</text>
+<text x="520" y="190" text-anchor="middle" font-size="20" fill="#18353e" font-weight="400">253</text>
+<text x="753" y="190" text-anchor="middle" font-size="20" fill="#18353e" font-weight="400">2.461</text>
+<text x="946" y="190" text-anchor="middle" font-size="20" fill="#18353e" font-weight="400">28.52%</text>
+<text x="1100" y="190" text-anchor="middle" font-size="20" fill="#18353e" font-weight="400">46.99</text>
+<rect x="36" y="211" width="1128" height="51" fill="#f1f6f6"/>
+<text x="40" y="245" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">A    Best other legal building</text>
+<text x="520" y="245" text-anchor="middle" font-size="20" fill="#18353e" font-weight="400">3</text>
+<text x="753" y="245" text-anchor="middle" font-size="20" fill="#18353e" font-weight="400">2.629</text>
+<text x="946" y="245" text-anchor="middle" font-size="20" fill="#18353e" font-weight="400">20.70%</text>
+<text x="1100" y="245" text-anchor="middle" font-size="20" fill="#18353e" font-weight="400">41.85</text>
+<text x="40" y="300" text-anchor="start" font-size="20" fill="#18353e" font-weight="700">P    Pass</text>
+<text x="520" y="300" text-anchor="middle" font-size="20" fill="#18353e" font-weight="400">0</text>
+<text x="753" y="300" text-anchor="middle" font-size="20" fill="#18353e" font-weight="400">2.816</text>
+<text x="946" y="300" text-anchor="middle" font-size="20" fill="#18353e" font-weight="400">14.45%</text>
+<text x="1100" y="300" text-anchor="middle" font-size="20" fill="#18353e" font-weight="400">41.36</text>
+<polyline points="36.00,337.00 1164.00,337.00" stroke="#18353e" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="40" y="380" text-anchor="start" font-size="21" fill="#18353e" font-weight="700">Matched interventions</text>
+<text x="996" y="380" text-anchor="middle" font-size="19" fill="#18353e" font-weight="700">Gain [97.5% CI]</text>
+<polyline points="339.00,400.00 339.00,532.00" stroke="#d6e0e1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="339" y="556" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">-0.75</text>
+<polyline points="460.00,400.00 460.00,532.00" stroke="#d6e0e1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="460" y="556" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">-0.375</text>
+<polyline points="581.00,400.00 581.00,532.00" stroke="#455e67" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="581" y="556" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">0</text>
+<polyline points="702.00,400.00 702.00,532.00" stroke="#d6e0e1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="702" y="556" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">0.375</text>
+<polyline points="823.00,400.00 823.00,532.00" stroke="#d6e0e1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="823" y="556" text-anchor="middle" font-size="17" fill="#455e67" font-weight="400">0.75</text>
+<text x="581" y="583" text-anchor="middle" font-size="19" fill="#18353e" font-weight="700">Rank gain (places)</text>
+<text x="40" y="444" text-anchor="start" font-size="19" fill="#18353e" font-weight="700">Mill vs other building</text>
+<polyline points="572.18,438.00 696.96,438.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="572.18,431.00 572.18,445.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="696.96,431.00 696.96,445.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="635.20" cy="438.00" r="6" fill="white" stroke="#00675f" stroke-width="2.5"/>
+<text x="996" y="444" text-anchor="middle" font-size="19" fill="#18353e" font-weight="400">+0.168  [-0.027, +0.359]</text>
+<text x="40" y="505" text-anchor="start" font-size="19" fill="#18353e" font-weight="700">Mill vs pass</text>
+<polyline points="632.68,499.00 758.72,499.00" stroke="#00675f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="632.68,492.00 632.68,506.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="758.72,492.00 758.72,506.00" stroke="#00675f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="695.70" cy="499.00" r="6" fill="#00675f" stroke="#00675f" stroke-width="2.5"/>
+<text x="996" y="505" text-anchor="middle" font-size="19" fill="#18353e" font-weight="400">+0.355  [+0.160, +0.551]</text>
+<polyline points="36.00,608.00 1164.00,608.00" stroke="#d6e0e1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="40" y="648" text-anchor="start" font-size="21" fill="#18353e" font-weight="700">Observational comparison in four-Evolver demonstrations</text>
+<text x="40" y="688" text-anchor="start" font-size="18" fill="#455e67" font-weight="400">First 384 tables</text>
+<text x="393" y="688" text-anchor="start" font-size="18" fill="#18353e" font-weight="400">Mill vs all alternatives, including pass</text>
+<text x="996" y="688" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">+1.305  [+1.112, +1.490]</text>
+<text x="40" y="722" text-anchor="start" font-size="18" fill="#455e67" font-weight="400">Next 384 tables</text>
+<text x="393" y="722" text-anchor="start" font-size="18" fill="#18353e" font-weight="400">Mill vs all alternatives, including pass</text>
+<text x="996" y="722" text-anchor="middle" font-size="18" fill="#18353e" font-weight="400">+1.152  [+0.910, +1.395]</text>
+<polyline points="36.00,753.00 1164.00,753.00" stroke="#18353e" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="36" y="781" text-anchor="start" font-size="18" fill="#455e67" font-weight="400">Gains are in finishing places. A positive value favors the small indigo or sugar mill matched to an existing field.</text>
+<text x="36" y="806" text-anchor="start" font-size="18" fill="#455e67" font-weight="400">The matched trial resumes Elite after one action. Opponents react to the resulting game state.</text>
+<text x="36" y="831" text-anchor="start" font-size="18" fill="#455e67" font-weight="400">Observational intervals are 98.33% descriptive estimates. Different policies and situations can confound them.</text>
+</svg>
