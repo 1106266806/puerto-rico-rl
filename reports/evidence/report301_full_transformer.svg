@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="802" viewBox="0 0 1100 802">
+<title>Learning a four-player policy from Evolver games</title><rect width="100%" height="100%" fill="white"/><g font-family="Arial, sans-serif">
+<text x="38" y="44" font-size="27" fill="#172e47" font-weight="700" text-anchor="start">Learning a four-player policy from Evolver games</text>
+<text x="38" y="75" font-size="17" fill="#53667a" font-weight="400" text-anchor="start">Four layers   /   52 training games   /   12 validation games   /   24 fresh tables</text>
+<text x="42" y="126" font-size="20" fill="#172e47" font-weight="700" text-anchor="start">A    Imitation loss</text>
+<text x="543" y="126" font-size="20" fill="#172e47" font-weight="700" text-anchor="start">B    Validation agreement by decision</text>
+<text x="78" y="157" font-size="15" fill="#086e72" font-weight="700" text-anchor="start">Training</text>
+<text x="178" y="157" font-size="15" fill="#6354ab" font-weight="700" text-anchor="start">Validation</text>
+<path d="M80 385.0h392" stroke="#dae4ea"/>
+<text x="69" y="390.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">0.2</text>
+<path d="M80 335.0h392" stroke="#dae4ea"/>
+<text x="69" y="340.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">0.4</text>
+<path d="M80 285.0h392" stroke="#dae4ea"/>
+<text x="69" y="290.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">0.6</text>
+<path d="M80 235.0h392" stroke="#dae4ea"/>
+<text x="69" y="240.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">0.8</text>
+<path d="M80 185.0h392" stroke="#dae4ea"/>
+<text x="69" y="190.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">1.0</text>
+<polyline points="80.00,223.48 106.13,254.88 132.27,271.53 158.40,284.43 184.53,293.41 210.67,301.34 236.80,311.34 262.93,320.26 289.07,329.05 315.20,337.94 341.33,345.49 367.47,354.21 393.60,363.67 419.73,372.75 445.87,380.02 472.00,382.93" fill="none" stroke="#086e72" stroke-width="3"/>
+<polyline points="80.00,254.08 106.13,275.34 132.27,282.57 158.40,295.44 184.53,299.25 210.67,297.81 236.80,304.04 262.93,298.77 289.07,294.16 315.20,294.59 341.33,285.51 367.47,283.27 393.60,265.59 419.73,254.96 445.87,247.18 472.00,230.83" fill="none" stroke="#6354ab" stroke-width="3"/>
+<circle cx="236.8" cy="304.0420389175415" r="5" fill="#6354ab"/>
+<text x="230.8" y="288.0420389175415" font-size="14" fill="#6354ab" font-weight="600" text-anchor="middle">Selected</text>
+<text x="80.0" y="416" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">1</text>
+<text x="158.4" y="416" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">4</text>
+<text x="236.8" y="416" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">7</text>
+<text x="315.2" y="416" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">10</text>
+<text x="393.6" y="416" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">13</text>
+<text x="472.0" y="416" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">16</text>
+<text x="270" y="447" font-size="15" fill="#53667a" font-weight="400" text-anchor="middle">Epoch</text>
+<text x="543" y="185" font-size="15" fill="#172e47" font-weight="400" text-anchor="start">Role</text>
+<rect x="671" y="171" width="245" height="17" rx="3" fill="#e4edef"/>
+<rect x="671" y="171" width="136.4054054054054" height="17" rx="3" fill="#086e72"/>
+<text x="930" y="185" font-size="15" fill="#172e47" font-weight="600" text-anchor="start">55.7%</text>
+<text x="1055" y="185" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">555</text>
+<text x="543" y="220" font-size="15" fill="#172e47" font-weight="400" text-anchor="start">Building</text>
+<rect x="671" y="206" width="245" height="17" rx="3" fill="#e4edef"/>
+<rect x="671" y="206" width="158.2865168539326" height="17" rx="3" fill="#086e72"/>
+<text x="930" y="220" font-size="15" fill="#172e47" font-weight="600" text-anchor="start">64.6%</text>
+<text x="1055" y="220" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">356</text>
+<text x="543" y="255" font-size="15" fill="#172e47" font-weight="400" text-anchor="start">Plantation</text>
+<rect x="671" y="241" width="245" height="17" rx="3" fill="#e4edef"/>
+<rect x="671" y="241" width="163.33333333333331" height="17" rx="3" fill="#086e72"/>
+<text x="930" y="255" font-size="15" fill="#172e47" font-weight="600" text-anchor="start">66.7%</text>
+<text x="1055" y="255" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">285</text>
+<text x="543" y="290" font-size="15" fill="#172e47" font-weight="400" text-anchor="start">Shipment</text>
+<rect x="671" y="276" width="245" height="17" rx="3" fill="#e4edef"/>
+<rect x="671" y="276" width="184.07407407407408" height="17" rx="3" fill="#086e72"/>
+<text x="930" y="290" font-size="15" fill="#172e47" font-weight="600" text-anchor="start">75.1%</text>
+<text x="1055" y="290" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">189</text>
+<text x="543" y="325" font-size="15" fill="#172e47" font-weight="400" text-anchor="start">Storage step</text>
+<rect x="671" y="311" width="245" height="17" rx="3" fill="#e4edef"/>
+<rect x="671" y="311" width="188.79411764705884" height="17" rx="3" fill="#086e72"/>
+<text x="930" y="325" font-size="15" fill="#172e47" font-weight="600" text-anchor="start">77.1%</text>
+<text x="1055" y="325" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">170</text>
+<text x="543" y="360" font-size="15" fill="#172e47" font-weight="400" text-anchor="start">Mayor step</text>
+<rect x="671" y="346" width="245" height="17" rx="3" fill="#e4edef"/>
+<rect x="671" y="346" width="216.13907628437988" height="17" rx="3" fill="#086e72"/>
+<text x="930" y="360" font-size="15" fill="#172e47" font-weight="600" text-anchor="start">88.2%</text>
+<text x="1055" y="360" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">1927</text>
+<text x="543" y="395" font-size="15" fill="#172e47" font-weight="400" text-anchor="start">Trade</text>
+<rect x="671" y="381" width="245" height="17" rx="3" fill="#e4edef"/>
+<rect x="671" y="381" width="233.09027777777777" height="17" rx="3" fill="#086e72"/>
+<text x="930" y="395" font-size="15" fill="#172e47" font-weight="600" text-anchor="start">95.1%</text>
+<text x="1055" y="395" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">144</text>
+<text x="1055" y="153" font-size="14" fill="#53667a" font-weight="600" text-anchor="end">n</text>
+<text x="543" y="438" font-size="15" fill="#53667a" font-weight="400" text-anchor="start">Selected categories, excluding forced moves</text>
+<text x="42" y="505" font-size="20" fill="#172e47" font-weight="700" text-anchor="start">C    Finishing positions against three randomly sampled opponents</text>
+<rect x="240" y="529" width="15" height="15" fill="#096d6b"/>
+<text x="265" y="542" font-size="15" fill="#172e47" font-weight="400" text-anchor="start">1st</text>
+<rect x="353" y="529" width="15" height="15" fill="#6fb9b4"/>
+<text x="378" y="542" font-size="15" fill="#172e47" font-weight="400" text-anchor="start">2nd</text>
+<rect x="466" y="529" width="15" height="15" fill="#cedde4"/>
+<text x="491" y="542" font-size="15" fill="#172e47" font-weight="400" text-anchor="start">3rd</text>
+<rect x="579" y="529" width="15" height="15" fill="#354a66"/>
+<text x="604" y="542" font-size="15" fill="#172e47" font-weight="400" text-anchor="start">4th</text>
+<text x="1043" y="542" font-size="15" fill="#53667a" font-weight="600" text-anchor="end">Mean rank</text>
+<text x="48" y="588" font-size="17" fill="#172e47" font-weight="600" text-anchor="start">N09_P</text>
+<rect x="240" y="566" width="28" height="32" fill="#6fb9b4"/>
+<text x="254.0" y="588" font-size="16" fill="#172e47" font-weight="700" text-anchor="middle">1</text>
+<rect x="268" y="566" width="196" height="32" fill="#cedde4"/>
+<text x="366.0" y="588" font-size="16" fill="#172e47" font-weight="700" text-anchor="middle">7</text>
+<rect x="464" y="566" width="448" height="32" fill="#354a66"/>
+<text x="688.0" y="588" font-size="16" fill="white" font-weight="700" text-anchor="middle">16</text>
+<text x="1043" y="588" font-size="18" fill="#172e47" font-weight="700" text-anchor="end">3.625</text>
+<text x="48" y="638" font-size="17" fill="#172e47" font-weight="600" text-anchor="start">Imitation</text>
+<rect x="240" y="616" width="84" height="32" fill="#6fb9b4"/>
+<text x="282.0" y="638" font-size="16" fill="#172e47" font-weight="700" text-anchor="middle">3</text>
+<rect x="324" y="616" width="140" height="32" fill="#cedde4"/>
+<text x="394.0" y="638" font-size="16" fill="#172e47" font-weight="700" text-anchor="middle">5</text>
+<rect x="464" y="616" width="448" height="32" fill="#354a66"/>
+<text x="688.0" y="638" font-size="16" fill="white" font-weight="700" text-anchor="middle">16</text>
+<text x="1043" y="638" font-size="18" fill="#172e47" font-weight="700" text-anchor="end">3.542</text>
+<text x="48" y="688" font-size="17" fill="#172e47" font-weight="600" text-anchor="start">Imitation + PPO</text>
+<rect x="240" y="666" width="28" height="32" fill="#096d6b"/>
+<text x="254.0" y="688" font-size="16" fill="white" font-weight="700" text-anchor="middle">1</text>
+<rect x="268" y="666" width="56" height="32" fill="#6fb9b4"/>
+<text x="296.0" y="688" font-size="16" fill="#172e47" font-weight="700" text-anchor="middle">2</text>
+<rect x="324" y="666" width="140" height="32" fill="#cedde4"/>
+<text x="394.0" y="688" font-size="16" fill="#172e47" font-weight="700" text-anchor="middle">5</text>
+<rect x="464" y="666" width="448" height="32" fill="#354a66"/>
+<text x="688.0" y="688" font-size="16" fill="white" font-weight="700" text-anchor="middle">16</text>
+<text x="1043" y="688" font-size="18" fill="#172e47" font-weight="700" text-anchor="end">3.500</text>
+<text x="48" y="742" font-size="16" fill="#53667a" font-weight="400" text-anchor="start">Counts are complete games. Lower mean rank is better. All arms played 24 tables.</text>
+<text x="48" y="770" font-size="16" fill="#53667a" font-weight="400" text-anchor="start">The PPO policy used eight batches of four additional games before testing.</text>
+</g></svg>

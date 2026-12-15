@@ -1,0 +1,1823 @@
+{
+  "bc": {
+    "best": {
+      "dev_acc": 0.80300372838974,
+      "dev_ce": 0.523831844329834,
+      "epoch": 7,
+      "path": "bc/epoch07.pt",
+      "sha": "e57f7510aa7be4bb220f2e4549e3bc08d42b7ea177e96c77d709d6291fb2ee7c",
+      "train_acc": 0.8099193025858514,
+      "train_ce": 0.4946315235318372
+    },
+    "by_kind": {
+      "choose_building_or_pass": {
+        "dev": 356,
+        "hits": 230,
+        "train": 1600
+      },
+      "choose_craftsman_bonus_good": {
+        "dev": 91,
+        "hits": 91,
+        "train": 398
+      },
+      "choose_craftsman_production": {
+        "dev": 277,
+        "hits": 277,
+        "train": 1177
+      },
+      "choose_good_or_pass": {
+        "dev": 144,
+        "hits": 137,
+        "train": 616
+      },
+      "choose_plantation_or_quarry": {
+        "dev": 285,
+        "hits": 190,
+        "train": 1227
+      },
+      "choose_role": {
+        "dev": 555,
+        "hits": 309,
+        "train": 2478
+      },
+      "choose_shipment": {
+        "dev": 189,
+        "hits": 142,
+        "train": 773
+      },
+      "colonist_allocation": {
+        "dev": 1927,
+        "hits": 1700,
+        "train": 7910
+      },
+      "hacienda_option": {
+        "dev": 1,
+        "hits": 1,
+        "train": 23
+      },
+      "hospice_option": {
+        "dev": 0,
+        "hits": 0,
+        "train": 11
+      },
+      "storage_plan": {
+        "dev": 170,
+        "hits": 131,
+        "train": 752
+      },
+      "university_option": {
+        "dev": 0,
+        "hits": 0,
+        "train": 12
+      },
+      "wharf_option": {
+        "dev": 0,
+        "hits": 0,
+        "train": 0
+      },
+      "wharf_shipment": {
+        "dev": 0,
+        "hits": 0,
+        "train": 0
+      }
+    },
+    "code": "79103d64376787e3c26f484c73958316b64da158",
+    "dev": 3995,
+    "ends": [
+      345,
+      592,
+      866,
+      1172,
+      1505,
+      1781,
+      1998,
+      2321,
+      2631,
+      3006,
+      3344,
+      3619,
+      3951,
+      4264,
+      4587,
+      4994,
+      5366,
+      5691,
+      5995,
+      6261,
+      6550,
+      6897,
+      7253,
+      7601,
+      7874,
+      8311,
+      8602,
+      8942,
+      9254,
+      9502,
+      9881,
+      10208,
+      10512,
+      10780,
+      11016,
+      11270,
+      11646,
+      12066,
+      12465,
+      12802,
+      13175,
+      13484,
+      13774,
+      14070,
+      14464,
+      14826,
+      15145,
+      15503,
+      15908,
+      16249,
+      16682,
+      16977,
+      17309,
+      17666,
+      17990,
+      18314,
+      18639,
+      18961,
+      19302,
+      19627,
+      19948,
+      20222,
+      20544,
+      20972
+    ],
+    "forced": 14149,
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "history": [
+      {
+        "dev_acc": 0.6976220011711121,
+        "dev_ce": 0.7236749529838562,
+        "epoch": 1,
+        "path": "bc/epoch01.pt",
+        "sha": "e0d65dda85a2cf559136dd27615ab2e34c55368785f3b7908b67922b34e9493f",
+        "train_acc": 0.6511751192790246,
+        "train_ce": 0.8460930137097249
+      },
+      {
+        "dev_acc": 0.744931161403656,
+        "dev_ce": 0.6386251449584961,
+        "epoch": 2,
+        "path": "bc/epoch02.pt",
+        "sha": "fe51c4c72256e3ca088b8015ebd10a653fac233feee345a74119c76c6deb2ec1",
+        "train_acc": 0.7010072450963067,
+        "train_ce": 0.7204691227469517
+      },
+      {
+        "dev_acc": 0.7617021203041077,
+        "dev_ce": 0.6097182631492615,
+        "epoch": 3,
+        "path": "bc/epoch03.pt",
+        "sha": "d7d671e295a171c7d9793ab464e531f2f1baccecb58a6aae3188ee8d784dd2f9",
+        "train_acc": 0.7345231784178594,
+        "train_ce": 0.6538731629557637
+      },
+      {
+        "dev_acc": 0.7852315306663513,
+        "dev_ce": 0.5582504272460938,
+        "epoch": 4,
+        "path": "bc/epoch04.pt",
+        "sha": "07a1922c05293bd66b84ea22a4c263c9baab31cc75c572bfeb0fee9260dea213",
+        "train_acc": 0.7663309183012311,
+        "train_ce": 0.6022661173941215
+      },
+      {
+        "dev_acc": 0.794242799282074,
+        "dev_ce": 0.5429890751838684,
+        "epoch": 5,
+        "path": "bc/epoch05.pt",
+        "sha": "792e88971026332328f0052654d972d0f6d78eb9d956382e38f8eaacf0b77840",
+        "train_acc": 0.7808800141367733,
+        "train_ce": 0.5663646611039936
+      },
+      {
+        "dev_acc": 0.7944931387901306,
+        "dev_ce": 0.5487609505653381,
+        "epoch": 6,
+        "path": "bc/epoch06.pt",
+        "sha": "e099ff8c479439db76f3a512f8eba11f7770340064068c91fb217646495e64e4",
+        "train_acc": 0.7936620133121282,
+        "train_ce": 0.5346335414273723
+      },
+      {
+        "dev_acc": 0.80300372838974,
+        "dev_ce": 0.523831844329834,
+        "epoch": 7,
+        "path": "bc/epoch07.pt",
+        "sha": "e57f7510aa7be4bb220f2e4549e3bc08d42b7ea177e96c77d709d6291fb2ee7c",
+        "train_acc": 0.8099193025858514,
+        "train_ce": 0.4946315235318372
+      },
+      {
+        "dev_acc": 0.7967459559440613,
+        "dev_ce": 0.5449351072311401,
+        "epoch": 8,
+        "path": "bc/epoch08.pt",
+        "sha": "db73b41603405fb97aac5181f50d4ea79d37c3f8a783e963d3616b116ca040fc",
+        "train_acc": 0.8274724627437121,
+        "train_ce": 0.4589741072020233
+      },
+      {
+        "dev_acc": 0.7877346873283386,
+        "dev_ce": 0.5633512735366821,
+        "epoch": 9,
+        "path": "bc/epoch09.pt",
+        "sha": "25988eabfcfaf5bb39441347c80de69fa463b7e51c15e1b78f83fbdcf00ae455",
+        "train_acc": 0.8411969134711669,
+        "train_ce": 0.42381811605407316
+      },
+      {
+        "dev_acc": 0.7989987730979919,
+        "dev_ce": 0.5616380572319031,
+        "epoch": 10,
+        "path": "bc/epoch10.pt",
+        "sha": "881c01f65958a6346416e7d27335c039473c8684e42b262bffd68da0b08a668b",
+        "train_acc": 0.8530364610944219,
+        "train_ce": 0.3882215874786476
+      },
+      {
+        "dev_acc": 0.796245276927948,
+        "dev_ce": 0.5979671478271484,
+        "epoch": 11,
+        "path": "bc/epoch11.pt",
+        "sha": "85368fbc009a853b1e58dabbd864c59a22e42ea3e3b3cc8eb737121c0ca4d6e2",
+        "train_acc": 0.8655828473817517,
+        "train_ce": 0.3580386906734111
+      },
+      {
+        "dev_acc": 0.795244038105011,
+        "dev_ce": 0.6069065928459167,
+        "epoch": 12,
+        "path": "bc/epoch12.pt",
+        "sha": "7e178d6e2ea0da175f49bf3b9027086b8983680ebe1e2526427c098dd4f1bafc",
+        "train_acc": 0.8814867173234376,
+        "train_ce": 0.3231538901896684
+      },
+      {
+        "dev_acc": 0.7914893627166748,
+        "dev_ce": 0.6776520013809204,
+        "epoch": 13,
+        "path": "bc/epoch13.pt",
+        "sha": "f0c217772c0fec6cdbf0f38932463670bfe9906597ff1971ec5650ffdca7f3b3",
+        "train_acc": 0.8983919420392296,
+        "train_ce": 0.28532700606887257
+      },
+      {
+        "dev_acc": 0.7907384037971497,
+        "dev_ce": 0.720152735710144,
+        "epoch": 14,
+        "path": "bc/epoch14.pt",
+        "sha": "1f3053bd5429f8a821af580d344041bda3810f38e85d807c224bdded814940c1",
+        "train_acc": 0.9102314896624846,
+        "train_ce": 0.24898268268282087
+      },
+      {
+        "dev_acc": 0.7977471947669983,
+        "dev_ce": 0.7512964010238647,
+        "epoch": 15,
+        "path": "bc/epoch15.pt",
+        "sha": "b701fb4fcaf8f07512327f8f2c757e4104b82cc6bddc7a97a1cab6f213d82f82",
+        "train_acc": 0.9231901985038582,
+        "train_ce": 0.2199378289146713
+      },
+      {
+        "dev_acc": 0.7844805717468262,
+        "dev_ce": 0.8166924118995667,
+        "epoch": 16,
+        "path": "bc/epoch16.pt",
+        "sha": "12508b7bbfb76490dd9fb4e188a95fcfcf41ab4ee99b8ebbb0ffbe51de29ae4b",
+        "train_acc": 0.927018907934264,
+        "train_ce": 0.20827260376630882
+      }
+    ],
+    "inputs": [
+      "4a5af22075a6af3ece99d69dd72ba399681aff57a53d22575095fe646888516d",
+      "b5d2475cd5db7b92885fd74cc4a39cca83dc74581934c7f26b4c950c4b7c78bf",
+      "fa5018a9d892df0744549650c803a556ce310ba19229ee6f80fb064819d098cb",
+      "4baa3fd591ae05b908b5230ff40a58f4c6473408855b63072c8db579403cd514",
+      "0af2f1ebf3a5a38961fc23fc5d57b94d91fab8e08e05ea3e490c7ba573ba741e"
+    ],
+    "params": 186562,
+    "peak": 321453056,
+    "seed": 20261216,
+    "torch": "2.9.1+cu130",
+    "train": 16977
+  },
+  "ppo": [
+    {
+      "index": 1,
+      "mean_rank": 3.75,
+      "mean_reward": -0.9979166666666667,
+      "metric_means": {
+        "approx_kl": 0.0022989506196609,
+        "clip_fraction": 0.02220394741743803,
+        "entropy": 0.5696154087781906,
+        "loss": 0.5264534689486027,
+        "value_mse": 1.076118603348732
+      },
+      "n": 441,
+      "previous": "e57f7510aa7be4bb220f2e4549e3bc08d42b7ea177e96c77d709d6291fb2ee7c",
+      "sha": "06fd72c26e08fac648e809f85be27af6bceb04135f60c88e4ba581faa9c61a57",
+      "steps": 8
+    },
+    {
+      "index": 2,
+      "mean_rank": 4,
+      "mean_reward": -1.1906249999999998,
+      "metric_means": {
+        "approx_kl": 0.0005392069483605155,
+        "clip_fraction": 0.004383175866678357,
+        "entropy": 0.5554935447871685,
+        "loss": 0.6876937821507454,
+        "value_mse": 1.3868609070777893
+      },
+      "n": 470,
+      "previous": "06fd72c26e08fac648e809f85be27af6bceb04135f60c88e4ba581faa9c61a57",
+      "sha": "a264aedcd22ca7d6146c722752b6e17f2c51173e516de9b28c120a1de88e187e",
+      "steps": 8
+    },
+    {
+      "index": 3,
+      "mean_rank": 3.75,
+      "mean_reward": -1.0302083333333334,
+      "metric_means": {
+        "approx_kl": 0.00040574546437710524,
+        "clip_fraction": 0.0029296875,
+        "entropy": 0.5541184134781361,
+        "loss": 0.5234211385250092,
+        "value_mse": 1.040150761604309
+      },
+      "n": 457,
+      "previous": "a264aedcd22ca7d6146c722752b6e17f2c51173e516de9b28c120a1de88e187e",
+      "sha": "6777e7893d31df5078c95c08169f714c5fb95473ce9c220a9e4d605eade11a96",
+      "steps": 8
+    },
+    {
+      "index": 4,
+      "mean_rank": 3.75,
+      "mean_reward": -1.040625,
+      "metric_means": {
+        "approx_kl": 0.0002755242589955742,
+        "clip_fraction": 0.0011261261533945799,
+        "entropy": 0.5314469262957573,
+        "loss": 0.5197356343269348,
+        "value_mse": 1.051277056336403
+      },
+      "n": 495,
+      "previous": "6777e7893d31df5078c95c08169f714c5fb95473ce9c220a9e4d605eade11a96",
+      "sha": "c67b2ae0c1d5607efbb5a7d2f2dc7dfd5d613e917d5530114d0348e299be94b5",
+      "steps": 8
+    },
+    {
+      "index": 5,
+      "mean_rank": 3.75,
+      "mean_reward": -1.0385416666666667,
+      "metric_means": {
+        "approx_kl": 0.00026315568345580687,
+        "clip_fraction": 0.0,
+        "entropy": 0.5700434893369675,
+        "loss": 0.5187849290668964,
+        "value_mse": 1.0602902099490166
+      },
+      "n": 462,
+      "previous": "c67b2ae0c1d5607efbb5a7d2f2dc7dfd5d613e917d5530114d0348e299be94b5",
+      "sha": "89ee61061ccb95b34be258f2171fac1b08eeca8353a94ace882d3fd0e7784047",
+      "steps": 8
+    },
+    {
+      "index": 6,
+      "mean_rank": 4,
+      "mean_reward": -1.196875,
+      "metric_means": {
+        "approx_kl": 0.0005438495009002509,
+        "clip_fraction": 0.0009765625,
+        "entropy": 0.5849650651216507,
+        "loss": 0.6473367139697075,
+        "value_mse": 1.347525179386139
+      },
+      "n": 414,
+      "previous": "89ee61061ccb95b34be258f2171fac1b08eeca8353a94ace882d3fd0e7784047",
+      "sha": "5ea4c3dc3a4e98e95715a898d892536ff52f90839582350e4e2cb8851378c777",
+      "steps": 8
+    },
+    {
+      "index": 7,
+      "mean_rank": 3.5,
+      "mean_reward": -0.8010416666666667,
+      "metric_means": {
+        "approx_kl": 0.00023841624323495125,
+        "clip_fraction": 0.0,
+        "entropy": 0.5934312641620636,
+        "loss": 0.2936169058084488,
+        "value_mse": 0.6111999005079269
+      },
+      "n": 459,
+      "previous": "5ea4c3dc3a4e98e95715a898d892536ff52f90839582350e4e2cb8851378c777",
+      "sha": "b0aca3cd12bcd465d6cc346698c5279a2b1a7fb5935f7023338cef99d7336613",
+      "steps": 8
+    },
+    {
+      "index": 8,
+      "mean_rank": 3.5,
+      "mean_reward": -0.8479166666666667,
+      "metric_means": {
+        "approx_kl": 0.00022830299349152483,
+        "clip_fraction": 0.0009765625,
+        "entropy": 0.574583038687706,
+        "loss": 0.35255250334739685,
+        "value_mse": 0.6958820223808289
+      },
+      "n": 419,
+      "previous": "b0aca3cd12bcd465d6cc346698c5279a2b1a7fb5935f7023338cef99d7336613",
+      "sha": "ccca88329d58777560227825f265173a4f8483bb0835465cd17265153a5dcd87",
+      "steps": 8
+    }
+  ],
+  "code": "e2d5cf9a0b2ac6eb3352782c72f98cc45e1bb322",
+  "outcomes": {
+    "arms": {
+      "A": {
+        "first": 0.0,
+        "rank": 3.625,
+        "vp": 33.291666666666664,
+        "margin": -12.13888888888889,
+        "ranks": [
+          0,
+          1,
+          7,
+          16
+        ]
+      },
+      "B": {
+        "first": 0.0,
+        "rank": 3.5416666666666665,
+        "vp": 38.166666666666664,
+        "margin": -10.027777777777779,
+        "ranks": [
+          0,
+          3,
+          5,
+          16
+        ]
+      },
+      "C": {
+        "first": 0.041666666666666664,
+        "rank": 3.5,
+        "vp": 37.791666666666664,
+        "margin": -10.38888888888889,
+        "ranks": [
+          1,
+          2,
+          5,
+          16
+        ]
+      }
+    },
+    "comparisons": {
+      "C_vs_A": {
+        "gain": 0.125,
+        "ci": [
+          -0.20833333333333334,
+          0.4583333333333333
+        ],
+        "outcomes": [
+          7,
+          12,
+          5
+        ],
+        "expand": false
+      },
+      "C_vs_B": {
+        "gain": 0.041666666666666664,
+        "ci": [
+          -0.2916666666666667,
+          0.375
+        ],
+        "outcomes": [
+          4,
+          17,
+          3
+        ],
+        "expand": false
+      },
+      "B_vs_A": {
+        "gain": 0.08333333333333333,
+        "ci": [
+          -0.25,
+          0.4166666666666667
+        ],
+        "outcomes": [
+          6,
+          13,
+          5
+        ],
+        "expand": null
+      }
+    },
+    "changed": {
+      "choose_building_or_pass": 46,
+      "colonist_allocation": 115,
+      "choose_role": 77,
+      "choose_plantation_or_quarry": 11,
+      "choose_shipment": 3,
+      "storage_plan": 6,
+      "choose_good_or_pass": 9
+    },
+    "counts": {
+      "choose_plantation_or_quarry": 201,
+      "choose_building_or_pass": 244,
+      "choose_role": 393,
+      "colonist_allocation": 1509,
+      "choose_craftsman_production": 202,
+      "choose_shipment": 104,
+      "choose_craftsman_bonus_good": 46,
+      "choose_good_or_pass": 114,
+      "storage_plan": 96,
+      "hacienda_option": 2
+    },
+    "changed_games": 24
+  },
+  "cases": [
+    {
+      "A": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 33,
+        "margin": -1.3333333333333357,
+        "hash": "904d75c646842c13f3655534e73afdb57f983a1a243bf06bec95c0071c340e7c",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 2,
+        "first": 0.0,
+        "vp": 38,
+        "margin": 10.666666666666668,
+        "hash": "ed1f81cc1b18409d796ab7e1d5b14523a59296b4b32d05cb0c8b0016c0f279e2",
+        "counts": {
+          "choose_plantation_or_quarry": 10,
+          "choose_building_or_pass": 10,
+          "choose_role": 15,
+          "colonist_allocation": 88,
+          "choose_craftsman_production": 7,
+          "choose_shipment": 3,
+          "choose_good_or_pass": 2,
+          "storage_plan": 4
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 2,
+        "first": 0.0,
+        "vp": 59,
+        "margin": 14.666666666666664,
+        "hash": "de03e4e26d897dea96434320c9eba8d55c171568bc654075654bc1b6051171f3",
+        "counts": {
+          "choose_plantation_or_quarry": 10,
+          "choose_building_or_pass": 13,
+          "choose_role": 18,
+          "colonist_allocation": 95,
+          "choose_craftsman_production": 9,
+          "choose_shipment": 8,
+          "choose_craftsman_bonus_good": 4,
+          "choose_good_or_pass": 4,
+          "storage_plan": 4
+        },
+        "changes": {
+          "choose_building_or_pass": 3,
+          "colonist_allocation": 17,
+          "choose_role": 1,
+          "choose_plantation_or_quarry": 1
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 44,
+        "margin": -4.0,
+        "hash": "fd1bc80417a27e18d4723e6b6d6f3a18c844b9b793e90ab5c8587db2a0b2be82",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 32,
+        "margin": -9.0,
+        "hash": "073a7d4c793447a20dbc4c610e9469e065a24a37525e0eaa545ec8977b40a688",
+        "counts": {
+          "choose_plantation_or_quarry": 8,
+          "choose_building_or_pass": 8,
+          "choose_role": 15,
+          "colonist_allocation": 71,
+          "choose_craftsman_production": 9,
+          "choose_good_or_pass": 3,
+          "choose_shipment": 5,
+          "choose_craftsman_bonus_good": 1
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 27,
+        "margin": -20.0,
+        "hash": "bc1e591a2ad60b71cde4eebe4609f1a647bc9113598c757d6385e76f133dac6c",
+        "counts": {
+          "choose_plantation_or_quarry": 8,
+          "choose_building_or_pass": 11,
+          "choose_role": 16,
+          "colonist_allocation": 30,
+          "choose_craftsman_production": 9,
+          "choose_good_or_pass": 5,
+          "choose_shipment": 4,
+          "choose_craftsman_bonus_good": 2,
+          "storage_plan": 5
+        },
+        "changes": {
+          "choose_building_or_pass": 2,
+          "colonist_allocation": 2,
+          "choose_role": 4,
+          "choose_shipment": 1,
+          "storage_plan": 2
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 32,
+        "margin": -7.333333333333336,
+        "hash": "ef14f5f18e1b5f913ff5a570df1d68c287fe183358974c6024a75071ec40b4f1",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 46,
+        "margin": -5.666666666666664,
+        "hash": "4aeb619f2263cde38a246e8fd64635ed42b4e0f45f10b5f36a5390ac190d2a5d",
+        "counts": {
+          "choose_plantation_or_quarry": 8,
+          "choose_role": 16,
+          "choose_building_or_pass": 11,
+          "colonist_allocation": 72,
+          "choose_craftsman_production": 8,
+          "choose_craftsman_bonus_good": 1,
+          "choose_good_or_pass": 5,
+          "storage_plan": 5,
+          "choose_shipment": 4
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 52,
+        "margin": -2.0,
+        "hash": "ffc27065b6804581d76675df4d3c47b28dd775714957b46411ea6fc2e4e058d5",
+        "counts": {
+          "choose_plantation_or_quarry": 7,
+          "choose_role": 16,
+          "choose_building_or_pass": 11,
+          "colonist_allocation": 87,
+          "choose_craftsman_production": 8,
+          "choose_shipment": 5,
+          "choose_craftsman_bonus_good": 1,
+          "choose_good_or_pass": 9,
+          "storage_plan": 6
+        },
+        "changes": {
+          "choose_role": 2,
+          "choose_building_or_pass": 4,
+          "colonist_allocation": 5,
+          "storage_plan": 1
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 28,
+        "margin": -21.0,
+        "hash": "74f3506d00c91ccf61dacbd720f4e005c3402bcf711c11f09e5a992b14a67a6e",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 32,
+        "margin": -18.333333333333336,
+        "hash": "a6a9cd9d39b6d0d71f510fbaa6939b3e26fa0115c5cd357539f2ec888f1ae608",
+        "counts": {
+          "choose_plantation_or_quarry": 8,
+          "colonist_allocation": 83,
+          "choose_role": 17,
+          "choose_building_or_pass": 9,
+          "choose_craftsman_production": 8,
+          "choose_good_or_pass": 4,
+          "storage_plan": 4,
+          "choose_shipment": 3
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 26,
+        "margin": -28.0,
+        "hash": "b2580d624a98f51c97fda0fe10588b3f339955377cd31cce5b7be0d0d975676c",
+        "counts": {
+          "choose_plantation_or_quarry": 8,
+          "colonist_allocation": 22,
+          "choose_role": 17,
+          "choose_building_or_pass": 11,
+          "choose_craftsman_production": 10,
+          "choose_craftsman_bonus_good": 4,
+          "choose_good_or_pass": 6,
+          "storage_plan": 3,
+          "choose_shipment": 1
+        },
+        "changes": {
+          "choose_role": 6,
+          "choose_good_or_pass": 2,
+          "choose_building_or_pass": 1,
+          "colonist_allocation": 1
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 32,
+        "margin": -5.666666666666664,
+        "hash": "4d491cb66f8fb6bf5eee034c93878a2f52ad416fee7fcc979ad1b66d3f58bd4b",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 35,
+        "margin": -18.666666666666664,
+        "hash": "6c4071b818b6e6e23615837acb287e4ed0c631798290af76ee4ef67d07713850",
+        "counts": {
+          "choose_building_or_pass": 10,
+          "choose_role": 17,
+          "choose_plantation_or_quarry": 9,
+          "colonist_allocation": 51,
+          "choose_craftsman_production": 9,
+          "choose_good_or_pass": 4,
+          "storage_plan": 9,
+          "choose_shipment": 3
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 27,
+        "margin": -30.333333333333336,
+        "hash": "afb25308e8b4aceaebf98ac1cd4d9da3dbb84e3e7cf5d1b5a2937c5f392eaa70",
+        "counts": {
+          "choose_building_or_pass": 9,
+          "choose_role": 17,
+          "choose_plantation_or_quarry": 8,
+          "colonist_allocation": 71,
+          "choose_craftsman_production": 8,
+          "choose_good_or_pass": 5,
+          "choose_craftsman_bonus_good": 3,
+          "storage_plan": 10,
+          "choose_shipment": 5
+        },
+        "changes": {
+          "colonist_allocation": 4,
+          "choose_building_or_pass": 1,
+          "storage_plan": 1
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 32,
+        "margin": -19.333333333333336,
+        "hash": "e003fe04b8b5cc9043d9bfa5667f4d88777e845da4fbd6c0431725bd254f1cc8",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 36,
+        "margin": -13.0,
+        "hash": "7c8b400f3a7b660eb0859e4ff2ad0b0714f86342a1635d476699e1135d2f305b",
+        "counts": {
+          "choose_role": 16,
+          "choose_plantation_or_quarry": 7,
+          "choose_building_or_pass": 11,
+          "colonist_allocation": 61,
+          "choose_craftsman_production": 7,
+          "choose_good_or_pass": 2,
+          "choose_shipment": 2,
+          "storage_plan": 6
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 39,
+        "margin": -21.333333333333336,
+        "hash": "4075088f3f3b146335a451946929dfb35b8dee260b8212452f6d3e5124fe9e8b",
+        "counts": {
+          "choose_role": 18,
+          "choose_plantation_or_quarry": 9,
+          "choose_building_or_pass": 10,
+          "colonist_allocation": 65,
+          "choose_craftsman_production": 11,
+          "choose_good_or_pass": 7,
+          "choose_craftsman_bonus_good": 2,
+          "choose_shipment": 6,
+          "storage_plan": 13
+        },
+        "changes": {
+          "colonist_allocation": 5,
+          "choose_role": 4,
+          "choose_building_or_pass": 2,
+          "storage_plan": 1,
+          "choose_good_or_pass": 1
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 27,
+        "margin": -23.0,
+        "hash": "131d7d1b040bf09fcb60dcaa0c24b0dd50956a247cffce4aafaab79dbd17ff76",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 36,
+        "margin": -20.0,
+        "hash": "07085d488e8ba2b9ebb241ef42ccafff310ff6b6bf8e8f6aa9553eeeb1e42387",
+        "counts": {
+          "choose_plantation_or_quarry": 7,
+          "choose_role": 15,
+          "choose_building_or_pass": 9,
+          "colonist_allocation": 51,
+          "choose_craftsman_production": 10,
+          "choose_shipment": 6,
+          "choose_craftsman_bonus_good": 1,
+          "storage_plan": 9,
+          "choose_good_or_pass": 4
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 39,
+        "margin": -17.666666666666664,
+        "hash": "76565aa3a1fda2c960d53dfa19483c1f22a98521c8fadf5cdd044040d28570ef",
+        "counts": {
+          "choose_plantation_or_quarry": 8,
+          "choose_role": 15,
+          "choose_building_or_pass": 9,
+          "colonist_allocation": 71,
+          "choose_craftsman_production": 9,
+          "choose_good_or_pass": 6,
+          "choose_shipment": 5,
+          "storage_plan": 7
+        },
+        "changes": {
+          "choose_plantation_or_quarry": 1,
+          "choose_role": 3,
+          "choose_building_or_pass": 1
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 34,
+        "margin": -14.0,
+        "hash": "2cd46f1945fca59492971c7f79a709a33f432e01b1cc9cbdf48515914195ce8a",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 45,
+        "margin": -3.3333333333333357,
+        "hash": "70a48502592616faf2a859b483f2813d382057e177fd343f9a7aab600fabcf24",
+        "counts": {
+          "choose_role": 15,
+          "choose_plantation_or_quarry": 7,
+          "choose_building_or_pass": 9,
+          "colonist_allocation": 56,
+          "choose_craftsman_production": 8,
+          "choose_craftsman_bonus_good": 2,
+          "choose_shipment": 9,
+          "choose_good_or_pass": 3,
+          "storage_plan": 4
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 34,
+        "margin": -8.333333333333336,
+        "hash": "af6407c2b46ffc8c48e1bf8fe3b0c740450a0f28e6f719404b92d4899956696e",
+        "counts": {
+          "choose_role": 15,
+          "choose_plantation_or_quarry": 9,
+          "choose_building_or_pass": 8,
+          "colonist_allocation": 58,
+          "choose_craftsman_production": 9,
+          "choose_craftsman_bonus_good": 3,
+          "choose_good_or_pass": 1,
+          "choose_shipment": 5,
+          "storage_plan": 6
+        },
+        "changes": {
+          "choose_role": 5,
+          "choose_plantation_or_quarry": 1,
+          "choose_building_or_pass": 2,
+          "colonist_allocation": 3
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 2,
+        "first": 0.0,
+        "vp": 42,
+        "margin": 3.6666666666666643,
+        "hash": "f38f7b8bd96094f0ca7094e468c9dbb3ead66b5d876686b261410d8e0897c059",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 2,
+        "first": 0.0,
+        "vp": 40,
+        "margin": 7.0,
+        "hash": "1d4405638f839fa86cb591e2c8e26f7e50c39d0ff37e792cac4ba17c0def7db7",
+        "counts": {
+          "choose_plantation_or_quarry": 10,
+          "colonist_allocation": 94,
+          "choose_role": 17,
+          "choose_building_or_pass": 9,
+          "choose_craftsman_production": 7,
+          "choose_shipment": 4,
+          "choose_craftsman_bonus_good": 1,
+          "choose_good_or_pass": 3,
+          "storage_plan": 5
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 1,
+        "first": 1.0,
+        "vp": 53,
+        "margin": 23.0,
+        "hash": "826911910b9d79af25a669ce08734656f105c2dd3aa04072a79d52f92f52bfe0",
+        "counts": {
+          "choose_plantation_or_quarry": 10,
+          "colonist_allocation": 84,
+          "choose_role": 17,
+          "choose_building_or_pass": 11,
+          "choose_craftsman_production": 9,
+          "choose_good_or_pass": 1,
+          "choose_shipment": 4,
+          "choose_craftsman_bonus_good": 1
+        },
+        "changes": {
+          "choose_role": 8,
+          "choose_building_or_pass": 1,
+          "colonist_allocation": 8
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 31,
+        "margin": -18.333333333333336,
+        "hash": "a8b6992889f891fcd9e5d247a5153e7fe95a089682190c62b31aeeec566acefd",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 45,
+        "margin": -10.0,
+        "hash": "f9a706f2ecbe374bcadd90196743760dba8d0c741988aea2d2528686a4dfee30",
+        "counts": {
+          "choose_building_or_pass": 11,
+          "choose_plantation_or_quarry": 6,
+          "choose_role": 15,
+          "colonist_allocation": 54,
+          "choose_craftsman_production": 9,
+          "choose_good_or_pass": 7,
+          "storage_plan": 5,
+          "choose_shipment": 2
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 44,
+        "margin": -5.0,
+        "hash": "8d41956daab8f31f7fa5f24f61bf404da6e6d07e0cf1cfd0063be6cb09df04db",
+        "counts": {
+          "choose_building_or_pass": 11,
+          "choose_plantation_or_quarry": 6,
+          "choose_role": 15,
+          "colonist_allocation": 53,
+          "choose_craftsman_production": 9,
+          "choose_good_or_pass": 7,
+          "choose_shipment": 3,
+          "storage_plan": 6
+        },
+        "changes": {
+          "choose_building_or_pass": 1,
+          "colonist_allocation": 5,
+          "choose_role": 2
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 39,
+        "margin": -17.0,
+        "hash": "a8e06436debf1e37e16b911abb1417ea604d22e905d8f2204110c362c3f67611",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 45,
+        "margin": 2.0,
+        "hash": "2b719bf55bd1808f629552e91cb24454092c81787c9f5c9668c793b37e89dc2f",
+        "counts": {
+          "choose_role": 17,
+          "choose_plantation_or_quarry": 10,
+          "colonist_allocation": 71,
+          "choose_building_or_pass": 9,
+          "choose_craftsman_production": 7,
+          "choose_shipment": 6,
+          "choose_craftsman_bonus_good": 2,
+          "choose_good_or_pass": 3,
+          "storage_plan": 6
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 37,
+        "margin": 5.333333333333332,
+        "hash": "b7037a2f8c7c088f55df3579cb19e401580e041448b04fd6a3af0e0e3ca3cc9d",
+        "counts": {
+          "choose_role": 14,
+          "choose_plantation_or_quarry": 9,
+          "colonist_allocation": 83,
+          "choose_building_or_pass": 9,
+          "choose_craftsman_production": 6,
+          "choose_craftsman_bonus_good": 5,
+          "choose_shipment": 4,
+          "storage_plan": 2,
+          "choose_good_or_pass": 2
+        },
+        "changes": {
+          "choose_role": 2,
+          "choose_building_or_pass": 4,
+          "choose_plantation_or_quarry": 1,
+          "colonist_allocation": 9,
+          "choose_shipment": 1
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 33,
+        "margin": -15.666666666666664,
+        "hash": "3911de6b022b7247c2ce20a07318152fe6b9afb9242b28488cbb7ca3222c4370",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 29,
+        "margin": -20.333333333333336,
+        "hash": "11fdb35fd46e11d97d59ed6b0a7856961498f02bbf66bfc91b88a2c3bc702662",
+        "counts": {
+          "choose_building_or_pass": 11,
+          "choose_role": 16,
+          "choose_plantation_or_quarry": 9,
+          "colonist_allocation": 67,
+          "choose_craftsman_production": 8,
+          "choose_good_or_pass": 3,
+          "choose_shipment": 3,
+          "storage_plan": 6,
+          "choose_craftsman_bonus_good": 2
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 36,
+        "margin": -15.0,
+        "hash": "4ac78da4c79f3b9af5091c21a9c593e2003731b15fb9c1723174805c5cb8b2ed",
+        "counts": {
+          "choose_building_or_pass": 11,
+          "choose_role": 16,
+          "choose_plantation_or_quarry": 9,
+          "colonist_allocation": 77,
+          "choose_craftsman_production": 7,
+          "choose_good_or_pass": 6,
+          "choose_shipment": 6,
+          "choose_craftsman_bonus_good": 1,
+          "storage_plan": 8,
+          "hacienda_option": 2
+        },
+        "changes": {
+          "choose_plantation_or_quarry": 2,
+          "choose_building_or_pass": 1,
+          "choose_role": 2,
+          "colonist_allocation": 5,
+          "choose_shipment": 1
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 35,
+        "margin": -20.0,
+        "hash": "de6db3979325c473bcd28d873444bea4b16b831f2f643efddc7ea589c9ee75cd",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 33,
+        "margin": -12.0,
+        "hash": "a608085a4fcd91eb7f7444a896c1252e4c22e0de7fe512b7c10b48e2f5e39679",
+        "counts": {
+          "choose_plantation_or_quarry": 7,
+          "choose_building_or_pass": 10,
+          "colonist_allocation": 88,
+          "choose_role": 15,
+          "choose_craftsman_production": 8,
+          "choose_good_or_pass": 5,
+          "choose_craftsman_bonus_good": 2,
+          "storage_plan": 4,
+          "choose_shipment": 3
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 45,
+        "margin": -6.0,
+        "hash": "406ebba5f5310edc17f197b8da6ab033dfc70679b212e45e49771cc1309098c9",
+        "counts": {
+          "choose_plantation_or_quarry": 8,
+          "choose_building_or_pass": 11,
+          "colonist_allocation": 29,
+          "choose_role": 17,
+          "choose_craftsman_production": 9,
+          "choose_good_or_pass": 3,
+          "choose_craftsman_bonus_good": 2,
+          "choose_shipment": 2
+        },
+        "changes": {
+          "choose_building_or_pass": 3,
+          "choose_good_or_pass": 1,
+          "choose_role": 4,
+          "colonist_allocation": 1
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 39,
+        "margin": -6.666666666666664,
+        "hash": "9f549f2c1f9a93c80a9cd4eea2b06ac14dca1cba1b87b79bf9e8288b1e29bc2b",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 2,
+        "first": 0.0,
+        "vp": 56,
+        "margin": 5.0,
+        "hash": "7ee128908b53b9b778e1e3d362e079ebd161e130d9253534c603ce4df48570e1",
+        "counts": {
+          "choose_plantation_or_quarry": 9,
+          "choose_building_or_pass": 9,
+          "choose_role": 17,
+          "colonist_allocation": 66,
+          "choose_craftsman_production": 11,
+          "choose_shipment": 6,
+          "choose_craftsman_bonus_good": 1,
+          "choose_good_or_pass": 4,
+          "storage_plan": 10
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 25,
+        "margin": -17.0,
+        "hash": "66de9763db508cf11b24aa506681c0a57974b9b461b7aaad47db1fa24c81ead6",
+        "counts": {
+          "choose_plantation_or_quarry": 9,
+          "choose_building_or_pass": 10,
+          "choose_role": 16,
+          "colonist_allocation": 68,
+          "choose_craftsman_production": 8,
+          "choose_shipment": 2,
+          "choose_good_or_pass": 6,
+          "storage_plan": 2
+        },
+        "changes": {
+          "choose_plantation_or_quarry": 1,
+          "choose_building_or_pass": 3,
+          "choose_role": 2,
+          "colonist_allocation": 6
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 40,
+        "margin": -5.333333333333336,
+        "hash": "c28f965a851e3973c989a10f2c0a8f2afab744d44403a655886a1ad8b93d3753",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 33,
+        "margin": -21.0,
+        "hash": "8ab6345c73417227f851958b88520e015a510cd0ca8475f37c387f9739fdeb2c",
+        "counts": {
+          "choose_building_or_pass": 10,
+          "choose_plantation_or_quarry": 8,
+          "colonist_allocation": 21,
+          "choose_role": 17,
+          "choose_craftsman_production": 9,
+          "choose_craftsman_bonus_good": 1,
+          "choose_shipment": 2,
+          "choose_good_or_pass": 2,
+          "storage_plan": 2
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 34,
+        "margin": -17.666666666666664,
+        "hash": "49ed3011548b25548b4e005be0120eb74b56b7d9f231caeca47fe42120f069fc",
+        "counts": {
+          "choose_building_or_pass": 9,
+          "choose_plantation_or_quarry": 8,
+          "colonist_allocation": 65,
+          "choose_role": 17,
+          "choose_craftsman_production": 9,
+          "choose_craftsman_bonus_good": 4,
+          "choose_shipment": 6,
+          "choose_good_or_pass": 4,
+          "storage_plan": 2
+        },
+        "changes": {
+          "choose_building_or_pass": 2,
+          "choose_role": 3,
+          "colonist_allocation": 4
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 29,
+        "margin": -22.333333333333336,
+        "hash": "f9cc3917ce4262208a5c7d7363a8392814ccea8e2cbcc6898f56c2fb858e9bb3",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 40,
+        "margin": -14.333333333333336,
+        "hash": "daf9a9a3a3db0da094b334a1f457dd7db43a95439474fcc660ea6f1f93797274",
+        "counts": {
+          "choose_role": 17,
+          "choose_plantation_or_quarry": 7,
+          "choose_building_or_pass": 11,
+          "colonist_allocation": 41,
+          "choose_craftsman_production": 10,
+          "choose_shipment": 5,
+          "choose_good_or_pass": 5,
+          "storage_plan": 5
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 51,
+        "margin": -4.333333333333336,
+        "hash": "e358b6f540c504302fbb3b78263fa1dfb2c60b7247d84d54c39d51b40ff9c190",
+        "counts": {
+          "choose_role": 18,
+          "choose_plantation_or_quarry": 10,
+          "choose_building_or_pass": 10,
+          "colonist_allocation": 67,
+          "choose_craftsman_production": 8,
+          "choose_craftsman_bonus_good": 2,
+          "choose_good_or_pass": 4,
+          "choose_shipment": 6,
+          "storage_plan": 3
+        },
+        "changes": {
+          "choose_role": 7,
+          "choose_building_or_pass": 1,
+          "colonist_allocation": 5
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 26,
+        "margin": -15.0,
+        "hash": "b747f607da89cf147f3f995090f9d30f6d972c3ec6489291c9aea633b87be853",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 36,
+        "margin": -16.666666666666664,
+        "hash": "1bff92c45180a3b34e5c15bdc3faa254f9d56f3b5ed31789846ea0254de65e30",
+        "counts": {
+          "choose_role": 17,
+          "choose_plantation_or_quarry": 8,
+          "colonist_allocation": 53,
+          "choose_building_or_pass": 10,
+          "choose_craftsman_production": 9,
+          "choose_good_or_pass": 5,
+          "choose_shipment": 7,
+          "choose_craftsman_bonus_good": 2,
+          "storage_plan": 6
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 2,
+        "first": 0.0,
+        "vp": 46,
+        "margin": 2.0,
+        "hash": "e84c7f0e317f65e01d02103a270b466c2d68c3cbca03fed10a082d12eb59a2d8",
+        "counts": {
+          "choose_role": 15,
+          "choose_plantation_or_quarry": 7,
+          "colonist_allocation": 42,
+          "choose_building_or_pass": 8,
+          "choose_craftsman_production": 9,
+          "choose_craftsman_bonus_good": 2,
+          "choose_good_or_pass": 5,
+          "choose_shipment": 6,
+          "storage_plan": 3
+        },
+        "changes": {
+          "choose_role": 2,
+          "choose_good_or_pass": 1,
+          "storage_plan": 1,
+          "colonist_allocation": 3
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 31,
+        "margin": -10.666666666666664,
+        "hash": "a933d7bd06928741a245a65fb03a23c7271a22e813e1a36a8e277a20354f2fad",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 27,
+        "margin": -24.333333333333336,
+        "hash": "bc1f8adcbc5db79e7b02a38af6cd34df92702e5ae55865474ce2d4a0a446e062",
+        "counts": {
+          "choose_plantation_or_quarry": 8,
+          "choose_role": 17,
+          "choose_building_or_pass": 15,
+          "colonist_allocation": 62,
+          "choose_craftsman_production": 7,
+          "choose_good_or_pass": 3,
+          "choose_shipment": 5,
+          "storage_plan": 7
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 26,
+        "margin": -28.333333333333336,
+        "hash": "d10b2ccdfe76a3f1f766e52e370432ff1df9b253d468be711d6ae273f588b28e",
+        "counts": {
+          "choose_plantation_or_quarry": 7,
+          "choose_role": 16,
+          "choose_building_or_pass": 12,
+          "colonist_allocation": 52,
+          "choose_craftsman_production": 8,
+          "choose_good_or_pass": 8,
+          "choose_shipment": 4,
+          "storage_plan": 2
+        },
+        "changes": {
+          "colonist_allocation": 3,
+          "choose_role": 2,
+          "choose_building_or_pass": 3,
+          "choose_plantation_or_quarry": 1
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 26,
+        "margin": -10.333333333333336,
+        "hash": "41b1d838ac06afd2ce642d59471678855d91c222a4557ed9e4f3427153cbb7b2",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 39,
+        "margin": -15.666666666666664,
+        "hash": "4b951f268870c3be9040d7982e27d9d2c5e5af0ecc36791b6fa19d2f8de09054",
+        "counts": {
+          "choose_plantation_or_quarry": 8,
+          "colonist_allocation": 62,
+          "choose_role": 16,
+          "choose_building_or_pass": 11,
+          "choose_craftsman_production": 9,
+          "choose_good_or_pass": 6,
+          "choose_shipment": 2,
+          "storage_plan": 3
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 41,
+        "margin": -14.666666666666664,
+        "hash": "c246e25464332c9b36b8ff921c02a0c9158d9f0100fdf26f91e97bc18628da41",
+        "counts": {
+          "choose_plantation_or_quarry": 7,
+          "colonist_allocation": 79,
+          "choose_role": 16,
+          "choose_building_or_pass": 11,
+          "choose_craftsman_production": 10,
+          "choose_good_or_pass": 7,
+          "choose_shipment": 5,
+          "storage_plan": 5,
+          "choose_craftsman_bonus_good": 2
+        },
+        "changes": {
+          "choose_role": 3,
+          "choose_building_or_pass": 3,
+          "choose_good_or_pass": 3,
+          "colonist_allocation": 10
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 41,
+        "margin": -4.666666666666664,
+        "hash": "7cdf2b4784d31852c7f7ca9d23673c8dbf6824f659b9ef7426d1021e37b12585",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 40,
+        "margin": -13.333333333333336,
+        "hash": "fbd0e73f24298a213d3df463f022a35654ccbff2168b55de4eab803f6088df02",
+        "counts": {
+          "choose_role": 16,
+          "choose_plantation_or_quarry": 9,
+          "choose_building_or_pass": 9,
+          "colonist_allocation": 41,
+          "choose_craftsman_production": 7,
+          "choose_shipment": 6,
+          "choose_good_or_pass": 2,
+          "storage_plan": 3,
+          "choose_craftsman_bonus_good": 1
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 37,
+        "margin": -8.333333333333336,
+        "hash": "35415ef2abc4280abd9fcec8eecd13952466ccf9190180df6dfd8857e6e2a46b",
+        "counts": {
+          "choose_role": 18,
+          "choose_plantation_or_quarry": 9,
+          "choose_building_or_pass": 12,
+          "colonist_allocation": 63,
+          "choose_craftsman_production": 7,
+          "choose_good_or_pass": 3,
+          "choose_shipment": 5,
+          "storage_plan": 4,
+          "choose_craftsman_bonus_good": 1
+        },
+        "changes": {
+          "colonist_allocation": 2,
+          "choose_role": 2,
+          "choose_plantation_or_quarry": 1,
+          "choose_building_or_pass": 1
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 28,
+        "margin": -12.0,
+        "hash": "5404bdffa6e7cb33988a28f70d4a8bf7957c9f98d00155f305c9b13e9b34d350",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 44,
+        "margin": -2.0,
+        "hash": "53ec1090922f8c033aea6bfb56c799d0af0710511e8628ce9848530d9d6fd204",
+        "counts": {
+          "choose_plantation_or_quarry": 9,
+          "choose_building_or_pass": 10,
+          "choose_role": 16,
+          "colonist_allocation": 62,
+          "choose_craftsman_production": 9,
+          "choose_good_or_pass": 4,
+          "choose_craftsman_bonus_good": 3,
+          "storage_plan": 5,
+          "choose_shipment": 4
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 35,
+        "margin": -10.333333333333336,
+        "hash": "f6f3652077c402c1b1d0dfd3872421c4426a3f1c0aa88907dd2b3b781793e476",
+        "counts": {
+          "choose_plantation_or_quarry": 9,
+          "choose_building_or_pass": 10,
+          "choose_role": 16,
+          "colonist_allocation": 61,
+          "choose_craftsman_production": 7,
+          "choose_shipment": 4,
+          "choose_good_or_pass": 3
+        },
+        "changes": {
+          "choose_building_or_pass": 2,
+          "choose_plantation_or_quarry": 1,
+          "choose_role": 2,
+          "colonist_allocation": 4,
+          "choose_good_or_pass": 1
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 35,
+        "margin": -16.666666666666664,
+        "hash": "f7b98c3e41d1c58120e387482b2ed43cf55b6b56c8185e4a4877ec3515aa2894",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 41,
+        "margin": -6.0,
+        "hash": "df3879b9f4b1e3f3dbe7f39d242b9cd218f223333288ad77d1f4c8ef672093a6",
+        "counts": {
+          "choose_plantation_or_quarry": 9,
+          "colonist_allocation": 81,
+          "choose_role": 17,
+          "choose_building_or_pass": 9,
+          "choose_craftsman_production": 8,
+          "choose_shipment": 4,
+          "choose_good_or_pass": 5,
+          "storage_plan": 4
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 35,
+        "margin": -7.333333333333336,
+        "hash": "3cb770d226e36ccaa01c9602eda0c76daf3fb4eb59fed762258445a9fba78d45",
+        "counts": {
+          "choose_plantation_or_quarry": 8,
+          "colonist_allocation": 75,
+          "choose_role": 16,
+          "choose_building_or_pass": 7,
+          "choose_craftsman_production": 8,
+          "choose_shipment": 5,
+          "choose_good_or_pass": 4,
+          "choose_craftsman_bonus_good": 4,
+          "storage_plan": 3
+        },
+        "changes": {
+          "choose_building_or_pass": 3,
+          "choose_role": 3,
+          "colonist_allocation": 6
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 3,
+        "first": 0.0,
+        "vp": 28,
+        "margin": -12.333333333333336,
+        "hash": "4badaf67a9938dafe88557ca6235d7bf3bcd58d24eff1de06a2fbdd39e12ab7c",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 33,
+        "margin": -10.666666666666664,
+        "hash": "f2da644969bfad6be67eaab61abdef48baea58ac11fdbd5b60ec8dbe66943d0c",
+        "counts": {
+          "choose_role": 16,
+          "choose_plantation_or_quarry": 9,
+          "choose_building_or_pass": 10,
+          "colonist_allocation": 62,
+          "choose_craftsman_production": 9,
+          "choose_shipment": 6,
+          "choose_good_or_pass": 2,
+          "choose_craftsman_bonus_good": 2,
+          "storage_plan": 5
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 28,
+        "margin": -12.0,
+        "hash": "69025a967d3870aeb5eaff9025fb2c885335b337510df3b5930e770fc295d9a3",
+        "counts": {
+          "choose_role": 17,
+          "choose_plantation_or_quarry": 10,
+          "choose_building_or_pass": 9,
+          "colonist_allocation": 73,
+          "choose_craftsman_production": 6,
+          "choose_good_or_pass": 3,
+          "choose_shipment": 2,
+          "choose_craftsman_bonus_good": 1,
+          "storage_plan": 1
+        },
+        "changes": {
+          "colonist_allocation": 4,
+          "choose_plantation_or_quarry": 1,
+          "choose_role": 4
+        }
+      }
+    },
+    {
+      "A": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 34,
+        "margin": -12.333333333333336,
+        "hash": "597dc91622f446fa3b60e69a45d0c43055c00d7ae9c0fcec1c63dfd751407a13",
+        "counts": {},
+        "changes": {}
+      },
+      "B": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 35,
+        "margin": -11.0,
+        "hash": "cb8c372bb3677297c4888ca65eb0c4227b3cee13e6958ca91274100c7ec39faa",
+        "counts": {
+          "choose_plantation_or_quarry": 8,
+          "choose_role": 15,
+          "choose_building_or_pass": 9,
+          "colonist_allocation": 68,
+          "choose_craftsman_production": 7,
+          "choose_good_or_pass": 4,
+          "choose_craftsman_bonus_good": 2,
+          "choose_shipment": 5
+        },
+        "changes": {}
+      },
+      "C": {
+        "rank": 4,
+        "first": 0.0,
+        "vp": 31,
+        "margin": -20.666666666666664,
+        "hash": "39dc8575d8c6f5b8dd66795c83ed7288e6bb9d92dd21a92448a930fe5c1198b1",
+        "counts": {
+          "choose_plantation_or_quarry": 8,
+          "choose_role": 17,
+          "choose_building_or_pass": 11,
+          "colonist_allocation": 39,
+          "choose_craftsman_production": 9,
+          "choose_good_or_pass": 5,
+          "storage_plan": 1,
+          "choose_shipment": 1,
+          "choose_craftsman_bonus_good": 2
+        },
+        "changes": {
+          "choose_building_or_pass": 2,
+          "choose_role": 4,
+          "colonist_allocation": 3
+        }
+      }
+    }
+  ]
+}
