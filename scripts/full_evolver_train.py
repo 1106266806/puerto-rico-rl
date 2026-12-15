@@ -65,13 +65,16 @@ def restore(path: str, expected: str) -> Any:
 
 def examples(i: int) -> tuple:
     """Materialize witnesses before each demonstrated choice, never after it."""
+    return replay_examples(pilot.receipt(store.ROOTS, f"games/{i:03d}"), pilot.spec(i))
+
+
+def replay_examples(game: dict, spec: dict) -> tuple:
+    """Extract only the three opponent seats, checking the semantic replay."""
     import full_evolver_policy as f
     from puerto_rico.core.engine import apply_action, new_game
     from puerto_rico.core.enums import DecisionKind
     from puerto_rico.core.replay import action_from_dict, state_hash
 
-    game = pilot.receipt(store.ROOTS, f"games/{i:03d}")
-    spec = pilot.spec(i)
     require(game["spec"] == spec, "pilot spec")
     state = new_game(seed=spec["seed"])
     entries = []
@@ -105,7 +108,7 @@ def examples(i: int) -> tuple:
     return entries, forced
 
 
-def fit(commit: str) -> None:
+def fit(commit: str, expanded: Any = None) -> None:
     import numpy as np
     import torch
     from torch.nn import functional as F
@@ -120,19 +123,22 @@ def fit(commit: str) -> None:
     rows = []
     ends = []
     forced = 0
-    for i in range(64):
+    for i in range(64 if expanded is None else expanded.size):
         if i % 8 == 0:
             store.protect(True)
-        batch, skip = examples(i)
+        batch, skip = examples(i) if expanded is None else expanded.examples(i)
         forced += skip
         rows.extend(batch)
         ends.append(len(rows))
         if i % 16 == 15:
             print("validated games", i + 1, "examples", len(rows), flush=True)
-    n = ends[51]
+    n = ends[51 if expanded is None else expanded.split - 1]
     arrays = [np.stack(col) for col in zip(*rows, strict=True)]
     del rows
     require(all(np.isfinite(a).all() for a in arrays), "invalid training inputs")
+    if expanded is not None:
+        expanded.verify(arrays, ends, n)
+    store.protect(True)
     x, k, e, y, kind = [torch.from_numpy(a).cuda() for a in arrays]
     count = len(y) - n
     model = f.Policy().cuda()
@@ -165,6 +171,15 @@ def fit(commit: str) -> None:
     history = []
     for epoch in range(1, 17):
         store.protect(True)
+        if expanded is not None:
+            previous = store.record(f"bc/metric{epoch:02d}")
+            if previous is not None:
+                model.load_state_dict(restore(previous["path"], previous["sha"]))
+                state = restore(f"bc/resume{epoch:02d}.pt", previous["resume_sha"])
+                optim.load_state_dict(state["optimizer"])
+                rng.set_state(state["rng"])
+                history.append(previous)
+                continue
         model.train()
         total = torch.zeros(2, device="cuda")
         for j, idx in enumerate(torch.randperm(n, generator=rng).split(128)):
@@ -192,6 +207,10 @@ def fit(commit: str) -> None:
             dev_ce=float(F.cross_entropy(out, target)),
             dev_acc=float((out.argmax(1) == target).float().mean()),
         )
+        if expanded is not None:
+            snapshot = pack(dict(optimizer=optim.state_dict(), rng=rng.get_state()))
+            store.pair(f"bc/resume{epoch:02d}.pt", snapshot)
+            row["resume_sha"] = store.sha(snapshot)
         store.record(f"bc/metric{epoch:02d}", row)
         history.append(row)
         print("epoch", epoch, round(row["dev_ce"], 4), round(row["dev_acc"], 4), flush=True)
