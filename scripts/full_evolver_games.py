@@ -330,7 +330,7 @@ def launch(old: Any) -> None:
     assets = pilot.UX / "runs/battle_evolver/package/assets"
     digest = loader.verify_evolver_assets(assets)
     prior = pilot.receipt(ROOTS, "manifest")
-    require(prior["assets"] == digest and prior["code"] == train.PILOT_CODE, "UI identity")
+    require(prior["assets"] == digest and prior["code"] == store.PILOT_CODE, "UI identity")
     old.prepare()
     g = old.archive()
     g.n03.WORK_CUTOFF = time.time() + 7200
