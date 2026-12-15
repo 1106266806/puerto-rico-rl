@@ -60,7 +60,7 @@ i { font-style:normal }
   letter-spacing:.14em; font-size:11px; line-height:1.5; font-weight:700 }
 .logo small { color:var(--sub); font-size:10px }
 .navbar { background:#fffef9f8; position:sticky; top:0; z-index:10; border-bottom:1px solid var(--line) }
-.nav { gap:clamp(15px,3.2vw,50px); overflow:auto; scrollbar-width:thin; scrollbar-color:#d3dbd0 transparent }
+.nav { position:relative; justify-content:space-between; gap:clamp(15px,1.6vw,26px); overflow:auto; overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:#d3dbd0 transparent }
 .nav button { display:flex; gap:8px; align-items:center; flex:none; color:var(--sub); padding:16px 2px 13px;
   font-size:15px; border-bottom:3px solid transparent; background:transparent }
 .nav button[aria-current=page] { color:var(--green); border-color:var(--green) }
@@ -83,6 +83,18 @@ main>.panel+.panel { margin-top:18px }
 .callout { background:var(--mint); border-radius:11px; padding:12px 15px;
   color:#305b4d; font-size:13px; display:flex; gap:8px; align-items:flex-start }
 .callout .symbol { margin-top:1px }
+.sourcegrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:14px }
+.sourcegrid>div { padding:13px 17px; background:var(--card); border-radius:12px; border:1px solid var(--line) }
+.sourcegrid>div.focus { border-color:#8cae9f; background:var(--mint) }
+.sourcegrid b { font-size:14px }
+.sourcegrid p { margin-top:5px; font-size:13px }
+.sourcegrid strong { color:var(--ink) }
+.context { margin:12px 0; border-left:3px solid #98b6a5; padding:3px 12px; font-size:13px; color:var(--sub) }
+.context b { display:block; color:var(--ink); margin-bottom:3px }
+.sharenote { padding:13px 15px; color:var(--sub); background:#f3f4ed; border-radius:10px; margin:13px 0 0; font-size:13px }
+.sharenote b { display:block; color:var(--ink); font-size:15px; margin:3px 0 }
+footer a { color:var(--green); text-decoration:none; font-weight:600; padding:4px 0; border-bottom:1px solid #abc5b5 }
+footer a:hover { text-decoration:underline }
 footer { color:var(--sub); font-size:12px; border-top:1px solid #cdd4c8; padding:18px 0 30px }
 .metrics { display:grid; grid-template-columns:1.28fr repeat(3,1fr); gap:13px; margin:18px 0 }
 .metric { padding:18px 21px; border:1px solid var(--line); border-radius:15px; background:var(--card); min-width:0 }
@@ -187,10 +199,14 @@ td strong { font-size:15px }
   .casefilters label:first-child { grid-column:span 2 }
   .title .art { width:150px }
 }
+@media(max-width:1040px) {
+  .nav .symbol { display:none }
+  .nav { gap:22px }
+}
 @media(max-width:830px) {
   .wrap { width:calc(100% - 34px) }
   .pair,.even,.casegrid { grid-template-columns:minmax(0,1fr) }
-  .metrics,.tabletabs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+  .metrics,.tabletabs,.sourcegrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
   .nav { gap:22px }
   .nav button { font-size:14px; padding:13px 1px 10px }
   .caselist { display:flex; overflow-x:auto; padding:5px 3px; flex-wrap:nowrap }
@@ -224,7 +240,7 @@ td strong { font-size:15px }
   .metric strong span { margin-left:3px; font-size:12px }
   .title p { font-size:13px }
   h2 { font-size:17px }
-  .tabletabs button { padding:12px; font-size:14px }
+  .tabletabs button,.sourcegrid>div { padding:12px; font-size:14px }
   .casefilters { grid-template-columns:1fr 1fr }
   .caselist { gap:3px }
   .choice>div { min-width:110px; padding:12px }
@@ -274,6 +290,7 @@ td strong { font-size:15px }
 <main class="wrap" id="main"><p class="empty">等待加载实验记录</p></main>
 <footer class="wrap">
   <div class="spread"><span>Puerto Rico &nbsp; / &nbsp; Basic Game &nbsp; · &nbsp; 4 players</span>
+  <a href="report303_probability.html">首位概率与单次干预　↗</a>
   <span>本地静态快照　·　不联网　·　原始名次越低越好</span></div>
 </footer>
 <div id="status" role="status" class="visually-hidden"></div>
@@ -298,7 +315,12 @@ const keys = obj => Object.keys(obj || {});
 const cmpColor = v => v>0 ? "positive" : v<0 ? "negative" : "muted";
 const blank = (label="暂无已核验数据") => `<div class="empty">${esc(label)}</div>`;
 const numberOf = arm => arm?.n ?? (Array.isArray(arm?.ranks) ? sum(arm.ranks) : null);
-const model = key => DATA.models?.[key] || key || "—";
+const model = key => {
+  if(opts.page==="replacement"&&key==="E") return "焦点席的随机 Evolver";
+  if(opts.page==="swap"&&key==="R") return "仅选角采用 S";
+  if(opts.page==="swap"&&key==="O") return "仅选角保留 B";
+  return DATA.models?.[key] || key || "—";
+};
 const code = key => `<span class="tag ${key==="S" || key===DATA.winner ? "dark" : ""}">${esc(key)}</span>`;
 const nameTag = key => `<div class="modelname">${code(key)}<span>${esc(model(key))}</span></div>`;
 const tick = (name,label) => `<span class="badge ${name}">${esc(label)}</span>`;
@@ -316,6 +338,9 @@ const rankColors = ["#006657","#75b59d","#e7d2ae","#bf5a2d"];
 const outcomeColors = ["#006657","#e0e6dc","#c75b28"];
 const seriesColors = ["#006657","#c35c26","#5b69a3","#99721a","#497a93","#973969"];
 const icons = {
+ ablation:"M4 20V9h4v11zm6 0V4h4v16zm6 0v-7h4v7z",
+ swap:"M3 6h4c5 0 5 12 10 12h4l-3-3m3 3-3 3M3 18h4c2 0 3-1 4-3m2-6c1-2 2-3 4-3h4l-3-3m3 3-3 3",
+ replacement:"M5 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M14 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0m3 3h5m-2.5-2.5v5",
  blind:"M4 5h16M4 12h16M4 19h16M9 2v6m7 1v6M7 16v6",
  learning:"M3 4v16h18M6 15l4-6 4 3 6-8",
  dev:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 17l2 2 5-6",
@@ -350,6 +375,9 @@ const pages = {
   blind:["主对照","独立留出对照","HELD-OUT TABLES","每个场景固定起始席位、游戏种子和三位随机 Evolver 的抽样条件。"],
   learning:["学习曲线","从示范学习到策略更新","LEARNING CURVES","四层 Transformer 使用同一组验证局选择模仿权重。PPO 曲线取自采样对局。"],
   dev:["开发组","开发组筛选","DEVELOPMENT SET","候选按平均名次排序，同名次依次比较首位份额、相对 VP 和名称。B 仅作参照。"],
+  ablation:["方法消融","八项方法对照","METHOD ABLATIONS","锁定候选后，在主对照的同一批留出场景中比较训练方案。复用的对局只计一次。"],
+  swap:["选角互换","选角与其余决策交叉替换","ROLE-POLICY SWAP","在主对照场景中，分别替换选角或其余决策。每次替换都会影响后续局面和对手的选择。"],
+  replacement:["教师替换","随机教师替换对照","TEACHER REPLACEMENT","全新场景中，先由四名随机 Evolver 完局，再把焦点席的 E 换成锁定的 S。对手、席位和开局保持配对。"],
   transfer:["对手迁移","跨阵容对照","OPPONENT TRANSFER","使用锁定的候选策略，在四种独立阵容上测试。每个阵容分别配对。"],
   arena:["同桌比赛","同桌轮换赛","DIRECT PLAY","S、B、N 与随机 Evolver 同桌。相同游戏种子轮换四次席位，以整组为单位重采样。"],
   cases:["场景回看","逐桌结果与首次分歧","SCENARIO EXPLORER","相同开局下，比较 S 和 B 首次做出不同选择的位置。名次差取 B 减 S。"]
@@ -381,8 +409,8 @@ const opts = {
 let figure=null, csvRows=[], filtered=[];
 function heading() {
   const [,title,eyebrow,blurb] = pages[opts.page];
-  const candidate=DATA.winner && ["blind","transfer","cases","arena"].includes(opts.page)
-    ? `<div class="stickyname">${code("S")}<span>本轮候选　${esc(DATA.winner)}</span>　${code("B")}<span>${esc(model("B"))}</span></div>` : "";
+  const candidate=DATA.winner && ["blind","transfer","cases","arena","swap","replacement"].includes(opts.page)
+    ? `<div class="stickyname">${code("S")}<span>本轮候选　${esc(DATA.winner)}</span>　${code(opts.page==="replacement"?"E":"B")}<span>${esc(model(opts.page==="replacement"?"E":"B"))}</span></div>` : "";
   return `<div class="title"><div><div class="kicker">${eyebrow}</div><h1>${title}</h1><p>${blurb}</p>${candidate}</div>${art}</div>`;
 }
 function navigation() {
@@ -392,11 +420,50 @@ function navigation() {
 }
 const group = () => opts.page==="transfer" ? DATA.transfer?.[opts.table] : DATA[opts.page];
 const pairName = k => String(k).split("_vs_").join(" vs ");
-const pairIds = obj => keys(obj?.comparisons).sort((a,b)=>(a==="S_vs_B"?-1:b==="S_vs_B"?1:0));
-const confidence = () => ({blind:"98⅓%",transfer:"99.375%",arena:"97.5%",dev:"探索性"})[opts.page];
-const armOrder = arms => keys(arms).sort((a,b)=> opts.page==="dev"
-  ? arms[a].rank-arms[b].rank || arms[b].first-arms[a].first || arms[b].margin-arms[a].margin || a.localeCompare(b)
-  : ["S","B","N","D","E"].indexOf(a)-["S","B","N","D","E"].indexOf(b));
+const designs={
+  ablation:{
+    Plain_vs_B:["扩量与训练方案","扩大示范数据，改变训练配置，同时移除原有的 32 局 PPO。"],
+    Public_vs_Plain:["公开信息特征","保持模型规模、数据和初始化相同，增加按商品划分的配工与生产条件等特征。"],
+    Repeat_vs_Public:["独立训练种子","保持模型和方法相同，改变初始化及样本顺序。"],
+    Elite_vs_Public:["按示范者名次加权","按示范者终局名次调整训练损失的权重。"],
+    P64_vs_Elite:["短程 PPO","从 Elite 开始采样 64 局并更新策略。"],
+    P256_vs_Elite:["延长 PPO","从同一次微调中取第 256 局后的权重，与起点 Elite 比较。"],
+    Pair_vs_Elite:["偏好学习","根据同一局面的两种行动及后续结果训练偏好。"],
+    Distill_vs_Elite:["多教师蒸馏","使用三位教师的软目标，额外训练六轮。"]
+  },
+  swap:{
+    R_vs_B:["仅替换选角","其余决策均由 B 负责。选角从 B 换为 S。"],
+    O_vs_B:["仅替换其余决策","选角均由 B 负责。其余决策从 B 换为 S。"],
+    S_vs_R:["S 选角时替换其余决策","选角均由 S 负责。其余决策从 B 换为 S。"],
+    S_vs_O:["其余决策由 S 负责时替换选角","选角从 B 换为 S，其他阶段保持不变。"]
+  },
+  replacement:{
+    S_vs_E:["独立配对复验","E 的抽取方式与同桌轮换赛一致。本页使用另一批新场景，S 和 E 分别完成各自的对局。"]
+  }
+};
+const pairIds = obj => {
+  const available=keys(obj?.comparisons);
+  const priority=["S_vs_B","S_vs_E",...keys(designs[opts.page])];
+  return [...new Set([...priority,...available])].filter(k=>available.includes(k));
+};
+const confidence = () => ({
+  blind:"98⅓%",transfer:"99.375%",arena:"97.5%",dev:"探索性",
+  ablation:"99.375%",swap:"98.75%",replacement:"95%"
+})[opts.page];
+const armOrder = arms => {
+  if(opts.page==="dev") return keys(arms).sort((a,b)=>arms[a].rank-arms[b].rank
+    || arms[b].first-arms[a].first || arms[b].margin-arms[a].margin || a.localeCompare(b));
+  const order=opts.page==="ablation"?["B","Plain","Public","Repeat","Elite","P64","P256","Pair","Distill"]:
+    opts.page==="swap"?["B","R","O","S"]:["S","B","N","D","E"];
+  return [...new Set([...order,...keys(arms)])].filter(k=>arms[k]);
+};
+function swapMap() {
+  const selected=opts.pair.split("_vs_");
+  const sources=[["B","基准","B","B"],["R","更换选角","S","B"],["O","保留选角","B","S"],["S","完整候选","S","S"]];
+  return `<div class="sourcegrid">${sources.map(([id,label,role,rest])=>`<div class="${selected.includes(id)?"focus":""}">
+      <b>${code(id)}　${label}</b><p>选角 <strong>${role}</strong>　其余 <strong>${rest}</strong></p>
+    </div>`).join("")}</div>`;
+}
 const svgText = (x,y,t,size=15,color=colors.ink,weight=400,anchor="start") =>
   `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" font-weight="${weight}" text-anchor="${anchor}">${esc(t)}</text>`;
 const line = (x,y,x2,y2,c=colors.grid,w=1,dash="") =>
@@ -490,9 +557,12 @@ function placementFigure(source) {
 }
 function figuresForGroup(source,rows) {
   const n=numberOf(Object.values(source.arms)[0]);
-  const confidenceLabel = {blind:"98.33%",transfer:"99.375%",arena:"97.5%",dev:"Exploratory"}[opts.page];
+  const confidenceLabel = opts.page==="dev"?"Exploratory":opts.page==="blind"?"98.33%":confidence();
   const labels = {
     blind:["Held-out results against random Evolver opponents","matched scenarios per policy"],
+    ablation:["Four-layer policy ablations","matched scenarios per policy, shared with the main evaluation"],
+    swap:["Swapping role selection and other decisions","matched scenarios per policy, shared with the main evaluation"],
+    replacement:["Replacing a randomly sampled Evolver","fresh scenarios with the same three opponents within each pair"],
     transfer:["Transfer across opponent lineups","matched scenarios per policy and lineup"],
     arena:["Direct four-player competition","games per policy, resampled in four-game rotation blocks"],
     dev:["Development-set policy screening","matched scenarios per policy, for model selection only"]
@@ -507,8 +577,29 @@ function figuresForGroup(source,rows) {
   } else if(rows.length) parts.push(forest(rows,true));
   const noteLabels={blind:"S = selected model, B = previous candidate, N = N09_P, D = earlier baseline",
     arena:"S = selected model, B = previous candidate, N = N09_P, E = Evolver",
+    ablation:"The eight contrasts use the same tables and a Bonferroni correction.",
+    swap:"B = previous policy. S = selected policy. All four variants share the same initial tables.",
+    replacement:"S = selected policy. E = a random Evolver in the same focal seat.",
     dev:"B = previous candidate. Candidate labels identify individual training runs.",
     transfer:"S = selected model, B = previous candidate, N = N09_P"};
+  if(opts.page==="swap") {
+    parts.push({h:37,content:svgText(0,24,"R uses S only for role selection. O uses B only for role selection. All other decisions use the opposite policy.",17)});
+  }
+  if(opts.page==="ablation") {
+    const lines=[
+      "Plain changes the data and training recipe and omits PPO. Public adds visible features. Repeat uses a new seed.",
+      "Elite reweights examples by teacher rank. P64 and P256 are PPO checkpoints after 64 and 256 games.",
+      "Pair uses paired preferences. Distill uses three teachers and six more training epochs."
+    ];
+    parts.push({h:82,content:lines.map((s,i)=>svgText(0,20+i*27,s,16)).join("")});
+  }
+  const teacher=source.comparisons?.S_vs_E;
+  const interval=teacher?.first_ci_descriptive;
+  if(opts.page==="replacement"&&interval?.length===2&&interval.every(finite)) {
+    const lo=signed(100*interval[0],2), hi=signed(100*interval[1],2);
+    parts.push({h:67,content:svgText(0,21,"First-place share difference (S minus E)",19,colors.ink,700)
+      +svgText(0,52,`${signed(100*teacher.first_gain,2)} percentage points. Descriptive 95% paired interval [${lo}, ${hi}] percentage points.`,17)});
+  }
   if(opts.page!=="transfer"||!parts.length) parts.push(placementFigure(source));
   const sub=`${n??"—"} ${unit}.  ${confidenceLabel} paired bootstrap intervals.`;
   return publication(title,sub,parts,"Gain = reference rank minus challenger rank.  "+noteLabels[opts.page]);
@@ -541,12 +632,20 @@ function comparisonDetail(source,pairs) {
   const lines=comparison.outcomes||[];
   const [a,b]=opts.pair.split("_vs_");
   const seat=comparison.gain_by_seat||[];
+  const design=designs[opts.page]?.[opts.pair];
+  const firstInterval=comparison.first_ci_descriptive;
+  const descriptive=opts.page==="replacement" && firstInterval?.length===2 && firstInterval.every(finite)
+    ? `<div class="sharenote">首位份额差的描述性 95% 区间
+       <b>[${firstInterval.map(v=>signed(100*v,2)).join(", ")}] 个百分点</b>
+       差值为 S 减 E。复验门槛只用于平均名次。
+       </div>` : "";
   const formal=opts.page!=="dev";
   const outcomes=opts.page==="arena"?"轮换组平均名次":"逐桌名次";
   const gate=typeof comparison.expand==="boolean"&&formal?
     tick(comparison.expand?"":"muted",comparison.expand?"达到复验门槛":"未达到复验门槛"):"";
   return `<div class="spread hd"><h2>${outcomes}</h2>${gate}</div>
     <div class="flex picker"><span class="small">配对</span>${select("pair",pairs.map(k=>[k,pairName(k)]),opts.pair,"查看配对")}</div>
+    ${design?`<div class="context"><b>${esc(design[0])}</b>${esc(design[1])}</div>`:""}
     <p class="small">${esc(a)} 相对 ${esc(b)}，共 ${count(sum(lines))} 组</p>
     ${bar(lines,outcomeColors,true)}
     <div class="outcomes">${["改善","持平","退步"].map((t,i)=>`<div><small>${dot(outcomeColors[i])} ${t}</small><b>${count(lines[i])}</b></div>`).join("")}</div>
@@ -554,6 +653,7 @@ function comparisonDetail(source,pairs) {
      ${seat.map((g,i)=>`<div><small>席 ${i}</small><b class="${cmpColor(g)}">${signed(g)}</b></div>`).join("")}</div>`:""}
     ${finite(comparison.first_gain)?`<div class="spread byline"><span class="small">首位份额差</span><b class="${cmpColor(comparison.first_gain)}">${points(comparison.first_gain)}</b></div>
       <div class="spread"><span class="small">平均得分差</span><b class="${cmpColor(comparison.vp_gain)}">${signed(comparison.vp_gain,2)} VP</b></div>`:""}
+    ${descriptive}
     ${opts.page==="blind"&&opts.pair==="S_vs_B"&&scenarioList.length?`<div class="byline"><button class="link flex" data-control="page" data-value="cases">逐桌查看 S 与 B 的选择 ${icon("arrow")}</button></div>`:""}
     ${opts.page==="arena"?'<p class="small byline">每组比较四局的平均名次。下方首位份额和平均名次按单局汇总。</p>':""}`;
 }
@@ -563,7 +663,7 @@ function armTable(source) {
   const show=opts.seat!=="all"&&seatEnabled;
   const metricTable = ids.map(k=>[k,show?source.arms[k].by_seat[+opts.seat]:source.arms[k]]);
   const filter=seatEnabled?control("seat",[["all","全部"],...Array.from({length:4},(_,i)=>[String(i),"席 "+i])],opts.seat):"";
-  const lead=opts.page==="dev"?DATA.winner:"S";
+  const lead=["dev","ablation"].includes(opts.page)?DATA.winner:"S";
   return `<section class="panel">${panelHead("策略成绩","首位份额按并列人数平分。相对 VP 为自身得分减去三家平均分。",filter)}
     <div class="spread">${legend(["第一","第二","第三","第四"],rankColors)}<small>名次分布按局数标注</small></div>
     <div class="tablebox"><table aria-label="策略成绩">
@@ -599,21 +699,50 @@ function scoreboard() {
     const r=g.arms[a];
     [r,...(r.by_seat||[])].forEach((d,i)=>csvRows.push([name,a,model(a),i?i-1:"all",numberOf(d),d.rank,d.first,d.vp,d.margin,...(d.ranks||[])]));
   }
+  // Append one paired summary per contrast on the new pages. Shares remain fractions in CSV.
+  if(designs[opts.page]) {
+    const extra=["reference","rank_gain","rank_ci_level","rank_ci_low","rank_ci_high","better","same","worse",
+      "first_share_gain","descriptive_first_ci_level","descriptive_first_ci_low","descriptive_first_ci_high",
+      "vp_gain","margin_gain","meets_rank_criterion"];
+    csvRows.forEach((r,i)=>r.push(...(i===0?extra:extra.map(()=>""))));
+    for(const r of rows) {
+      const [a,b]=r.id.split("_vs_");
+      const ci=r.first_ci_descriptive;
+      const confidenceLevel={ablation:.99375,swap:.9875,replacement:.95}[opts.page];
+      csvRows.push([opts.page,a,model(a),"paired",sum(r.outcomes),...Array(8).fill(""),
+        b,r.gain,confidenceLevel,r.ci?.[0],r.ci?.[1],...r.outcomes,r.first_gain,
+        ci?.length===2 ? .95 : "",ci?.[0],ci?.[1],r.vp_gain,r.margin_gain,r.expand]);
+    }
+  }
   const formal=opts.page!=="dev";
   const chart=forest(rows,false,opts.pair);
   const subtitle=formal?confidence()+" 配对区间，圆点为平均改善":"候选与参照的探索性配对区间";
   const foot=formal?"平均改善至少 0.10 名且区间下界严格大于 0，才达到复验门槛。":"仅用于开发筛选，独立留出组另行评测。";
   const detail=opts.page==="transfer"?"下载英文图可对照所有已完成的阵容。":"选择图中任一行可查看对应的配对明细。";
-  return tabs+groupCards(source)+`${pairs.length?`<div class="grid pair">
+  return tabs+groupCards(source)+(opts.page==="swap"?swapMap():"")+`${pairs.length?`<div class="grid pair">
     <section class="panel">${panelHead("配对名次改善",subtitle)}
       <div class="chart">${svg(chart.w,chart.h,chart.content,"各项对照的名次改善及区间")}</div>
       <p class="note">改善量等于参照平均名次减去待测平均名次。${detail}</p>
       <div class="byline">${note(foot)}</div>
     </section>
     <section class="panel">${comparisonDetail(source,pairs)}</section>
-  </div>`:""}${armTable(source)}`;
+  </div>`:""}${armTable(source)}${replicationPanel()}`;
 }
 
+function replicationPanel() {
+  if(opts.page!=="replacement" || !DATA.confirmation) return "";
+  const comparison=DATA.confirmation.comparisons.P256_vs_S;
+  const a=DATA.confirmation.arms.P256, ref=DATA.confirmation.arms.S;
+  csvRows.push(["ppo_replication","P256",model("P256"),"all",a.n,a.rank,a.first,a.vp,a.margin,...a.ranks,
+    "S",comparison.gain,.95,...comparison.ci,...comparison.outcomes,comparison.first_gain,"","","",
+    comparison.vp_gain,comparison.margin_gain,comparison.expand]);
+  return `<section class="panel byline">
+    ${panelHead("独立复验 · 继续训练 256 局 PPO","由 256 组消融提出问题。在查看这批新场景的成绩前固定比较，复用上表 S 的对局。")}
+    <div class="tablebox"><table aria-label="PPO 复验"><thead><tr><th>策略</th><th>组数</th><th>平均名次 ↓</th><th>首位份额</th><th>平均 VP</th></tr></thead>
+    <tbody>${[["S",ref],["P256",a]].map(([k,v])=>`<tr><td>${nameTag(k)}</td><td>${count(v.n)}</td><td>${f(v.rank,3)}</td><td>${percent(v.first,2)}</td><td>${f(v.vp,2)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="note byline">P256 相对 S 的平均名次改善为 ${signed(comparison.gain,3)}，95% 配对区间为 [${f(comparison.ci[0],3)}, ${f(comparison.ci[1],3)}]。${comparison.expand?"达到":"未达到"}预设的实用改善门槛。S 仍为开发组选出的候选。</p>
+  </section>`;
+}
 
 const bcMetrics = {
   dev_ce:["验证交叉熵","Validation cross-entropy"],
@@ -876,7 +1005,7 @@ function showCase(index) {
     <span class="small">${pos+1} / ${filtered.length}</span>
     <button data-control="step" data-value="1" aria-label="下一场景" class="iconbtn" ${pos===filtered.length-1?"disabled":""}>${icon("next")}</button></div>`;
   byId("detail").innerHTML=`<div class="spread"><div class="row"><h2>场景 ${indexLabel(c)} · 席 ${c.seat}</h2>${badge}</div>${pager}</div>
-    <p class="seed">游戏种子 <code>${esc(c.seed)}</code>　对手策略行 <code>${esc((c.rows||[]).join(" / "))}</code></p>
+    <p class="seed">游戏种子 <code>${esc(c.seed)}</code>　对手策略行（按绝对席位升序） <code>${[0,1,2,3].filter(seat=>seat!==c.seat).map((seat,i)=>`席 ${seat} → ${esc(c.rows?.[i])}`).join("　")}</code></p>
     <div class="subline"></div>
     <h3>首次选择分歧${d?`　·　第 ${esc(d.round)} 轮　${esc(d.kind)}`:""}</h3>
     ${d?`<div class="choice"><div class="old">${code("B")} <small>原候选</small><b>${esc(d.old)}</b></div>
@@ -940,7 +1069,7 @@ function render() {
   const active=document.querySelector('.nav [aria-current="page"]');
   const nav=byId("nav");
   if(active.offsetLeft< nav.scrollLeft || active.offsetLeft+active.offsetWidth>nav.scrollLeft+nav.clientWidth)
-    nav.scrollLeft=active.offsetLeft-nav.offsetLeft-12;
+    nav.scrollLeft=active.offsetLeft-(nav.clientWidth-active.offsetWidth)/2;
   const content=opts.page==="learning"?learning():opts.page==="cases"?casesView():scoreboard();
   main.innerHTML=heading()+content;
   if(opts.page==="cases" && scenarioList.length) refreshCases();

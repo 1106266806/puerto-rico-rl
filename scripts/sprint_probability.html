@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>胜率预测与决策干预 · Puerto Rico</title>
+<style>
+:root{--bg:#f4f2e9;--ink:#153b33;--teal:#006657;--pale:#e7f2eb;--warm:#ab461c;--grey:#536961;--paper:#fffef9;--line:#d9ded3;--blue:#396387}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI",Arial,"Microsoft YaHei",sans-serif;margin:0;font-variant-numeric:tabular-nums}
+main,nav{width:min(1180px,94%);margin:auto}
+nav,header,.bar,.spread,.choices{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{padding:21px 0;border-bottom:1px solid #cbd5c7}
+nav a{font-weight:650;color:var(--teal);text-decoration:none}
+header{padding:34px 0 18px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,3.2vw,39px);letter-spacing:-.04em;margin:3px 0}
+h2{font-size:19px;letter-spacing:-.02em}
+h3{font-size:16px}
+p,small,.note{color:var(--grey)}
+small,.note{font-size:13px;line-height:1.7}
+.eyebrow{font:700 11px/1.5 "Segoe UI",sans-serif;color:var(--teal);letter-spacing:.17em}
+button,a,.tag{border-radius:9px;font:600 14px/1.45 "Segoe UI","Microsoft YaHei",sans-serif}
+button{background:none;border:1px solid #cbd7ca;color:var(--ink);padding:9px 15px;cursor:pointer}
+button:hover{background:var(--pale)}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+:focus-visible{outline:3px solid #d98341;outline-offset:2px}
+.tag{padding:5px 9px;background:var(--pale);color:var(--teal);font-size:12px}
+.choices{justify-content:flex-start;gap:6px}
+.bar{padding:10px 0 18px}
+.row,.cards{display:grid;gap:16px;margin-bottom:16px}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.row{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.panel{background:var(--paper);border-radius:17px;padding:22px 24px;min-width:0;border:1px solid var(--line);box-shadow:0 4px 14px #14291304}
+section.panel{margin-bottom:16px}
+.kpi{font-size:clamp(25px,2.5vw,34px);font-weight:700;letter-spacing:-.04em;margin:2px 0 2px}
+.kpi span{font-size:16px;letter-spacing:0}
+.kpi .after{font-size:inherit;color:var(--teal);letter-spacing:inherit}
+.accent{color:var(--teal)}
+.warm{color:var(--warm)}
+.scroll{overflow-x:auto;margin:12px 0 6px}
+table{border-collapse:collapse;white-space:nowrap;font-size:14px;width:100%}
+th,td{padding:10px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--grey);font-weight:500;font-size:13px;background:#f5f6f0}
+tbody tr:last-child td{border-bottom:none}
+tbody tr.em td{background:var(--pale);font-weight:650}
+svg{display:block;font-family:inherit;overflow:visible;width:100%;height:auto}
+.axis{font-size:12px;fill:var(--grey)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;line-height:1.8}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+.reading{padding:10px 14px;background:#f5f6ef;border-radius:9px;color:var(--ink);font-size:14px;margin:10px 0}
+details{padding:12px 0}
+summary{cursor:pointer;font-size:14px;color:var(--teal);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--teal)}
+footer{padding:8px 0 36px}
+a{color:var(--teal)}
+.pct{display:flex;background:#e0e2d9;width:100%;height:10px;overflow:hidden;border-radius:9px}
+.pct span{height:100%}
+.stack{display:flex;flex-direction:column;gap:14px}
+@media(max-width:830px){.row{grid-template-columns:1fr}.panel{padding:18px}.cards{grid-template-columns:1fr 1fr}.cards .panel:last-child{grid-column:1/-1}header{padding-top:22px}.row,.cards{gap:10px}.note,small{font-size:13px}}
+@media(max-width:560px){.cards{grid-template-columns:1fr}.cards .panel{padding:12px 17px}.kpi{font-size:27px}button{padding:8px 10px}nav{padding:14px 0}.scroll{margin-right:-10px}.panel{border-radius:13px;padding:16px}h2{font-size:17px}}
+@media print{nav,.bar,.choices,button,footer{display:none}.panel{break-inside:avoid}body{background:white}main{width:100%}.scroll{overflow:visible}td,th{padding:6px}.row{display:block}.row>.panel{margin-bottom:12px}}
+</style>
+</head>
+<body>
+<nav><a href="report303_dashboard.html">← 返回整局对照</a><div class="choices" id="nav"></div></nav>
+<main>
+<header><div><div class="eyebrow" id="kicker"></div><h1 id="heading"></h1><p id="sub"></p></div><button id="download">导出当前数据 CSV</button></header>
+<div id="content"></div>
+<footer class="note">Puerto Rico · 四人基础版　/　实验 303　·　离线数据快照　　<a href="report303_results.json">原始统计 JSON</a></footer>
+</main>
+<script>
+"use strict";
+const D = __PROBABILITY_DATA__;
+const $=id=>document.getElementById(id);
+const keys=["constant","logistic","mlp"];
+const titles={constant:"固定 25%",logistic:"逻辑回归",mlp:"神经网络"};
+const inks={constant:"#839188",logistic:"#ad5025",mlp:"#006657"};
+const tabs={chance:"胜率预测",pair:"单次改选",mill:"首次建造"};
+let page=Object.hasOwn(tabs,location.hash.slice(1))?location.hash.slice(1):"chance",scope="S",example=0,subset="all",csv=[];
+const f=(v,n=3)=>typeof v==="number"&&Number.isFinite(v)?v.toFixed(n):"—";
+const pct=(v,n=2)=>f(v*100,n)+"%";
+const plus=(x,n=3)=>(x>0?"+":"")+f(x,n);
+const n=x=>Number(x).toLocaleString("en-US");
+const band=c=>"["+f(c[0])+", "+f(c[1])+"]";
+const act=(v,label,target,current)=>'<button aria-pressed="'+(current===v)+'" data-key="'+target+'" data-value="'+v+'">'+label+'</button>';
+const card=(label,amount,note)=>'<div class="panel"><small>'+label+'</small><div class="kpi">'+amount+'</div><p class="note">'+note+'</p></div>';
+const dot=(text,color)=>'<span><i class="dot" style="background:'+color+'"></i>'+text+'</span>';
+const legend='<div class="legend note">'+keys.map(k=>dot(titles[k],inks[k])).join("")+'</div>';
+function table(columns,rows,focus=-1){
+ return '<div class="scroll"><table><thead><tr>'+columns.map(c=>'<th>'+c+'</th>').join("")+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr'+(i===focus?' class="em"':'')+'>'+r.map(c=>'<td>'+c+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+}
+function title(key,h,sub){
+ $("kicker").textContent=key;$("heading").textContent=h;$("sub").textContent=sub;
+}
+function plot(metrics){
+ let a='<svg viewBox="0 0 400 336" role="img" aria-label="横轴预测，纵轴实际首位份额。对角线代表完全校准。">';
+ const x=p=>48+321*p,y=p=>286-249*p;
+ a+='<text x="48" y="18" class="axis">实际首位份额</text>';
+ for(const p of [0,.25,.5,.75,1]){
+ a+='<path d="M48 '+y(p)+'H369 M'+x(p)+' 37V286" stroke="#dce1d8" fill="none"/><text x="39" y="'+(y(p)+4)+'" text-anchor="end" class="axis">'+pct(p,0)+'</text><text x="'+x(p)+'" y="305" text-anchor="middle" class="axis">'+pct(p,0)+'</text>';
+ }
+ a+='<path d="M48 286L369 37" stroke="#8f9e96" stroke-width="1.5" stroke-dasharray="5 4"/><text class="axis" x="368" y="329" text-anchor="end">平均预测概率</text>';
+ for(const k of keys){
+  const bins=metrics[k].bins.filter(b=>b.n>0);
+  a+='<polyline fill="none" stroke="'+inks[k]+'" stroke-width="1.6" opacity=".72" points="'+bins.map(b=>x(b.predicted)+","+y(b.observed)).join(" ")+'"/>';
+  for(const b of bins){
+   a+='<circle cx="'+x(b.predicted)+'" cy="'+y(b.observed)+'" r="'+(2.7+Math.min(4,Math.sqrt(b.n/metrics[k].n)*6))+'" fill="'+inks[k]+'" stroke="#fffef9" stroke-width="1.2"><title>'+titles[k]+' · '+n(b.n)+' 次，预测 '+pct(b.predicted)+'，实际 '+pct(b.observed)+'</title></circle>';
+  }
+ }
+ return a+"</svg>";
+}
+function trace(){
+ const g=D.forecast.arms[scope].examples[example],rows=g.rounds;
+ const x=i=>42+579*i/(rows.length-1),y=p=>211-188*p;
+ let a='<svg viewBox="0 0 650 247" role="img" aria-label="选角前预测轨迹">';
+ for(const p of [0,.25,.5,.75,1])a+='<path d="M42 '+y(p)+'H621" stroke="#d9ded3"/><text class="axis" x="33" y="'+(y(p)+4)+'" text-anchor="end">'+pct(p,0)+'</text>';
+ rows.forEach((r,i)=>{if(!(i%2))a+='<text class="axis" x="'+x(i)+'" y="231" text-anchor="middle">'+r.round+'</text>'});
+ for(const k of keys){
+ a+='<polyline stroke-width="'+(k==="mlp"?3:2)+'" stroke="'+inks[k]+'" fill="none" points="'+rows.map((r,i)=>x(i)+","+y(r[k])).join(" ")+'"/>';
+ for(const [i,r]of rows.entries())a+='<circle fill="'+inks[k]+'" cx="'+x(i)+'" cy="'+y(r[k])+'" r="3"><title>第 '+r.round+' 轮 · '+titles[k]+' '+pct(r[k])+'</title></circle>';
+ }
+ a+='<line id="cursor" x1="42" x2="42" y1="20" y2="211" stroke="#153b33" stroke-dasharray="3 4"/></svg>';
+ $("roundplot").innerHTML=a;
+ const slider=$("slider");slider.max=rows.length-1;slider.value=Math.floor(rows.length/2);
+ slider.oninput=()=>{const idx=Number(slider.value),r=rows[idx];for(const at of ["x1","x2"])$("cursor").setAttribute(at,x(idx));$("now").textContent="第 "+r.round+" 轮　"+keys.map(k=>titles[k]+" "+pct(r[k])).join("　")};
+ slider.oninput();
+ $("terminal").textContent="席 "+g.seat+"　终局首位份额 "+pct(g.first_share,1);
+}
+function forecast(){
+ title("01   /   PROBABILITY","选角之前，模型有多大机会拿第一？","按每次选角前可见的棋盘状态预测终局首位份额。预测器独立运行，不参与行动选择。");
+ const data=scope==="E"?D.calibration:D.forecast.arms[scope],overall=data.metrics.overall,net=overall.mlp;
+ const tables=scope==="E"?192:256, cmp=data.comparisons;
+ const opts={S:"新模型 Elite",B:"上轮模型 B",E:"四名随机 Evolver"};
+ const bands=["1-4","5-8","9-12","13+"];
+ csv=[["population","scope","model","n","brier","log_loss","ece","mean_prediction","mean_outcome"]];
+ for(const b of ["overall",...bands])for(const k of keys){const a=b==="overall"?overall[k]:data.metrics.round_band[b][k];csv.push([scope,b,k,a.n,a.brier,a.logloss,a.ece,a.predicted,a.observed])}
+ let out='<div class="bar"><div class="choices">'+Object.keys(opts).map(k=>act(k,opts[k],"scope",scope)).join("")+'</div><span class="tag">'+(scope==="E"?"独立测试 · 四席均计入":"探索性迁移 · 仅计焦点玩家")+'</span></div>';
+ out+='<div class="cards">'+card("选角前的预测",n(net.n)+' <span>次</span>',tables+' 局 · 每次选择等权')+card("神经网络平均预测",pct(net.predicted),"这些选择对应的实际首位份额为 "+pct(net.observed))+card("Brier 平方误差",f(net.brier,4),"固定猜 25% 时为 "+f(overall.constant.brier,4)+"，数值越低越好")+'</div>';
+ out+='<div class="row"><div class="panel"><h2>概率校准</h2><p class="note">虚线表示预测值与实际份额相等。每点为一个非空分桶。</p>'+plot(overall)+legend+'</div>';
+ out+='<div class="panel"><h2>三种预测器</h2><p class="note">均使用同一批选角，误差越小越好。ECE 衡量十个等宽概率区间的平均校准偏差。</p>'+table(["方法","Brier","对数损失","ECE"],keys.map(k=>[titles[k],f(overall[k].brier,4),f(overall[k].logloss,4),pct(overall[k].ece)]),2);
+ out+='<hr><h3>整局配对后的误差降低量</h3><p class="note">基准的 Brier 减去神经网络的 Brier。10,000 次整桌重采样。</p>';
+ out+=table(["对照","降低量","97.5% 区间"],["constant","logistic"].map(k=>{const c=cmp["mlp_vs_"+k];return [titles[k],plus(c.gain,4),band(c.ci)]}));
+ out+='<p class="note">'+(cmp.mlp_vs_logistic.ci[0]>0?"本组中，加入冻结策略表征的小型网络比逻辑回归预测更准。":"与逻辑回归的差值区间包含零，尚不能确认加入策略表征能改善本组预测。")+'</p></div></div>';
+ out+='<section class="panel"><h2>按轮次查看 Brier 误差</h2>'+table(["轮次","选择次数","固定 25%","逻辑回归","神经网络","平均预测","实际份额"],bands.map(b=>{const v=data.metrics.round_band[b];return [b,n(v.mlp.n),...keys.map(k=>f(v[k].brier,4)),pct(v.mlp.predicted),pct(v.mlp.observed)]}))+'<p class="note">每次选角等权使较长对局贡献更多预测。整局对照表按每局等权，两处首位份额可能不同。</p></section>';
+ if(scope!=="E")out+='<section class="panel"><div class="spread"><h2>逐轮回看</h2><div class="choices">'+[0,1].map(i=>act(String(i),"场景 "+i,"example",String(example))).join("")+'</div></div><p class="note">固定展示 0、1 号场景。拖动滑块查看各轮的预测，终局结果只用于核对。</p><div class="row" style="grid-template-columns:1fr;margin:0"><div style="width:100%;max-width:760px;margin:auto"><div id="roundplot"></div><input id="slider" aria-label="查看轮次" type="range" min="0"><div class="reading" id="now"></div><div class="spread">'+legend+'<b id="terminal"></b></div></div></div></section>';
+ out+='<p class="note">概率头用 640 局四教师自战拟合，128 局选轮，另用 192 局独立检验。冻结的 Public 网络在学习模仿时见过前 768 局。逻辑回归使用 62 个公开棋盘与自身特征，神经网络另加 64 维冻结表征。预测表现不代表对真人也准确。</p><hr>';
+ $("content").innerHTML=out;if(scope!=="E")trace();
+}
+const domains={choose_role:"选角",choose_building_or_pass:"建造",choose_plantation_or_quarry:"选地",choose_shipment:"装船"};
+function pair(){
+ title("02   /   DECISION PAIRS","只改一次选择，名次会变吗？","固定同一开局、同三名随机对手和决策前局面。把原模型的最高分动作换成不同的次高分动作，随后恢复 Elite。");
+ const d=D.intervention,v=subset==="all"?d:d.splits[subset],r=v.overall;
+ const sets={all:"全部场景",train:"偏好训练组",valid:"偏好验证组"};
+ let out='<div class="bar"><div class="choices">'+Object.keys(sets).map(k=>act(k,sets[k],"subset",subset)).join("")+'</div><span class="tag">'+r.n+' 个配对场景 · '+n(r.n*2)+' 局</span></div>';
+ out+='<div class="cards">'+card("改选后名次提高",n(r.improved)+' <span>组</span>',pct(r.improved/r.n,1)+" 的场景")+card("名次不变",n(r.same)+' <span>组</span>',pct(r.same/r.n,1)+" 的场景")+card("改选后名次下降",n(r.worse)+' <span>组</span>',pct(r.worse/r.n,1)+" 的场景")+'</div>';
+ const rows=[["overall",r],...Object.keys(domains).map(k=>[k,v.by_kind[k]])];
+ csv=[["subset","kind","n","improved","same","worse","rank_gain","ci_low","ci_high","first_gain","vp_gain"],...rows.map(([k,o])=>[subset,k,o.n,o.improved,o.same,o.worse,o.gain.rank,...o.rank_ci,o.gain.first,o.gain.vp])];
+ out+='<section class="panel"><div class="spread"><h2>整局名次的变化</h2><div class="legend note">'+dot("提高","#006657")+dot("持平","#bfc9bf")+dot("下降","#ae491e")+'</div></div>';
+ out+=table(["干预类型","配对数","提高 / 持平 / 下降","平均改善","探索性 95% 区间","VP 变化"],rows.map(([k,o])=>[domains[k]||"全部",o.n,'<div style="min-width:148px;text-align:left">'+[o.improved,o.same,o.worse].join(" / ")+'<div class="pct" style="margin-top:5px">'+[o.improved,o.same,o.worse].map((m,i)=>'<span style="width:'+pct(m/o.n,4)+';background:'+["#006657","#bfc9bf","#ae491e"][i]+'"></span>').join("")+'</div></div>',plus(o.gain.rank),band(o.rank_ci),plus(o.gain.vp,2)]),0);
+ out+='<p class="note">正数表示改选后名次更靠前。按座位和预定干预类型分层，10,000 次整组重采样，未进行多重校正。干预机会优先取模型评分接近的选择。</p></section>';
+ out+='<div class="row"><div class="panel"><h2>后续局面也会改变</h2><div class="kpi">'+n(r.suffix_changed)+' <span>/ '+n(r.n)+' 组</span></div><p>改选后，后续动作序列也发生变化。结局包含其他玩家的响应。</p><hr><p class="note">对照只改变一个动作。这些效果不能外推为每次都改选，或改用其他后续策略的收益。</p></div>';
+ out+='<div class="panel"><h2>终局表现</h2>'+table(["选择","平均名次","首位份额","平均 VP","相对 VP"],["base","alternate"].map((a,i)=>[["最高分","次高分"][i],f(r[a].rank),pct(r[a].first),f(r[a].vp,2),f(r[a].margin,2)]))+'<p class="note">非平局产生有方向的偏好信号。名次持平的目标为 0.5。640 对用于学习，128 对用于选轮。偏好验证集的最优轮次为第 '+d.fit.epoch+' 轮，验证交叉熵为 '+f(d.fit.valid_bce,5)+'，恒定预测 0.5 时为 '+f(d.fit.neutral_bce,5)+'。</p></div></div>';
+ if(subset==="all"){
+  const pass=d.passes.choose_building_or_pass;
+  out+='<section class="panel"><h2>建造时有没有跳过</h2><p class="note">按真正发生的动作转换拆分建造干预。所有合法跳过均保留。</p>'+table(["最高分 → 次高分","组数","提高","持平","下降","平均名次改善"],[["改买另一栋楼","action_to_action"],["买楼 → 跳过","action_to_pass"],["跳过 → 买楼","pass_to_action"]].map(([name,key])=>{const g=pass[key];return [name,g.n,g.improved,g.same,g.worse,plus(g.gain.rank)]}))+'<p class="note">不同转换出现在不同局面，三行之间不构成同一局面的直接对照。首次建造实验另行控制了三个可选分支。</p></section>';
+ }
+ $("content").innerHTML=out;
+}
+function mill(){
+ title("03   /   OPENING DECISIONS","首次建造机会，配套小厂值多少？","前两轮首次建造时，比较与已有农田配套的小靛蓝厂或小糖厂、其他合法楼、以及跳过。");
+ const m=D.mill,p=D.intervention.probe.splits;
+ const labels={M:"配套小厂",A:"其他楼",P:"跳过"};
+ let out='<div class="bar"><span class="tag">探索性诊断 · 锁定模型后追加</span></div>';
+ csv=[["group","arm","n","mean_rank","first_share","vp","margin"]];
+ if(m){
+  const a=m.results.arms,c=m.results.comparisons;
+  out+='<div class="cards">'+Object.keys(labels).map(k=>card(labels[k]+' · 平均名次',f(a[k].rank),"首位份额 "+pct(a[k].first)+"　平均 VP "+f(a[k].vp,2))).join("")+'</div>';
+  out+='<section class="panel"><h2>在同一个选择点比较三个后续分支</h2><p class="note">从单次改选实验中按编号取前 '+m.n+' 个三种行动都合法的场景。每组复用原来的一局，另跑两局。四席样本数依次为 '+m.seats.join("、")+'。</p>';
+  out+=table(["配套小厂相对","名次改善","97.5% 区间","提高 / 持平 / 下降","达到标准"],["A","P"].map(k=>{const g=c["M_vs_"+k];return [labels[k],plus(g.gain),band(g.ci),g.outcomes.join(" / "),g.expand?"是":"否"]}));
+  out+='<p class="note">在各自类别中执行 Elite 打分最高的合法动作，只干预一次。原策略实际选择为配套小厂 '+m.original.M+' 次、其他楼 '+m.original.A+' 次、跳过 '+m.original.P+' 次。正值表示买配套小厂更有利。达标要求改善至少 0.10 名且区间下界高于 0。</p></section>';
+  for(const k of Object.keys(labels))csv.push(["matched",k,m.n,a[k].rank,a[k].first,a[k].vp,a[k].margin]);
+  csv.push([],["comparison","gain","ci_low","ci_high","improved","same","worse","expand"]);
+  for(const k in c){const v=c[k];csv.push([k,v.gain,...v.ci,...v.outcomes,v.expand])}
+ }else out+='<p>未收齐首次建造的干预回执，仅显示教师轨迹中的关联。</p>';
+ out+='<section class="panel"><h2>原始线索来自 768 局四教师自战</h2><p class="note">这里按开局条件分层，比较实际做过和没有做过该选择的不同玩家。只描述关联，无法单凭这张表判断因果。</p>';
+ const cols={mill:"首次建造买配套小厂",tobacco:"已有烟草田后第二次建造买烟厂",craftsman:"第 2 轮有生产机会时选工匠"};
+ out+=table(["机会","前 384 局名次差","后 384 局名次差","后半组 98⅓% 区间"],Object.keys(cols).map(k=>[cols[k],plus(p.discovery[k].rank.gain),plus(p.replication[k].rank.gain),band(p.replication[k].rank.ci)]));
+ out+='<p class="note">首行使用首两轮首次建造能买配套小厂的机会。烟厂和工匠比较均要求首轮已建楼，烟厂限前四轮。只纳入两个选择都有人采取的分层，按重叠权重计算名次差，按整桌重采样。</p></section>';
+ csv.push([],["sample","opportunity","gain","ci_low","ci_high","n_action","n_other"]);
+ for(const label of ["discovery","replication"])for(const k of Object.keys(cols)){const b=p[label][k];csv.push([label,k,b.rank.gain,...b.rank.ci,b.n_action,b.n_other])}
+ $("content").innerHTML=out;
+}
+function show(){
+ $("nav").innerHTML=Object.keys(tabs).map(k=>act(k,tabs[k],"page",page)).join("");
+ ({chance:forecast,pair,mill})[page]();
+}
+document.addEventListener("click",ev=>{
+ const target=ev.target.closest("button[data-key]");if(!target)return;
+ const {key,value}=target.dataset;
+ if(key==="page"){page=value;location.hash=page}
+ if(key==="scope"){scope=value;example=0}
+ if(key==="example")example=Number(value);
+ if(key==="subset")subset=value;
+ show();
+});
+window.addEventListener("hashchange",()=>{if(Object.hasOwn(tabs,location.hash.slice(1))){page=location.hash.slice(1);show()}});
+$("download").onclick=()=>{
+ const raw=csv.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff",raw],{type:"text/csv;charset=utf-8"}));a.download="report303_"+page+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+};
+show();
+</script>
+</body>
+</html>
