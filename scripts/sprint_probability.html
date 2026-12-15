@@ -114,6 +114,14 @@ function plot(metrics){
 }
 function trace(){
  const g=D.forecast.arms[scope].examples[example],rows=g.rounds;
+ const decisions=D.examples?.[scope]?.[example]?.decisions||[];
+ function candidates(round) {
+  const group=decisions.filter(d=>d.round===round);
+  if(!group.length)return "";
+  return '<hr><h3>第 '+round+' 轮的合法选择</h3><p class="note">各行是模型对当前所有合法动作打分后得到的概率分布，最高分行对应实际动作。这些数值不代表该动作的胜率。</p>'+
+   group.map(d=>'<div class="spread" style="margin-top:14px"><b>'+(d.kind==="choose_role"?"选角":"建造")+'</b><span class="tag">第 '+d.step+' 个动作 · '+d.moves.length+' 项可选</span></div>'+
+   table(["动作","相对得分（softmax）","策略概率"],d.moves.map(m=>[m.label+(m.selected?" ✓":""),'<div style="width:100%;min-width:92px;background:#e4e9e2;height:8px;border-radius:4px"><div style="width:'+pct(m.probability,5)+';height:8px;background:'+(m.selected?"#006657":"#90a79e")+';border-radius:4px"></div></div>',m.probability<.00005?"<0.005%":pct(m.probability)]),0)).join("");
+ }
  const x=i=>42+579*i/(rows.length-1),y=p=>211-188*p;
  let a='<svg viewBox="0 0 650 247" role="img" aria-label="选角前预测轨迹">';
  for(const p of [0,.25,.5,.75,1])a+='<path d="M42 '+y(p)+'H621" stroke="#d9ded3"/><text class="axis" x="33" y="'+(y(p)+4)+'" text-anchor="end">'+pct(p,0)+'</text>';
@@ -125,7 +133,8 @@ function trace(){
  a+='<line id="cursor" x1="42" x2="42" y1="20" y2="211" stroke="#153b33" stroke-dasharray="3 4"/></svg>';
  $("roundplot").innerHTML=a;
  const slider=$("slider");slider.max=rows.length-1;slider.value=Math.floor(rows.length/2);
- slider.oninput=()=>{const idx=Number(slider.value),r=rows[idx];for(const at of ["x1","x2"])$("cursor").setAttribute(at,x(idx));$("now").textContent="第 "+r.round+" 轮　"+keys.map(k=>titles[k]+" "+pct(r[k])).join("　")};
+ const detail=document.createElement("div");$("terminal").parentElement.after(detail);
+ slider.oninput=()=>{const idx=Number(slider.value),r=rows[idx];for(const at of ["x1","x2"])$("cursor").setAttribute(at,x(idx));$("now").textContent="第 "+r.round+" 轮　"+keys.map(k=>titles[k]+" "+pct(r[k])).join("　");detail.innerHTML=candidates(r.round)};
  slider.oninput();
  $("terminal").textContent="席 "+g.seat+"　终局首位份额 "+pct(g.first_share,1);
 }

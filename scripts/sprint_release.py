@@ -14,6 +14,7 @@ from xml.etree import ElementTree as ET
 
 import sprint_benchmark as benchmark
 import sprint_core as core
+import sprint_examples as scene
 import sprint_figures as figures
 import sprint_mill as mill
 import sprint_tables as tables
@@ -29,6 +30,7 @@ FILES = list(
         + mill.FILES
         + [
             "scripts/sprint_release.py",
+            "scripts/sprint_examples.py",
             "scripts/sprint_confirmation.py",
             "prompts/prompt245_INDEPENDENT_PPO_REPLICATION.md",
             "scripts/sprint_tables.py",
@@ -258,7 +260,9 @@ def render_pages(d: dict) -> dict:
         )
         if k in d
     }
-    probability = {k: d[k] for k in ("calibration", "forecast", "intervention", "mill") if k in d}
+    probability = {
+        k: d[k] for k in ("calibration", "forecast", "intervention", "mill", "examples") if k in d
+    }
     outputs = {
         "report303_dashboard.html": insert("sprint_dashboard.html", "__SPRINT_DATA__", main),
         "report303_probability.html": insert(
@@ -314,6 +318,7 @@ def archive(files: dict) -> bytes:
 def build() -> dict:
     core.guard(seconds=85)
     d = base()
+    d["examples"] = scene.examples(d["forecast"])
     records = []
     for arm in read("selection")["arms"]:
         for game in read("audit/dev/" + arm)["games"]:
@@ -399,7 +404,7 @@ def build() -> dict:
     d["new_games"] = dict(by_source=budget, total=sum(budget.values()))
     print("distinct trials", d["new_games"], flush=True)
     files = render_pages(d)
-    require(len(files) == 6, "missing viewer or figure")
+    require(len(files) == 9, "missing viewer or figure")
     files.update(
         {
             "report303_results.json": encode(d),

@@ -516,9 +516,197 @@ def _learning(data: Row) -> str:
     return c.finish(y, *notes)
 
 
+def _swaps(data: Row) -> str:
+    c = _Canvas(
+        "Which part of the policy improved full-game play?",
+        "Each row uses the same 256 initial scenarios and three random Evolver opponents.",
+    )
+    arms = data["arms"]
+    c.text(42, 142, "Policy", 19, bold=True)
+    c.text(180, 142, "Role choice", 19, bold=True)
+    c.text(396, 142, "Other actions", 19, bold=True)
+    for x, h in [(735, "Mean rank"), (932, "First share"), (1110, "Mean VP")]:
+        c.text(x, 142, h, 19, INK, "middle", True)
+    for i, (a, r, o) in enumerate(
+        [
+            ("B", "Previous", "Previous"),
+            ("R", "Selected", "Previous"),
+            ("O", "Previous", "Selected"),
+            ("S", "Selected", "Selected"),
+        ]
+    ):
+        y = 183 + 46 * i
+        if i % 2:
+            c.shade(36, y - 30, 1128, 43)
+        d = arms[a]
+        c.text(42, y, a, 21, bold=True)
+        c.text(180, y, r, 19, TEAL if r == "Selected" else SUB)
+        c.text(396, y, o, 19, TEAL if o == "Selected" else SUB)
+        for x, v in [
+            (735, f"{d['rank']:.3f}"),
+            (932, f"{d['first']:.2%}"),
+            (1110, f"{d['vp']:.2f}"),
+        ]:
+            c.text(x, y, v, 19, INK, "middle")
+    c.line(36, 352, 1164, 352, INK)
+    rows = [
+        ("R", "B", "Change only role choice"),
+        ("S", "O", "Change only role choice"),
+        ("O", "B", "Change other actions"),
+        ("S", "R", "Change other actions"),
+    ]
+    pairs = [_pair(data, a, b) for a, b, _ in rows]
+    c.text(42, 393, "Component replaced", 19, bold=True)
+    c.text(620, 393, "Paired rank effect", 19, INK, "middle", True)
+    c.text(1010, 393, "Gain [98.75% CI]", 19, INK, "middle", True)
+    plot = _Forest(c, pairs, 414, 679, 380, 856)
+    for j, ((a, b, desc), pair) in enumerate(zip(rows, pairs, strict=True)):
+        y = 448 + 65 * j
+        c.text(42, y - 3, desc, 20, bold=True)
+        c.text(42, y + 21, f"{a} vs {b}", 17, SUB)
+        plot.row(y, pair, BLUE if j < 2 else TEAL)
+        c.text(1010, y + 6, _interval(pair), 19, INK, "middle")
+    return c.finish(
+        756,
+        "B uses the previous policy. S uses the selected Elite "
+        "checkpoint. Lower mean rank is better.",
+        "Positive gains favor the first policy. Filled markers "
+        "require a gain of at least 0.10 and a lower limit above zero.",
+        "Whiskers show seat-stratified paired intervals using "
+        "20,000 draws with adjustment for four contrasts.",
+    )
+
+
+def _buildings(mill: Row, diag: Row) -> str:
+    n = mill["n"]
+    data = mill["results"]
+    c = _Canvas(
+        "First construction decision with a matching crop",
+        f"Three legal alternatives in {n} matched openings. Only "
+        "the first building action changes.",
+    )
+    c.text(40, 141, "First action", 19, bold=True)
+    for x, label in [
+        (520, "Chosen originally"),
+        (753, "Mean rank"),
+        (946, "First share"),
+        (1100, "Mean VP"),
+    ]:
+        c.text(x, 141, label, 19, INK, "middle", True)
+    for j, (a, name) in enumerate(
+        [("M", "Matching small mill"), ("A", "Best other legal building"), ("P", "Pass")]
+    ):
+        y = 190 + j * 55
+        row = data["arms"][a]
+        if j % 2:
+            c.shade(36, y - 34, 1128, 51)
+        c.text(40, y, a + "    " + name, 20, bold=True)
+        for x, value in [
+            (520, str(mill["original"][a])),
+            (753, f"{row['rank']:.3f}"),
+            (946, f"{row['first']:.2%}"),
+            (1100, f"{row['vp']:.2f}"),
+        ]:
+            c.text(x, y, value, 20, INK, "middle")
+    c.line(36, 337, 1164, 337, INK)
+    c.text(40, 380, "Matched interventions", 21, bold=True)
+    c.text(996, 380, "Gain [97.5% CI]", 19, INK, "middle", True)
+    pairs = [_pair(data, "M", b) for b in ("A", "P")]
+    chart = _Forest(c, pairs, 400, 532, 339, 823)
+    for j, pair in enumerate(pairs):
+        y = 438 + j * 61
+        c.text(40, y + 6, ("Mill vs other building", "Mill vs pass")[j], 19, bold=True)
+        chart.row(y, pair, TEAL)
+        c.text(996, y + 6, _interval(pair), 19, INK, "middle")
+    c.line(36, 608, 1164, 608)
+    c.text(40, 648, "Observational comparison in four-Evolver demonstrations", 21, bold=True)
+    for j, key in enumerate(("discovery", "replication")):
+        effect = diag["probe"]["splits"][key]["mill"]["rank"]
+        c.text(40, 688 + 34 * j, ("First 384 tables", "Next 384 tables")[j], 18, SUB)
+        c.text(393, 688 + 34 * j, "Mill vs all alternatives, including pass", 18, INK)
+        c.text(996, 688 + 34 * j, _interval(effect), 18, INK, "middle")
+    return c.finish(
+        753,
+        "Gains are in finishing places. A positive value favors the "
+        "small indigo or sugar mill matched to an existing field.",
+        "The matched trial resumes Elite after one action. "
+        "Opponents react to the resulting game state.",
+        "Observational intervals are 98.33% descriptive estimates. "
+        "Different policies and situations can confound them.",
+    )
+
+
+def _replication(data: Row) -> str:
+    rows = [("S", "E", "Elite vs random Evolver", data["replacement"])]
+    if data.get("confirmation"):
+        rows.append(("P256", "S", "PPO vs Elite", data["confirmation"]))
+    c = _Canvas(
+        "Independent evaluation against random Evolver opponents",
+        "Each scenario fixes three opponents and replaces the "
+        "fourth player. Lower mean rank is better.",
+    )
+    c.text(40, 142, "Focal player", 19, bold=True)
+    for x, h in [
+        (483, "Games"),
+        (625, "Mean rank"),
+        (784, "First share"),
+        (951, "Mean VP"),
+        (1100, "VP margin"),
+    ]:
+        c.text(x, 142, h, 18, INK, "middle", True)
+    values = {**data["replacement"]["arms"], **data.get("confirmation", {}).get("arms", {})}
+    order = [
+        ("E", "Random Evolver"),
+        ("S", "Elite, selected on development"),
+        ("P256", "Elite + 256 PPO games"),
+    ]
+    for i, (name, label) in enumerate(order):
+        if name not in values:
+            continue
+        y = 193 + 52 * i
+        r = values[name]
+        if i % 2:
+            c.shade(36, y - 34, 1128, 50)
+        c.text(40, y, label, 19, bold=True)
+        for x, v in [
+            (483, f"{r['n']:,}"),
+            (625, f"{r['rank']:.3f}"),
+            (784, f"{r['first']:.2%}"),
+            (951, f"{r['vp']:.2f}"),
+            (1100, f"{r['margin']:+.2f}"),
+        ]:
+            c.text(x, y, v, 19, INK, "middle")
+    c.line(36, 333, 1164, 333, INK)
+    c.text(40, 377, "Registered contrast", 19, bold=True)
+    c.text(610, 377, "Paired rank effect", 19, INK, "middle", True)
+    c.text(1018, 377, "Gain [95% CI]", 19, INK, "middle", True)
+    pairs = [_pair(src, a, b) for a, b, _, src in rows]
+    plot = _Forest(c, pairs, 401, 544, 366, 852)
+    for i, (_, _, label, _) in enumerate(rows):
+        y = 442 + i * 65
+        c.text(40, y + 7, label, 20, bold=True)
+        plot.row(y, pairs[i], TEAL if not i else BLUE)
+        c.text(1018, y + 6, _interval(pairs[i]), 19, INK, "middle")
+    return c.finish(
+        618,
+        "First-place credit is shared in ties. The VP margin "
+        "compares the focal player with the other three players' mean.",
+        "Positive gains favor the first policy. A filled point "
+        "requires a gain of at least 0.10 and a positive lower bound.",
+        "These are separate questions on the same 1,024 fresh "
+        "scenarios. The development winner remains fixed.",
+    )
+
+
 def render(data: Row) -> dict[str, str]:
     """Return standalone SVG strings for supplied result families, with no disk access."""
     figures = {}
+    if data.get("swap"):
+        figures["report303_role_swap.svg"] = _swaps(data["swap"])
+    if data.get("replacement"):
+        figures["report303_replication.svg"] = _replication(data)
+    if data.get("mill") and data.get("intervention"):
+        figures["report303_early_building.svg"] = _buildings(data["mill"], data["intervention"])
     if data.get("ablation"):
         figures["report303_ablation.svg"] = _ablation(data["ablation"])
     if data.get("calibration"):
