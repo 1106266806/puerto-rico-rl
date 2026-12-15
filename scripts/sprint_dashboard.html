@@ -1,0 +1,1051 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>波多黎各 · 四人策略实验</title>
+<style>
+:root {
+  --page:#f4f2e9; --card:#fffef9; --ink:#153b33; --sub:#536961; --line:#d9ded3;
+  --green:#006657; --fern:#cfe6da; --mint:#e7f2eb; --warm:#ae491e; --sand:#f9e7d4;
+  --radius:17px; --small:13px; --shadow:0 3px 5px #052a1f03,0 12px 26px #052a1f04;
+  --numbers:"Segoe UI",Helvetica,Arial,sans-serif;
+}
+* { box-sizing:border-box }
+html { scroll-padding-top:80px; scrollbar-gutter:stable }
+body { margin:0; font:15px/1.55 var(--numbers),"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink); background:var(--page); font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased }
+body,button,input,select { font-family:"Segoe UI",Arial,"PingFang SC","Microsoft YaHei",sans-serif }
+button,select,input { color:inherit; font-size:14px; line-height:1.45; font-variant-numeric:tabular-nums }
+button,select { cursor:pointer }
+button { border:0; background:none; padding:0; font-weight:600 }
+input,select { min-width:0; border:1px solid #cbd4c9; border-radius:9px; padding:9px 11px; background:var(--card) }
+input[type=range] { accent-color:var(--green); padding:0; width:100%; height:24px; cursor:ew-resize }
+button:disabled { opacity:.38; cursor:default }
+button:not(:disabled):hover,select:hover { color:var(--green); background-color:var(--mint) }
+:focus-visible { outline:3px solid #ec863e; outline-offset:3px }
+button:active:not(:disabled) { transform:translateY(1px) }
+h1,h2,h3,p { margin:0 }
+h1 { font-size:clamp(27px,3.1vw,39px); line-height:1.25; letter-spacing:-.035em; font-weight:750 }
+h2 { font-size:19px; line-height:1.4; letter-spacing:-.025em; font-weight:700 }
+h3 { font-size:15px }
+p { color:var(--sub) }
+small,.small,.note { font-size:var(--small); color:var(--sub); font-weight:400; line-height:1.65 }
+strong { font-weight:700 }
+svg { display:block; overflow:visible; max-width:100% }
+i { font-style:normal }
+.wrap { width:min(1232px,calc(100% - 92px)); margin:auto }
+.flex,.spread,.row,.nav,.button,.logo,.title,.badge,.tag,.choice,.iconbtn { display:flex; align-items:center }
+.flex { gap:10px }
+.row { gap:9px; flex-wrap:wrap }
+.spread { gap:16px; flex-wrap:wrap; justify-content:space-between }
+.grow { flex:1; min-width:0 }
+.nowrap { white-space:nowrap }
+.symbol { width:18px; height:18px; flex:none }
+.button,.iconbtn { border-radius:10px; border:1px solid #ccd6c9; background:var(--card);
+  gap:7px; justify-content:center; padding:9px 14px; white-space:nowrap; font-size:13px }
+.iconbtn { width:35px; height:35px; padding:7px; border-radius:9px; flex:none }
+.button.primary { background:var(--ink); color:white; border-color:var(--ink) }
+.button.primary:hover:not(:disabled) { background:var(--green); color:white }
+.link { color:var(--green); border-radius:6px; padding:4px 7px; font-size:13px }
+.top { background:var(--card); border-bottom:1px solid var(--line) }
+.mast { min-height:78px }
+.logo { gap:13px }
+.logo svg { width:41px; height:41px }
+.logo b { font-size:20px; letter-spacing:.02em; line-height:1.3; display:block }
+.logo small,.kicker { display:block; font-family:var(--numbers); color:var(--green);
+  letter-spacing:.14em; font-size:11px; line-height:1.5; font-weight:700 }
+.logo small { color:var(--sub); font-size:10px }
+.navbar { background:#fffef9f8; position:sticky; top:0; z-index:10; border-bottom:1px solid var(--line) }
+.nav { gap:clamp(15px,3.2vw,50px); overflow:auto; scrollbar-width:thin; scrollbar-color:#d3dbd0 transparent }
+.nav button { display:flex; gap:8px; align-items:center; flex:none; color:var(--sub); padding:16px 2px 13px;
+  font-size:15px; border-bottom:3px solid transparent; background:transparent }
+.nav button[aria-current=page] { color:var(--green); border-color:var(--green) }
+.nav button:focus-visible { outline-offset:-4px }
+.nav button:hover { background:transparent }
+main { min-height:68vh; padding:31px 0 22px }
+.title { justify-content:space-between; gap:16px; margin-bottom:23px }
+.title .kicker { margin-bottom:5px }
+.title p { margin-top:7px; font-size:14px }
+.title .art { flex:none; width:206px; opacity:.9 }
+.grid { display:grid; gap:18px; margin:18px 0 }
+.grid>* { min-width:0 }
+.pair { grid-template-columns:minmax(0,1.52fr) minmax(340px,1fr) }
+.even { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.panel { background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  padding:23px 25px; box-shadow:var(--shadow); min-width:0 }
+main>.panel+.panel { margin-top:18px }
+.hd { margin-bottom:15px; align-items:flex-start }
+.hd p { margin-top:4px; font-size:13px }
+.callout { background:var(--mint); border-radius:11px; padding:12px 15px;
+  color:#305b4d; font-size:13px; display:flex; gap:8px; align-items:flex-start }
+.callout .symbol { margin-top:1px }
+footer { color:var(--sub); font-size:12px; border-top:1px solid #cdd4c8; padding:18px 0 30px }
+.metrics { display:grid; grid-template-columns:1.28fr repeat(3,1fr); gap:13px; margin:18px 0 }
+.metric { padding:18px 21px; border:1px solid var(--line); border-radius:15px; background:var(--card); min-width:0 }
+.metric.hero { background:var(--ink); border-color:var(--ink); color:white;
+  background-image:radial-gradient(ellipse at bottom right,#216355,transparent 87%) }
+.metric p,.metric small { font-size:13px; display:block; overflow-wrap:anywhere }
+.metric.hero p,.metric.hero small { color:#cae3d8 }
+.metric strong { display:block; font:650 clamp(26px,2.65vw,36px)/1.18 var(--numbers);
+  letter-spacing:-.035em; margin:8px 0 6px; overflow-wrap:anywhere }
+.metric strong span { font-size:14px; font-weight:500; margin-left:6px; letter-spacing:0 }
+.metric.hero strong { color:#fcf7e9 }
+.badge,.tag { display:inline-flex; gap:4px; font-size:12px; line-height:1.3; font-weight:650;
+  color:var(--green); background:var(--mint); padding:5px 9px; border-radius:30px; white-space:nowrap }
+.badge.muted { background:#eeefe9; color:var(--sub) }
+.badge.orange { background:var(--sand); color:var(--warm) }
+.tag { border-radius:6px; font-family:var(--numbers); padding:4px 7px; font-weight:700; min-width:25px; justify-content:center }
+.stickyname { display:flex; flex-wrap:wrap; gap:7px; align-items:center; color:var(--sub); font-size:13px; margin-top:9px }
+.stickyname>span:not(.tag) { max-width:360px; overflow-wrap:anywhere }
+.tablebox table { font-variant-numeric:tabular-nums }
+.tag.dark { color:#fffdf6; background:var(--green) }
+.byline { padding:12px 0 0; border-top:1px solid var(--line); margin-top:14px }
+.switch { display:inline-flex; padding:3px; border-radius:10px; background:#eef0e9; flex-wrap:wrap; gap:2px }
+.switch button { border-radius:8px; padding:6px 11px; font-size:13px; line-height:1.5; color:var(--sub) }
+.switch button[aria-pressed=true] { background:var(--card); color:var(--green); box-shadow:0 1px 4px #213e3023 }
+.legend { display:flex; gap:7px 15px; flex-wrap:wrap; margin:8px 0; color:var(--sub); font-size:12px }
+.legend span,.legend button { display:inline-flex; align-items:center; gap:6px }
+.dot { display:inline-block; width:10px; height:10px; border-radius:3px; flex:none }
+.positive { color:var(--green) }
+.negative { color:var(--warm) }
+.bar { display:flex; width:100%; min-width:0; background:#eeefe7; border-radius:6px; overflow:hidden; height:14px }
+.bar i { display:flex; height:100%; justify-content:center; align-items:center; font-size:12px;
+  font-weight:650; line-height:1; min-width:0; white-space:nowrap; overflow:hidden }
+.bar.big { height:30px; margin:10px 0 }
+.outcomes { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:4px 0 9px }
+.outcomes b { font:650 23px var(--numbers); display:block }
+.subline { height:1px; background:var(--line); margin:15px 0 }
+.quad { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin-top:11px }
+.quad>div { background:#f4f4ed; text-align:center; border-radius:9px; padding:7px 4px }
+.quad b { display:block; font-size:15px }
+.tablebox { overflow-x:auto; scrollbar-width:thin; margin:0 -1px }
+table { border-collapse:collapse; width:100%; text-align:right; white-space:nowrap; font-size:14px }
+td,th { padding:12px 13px; font-weight:450; vertical-align:middle; border-bottom:1px solid #e3e6de }
+td:first-child,th:first-child { text-align:left; padding-left:6px }
+th { font-size:13px; color:var(--sub); background:#f4f5ef; font-weight:550 }
+tbody tr:last-child td { border-bottom:0 }
+tbody tr.active { background:#edf6f0 }
+tbody tr:hover { background:#f3f6ef }
+td strong { font-size:15px }
+.modelname { display:flex; gap:8px; align-items:center; max-width:320px; white-space:normal }
+.modelname span:last-child { font-weight:550; text-align:left; line-height:1.45; overflow-wrap:anywhere }
+.rankmix { min-width:175px; text-align:left }
+.rankmix .small { font-size:12px }
+.chart { min-width:0; margin:13px 0 9px }
+.chart>svg { display:block; width:100%; height:auto }
+.chart.interactive { cursor:crosshair; touch-action:pan-y }
+.curvecontrols { padding:11px 0; border-top:1px solid var(--line); gap:8px }
+.curvecontrols output { font-weight:700; min-width:69px; font-size:13px }
+.curverows { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.curverows button,.mini { border:1px solid var(--line); padding:11px 13px; border-radius:10px; text-align:left; display:block }
+.curverows button[aria-pressed=true] { background:var(--mint); border-color:#8fc5ac }
+.curverows .dot { margin-right:6px }
+.curverows b,.mini b { font-size:19px; line-height:1.4 }
+.curverows small,.mini small { display:block; font-size:12px }
+.curverows button { font-size:13px }
+.mini { background:#f6f6f0; flex:1; min-width:105px }
+.picker { width:100%; min-width:0; margin-bottom:14px }
+.picker select { flex:1 }
+.muted { color:var(--sub) }
+.empty { display:grid; place-items:center; min-height:100px; text-align:center; padding:25px 16px;
+  font-size:14px; color:var(--sub); border:1px dashed #bdc9bd; border-radius:12px; margin:10px 0 }
+.tabletabs { display:grid; gap:12px; grid-template-columns:repeat(4,minmax(0,1fr)); margin:18px 0 }
+.tabletabs button { padding:16px; text-align:left; border:1px solid var(--line); background:var(--card);
+  border-radius:12px; font-size:15px; font-weight:650 }
+.tabletabs button[aria-pressed=true] { background:var(--mint); border-color:var(--green) }
+.tabletabs small { font-size:12px; display:block; margin-top:5px }
+.casegrid { display:grid; grid-template-columns:minmax(240px, .77fr) minmax(0,2fr); gap:17px; margin:17px 0 }
+.casegrid>* { min-width:0 }
+.casefilters { display:grid; grid-template-columns:minmax(140px,1fr) repeat(3,minmax(122px,.65fr)) auto; align-items:end; gap:11px }
+.casefilters label { min-width:0; display:grid; gap:4px; font-size:13px }
+.casefilters input { width:100% }
+.caselist { overflow:auto; max-height:475px; scrollbar-width:thin; scrollbar-color:#b2c9bb transparent;
+  display:grid; align-content:start; gap:4px; padding:4px }
+.caselist button { width:100%; display:flex; justify-content:space-between; align-items:center; gap:5px;
+  padding:10px; border-radius:9px; border:1px solid transparent; font-size:14px }
+.caselist button[aria-pressed=true] { background:var(--mint); border-color:#83b8a4 }
+.choice { align-items:stretch; gap:13px; margin:15px 0; flex-wrap:wrap }
+.choice>div { flex:1; min-width:170px; padding:16px; background:var(--mint); border-radius:12px; overflow-wrap:anywhere }
+.choice>div.old { background:#f6eee0 }
+.choice b { display:block; margin:6px 0 2px; font-size:18px; line-height:1.5 }
+.choice .old .tag { background:#f1dac4; color:var(--warm) }
+.seed { overflow-wrap:anywhere; font-size:13px; margin-top:8px }
+.seed code { font-size:13px; color:var(--ink) }
+.filtered { margin-top:16px }
+.filtered strong { font-size:17px }
+.visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+@media(max-width:1050px) {
+  .wrap { width:calc(100% - 50px) }
+  .panel { padding:20px 18px }
+  .pair { grid-template-columns:minmax(0,1.36fr) minmax(300px,1fr) }
+  .metric { padding:15px }
+  .casefilters { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .casefilters label:first-child { grid-column:span 2 }
+  .title .art { width:150px }
+}
+@media(max-width:830px) {
+  .wrap { width:calc(100% - 34px) }
+  .pair,.even,.casegrid { grid-template-columns:minmax(0,1fr) }
+  .metrics,.tabletabs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+  .nav { gap:22px }
+  .nav button { font-size:14px; padding:13px 1px 10px }
+  .caselist { display:flex; overflow-x:auto; padding:5px 3px; flex-wrap:nowrap }
+  .caselist button { width:auto; white-space:nowrap; flex:none }
+  .casegrid .panel:first-child { padding:11px 14px }
+  .title .art { display:none }
+  .title { margin-bottom:18px }
+  main { padding-top:24px }
+  .exporttext { display:none }
+  .metric strong { font-size:29px }
+}
+@media(max-width:560px) {
+  :root { --small:12px; --radius:13px }
+  .wrap { width:calc(100% - 26px) }
+  .mast { min-height:66px }
+  .logo { gap:8px }
+  .logo b { font-size:17px }
+  .logo svg { width:33px; height:33px }
+  .logo small { font-size:9px; letter-spacing:.09em }
+  .nav { gap:22px; scrollbar-width:none; padding:0 1px }
+  .nav .symbol { display:none }
+  .grid { gap:13px; margin:13px 0 }
+  .spread { gap:10px }
+  .mast .row { gap:5px }
+  .button { padding:8px 10px; font-size:12px; gap:5px }
+  .button .symbol { width:15px; height:15px }
+  .panel { padding:17px 14px }
+  .metric { padding:13px; border-radius:12px }
+  .metric p,.metric small { font-size:12px }
+  .metric strong { font-size:26px }
+  .metric strong span { margin-left:3px; font-size:12px }
+  .title p { font-size:13px }
+  h2 { font-size:17px }
+  .tabletabs button { padding:12px; font-size:14px }
+  .casefilters { grid-template-columns:1fr 1fr }
+  .caselist { gap:3px }
+  .choice>div { min-width:110px; padding:12px }
+  .choice b { font-size:16px }
+  .choice { gap:8px }
+  .byline { justify-content:flex-start }
+  .tablebox td:first-child,.tablebox th:first-child { position:sticky; left:0; background:var(--card); z-index:1; box-shadow:2px 0 3px #132b2011 }
+  .tablebox th:first-child { background:#f4f5ef }
+  .tablebox tbody tr.active td:first-child { background:#edf6f0 }
+  td,th { padding:10px 8px; font-size:13px }
+  .modelname { max-width:119px; flex-direction:column; gap:4px; align-items:flex-start; font-size:12px }
+  .quad b { font-size:14px }
+  footer .spread { gap:5px }
+  input,select { font-size:16px }
+}
+@media print {
+  @page { size:A4 landscape; margin:12mm }
+  body { background:white }
+  .wrap { width:100% }
+  .navbar,.mast>.row,.title .art,.iconbtn,.link,.casefilters,.caselist,.curvecontrols { display:none }
+  .panel,.metric { box-shadow:none; break-inside:avoid }
+  .tablebox { overflow:visible }
+  .tablebox table { white-space:normal; font-size:11px }
+  body { print-color-adjust:exact; -webkit-print-color-adjust:exact }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap spread mast">
+    <div class="logo">
+      <svg viewBox="0 0 46 46" aria-hidden="true">
+        <rect width="46" height="46" rx="13" fill="#153b33"/>
+        <path d="M22 6V29H7Z" fill="#fff9e8"/>
+        <path d="M25 10L38 29H25Z" fill="#ef9456"/>
+        <path d="M7 32H39L33 38H13Z" fill="#aad8c0"/>
+      </svg>
+      <div><b>波多黎各</b><small>PUERTO RICO · POLICY LAB</small></div>
+    </div>
+    <div class="row">
+      <button class="button" id="csv" title="下载本页数据表" aria-label="下载本页 CSV 数据表"></button>
+      <button class="button primary" id="svg" title="下载本页英文矢量图" aria-label="下载本页英文 SVG 图"></button>
+    </div>
+  </div>
+</header>
+<div class="navbar"><nav class="wrap nav" aria-label="实验视图" id="nav"></nav></div>
+<main class="wrap" id="main"><p class="empty">等待加载实验记录</p></main>
+<footer class="wrap">
+  <div class="spread"><span>Puerto Rico &nbsp; / &nbsp; Basic Game &nbsp; · &nbsp; 4 players</span>
+  <span>本地静态快照　·　不联网　·　原始名次越低越好</span></div>
+</footer>
+<div id="status" role="status" class="visually-hidden"></div>
+<script>
+const DATA = __SPRINT_DATA__;
+
+(() => {
+"use strict";
+const byId = id => document.getElementById(id);
+const main = byId("main");
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+})[c]);
+const finite = value => typeof value === "number" && Number.isFinite(value);
+const f = (value, places=3) => finite(value) ? value.toFixed(places) : "—";
+const signed = (v, places=3) => finite(v) ? (v > 0 ? "+" : "") + f(v, places) : "—";
+const percent = (v, places=1) => finite(v) ? f(v * 100, places) + "%" : "—";
+const points = v => finite(v) ? signed(v * 100, 2) + " 个百分点" : "—";
+const count = v => finite(v) ? v.toLocaleString("en-US") : "—";
+const sum = values => values.reduce((a,b) => a+b, 0);
+const keys = obj => Object.keys(obj || {});
+const cmpColor = v => v>0 ? "positive" : v<0 ? "negative" : "muted";
+const blank = (label="暂无已核验数据") => `<div class="empty">${esc(label)}</div>`;
+const numberOf = arm => arm?.n ?? (Array.isArray(arm?.ranks) ? sum(arm.ranks) : null);
+const model = key => DATA.models?.[key] || key || "—";
+const code = key => `<span class="tag ${key==="S" || key===DATA.winner ? "dark" : ""}">${esc(key)}</span>`;
+const nameTag = key => `<div class="modelname">${code(key)}<span>${esc(model(key))}</span></div>`;
+const tick = (name,label) => `<span class="badge ${name}">${esc(label)}</span>`;
+const option = (key,label,current) => `<option value="${esc(key)}" ${String(key)===String(current)?"selected":""}>${esc(label)}</option>`;
+const select = (id,choices,value,label) =>
+  `<select data-control="${id}" aria-label="${esc(label)}">${choices.map(([key,l])=>option(key,l,value)).join("")}</select>`;
+const control = (id,choices,current) =>
+  `<div class="switch">${choices.map(([k,label])=>`<button data-control="${id}" data-value="${esc(k)}" aria-pressed="${String(current)===String(k)}">${esc(label)}</button>`).join("")}</div>`;
+const panelHead = (t,sub,tool="") =>
+  `<div class="spread hd"><div><h2>${esc(t)}</h2>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${tool}</div>`;
+const kpi = (title, value, unit, foot, hero=false) =>
+  `<div class="metric ${hero?"hero":""}"><p>${esc(title)}</p><strong>${esc(value)}${unit?`<span>${esc(unit)}</span>`:""}</strong><small>${esc(foot)}</small></div>`;
+const colors = { ink:"#153b33", green:"#006657", pale:"#eaf3ec", orange:"#b94c1a", mute:"#566f66", grid:"#d6e0d8" };
+const rankColors = ["#006657","#75b59d","#e7d2ae","#bf5a2d"];
+const outcomeColors = ["#006657","#e0e6dc","#c75b28"];
+const seriesColors = ["#006657","#c35c26","#5b69a3","#99721a","#497a93","#973969"];
+const icons = {
+ blind:"M4 5h16M4 12h16M4 19h16M9 2v6m7 1v6M7 16v6",
+ learning:"M3 4v16h18M6 15l4-6 4 3 6-8",
+ dev:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 17l2 2 5-6",
+ transfer:"M4 6h16m-4-4 4 4-4 4M20 18H4l4-4m-4 4 4 4",
+ arena:"M9 3h6v3H9zM9 18h6v3H9zM3 9h3v6H3zM18 9h3v6h-3zM9 9h6v6H9z",
+ cases:"M4 3h12v17H4zM8 7h5m-5 4h5m-5 4h3M20 6v15",
+ csv:"M4 4h16v16H4zM4 9h16M4 14h16M10 4v16",
+ svg:"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+ prev:"M15 5l-7 7 7 7", next:"M9 5l7 7-7 7",
+ info:"M12 22a10 10 0 1 0 0-20 10 10 0 1 0 0 20m0-11v5m0-9v.3",
+ arrow:"M4 12h16m-6-6 6 6-6 6"
+};
+const icon = name => `<svg class="symbol" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="${icons[name]}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const note = text => `<div class="callout">${icon("info")}<span>${esc(text)}</span></div>`;
+const dot = color => `<i class="dot" style="background:${color}"></i>`;
+const legend = (labels,palette) => `<div class="legend">${labels.map((label,i)=>`<span>${dot(palette[i])}${esc(label)}</span>`).join("")}</div>`;
+function bar(values,palette,big=false) {
+  const total = sum(values);
+  if (!total) return "—";
+  return `<div aria-hidden="true" class="bar ${big?"big":""}">${values.map((v,i)=>`<i style="width:${100*v/total}%;background:${palette[i]};color:${i===1 || (!big&&i===2)?"#153b33":"white"}">${big&&v/total>.13?v:""}</i>`).join("")}</div>`;
+}
+const art = `<svg viewBox="0 0 215 87" class="art" aria-hidden="true">
+ <circle cx="158" cy="26" r="20" fill="#ebb478"/>
+ <path d="M4 66Q23 57 32 61T61 60L83 35 118 60 142 42 159 55 176 50 210 66Z" fill="#d1e1d5"/>
+ <g stroke="#316c58" fill="none" stroke-linejoin="round" stroke-width="1.4">
+ <path d="M3 66h209M14 72h44m7 0h24m10 0h80m13 0h14M33 79h39m8 0h27m19 0h34m8 0h11"/>
+ <path d="M31 61h50l-5 5H37zM39 56h22V25L39 56zm27 0V35l11 21z" fill="#fffdf5"/>
+ <path d="M97 66V49l18-13 18 13v17m-27 0V54h8v12m9-11v4m14 7V48l12-7 13 7v18m-17-12h9m-5 0v12" fill="#f5ebd8"/>
+ <path d="M172 66q10-10 7-31m0 0q-8-2-15 5m15-5q-9-7-15-5m15 5q-3-7 1-14m-1 14q8-9 16-3m-16 3q11 0 12 11"/>
+ </g></svg>`;
+const pages = {
+  blind:["主对照","独立留出对照","HELD-OUT TABLES","每个场景固定起始席位、游戏种子和三位随机 Evolver 的抽样条件。"],
+  learning:["学习曲线","从示范学习到策略更新","LEARNING CURVES","四层 Transformer 使用同一组验证局选择模仿权重。PPO 曲线取自采样对局。"],
+  dev:["开发组","开发组筛选","DEVELOPMENT SET","候选按平均名次排序，同名次依次比较首位份额、相对 VP 和名称。B 仅作参照。"],
+  transfer:["对手迁移","跨阵容对照","OPPONENT TRANSFER","使用锁定的候选策略，在四种独立阵容上测试。每个阵容分别配对。"],
+  arena:["同桌比赛","同桌轮换赛","DIRECT PLAY","S、B、N 与随机 Evolver 同桌。相同游戏种子轮换四次席位，以整组为单位重采样。"],
+  cases:["场景回看","逐桌结果与首次分歧","SCENARIO EXPLORER","相同开局下，比较 S 和 B 首次做出不同选择的位置。名次差取 B 减 S。"]
+};
+const transfers = {
+  T_E:["固定 Evolver","E1973、E1996、E1910","Fixed Evolver"],
+  T_E6:["三位 E6","E6 × 3","Three E6 policies"],
+  T_X:["混合策略","E1973、s0M、Strategic","Mixed opponents"],
+  T_S:["三位 Strategic","Strategic × 3","Three Strategic policies"]
+};
+// Human-readable names only. All statistics come from the injected snapshot.
+const kindLabels = {
+  choose_role:"选角", choose_building_or_pass:"建造或跳过", choose_plantation_or_quarry:"选地或采石场",
+  colonist_allocation:"市长分配", storage_plan:"存货", choose_shipment:"装船",
+  choose_craftsman_production:"生产", choose_craftsman_bonus_good:"额外商品", choose_good_or_pass:"交易或跳过",
+  hacienda_option:"庄园", hospice_option:"Hospice", university_option:"大学", wharf_option:"码头"
+};
+const tables = keys(DATA.transfer).filter(k => DATA.transfer[k]?.arms);
+const scenarioList = (DATA.cases||[]).slice().sort((a,b)=>a.index-b.index);
+const bcKeys = keys(DATA.bc).filter(k => DATA.bc[k]?.history?.length);
+const ppo = (DATA.ppo||[]).slice().sort((a,b)=>a.index-b.index);
+const opts = {
+  page:keys(pages).includes(location.hash.slice(1)) ? location.hash.slice(1) : "blind",
+  seat:"all", pair:"", table:tables.includes("T_E")?"T_E":tables[0],
+  metric:"dev_ce", series:bcKeys.includes(DATA.parent)?DATA.parent:bcKeys[0],
+  epoch:null, update:null, ppoMetric:"mean_reward", current:null,
+  query:"", caseSeat:"all", result:"all", kind:"all"
+};
+let figure=null, csvRows=[], filtered=[];
+function heading() {
+  const [,title,eyebrow,blurb] = pages[opts.page];
+  const candidate=DATA.winner && ["blind","transfer","cases","arena"].includes(opts.page)
+    ? `<div class="stickyname">${code("S")}<span>本轮候选　${esc(DATA.winner)}</span>　${code("B")}<span>${esc(model("B"))}</span></div>` : "";
+  return `<div class="title"><div><div class="kicker">${eyebrow}</div><h1>${title}</h1><p>${blurb}</p>${candidate}</div>${art}</div>`;
+}
+function navigation() {
+  byId("nav").innerHTML = keys(pages).map(k=>`<button data-control="page" data-value="${k}" ${opts.page===k?'aria-current="page"':""}>${icon(k)}${pages[k][0]}</button>`).join("");
+  byId("csv").innerHTML=icon("csv")+'<span><span class="exporttext">数据 </span>CSV</span>';
+  byId("svg").innerHTML=icon("svg")+'<span><span class="exporttext">英文图 </span>SVG</span>';
+}
+const group = () => opts.page==="transfer" ? DATA.transfer?.[opts.table] : DATA[opts.page];
+const pairName = k => String(k).split("_vs_").join(" vs ");
+const pairIds = obj => keys(obj?.comparisons).sort((a,b)=>(a==="S_vs_B"?-1:b==="S_vs_B"?1:0));
+const confidence = () => ({blind:"98⅓%",transfer:"99.375%",arena:"97.5%",dev:"探索性"})[opts.page];
+const armOrder = arms => keys(arms).sort((a,b)=> opts.page==="dev"
+  ? arms[a].rank-arms[b].rank || arms[b].first-arms[a].first || arms[b].margin-arms[a].margin || a.localeCompare(b)
+  : ["S","B","N","D","E"].indexOf(a)-["S","B","N","D","E"].indexOf(b));
+const svgText = (x,y,t,size=15,color=colors.ink,weight=400,anchor="start") =>
+  `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" font-weight="${weight}" text-anchor="${anchor}">${esc(t)}</text>`;
+const line = (x,y,x2,y2,c=colors.grid,w=1,dash="") =>
+  `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${dash?'stroke-dasharray="'+dash+'"':""}/>`;
+const rect = (x,y,w,h,fill,r=0) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" rx="${r}"/>`;
+const circle = (x,y,r,c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+function svg(w,h,content,label) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(label)}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="Segoe UI,Arial,Microsoft YaHei,sans-serif"><title>${esc(label)}</title>${content}</svg>`;
+}
+const shift = (x,y,e) => `<g transform="translate(${x} ${y})">${e}</g>`;
+function publication(title,subtitle,parts,foot) {
+  let y = 108;
+  let body=rect(35,24,6,56,colors.green,2)+svgText(58,45,title,26,colors.ink,700)+svgText(58,75,subtitle,16,colors.mute);
+  for(const part of parts) {
+    body+=shift(40,y,part.content);
+    y+=part.h+26;
+  }
+  body+=line(40,y-5,1060,y-5)+svgText(40,y+24,foot,15,colors.mute);
+  return svg(1100,y+48,rect(0,0,1100,y+48,"white")+body,title);
+}
+
+
+function forest(items, english=false, active="") {
+  // The two-column layout on small laptops offers less plot width than a tablet.
+  const compact = !english && (window.innerWidth<620 || (window.innerWidth>830&&window.innerWidth<1140));
+  const w = english ? 1020 : compact ? 410 : 715;
+  const top = compact ? 39 : 42;
+  const stride = compact ? 71 : english ? 54 : 64;
+  const bottom = top+stride*items.length;
+  const h = bottom+36;
+  const left = compact?18:english?(opts.page==="transfer"?297:224):162;
+  const right = compact?w-18:w-(english?270:218);
+  const max = Math.max(.12,...items.flatMap(x=>[Math.abs(x.gain),...(x.ci||[]).map(Math.abs)]).filter(finite));
+  const quantum = max<.5?.05:max<1?.1:.25;
+  const extent = Math.ceil(max/quantum)*quantum;
+  const scale = v=>left+(right-left)*(v+extent)/(2*extent);
+  let out = svgText(left,19,english?"Favors reference":"参照更好",14,colors.mute,500)
+          + svgText(right,19,english?"Favors challenger":"待测更好",14,colors.mute,500,"end");
+  if(!compact) {
+    out+=svgText(8,19,english?"Comparison":"待测 vs 参照",14,colors.mute,500);
+    out+=svgText(w-8,19,english?"Mean gain   [interval]":"平均改善　[区间]",14,colors.mute,500,"end");
+  }
+  items.forEach((r,i)=>{
+    if(!english && r.id===active) out+=rect(0,top+i*stride,w,stride-3,colors.pale,9);
+  });
+  for(const a of [-1,-.5,0,.5,1]) {
+    const v=a*extent, x=scale(v);
+    out+=line(x,top-6,x,bottom,a===0?"#779587":colors.grid,a===0?1.5:1,a===0?"4 4":"");
+    out+=svgText(x,h-11,Number(v.toFixed(3)),14,colors.mute,400,"middle");
+  }
+  items.forEach((r,i)=>{
+    const y=top+stride*i+(compact?48:stride/2);
+    const yText=compact?y-26:y+5;
+    const val=finite(r.gain)?signed(r.gain)+(Array.isArray(r.ci)?`  [${signed(r.ci[0])}, ${signed(r.ci[1])}]`:""):"—";
+    const color=r.gain<0?colors.orange:colors.green;
+    const label=english?r.en||r.label:r.label;
+    out+=svgText(8,yText,label,label.length>18&&!english?13:16,colors.ink,600);
+    out+=svgText(w-8,yText,val,english?17:15,color,600,"end");
+    if(Array.isArray(r.ci)&&r.ci.every(finite)) {
+      const [lo,hi]=r.ci.map(scale);
+      out+=line(lo,y,hi,y,color,3)+line(lo,y-7,lo,y+7,color,2)+line(hi,y-7,hi,y+7,color,2);
+    }
+    if(finite(r.gain)) out+=circle(scale(r.gain),y,7,"#fff")+circle(scale(r.gain),y,5.5,color);
+    if(!english) out+=`<rect x="0" width="${w}" y="${top+i*stride}" height="${stride-3}" fill="transparent" data-control="pair" data-value="${esc(r.id)}" style="cursor:pointer"><title>${esc(label+"  "+val)}</title></rect>`;
+  });
+  return {w,h,content:out};
+}
+function placementFigure(source) {
+  const rows = armOrder(source.arms);
+  const w=1020, h=95+rows.length*48;
+  let out=svgText(0,25,"Finishing position",20,colors.ink,700);
+  ["1st","2nd","3rd","4th"].forEach((label,i)=>{
+    out+=rect(205+i*91,11,14,14,rankColors[i],2)+svgText(226+i*91,24,label,15);
+  });
+  out+=svgText(826,25,"Mean rank",15,colors.mute,500,"end")+svgText(1017,25,"First-place share",15,colors.mute,500,"end");
+  rows.forEach((a,i)=>{
+    const r=source.arms[a], y=45+i*48, n=numberOf(r);
+    out+=svgText(0,y+21,a,17,colors.ink,650);
+    let x=133;
+    if(n && r.ranks) r.ranks.forEach((v,j)=>{
+      const width=v/n*570;
+      out+=rect(x,y,width,30,rankColors[j]);
+      if(width>30) out+=svgText(x+width/2,y+21,v,15,j===1||j===2?colors.ink:"white",600,"middle");
+      x+=width;
+    });
+    out+=svgText(826,y+21,f(r.rank),17,colors.ink,600,"end")+svgText(1017,y+21,percent(r.first,2),17,colors.ink,600,"end");
+  });
+  out+=svgText(0,h-5,"Bars show the fraction of games. Labels inside bars count games. Tied winners split the first-place share.",15,colors.mute);
+  return {w,h,content:out};
+}
+function figuresForGroup(source,rows) {
+  const n=numberOf(Object.values(source.arms)[0]);
+  const confidenceLabel = {blind:"98.33%",transfer:"99.375%",arena:"97.5%",dev:"Exploratory"}[opts.page];
+  const labels = {
+    blind:["Held-out results against random Evolver opponents","matched scenarios per policy"],
+    transfer:["Transfer across opponent lineups","matched scenarios per policy and lineup"],
+    arena:["Direct four-player competition","games per policy, resampled in four-game rotation blocks"],
+    dev:["Development-set policy screening","matched scenarios per policy, for model selection only"]
+  };
+  const [title,unit]=labels[opts.page];
+  const parts=[];
+  if(opts.page==="transfer") {
+    const available=tables.flatMap(t=>pairIds(DATA.transfer[t]).map(k=>({
+      ...DATA.transfer[t].comparisons[k], label:`${transfers[t]?.[2]||t} / ${pairName(k)}`
+    })));
+    if(available.length) parts.push(forest(available,true));
+  } else if(rows.length) parts.push(forest(rows,true));
+  const noteLabels={blind:"S = selected model, B = previous candidate, N = N09_P, D = earlier baseline",
+    arena:"S = selected model, B = previous candidate, N = N09_P, E = Evolver",
+    dev:"B = previous candidate. Candidate labels identify individual training runs.",
+    transfer:"S = selected model, B = previous candidate, N = N09_P"};
+  if(opts.page!=="transfer"||!parts.length) parts.push(placementFigure(source));
+  const sub=`${n??"—"} ${unit}.  ${confidenceLabel} paired bootstrap intervals.`;
+  return publication(title,sub,parts,"Gain = reference rank minus challenger rank.  "+noteLabels[opts.page]);
+}
+function groupCards(source) {
+  const ids=armOrder(source.arms), key=opts.page==="dev"?DATA.winner:"S";
+  const selected=source.arms[key]||source.arms[ids[0]];
+  const n=numberOf(selected);
+  const pair=source.comparisons?.[opts.pair];
+  const challenger=opts.pair?.split("_vs_")[0], reference=opts.pair?.split("_vs_")[1];
+  const ref=source.arms[reference];
+  const main=source.arms[challenger]||selected;
+  const simple=opts.page==="dev";
+  if(simple) return `<div class="metrics">
+    ${kpi("入选策略",DATA.winner||"—","",model(DATA.winner),true)}
+    ${kpi("PPO 初始化",DATA.parent||"—","",model(DATA.parent))}
+    ${kpi("入选策略平均名次",f(selected.rank),"名","按整桌终局计算")}
+    ${kpi("开发组",count(n),"组",ids.length+" 个策略含参照")}
+  </div>`;
+  return `<div class="metrics">
+    ${kpi("平均名次改善",signed(pair?.gain),"名",pairName(opts.pair),true)}
+    ${kpi((challenger||key)+" 平均名次",f(main.rank),"名",ref?reference+" 为 "+f(ref.rank):"越低越好")}
+    ${kpi((challenger||key)+" 首位份额",percent(main.first,2),"",ref?reference+" 为 "+percent(ref.first,2):"并列时平分")}
+    ${kpi(opts.page==="arena"?"同桌比赛":"每个策略的场景数",count(n),opts.page==="arena"?"局":"组",opts.page==="arena"?`${count(n/4)} 组，每组轮换四席`:`${ids.length} 个策略独立完局`)}
+  </div>`;
+}
+function comparisonDetail(source,pairs) {
+  const comparison=source.comparisons?.[opts.pair];
+  if(!comparison) return blank("尚无配对结果");
+  const lines=comparison.outcomes||[];
+  const [a,b]=opts.pair.split("_vs_");
+  const seat=comparison.gain_by_seat||[];
+  const formal=opts.page!=="dev";
+  const outcomes=opts.page==="arena"?"轮换组平均名次":"逐桌名次";
+  const gate=typeof comparison.expand==="boolean"&&formal?
+    tick(comparison.expand?"":"muted",comparison.expand?"达到复验门槛":"未达到复验门槛"):"";
+  return `<div class="spread hd"><h2>${outcomes}</h2>${gate}</div>
+    <div class="flex picker"><span class="small">配对</span>${select("pair",pairs.map(k=>[k,pairName(k)]),opts.pair,"查看配对")}</div>
+    <p class="small">${esc(a)} 相对 ${esc(b)}，共 ${count(sum(lines))} 组</p>
+    ${bar(lines,outcomeColors,true)}
+    <div class="outcomes">${["改善","持平","退步"].map((t,i)=>`<div><small>${dot(outcomeColors[i])} ${t}</small><b>${count(lines[i])}</b></div>`).join("")}</div>
+    ${seat.length?`<div class="subline"></div><h3>各席位的平均名次改善</h3><div class="quad">
+     ${seat.map((g,i)=>`<div><small>席 ${i}</small><b class="${cmpColor(g)}">${signed(g)}</b></div>`).join("")}</div>`:""}
+    ${finite(comparison.first_gain)?`<div class="spread byline"><span class="small">首位份额差</span><b class="${cmpColor(comparison.first_gain)}">${points(comparison.first_gain)}</b></div>
+      <div class="spread"><span class="small">平均得分差</span><b class="${cmpColor(comparison.vp_gain)}">${signed(comparison.vp_gain,2)} VP</b></div>`:""}
+    ${opts.page==="blind"&&opts.pair==="S_vs_B"&&scenarioList.length?`<div class="byline"><button class="link flex" data-control="page" data-value="cases">逐桌查看 S 与 B 的选择 ${icon("arrow")}</button></div>`:""}
+    ${opts.page==="arena"?'<p class="small byline">每组比较四局的平均名次。下方首位份额和平均名次按单局汇总。</p>':""}`;
+}
+function armTable(source) {
+  const ids=armOrder(source.arms);
+  const seatEnabled=ids.every(k=>source.arms[k].by_seat?.length===4);
+  const show=opts.seat!=="all"&&seatEnabled;
+  const metricTable = ids.map(k=>[k,show?source.arms[k].by_seat[+opts.seat]:source.arms[k]]);
+  const filter=seatEnabled?control("seat",[["all","全部"],...Array.from({length:4},(_,i)=>[String(i),"席 "+i])],opts.seat):"";
+  const lead=opts.page==="dev"?DATA.winner:"S";
+  return `<section class="panel">${panelHead("策略成绩","首位份额按并列人数平分。相对 VP 为自身得分减去三家平均分。",filter)}
+    <div class="spread">${legend(["第一","第二","第三","第四"],rankColors)}<small>名次分布按局数标注</small></div>
+    <div class="tablebox"><table aria-label="策略成绩">
+    <thead><tr><th>策略</th><th>局数</th><th>平均名次 ↓</th><th>首位份额</th><th>平均 VP</th><th>相对 VP</th><th style="text-align:left">名次分布</th></tr></thead>
+    <tbody>${metricTable.map(([key,r])=>`<tr class="${key===lead?"active":""}">
+     <td>${nameTag(key)}</td><td>${count(numberOf(r))}</td><td><strong>${f(r.rank)}</strong></td><td>${percent(r.first,2)}</td>
+     <td>${f(r.vp,2)}</td><td class="${cmpColor(r.margin)}">${signed(r.margin,2)}</td>
+     <td class="rankmix">${bar(r.ranks||[],rankColors)}<span class="small">${(r.ranks||[]).map(count).join("　/　")}</span></td>
+    </tr>`).join("")}</tbody></table></div></section>`;
+}
+function transferNav() {
+  const pairs=pairIds(group());
+  const selected=pairs.includes(opts.pair)?opts.pair:pairs[0];
+  return `<div class="tabletabs">${tables.map(t=>{
+    const gain=DATA.transfer[t].comparisons?.[selected]?.gain;
+    return `<button data-control="table" data-value="${esc(t)}" aria-pressed="${t===opts.table}">
+      ${esc(transfers[t]?.[0]||t)}<small>${esc(transfers[t]?.[1]||"")}</small>
+      ${finite(gain)?`<span class="spread byline"><span class="small">${esc(pairName(selected))}</span>
+        <b class="${cmpColor(gain)}">${signed(gain)} 名</b></span>`:""}</button>`;
+  }).join("")}</div>`;
+}
+function scoreboard() {
+  const source=group();
+  const tabs=opts.page==="transfer"?transferNav():"";
+  if(!keys(source?.arms).length) return tabs+blank();
+  const pairs=pairIds(source);
+  if(!pairs.includes(opts.pair)) opts.pair=pairs[0]||"";
+  const rows=pairs.map(k=>({id:k,label:pairName(k),...source.comparisons[k]}));
+  figure=()=>figuresForGroup(source,rows);
+  csvRows=[["table","model","name","seat","games","mean_rank","first_share","mean_vp","vp_margin","r1","r2","r3","r4"]];
+  const groups=opts.page==="transfer"?tables.map(k=>[k,DATA.transfer[k]]):[[opts.page,source]];
+  for(const [name,g] of groups) for(const a of armOrder(g.arms)) {
+    const r=g.arms[a];
+    [r,...(r.by_seat||[])].forEach((d,i)=>csvRows.push([name,a,model(a),i?i-1:"all",numberOf(d),d.rank,d.first,d.vp,d.margin,...(d.ranks||[])]));
+  }
+  const formal=opts.page!=="dev";
+  const chart=forest(rows,false,opts.pair);
+  const subtitle=formal?confidence()+" 配对区间，圆点为平均改善":"候选与参照的探索性配对区间";
+  const foot=formal?"平均改善至少 0.10 名且区间下界严格大于 0，才达到复验门槛。":"仅用于开发筛选，独立留出组另行评测。";
+  const detail=opts.page==="transfer"?"下载英文图可对照所有已完成的阵容。":"选择图中任一行可查看对应的配对明细。";
+  return tabs+groupCards(source)+`${pairs.length?`<div class="grid pair">
+    <section class="panel">${panelHead("配对名次改善",subtitle)}
+      <div class="chart">${svg(chart.w,chart.h,chart.content,"各项对照的名次改善及区间")}</div>
+      <p class="note">改善量等于参照平均名次减去待测平均名次。${detail}</p>
+      <div class="byline">${note(foot)}</div>
+    </section>
+    <section class="panel">${comparisonDetail(source,pairs)}</section>
+  </div>`:""}${armTable(source)}`;
+}
+
+
+const bcMetrics = {
+  dev_ce:["验证交叉熵","Validation cross-entropy"],
+  dev_acc:["验证准确率","Validation accuracy"],
+  train_ce:["训练交叉熵","Training cross-entropy"],
+  train_acc:["训练准确率","Training accuracy"]
+};
+const ppoMetrics = {
+  mean_reward:["平均回报","Mean reward"], mean_rank:["平均名次","Mean rank"],
+  approx_kl:["近似 KL 散度","Approximate KL divergence"], entropy:["策略熵","Policy entropy"],
+  clip_fraction:["截断比例","Clip fraction"], value_mse:["价值均方误差","Value MSE"]
+};
+const ppoValue=(row,key)=>row?.[key]??row?.metric_means?.[key];
+const displayMetric=(v,key)=>key.endsWith("acc")||key==="clip_fraction"?percent(v,2):f(v,key==="approx_kl"?6:3);
+function learningLines(mode) {
+  if(mode==="epoch") return bcKeys.map((key,i)=>({
+    key,color:seriesColors[i%seriesColors.length],data:DATA.bc[key].history.map(r=>[r.epoch,r[opts.metric]]),
+    mark:DATA.bc[key].best?.epoch
+  }));
+  if(!ppo.length) return [];
+  const data=ppo.map(r=>[r.index,ppoValue(r,opts.ppoMetric)]);
+  const avg=data.slice(3).map(([x],i)=>[x,sum(data.slice(i,i+4).map(d=>d[1]))/4]);
+  return [{key:"batch",color:colors.green,data},{key:"rolling",color:colors.orange,data:avg}];
+}
+function lineChart(mode,english=false) {
+  const sets=learningLines(mode);
+  const isBC=mode==="epoch", field=isBC?opts.metric:opts.ppoMetric;
+  const title=(isBC?bcMetrics:ppoMetrics)[field];
+  const asPercent=field.endsWith("acc")||field==="clip_fraction";
+  const all=sets.flatMap(d=>d.data).filter(p=>finite(p[1]));
+  if(!all.length) return null;
+  const xMin=Math.min(...all.map(p=>p[0])), xMax=Math.max(...all.map(p=>p[0]));
+  const rawMin=Math.min(...all.map(p=>p[1])), rawMax=Math.max(...all.map(p=>p[1]));
+  const extent=Math.max(.000001,rawMax-rawMin,Math.abs(rawMax)*.06);
+  const lower=rawMin-extent*.09, upper=rawMax+extent*.09;
+  const precision=asPercent?1:Math.max(1,Math.min(7,2-Math.floor(Math.log10(extent))));
+  const narrow=window.innerWidth<600 || (window.innerWidth>830 && window.innerWidth<1080);
+  const w=english?1020:narrow?430:588;
+  const h=english?350:263;
+  const left=precision>4?84:65, right=w-19, top=english?64:18, bottom=h-43;
+  const sx=i=>left+(right-left)*(xMax===xMin?.5:(i-xMin)/(xMax-xMin));
+  const sy=v=>bottom-(bottom-top)*(v-lower)/(upper-lower);
+  let out="";
+  if(english) {
+    out+=svgText(0,24,(isBC?"A   Imitation learning":"B   PPO updates")+"   /   "+title[1],19,colors.ink,700);
+    sets.forEach((s,i)=>{
+      const x=575+i*111;
+      const label=isBC?s.key:i===0?"Batch mean":"4-batch average";
+      const xpos=isBC?x:670+i*163;
+      out+=line(xpos,18,xpos+21,18,s.color,3)+svgText(xpos+29,23,label,15);
+    });
+  }
+  for(let j=0;j<=4;j++) {
+    const v=rawMin===rawMax?lower+(upper-lower)*j/4:rawMin+(rawMax-rawMin)*j/4;
+    const y=sy(v);
+    out+=line(left,y,right,y)+svgText(left-9,y+5,asPercent?percent(v,precision):f(v,precision),english?15:14,colors.mute,400,"end");
+  }
+  if(rawMin<0&&rawMax>0) out+=line(left,sy(0),right,sy(0),"#9fb6a6",1.2,"4 3");
+  const maxLabels=english?12:w<500?6:8;
+  const spacing=Math.max(1,Math.ceil((xMax-xMin)/maxLabels));
+  const xs=new Set([xMin,xMax]);
+  for(let t=xMin+spacing;t<xMax-.7*spacing;t+=spacing) xs.add(t);
+  for(const x of xs) out+=svgText(sx(x),bottom+20,x,14,colors.mute,400,"middle");
+  const xlabel=isBC?["训练轮次","Epoch"]:["PPO 更新批次","Update batch"];
+  out+=svgText((right+left)/2,h-1,xlabel[english?1:0],14,colors.mute,500,"middle");
+  const cursor=opts[mode]??xMax;
+  if(!english) out+=line(sx(cursor),top,sx(cursor),bottom,"#718e80",1.2,"4 3");
+  const ordered=sets.slice().sort((a,b)=>Number(a.key===opts.series)-Number(b.key===opts.series));
+  for(const set of ordered) {
+    const focus=english||!isBC||set.key===opts.series;
+    const points=set.data.filter(p=>finite(p[1]));
+    const path=points.map(([x,y])=>sx(x).toFixed(2)+","+sy(y).toFixed(2)).join(" ");
+    if(!path) continue;
+    out+=`<g opacity="${focus?1:.46}"><polyline points="${path}" fill="none" stroke="${set.color}" stroke-width="${focus?3:2}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    for(const [x,y] of points) {
+      if(x===set.mark) {
+        out+=rect(sx(x)-5,sy(y)-5,10,10,"white",2)+rect(sx(x)-3.5,sy(y)-3.5,7,7,set.color,1);
+      }
+      if(!english&&x===cursor) out+=circle(sx(x),sy(y),6,"white")+circle(sx(x),sy(y),4,set.color);
+      else if(points.length===1) out+=circle(sx(x),sy(y),3,set.color);
+    }
+    out+="</g>";
+  }
+  return {w,h,content:out,left,right,xMin,xMax};
+}
+function graphBox(mode) {
+  const chart=lineChart(mode);
+  if(!chart) return blank();
+  const label=mode==="epoch"?"训练轮次":"PPO 更新批次";
+  const {left,right,w,xMin,xMax}=chart;
+  const cur=opts[mode]??xMax;
+  const marker=mode==="epoch"?"轮":"批";
+  return `<div class="chart interactive" data-plot="${mode}" data-start="${left/w}" data-end="${right/w}">
+     ${svg(w,chart.h,chart.content,label+"与所选指标")}
+    </div>
+    <div class="flex curvecontrols">
+      <output for="${mode}">第 ${cur} ${marker}</output>
+      <input type="range" id="${mode}" min="${xMin}" max="${xMax}" step="1" value="${cur}" aria-label="选择${label}">
+    </div>`;
+}
+function learningReadout(mode) {
+  const lines=learningLines(mode);
+  if(mode==="epoch") {
+    return `<div class="curverows">${lines.map(s=>{
+      const data=DATA.bc[s.key], x=opts.epoch??Math.max(...s.data.map(p=>p[0]));
+      const value=s.data.find(p=>p[0]===x)?.[1];
+      return `<button data-control="series" data-value="${esc(s.key)}" aria-pressed="${opts.series===s.key}">
+        <span>${dot(s.color)}${esc(s.key)}</span><br><b>${displayMetric(value,opts.metric)}</b>
+        <small>入选轮次　${data.best?.epoch??"—"}</small></button>`;
+    }).join("")}</div>`;
+  }
+  const x=opts.update??ppo.at(-1)?.index;
+  const r=ppo.find(p=>p.index===x);
+  if(!r) return "";
+  const value=ppoValue(r,opts.ppoMetric), smooth=lines[1].data.find(p=>p[0]===x)?.[1];
+  return `<div class="curverows">
+    <div class="mini"><small>${dot(colors.green)} 本批</small><b>${displayMetric(value,opts.ppoMetric)}</b></div>
+    <div class="mini"><small>${dot(colors.orange)} 近四批均值</small><b>${displayMetric(smooth,opts.ppoMetric)}</b></div>
+    <div class="mini"><small>本批非强制决定</small><b>${count(r.n)}</b></div>
+    <div class="mini"><small>累计采样对局</small><b>${count(r.index*16)}</b></div>
+  </div>`;
+}
+function curvePanel(mode) {
+  const isBC=mode==="epoch";
+  const label=isBC?"模仿学习":"PPO 微调";
+  const metric=isBC?opts.metric:opts.ppoMetric;
+  const available=isBC?bcKeys.length:ppo.length;
+  const choices=Object.entries(isBC?bcMetrics:ppoMetrics)
+    .filter(([k])=>isBC||ppo.some(r=>finite(ppoValue(r,k)))).map(([k,v])=>[k,v[0]]);
+  return `<section class="panel">${panelHead(label,
+    isBC?"方块标出各策略验证损失最低的轮次。":"四层模型 · "+count(ppo.length)+" 批，每批 16 局 · 起点 "+(DATA.parent||"—"),
+    available?select(isBC?"metric":"ppoMetric",choices,metric,"切换"+label+"指标"):"")}
+    ${available?`<div id="graph-${mode}">${graphBox(mode)}</div>
+      <div id="readout-${mode}">${learningReadout(mode)}</div>`:blank()}
+    <p class="note byline">${isBC?"点击曲线区域或拖动滑块查看各轮数值。选择模型可查看下方分项。":"采样时按动作概率选择。各批面对不同对手，独立整局表现见主对照。"}</p></section>`;
+}
+function categoryTable() {
+  const selected=DATA.bc?.[opts.series];
+  if(!selected) return "";
+  const kinds=Object.entries(selected.by_kind||{}).filter(([,r])=>r.dev>0).sort((a,b)=>b[1].dev-a[1].dev);
+  const n=sum(kinds.map(([,r])=>r.dev)), hits=sum(kinds.map(([,r])=>r.hits));
+  return `<section class="panel">
+    ${panelHead("验证集分项",model(opts.series)+" · 第 "+(selected.best?.epoch??"—")+" 轮 · 仅含非强制选择",control("series",bcKeys.map(k=>[k,k]),opts.series))}
+    ${kinds.length?`<div class="spread"><span class="small">按样本数排序，市长与存货以微动作计数。</span>${tick("",count(hits)+" / "+count(n)+" 命中")}</div>
+    <div class="tablebox"><table aria-label="验证集各决策命中率"><thead><tr><th>决策</th><th>训练样本</th><th>验证命中 / 样本</th><th>准确率</th><th>0–100%</th></tr></thead>
+    <tbody>${kinds.map(([k,v])=>`<tr><td>${esc(kindLabels[k]||k)}</td><td>${count(v.train)}</td><td>${count(v.hits)} / ${count(v.dev)}</td><td><strong>${percent(v.hits/v.dev,2)}</strong></td>
+    <td style="min-width:125px">${bar([v.hits,v.dev-v.hits],[colors.green,"#edf0e9"])}</td></tr>`).join("")}</tbody></table></div>`:blank()}
+  </section>`;
+}
+function learning() {
+  const bc=DATA.bc?.[opts.series];
+  const totals=Object.values(bc?.by_kind||{});
+  const validation=sum(totals.map(row=>row.dev||0));
+  const train=sum(totals.map(row=>row.train||0));
+  if(ppo.length&&!ppo.some(r=>finite(ppoValue(r,opts.ppoMetric)))) {
+    opts.ppoMetric=keys(ppoMetrics).find(k=>ppo.some(r=>finite(ppoValue(r,k))))||"mean_reward";
+  }
+  const parts=["epoch","update"].map(mode=>lineChart(mode,true)).filter(Boolean);
+  if(parts.length) figure=()=>publication("Four-layer Transformer learning curves",
+    "Squares mark minimum validation loss. PPO starts from "+(DATA.parent||"the selected imitation policy")+".",
+    parts,"Each PPO batch contains 16 sampled games. The trailing mean uses four complete batches.");
+  csvRows=[["phase","model","epoch_or_batch","train_ce","train_acc","validation_ce","validation_acc","selected","decisions",...keys(ppoMetrics)]];
+  for(const k of bcKeys) for(const r of DATA.bc[k].history) csvRows.push(["BC",k,r.epoch,r.train_ce,r.train_acc,r.dev_ce,r.dev_acc,r.epoch===DATA.bc[k].best?.epoch,"",...keys(ppoMetrics).map(()=>"")]);
+  for(const r of ppo) csvRows.push(["PPO",DATA.parent,r.index,"","","","","",r.n,...keys(ppoMetrics).map(k=>ppoValue(r,k))]);
+  return `<div class="metrics">
+    ${kpi("当前模仿模型",opts.series||"—","",model(opts.series),true)}
+    ${kpi("训练样本",bc?count(train):"—","","非强制决定")}
+    ${kpi("入选轮次验证准确率",percent(bc?.best?.dev_acc,2),"",bc?count(validation)+" 个验证决定":"等待记录")}
+    ${kpi("PPO 采样",ppo.length?count(ppo.length*16):"—","局",ppo.length?count(sum(ppo.map(r=>r.n)))+" 个非强制决定":"等待记录")}
+  </div>
+  <div class="grid even">${curvePanel("epoch")}${curvePanel("update")}</div>${categoryTable()}`;
+}
+
+
+const rankDelta = c => c.B.rank-c.S.rank;
+const caseKind = c => c.divergence?.kind || "无分歧记录";
+const indexLabel = c => "#"+String(c.index).padStart(3,"0");
+const outcome = d => d>0?"改善":d<0?"退步":"持平";
+const caseArms=["S","B","N","D"];
+function caseFigure(rows) {
+  const n=rows.length;
+  const groups=new Map(Array.from({length:7},(_,j)=>[j-3,0]));
+  rows.forEach(c=>groups.set(rankDelta(c),groups.get(rankDelta(c))+1));
+  const max=Math.max(1,...groups.values());
+  let out=svgText(0,23,"Paired rank improvement",20,colors.ink,700);
+  out+=svgText(1015,23,"Count of matched scenarios",15,colors.mute,500,"end");
+  out+=line(15,298,1005,298,colors.grid,1.6);
+  for(const [delta,v] of groups) {
+    const x=80+(delta+3)*142;
+    const h=v/max*221;
+    out+=rect(x-42,298-h,84,h,delta>0?colors.green:delta<0?colors.orange:"#99ac9e",4);
+    out+=svgText(x,286-h,v,18,colors.ink,600,"middle");
+    out+=svgText(x,325,signed(delta,0),16,colors.mute,500,"middle");
+  }
+  out+=svgText(510,354,"B rank minus S rank",16,colors.ink,500,"middle");
+  const arms={};
+  for(const key of caseArms) {
+    if(rows.some(c=>!c[key])) continue;
+    const rank=rows.map(c=>c[key].rank);
+    arms[key]={n,rank:sum(rank)/n,first:sum(rows.map(c=>c[key].win))/n,ranks:[1,2,3,4].map(j=>rank.filter(r=>r===j).length)};
+  }
+  return publication("Scenario explorer   /   S vs B",n+" of "+scenarioList.length+" held-out scenarios. Filtered subsets are descriptive.",
+    [{h:355,content:out},placementFigure({arms})],"S = selected candidate, B = previous candidate, N = N09_P, D = earlier baseline. Positive rank gains favor S.");
+}
+function chooseCases() {
+  const q=opts.query.trim().toLowerCase();
+  return scenarioList.filter(c=>{
+    if(opts.caseSeat!=="all" && String(c.seat)!==opts.caseSeat) return false;
+    if(opts.result!=="all" && Math.sign(rankDelta(c))!==+opts.result) return false;
+    if(opts.kind!=="all" && caseKind(c)!==opts.kind) return false;
+    if(!q) return true;
+    if(q.startsWith("#")) return String(c.index)===q.slice(1).replace(/^0+(?=\d)/,"");
+    return [String(c.index),indexLabel(c),c.seed,...(c.rows||[]),c.divergence?.old,c.divergence?.new].some(v=>String(v??"").toLowerCase().includes(q));
+  });
+}
+function refreshCases() {
+  filtered=chooseCases();
+  if(!filtered.some(c=>c.index===opts.current)) opts.current=filtered[0]?.index;
+  figure=filtered.length?()=>caseFigure(filtered):null;
+  csvRows=[["index","seat","seed","row_1","row_2","row_3","S_vs_B_rank_gain",...caseArms.flatMap(k=>[k+"_rank",k+"_first",k+"_vp",k+"_margin"]),"round","decision_kind","B_action","S_action"]];
+  for(const c of filtered) {
+    const d=c.divergence;
+    csvRows.push([c.index,c.seat,c.seed,...c.rows,rankDelta(c),...caseArms.flatMap(k=>[c[k]?.rank,c[k]?.win,c[k]?.vp,c[k]?.margin]),d?.round,d?.kind,d?.old,d?.new]);
+  }
+  const delta=filtered.map(rankDelta);
+  const outcomes=[1,0,-1].map(i=>delta.filter(v=>Math.sign(v)===i).length);
+  const summary=byId("caseSummary");
+  summary.innerHTML=`<div class="spread filtered"><strong>${filtered.length} / ${scenarioList.length} 组</strong>
+    <div class="legend">${outcomes.map((n,i)=>`<span>${dot(outcomeColors[i])}${["改善","持平","退步"][i]} ${n}</span>`).join("")}</div>
+    <span class="small">筛选后平均改善　<b>${filtered.length?signed(sum(delta)/filtered.length):"—"}</b> 名</span></div>
+    ${filtered.length?bar(outcomes,outcomeColors):""}`;
+  byId("scenarios").innerHTML=filtered.length?`<div class="casegrid">
+    <section class="panel"><div class="spread"><h2>场景索引</h2><small>原始编号从 0 开始</small></div>
+      <div id="caselist" class="caselist" role="group" aria-label="筛选结果">${filtered.map(c=>{
+        const d=rankDelta(c);
+        return `<button data-control="casePick" data-value="${c.index}" aria-pressed="${c.index===opts.current}">
+          <b>${indexLabel(c)}</b><small>席 ${c.seat}</small><span class="${cmpColor(d)}">${outcome(d)} ${signed(d,0)}</span>
+        </button>`;
+      }).join("")}</div>
+    </section>
+    <section id="detail" class="panel"></section>
+  </div>`:blank("当前条件无匹配场景。请调整筛选或重置。");
+  if(filtered.length) showCase(opts.current);
+  exportState();
+}
+function showCase(index) {
+  const pos=filtered.findIndex(c=>c.index===index);
+  if(pos<0) return;
+  opts.current=index;
+  const table=byId("caselist");
+  const current=table.querySelector(`[data-value="${index}"]`);
+  table.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed","false");
+  current.setAttribute("aria-pressed","true");
+  const a=table.getBoundingClientRect(), b=current.getBoundingClientRect();
+  if(b.bottom>a.bottom || b.top<a.top) table.scrollTop+=b.top-a.top-6;
+  if(b.right>a.right || b.left<a.left) table.scrollLeft+=b.left-a.left-6;
+  const c=filtered[pos], d=c.divergence, gain=rankDelta(c);
+  const badge=tick(gain>0?"":gain===0?"muted":"orange",`S 相对 B　${signed(gain,0)} 名`);
+  const pager=`<div class="flex"><button data-control="step" data-value="-1" aria-label="上一场景" class="iconbtn" ${pos===0?"disabled":""}>${icon("prev")}</button>
+    <span class="small">${pos+1} / ${filtered.length}</span>
+    <button data-control="step" data-value="1" aria-label="下一场景" class="iconbtn" ${pos===filtered.length-1?"disabled":""}>${icon("next")}</button></div>`;
+  byId("detail").innerHTML=`<div class="spread"><div class="row"><h2>场景 ${indexLabel(c)} · 席 ${c.seat}</h2>${badge}</div>${pager}</div>
+    <p class="seed">游戏种子 <code>${esc(c.seed)}</code>　对手策略行 <code>${esc((c.rows||[]).join(" / "))}</code></p>
+    <div class="subline"></div>
+    <h3>首次选择分歧${d?`　·　第 ${esc(d.round)} 轮　${esc(d.kind)}`:""}</h3>
+    ${d?`<div class="choice"><div class="old">${code("B")} <small>原候选</small><b>${esc(d.old)}</b></div>
+      <div>${code("S")} <small>本轮候选</small><b>${esc(d.new)}</b></div></div>`:blank("未记录 S 与 B 的选择分歧")}
+    <div class="tablebox"><table aria-label="该场景各策略表现">
+      <thead><tr><th>策略</th><th>名次</th><th>首位份额</th><th>得分</th><th>相对 VP</th></tr></thead>
+      <tbody>${caseArms.filter(k=>c[k]).map(k=>`<tr class="${k==="S"?"active":""}"><td>${nameTag(k)}</td>
+        <td><strong>第 ${c[k].rank} 名</strong></td><td>${percent(c[k].win,1)}</td><td>${f(c[k].vp,0)} VP</td><td>${signed(c[k].margin,2)}</td></tr>`).join("")}</tbody>
+    </table></div><p class="small byline">各策略从同一开局独立完局。首次分歧后，对手会随局面改变行动，无法把胜负归因于单个选择。</p>`;
+  byId("status").textContent="已显示场景 "+indexLabel(c);
+}
+function casesView() {
+  if(!scenarioList.length) return blank();
+  const kinds=[...new Set(scenarioList.map(caseKind))].sort((a,b)=>a.localeCompare(b,"zh-CN"));
+  return `<section class="panel">
+    <div class="casefilters">
+      <label>搜索编号、种子、对手或动作<input data-control="query" type="search" placeholder="输入 # 精确查编号" value="${esc(opts.query)}" autocomplete="off"></label>
+      <label>焦点席位${select("caseSeat",[["all","全部席位"],...[0,1,2,3].map(s=>[String(s),"席 "+s])],opts.caseSeat,"焦点席位")}</label>
+      <label>S 相对 B${select("result",[["all","全部名次"],["1","改善"],["0","持平"],["-1","退步"]],opts.result,"配对名次")}</label>
+      <label>首次分歧${select("kind",[["all","全部选择"],...kinds.map(s=>[s,s])],opts.kind,"首次分歧类型")}</label>
+      <button class="button" data-control="reset">重置筛选</button>
+    </div>
+    <div id="caseSummary" aria-live="polite"></div>
+  </section><div id="scenarios"></div>
+  <p class="note">当前页导出仅包含筛选结果。筛选后统计供复盘使用，独立检验以完整主对照为准。</p>`;
+}
+
+
+function exportState() {
+  byId("svg").disabled=!figure;
+  byId("csv").disabled=csvRows.length<2;
+}
+function download(body,type,ext) {
+  const blob=new Blob([body],{type});
+  const link=document.createElement("a");
+  const url=URL.createObjectURL(blob);
+  link.href=url;
+  link.download="puerto-rico-"+opts.page+"."+ext;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  byId("status").textContent="已生成 "+ext.toUpperCase()+" 文件";
+}
+// Preserve seeds as their original decimal strings and neutralize formula prefixes.
+function csvCell(value) {
+  let s=String(value??"");
+  if(typeof value==="string" && /^[\s]*[=+\-@]/.test(s)) s="'"+s;
+  return '"'+s.replaceAll('"','""')+'"';
+}
+byId("csv").addEventListener("click",()=>{
+  if(csvRows.length>1) download("\ufeff"+csvRows.map(row=>row.map(csvCell).join(",")).join("\r\n")+"\r\n","text/csv;charset=utf-8","csv");
+});
+byId("svg").addEventListener("click",()=>{
+  if(figure) download('<?xml version="1.0" encoding="UTF-8"?>\n'+figure(),"image/svg+xml;charset=utf-8","svg");
+});
+function render() {
+  figure=null;
+  csvRows=[];
+  navigation();
+  const active=document.querySelector('.nav [aria-current="page"]');
+  const nav=byId("nav");
+  if(active.offsetLeft< nav.scrollLeft || active.offsetLeft+active.offsetWidth>nav.scrollLeft+nav.clientWidth)
+    nav.scrollLeft=active.offsetLeft-nav.offsetLeft-12;
+  const content=opts.page==="learning"?learning():opts.page==="cases"?casesView():scoreboard();
+  main.innerHTML=heading()+content;
+  if(opts.page==="cases" && scenarioList.length) refreshCases();
+  exportState();
+  document.title=pages[opts.page][0]+" · 波多黎各策略实验";
+}
+function setPage(page) {
+  if(!keys(pages).includes(page)) return;
+  opts.page=page;
+  opts.pair="";
+  opts.seat="all";
+  render();
+  window.scrollTo({top:0,behavior:"instant"});
+}
+function setCursor(mode,x) {
+  const range=byId(mode);
+  if(!range) return;
+  range.value=String(Math.max(+range.min,Math.min(x,+range.max)));
+  opts[mode]=+range.value;
+  const updated=lineChart(mode);
+  byId("graph-"+mode).querySelector("[data-plot]").innerHTML=svg(updated.w,updated.h,updated.content,"当前学习指标曲线");
+  byId("graph-"+mode).querySelector("output").textContent=`第 ${opts[mode]} ${mode==="epoch"?"轮":"批"}`;
+  byId("readout-"+mode).innerHTML=learningReadout(mode);
+}
+function dispatch(el) {
+  const id=el.dataset.control;
+  const value=el.dataset.value??el.value;
+  if(id==="page") {
+    if(location.hash!==("#"+value)) location.hash=value;
+    else setPage(value);
+    return;
+  }
+  if(id==="step") {
+    const next=filtered[filtered.findIndex(c=>c.index===opts.current)+Number(value)];
+    if(next) {
+      showCase(next.index);
+      byId("detail").querySelector(`[data-value="${value}"]:not(:disabled)`)?.focus({preventScroll:true});
+    }
+    return;
+  }
+  if(id==="casePick") { showCase(+value); return; }
+  if(id==="reset") {
+    Object.assign(opts,{query:"",kind:"all",result:"all",caseSeat:"all",current:null});
+    render();
+    return;
+  }
+  if(!Object.hasOwn(opts,id)) return;
+  opts[id]=value;
+  if(["query","kind","caseSeat","result"].includes(id)) { refreshCases(); return; }
+  if(id==="table") opts.seat="all";
+  const focus=el===document.activeElement;
+  render();
+  if(focus) {
+    const target=[...document.querySelectorAll("[data-control]")].find(
+      n=>n.dataset.control===id && n.tagName===el.tagName && n.dataset.value===el.dataset.value
+    );
+    target?.focus({preventScroll:true});
+  }
+}
+document.addEventListener("click",event=>{
+  const el=event.target.closest("[data-control]");
+  if(el && el.tagName!=="SELECT" && el.tagName!=="INPUT") { dispatch(el); return; }
+  const plot=event.target.closest("[data-plot]");
+  if(!plot) return;
+  const bounds=plot.getBoundingClientRect();
+  const {plot:mode,start,end}=plot.dataset;
+  const cursor=byId(mode);
+  const ratio=((event.clientX-bounds.left)/bounds.width-Number(start))/(Number(end)-Number(start));
+  setCursor(mode,Math.round(+cursor.min+ratio*(cursor.max-cursor.min)));
+});
+main.addEventListener("change",event=>{
+  if(event.target.matches("select[data-control]")) dispatch(event.target);
+});
+main.addEventListener("input",event=>{
+  const el=event.target;
+  if(el.type==="range") setCursor(el.id,+el.value);
+  else if(el.dataset.control==="query"&&!event.isComposing) dispatch(el);
+});
+main.addEventListener("compositionend",event=>{
+  if(event.target.dataset.control==="query") dispatch(event.target);
+});
+main.addEventListener("keydown",event=>{
+  if(opts.page!=="cases" || !filtered.length || event.altKey || event.ctrlKey || event.metaKey) return;
+  if(event.target.closest("input,select") || !["ArrowLeft","ArrowRight"].includes(event.key)) return;
+  const index=filtered.findIndex(c=>c.index===opts.current);
+  const next=filtered[index+(event.key==="ArrowRight"?1:-1)];
+  if(next) {
+    event.preventDefault();
+    showCase(next.index);
+    byId("caselist").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  }
+});
+window.addEventListener("hashchange",()=>setPage(location.hash.slice(1)||"blind"));
+let width=window.innerWidth;
+let timer;
+window.addEventListener("resize",()=>{
+  if(width===window.innerWidth) return;
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+    width=window.innerWidth;
+    render();
+  },180);
+});
+render();
+})();
+</script>
+</body>
+</html>
