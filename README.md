@@ -1,5 +1,18 @@
 # Puerto Rico 4P Simulator
 
+## Four-player strategy learning
+
+The [English course report](reports/report304_PUERTO_RICO_FINAL_PROJECT.md) follows the project from masked PPO through search and public-history experiments to a Transformer that scores legal actions throughout the game. In 1,024 new matched scenarios, replacing one randomly drawn Evolver policy with the frozen candidate improved mean rank by 0.170 places (95% paired interval 0.087 to 0.252). The comparison covers automated players.
+
+| Research materials | Contents |
+| --- | --- |
+| [Experiment archive](reports/evidence/report304_experiment_index.md) and [CSV register](reports/evidence/report304_experiment_index.csv) | Historical protocols, development studies, held-out comparisons and supporting evidence across research branches |
+| [Short search, public history and expert advice](reports/evidence/report304_midterm_and_protocols.md) | Midterm designs and the original three statistical summaries |
+| [Full-policy study](reports/report303_FULL_POLICY_STRENGTH_SPRINT.md) and [game-level results](reports/evidence/report303_games.csv) | Selection, main evaluation, ablations, interventions and independent replication |
+| [Interactive results](reports/evidence/report303_dashboard.html) and [outcome forecasts](reports/evidence/report303_probability.html) | Open the downloaded HTML files locally to explore the figures |
+
+To verify the final comparisons from the repository root with Python 3.12 and NumPy, run `python scripts/sprint_recheck.py`. The compact evidence supports statistical verification without model weights.
+
 ## Current validation contract
 
 The Round 2 remediation branch uses action schema 3, observation schema 2,
