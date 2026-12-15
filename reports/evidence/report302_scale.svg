@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="808" viewBox="0 0 1100 808">
+<title>Scaling a four-layer Puerto Rico policy</title><rect width="100%" height="100%" fill="white"/><g font-family="Arial, sans-serif">
+<text x="38" y="44" font-size="27" fill="#172e47" font-weight="700" text-anchor="start">Scaling a four-layer Puerto Rico policy</text>
+<text x="38" y="75" font-size="17" fill="#53667a" font-weight="400" text-anchor="start">Same 12 validation games   /   128 PPO games   /   24 matched test scenarios per model</text>
+<text x="42" y="125" font-size="19" fill="#172e47" font-weight="700" text-anchor="start">A     Validation cross-entropy</text>
+<text x="572" y="125" font-size="19" fill="#172e47" font-weight="700" text-anchor="start">B     PPO training reward</text>
+<path d="M87 365.0 L505 365.0" stroke="#dde6ec" stroke-width="1"/>
+<text x="78" y="370.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">0.40</text>
+<path d="M87 316.5 L505 316.5" stroke="#dde6ec" stroke-width="1"/>
+<text x="78" y="321.5" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">0.53</text>
+<path d="M87 268.0 L505 268.0" stroke="#dde6ec" stroke-width="1"/>
+<text x="78" y="273.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">0.65</text>
+<path d="M87 219.5 L505 219.5" stroke="#dde6ec" stroke-width="1"/>
+<text x="78" y="224.5" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">0.78</text>
+<path d="M87 171.0 L505 171.0" stroke="#dde6ec" stroke-width="1"/>
+<text x="78" y="176.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">0.90</text>
+<text x="87.0" y="389" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">1</text>
+<text x="170.6" y="389" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">4</text>
+<text x="282.06666666666666" y="389" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">8</text>
+<text x="393.53333333333336" y="389" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">12</text>
+<text x="505.0" y="389" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">16</text>
+<polyline points="87.00,239.41 114.87,272.41 142.73,283.63 170.60,303.60 198.47,309.52 226.33,307.28 254.20,316.95 282.07,308.77 309.93,301.62 337.80,302.28 365.67,288.19 393.53,284.72 421.40,257.27 449.27,240.78 477.13,228.70 505.00,203.32" stroke="#6354ab" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<circle cx="254.2" cy="316.9532444000244" r="5" fill="#6354ab"/>
+<text x="87" y="154" font-size="15" fill="#6354ab" font-weight="600" text-anchor="start">52 games</text>
+<polyline points="87.00,283.96 114.87,302.64 142.73,316.80 170.60,332.78 198.47,336.82 226.33,338.28 254.20,347.19 282.07,342.15 309.93,346.14 337.80,334.47 365.67,337.26 393.53,333.03 421.40,325.47 449.27,328.22 477.13,316.64 505.00,284.99" stroke="#086e72" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<circle cx="254.2" cy="347.1879812002182" r="5" fill="#086e72"/>
+<text x="262" y="154" font-size="15" fill="#086e72" font-weight="600" text-anchor="start">132 games</text>
+<text x="296" y="419" font-size="15" fill="#53667a" font-weight="400" text-anchor="middle">Epoch   /   Dots mark minimum loss</text>
+<path d="M625 365.0 L1043 365.0" stroke="#dde6ec" stroke-width="1"/>
+<text x="616" y="370.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">-1.25</text>
+<path d="M625 316.5 L1043 316.5" stroke="#dde6ec" stroke-width="1"/>
+<text x="616" y="321.5" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">-0.62</text>
+<path d="M625 268.0 L1043 268.0" stroke="#a0b2c0" stroke-width="1"/>
+<text x="616" y="273.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">0.00</text>
+<path d="M625 219.5 L1043 219.5" stroke="#dde6ec" stroke-width="1"/>
+<text x="616" y="224.5" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">0.62</text>
+<path d="M625 171.0 L1043 171.0" stroke="#dde6ec" stroke-width="1"/>
+<text x="616" y="176.0" font-size="14" fill="#53667a" font-weight="400" text-anchor="end">1.25</text>
+<text x="625.0" y="389" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">1</text>
+<text x="719.3870967741935" y="389" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">8</text>
+<text x="827.258064516129" y="389" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">16</text>
+<text x="935.1290322580645" y="389" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">24</text>
+<text x="1043.0" y="389" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">32</text>
+<polyline points="625.00,314.40 638.48,317.07 651.97,284.25 665.45,316.42 678.94,296.94 692.42,315.29 705.90,362.74 719.39,343.82 732.87,298.47 746.35,316.58 759.84,302.03 773.32,357.24 786.81,361.44 800.29,326.93 813.77,315.13 827.26,341.07 840.74,311.81 854.23,286.19 867.71,314.72 881.19,311.33 894.68,330.08 908.16,344.95 921.65,332.10 935.13,313.11 948.61,359.34 962.10,316.01 975.58,342.20 989.06,327.41 1002.55,342.61 1016.03,329.76 1029.52,304.46 1043.00,345.84" stroke="#a0b2c0" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<polyline points="665.45,308.03 678.94,303.67 692.42,303.22 705.90,322.85 719.39,329.70 732.87,330.08 746.35,330.40 759.84,315.23 773.32,318.58 786.81,334.32 800.29,336.91 813.77,340.18 827.26,336.14 840.74,323.73 854.23,313.55 867.71,313.45 881.19,306.01 894.68,310.58 908.16,325.27 921.65,329.62 935.13,330.06 948.61,337.38 962.10,330.14 975.58,332.67 989.06,336.24 1002.55,332.06 1016.03,335.50 1029.52,326.06 1043.00,330.67" stroke="#b84e24" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<text x="625" y="154" font-size="15" fill="#53667a" font-weight="600" text-anchor="start">Batch mean</text>
+<text x="765" y="154" font-size="15" fill="#b84e24" font-weight="600" text-anchor="start">4-batch moving average</text>
+<text x="834" y="419" font-size="15" fill="#53667a" font-weight="400" text-anchor="middle">Update batch   /   Four games per batch</text>
+<text x="42" y="476" font-size="20" fill="#172e47" font-weight="700" text-anchor="start">C     Paired rank improvement on fresh tables</text>
+<text x="42" y="506" font-size="16" fill="#53667a" font-weight="400" text-anchor="start">Budgets show demonstration games + PPO games. Positive values favor the first model.</text>
+<path d="M322.0 540 L322.0 698" stroke="#dde6ec" stroke-width="1"/>
+<text x="322.0" y="720" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">-1</text>
+<path d="M437.0 540 L437.0 698" stroke="#dde6ec" stroke-width="1"/>
+<text x="437.0" y="720" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">-0.5</text>
+<path d="M552.0 540 L552.0 698" stroke="#53667a" stroke-width="1"/>
+<text x="552.0" y="720" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">0</text>
+<path d="M667.0 540 L667.0 698" stroke="#dde6ec" stroke-width="1"/>
+<text x="667.0" y="720" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">0.5</text>
+<path d="M782.0 540 L782.0 698" stroke="#dde6ec" stroke-width="1"/>
+<text x="782.0" y="720" font-size="14" fill="#53667a" font-weight="400" text-anchor="middle">1</text>
+<text x="1056" y="540" font-size="15" fill="#53667a" font-weight="600" text-anchor="end">Gain    [98.33% interval]</text>
+<text x="48" y="572" font-size="17" fill="#172e47" font-weight="600" text-anchor="start">132 + 128  vs  52 + 32</text>
+<path d="M552.0 566 L753.25 566" stroke="#086e72" stroke-width="3"/>
+<path d="M552.0 560 L552.0 572" stroke="#086e72" stroke-width="2"/>
+<path d="M753.25 560 L753.25 572" stroke="#086e72" stroke-width="2"/>
+<circle cx="657.4166666666666" cy="566" r="6" fill="#172e47"/>
+<text x="1056" y="572" font-size="16" fill="#172e47" font-weight="600" text-anchor="end">+0.458    [+0.000, +0.875]</text>
+<text x="48" y="627" font-size="17" fill="#172e47" font-weight="600" text-anchor="start">132 + 128  vs  132 + 32</text>
+<path d="M417.8333333333333 621 L657.4166666666666 621" stroke="#086e72" stroke-width="3"/>
+<path d="M417.8333333333333 615 L417.8333333333333 627" stroke="#086e72" stroke-width="2"/>
+<path d="M657.4166666666666 615 L657.4166666666666 627" stroke="#086e72" stroke-width="2"/>
+<circle cx="542.4166666666666" cy="621" r="6" fill="#172e47"/>
+<text x="1056" y="627" font-size="16" fill="#172e47" font-weight="600" text-anchor="end">-0.042    [-0.583, +0.458]</text>
+<text x="48" y="682" font-size="17" fill="#172e47" font-weight="600" text-anchor="start">132 + 32  vs  52 + 32</text>
+<path d="M571.1666666666666 676 L762.8333333333333 676" stroke="#086e72" stroke-width="3"/>
+<path d="M571.1666666666666 670 L571.1666666666666 682" stroke="#086e72" stroke-width="2"/>
+<path d="M762.8333333333333 670 L762.8333333333333 682" stroke="#086e72" stroke-width="2"/>
+<circle cx="667.0" cy="676" r="6" fill="#172e47"/>
+<text x="1056" y="682" font-size="16" fill="#172e47" font-weight="600" text-anchor="end">+0.500    [+0.083, +0.917]</text>
+<text x="42" y="774" font-size="16" fill="#53667a" font-weight="400" text-anchor="start">Intervals resample tables within seats. They exclude variation across training runs.</text>
+</g></svg>
