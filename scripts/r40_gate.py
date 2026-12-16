@@ -36,8 +36,9 @@ def gate(rev: str) -> None:
             "--explicit-package-bases",
             *files,
         ],
-        ["-m", "pytest", "-q", test, "-k", "not admission", "--tb=short"],
+        ["-m", "pytest", "-q", test, "--tb=short"],
     ]
+    sources = {f: sha(Path(f).read_bytes()) for f in files + [test]}
     with exclusive(DIRS[0] / "controller.lock"):
         for i, args in enumerate(tasks):
             child = folder / str(i)
@@ -46,17 +47,23 @@ def gate(rev: str) -> None:
                 pair(p.relative_to(DIRS[0]).as_posix(), p.read_bytes())
             print((child / "stdout.log").read_text(encoding="utf8"), flush=True)
             require(code == 0, "gate " + str(i))
-        require("8 passed" in (folder / "3/stdout.log").read_text(encoding="utf8"), "test count")
+        require("9 passed" in (folder / "3/stdout.log").read_text(encoding="utf8"), "test count")
+        require(all(sha(Path(f).read_bytes()) == h for f, h in sources.items()), "sources changed")
         pair(
             "faults/" + rev + "/validated.json",
             encode(
                 dict(
                     sources={f: sha(Path(f).read_bytes()) for f in files + [test]},
+                    rows=2000,
                     verified=True,
                     at=now(),
                 )
             ),
         )
+
+        from r40_ops import read
+
+        pair("faults/accepted.json", read("faults/" + rev + "/validated.json"))
 
 
 if __name__ == "__main__":

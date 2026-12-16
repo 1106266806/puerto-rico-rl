@@ -150,18 +150,30 @@ def test_native(tmp_path: Path) -> None:
 
 @pytest.mark.skipif(not (ops.DIRS[0] / "inputs/assets").exists(), reason="R40 local bundle")
 def test_admission() -> None:
+    from concurrent.futures import ProcessPoolExecutor
+
+    assert psutil.virtual_memory().available >= 15 * 2**30
+    with ProcessPoolExecutor(8) as pool:
+        rows = sum(pool.map(admit_rows, range(6, 2006, 250)), [])
+    assert rows == list(range(6, 2006))
+
+
+def admit_rows(start: int) -> list[int]:
     game.init()
     from full_evolver_policy import legal_ids
     from puerto_rico.rl.action_codec import ActionCodec
 
     runtime, adapter = game.loader._load_modules((ops.DIRS[1] / "inputs/assets").resolve())
-    for r in range(6, 2006):
+    checked = []
+    for r in range(start, start + 250):
         p = adapter.EvolverPolicy(ops.DIRS[1] / "inputs/assets/model", seed=42, row=r)
         for _ in range(4):
             p.engine.rnd()
         game.loader._attach_transport_compatibility(p, adapter.GOODS)
+        checked.append(r)
     assert legal_ids((True, False, True)) == [0, 2]
     assert legal_ids(tuple(i in (2, 112) for i in range(ActionCodec.action_space_size))) == [2, 112]
+    return checked
 
 
 def test_recover_pointer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
