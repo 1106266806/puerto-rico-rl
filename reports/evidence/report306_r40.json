@@ -1,0 +1,2689 @@
+{
+  "audit": {
+    "ci": [
+      0.0048828125,
+      0.057373046875
+    ],
+    "counts": {
+      "C2": {
+        "last": 0.20458984375,
+        "places": {
+          "1": 672,
+          "2": 498,
+          "3": 465,
+          "4": 413
+        },
+        "rank": 2.30224609375,
+        "share": 0.3251953125,
+        "solo": 0.322265625,
+        "top2": 0.5712890625
+      },
+      "Elite": {
+        "last": 0.18408203125,
+        "places": {
+          "1": 606,
+          "2": 539,
+          "3": 532,
+          "4": 371
+        },
+        "rank": 2.326171875,
+        "share": 0.294189453125,
+        "solo": 0.29248046875,
+        "top2": 0.55908203125
+      }
+    },
+    "pairs": 2048,
+    "verified_replays": 4096
+  },
+  "confirmation": {
+    "batches": [
+      {
+        "challenger": {
+          "last": 0.193359375,
+          "margin": 2.5143229166666665,
+          "n": 512,
+          "rank": 2.283203125,
+          "seats": [
+            {
+              "last": 0.265625,
+              "margin": 1.2239583333333333,
+              "n": 128,
+              "rank": 2.46875,
+              "share": 0.2734375,
+              "solo": 0.2734375,
+              "units": 420
+            },
+            {
+              "last": 0.125,
+              "margin": 2.786458333333333,
+              "n": 128,
+              "rank": 2.2109375,
+              "share": 0.29296875,
+              "solo": 0.2890625,
+              "units": 450
+            },
+            {
+              "last": 0.1953125,
+              "margin": 2.9765625,
+              "n": 128,
+              "rank": 2.1953125,
+              "share": 0.37890625,
+              "solo": 0.375,
+              "units": 582
+            },
+            {
+              "last": 0.1875,
+              "margin": 3.0703125,
+              "n": 128,
+              "rank": 2.2578125,
+              "share": 0.33203125,
+              "solo": 0.328125,
+              "units": 510
+            }
+          ],
+          "share": 0.3193359375,
+          "solo": 0.31640625,
+          "units": 1962
+        },
+        "delta": 0.0380859375,
+        "elite": {
+          "last": 0.1953125,
+          "margin": 2.3899739583333335,
+          "n": 512,
+          "rank": 2.33984375,
+          "seats": [
+            {
+              "last": 0.203125,
+              "margin": 0.8854166666666667,
+              "n": 128,
+              "rank": 2.46875,
+              "share": 0.21875,
+              "solo": 0.21875,
+              "units": 336
+            },
+            {
+              "last": 0.171875,
+              "margin": 1.5677083333333333,
+              "n": 128,
+              "rank": 2.3671875,
+              "share": 0.234375,
+              "solo": 0.234375,
+              "units": 360
+            },
+            {
+              "last": 0.2421875,
+              "margin": 1.7890625,
+              "n": 128,
+              "rank": 2.40625,
+              "share": 0.3046875,
+              "solo": 0.3046875,
+              "units": 468
+            },
+            {
+              "last": 0.1640625,
+              "margin": 5.317708333333333,
+              "n": 128,
+              "rank": 2.1171875,
+              "share": 0.3671875,
+              "solo": 0.3671875,
+              "units": 564
+            }
+          ],
+          "share": 0.28125,
+          "solo": 0.28125,
+          "units": 1728
+        },
+        "passed": false
+      },
+      {
+        "challenger": {
+          "last": 0.216796875,
+          "margin": 2.8053385416666665,
+          "n": 512,
+          "rank": 2.306640625,
+          "seats": [
+            {
+              "last": 0.21875,
+              "margin": 1.6484375,
+              "n": 128,
+              "rank": 2.4609375,
+              "share": 0.25,
+              "solo": 0.25,
+              "units": 384
+            },
+            {
+              "last": 0.234375,
+              "margin": 1.9661458333333333,
+              "n": 128,
+              "rank": 2.3046875,
+              "share": 0.33984375,
+              "solo": 0.3359375,
+              "units": 522
+            },
+            {
+              "last": 0.203125,
+              "margin": 3.0416666666666665,
+              "n": 128,
+              "rank": 2.296875,
+              "share": 0.328125,
+              "solo": 0.328125,
+              "units": 504
+            },
+            {
+              "last": 0.2109375,
+              "margin": 4.565104166666667,
+              "n": 128,
+              "rank": 2.1640625,
+              "share": 0.40234375,
+              "solo": 0.3984375,
+              "units": 618
+            }
+          ],
+          "share": 0.330078125,
+          "solo": 0.328125,
+          "units": 2028
+        },
+        "delta": 0.0380859375,
+        "elite": {
+          "last": 0.185546875,
+          "margin": 2.3125,
+          "n": 512,
+          "rank": 2.34375,
+          "seats": [
+            {
+              "last": 0.265625,
+              "margin": 0.23437499999999994,
+              "n": 128,
+              "rank": 2.578125,
+              "share": 0.21875,
+              "solo": 0.21875,
+              "units": 336
+            },
+            {
+              "last": 0.140625,
+              "margin": 3.2552083333333335,
+              "n": 128,
+              "rank": 2.21875,
+              "share": 0.3203125,
+              "solo": 0.3203125,
+              "units": 492
+            },
+            {
+              "last": 0.2109375,
+              "margin": 2.0989583333333335,
+              "n": 128,
+              "rank": 2.390625,
+              "share": 0.30078125,
+              "solo": 0.296875,
+              "units": 462
+            },
+            {
+              "last": 0.125,
+              "margin": 3.6614583333333335,
+              "n": 128,
+              "rank": 2.1875,
+              "share": 0.328125,
+              "solo": 0.328125,
+              "units": 504
+            }
+          ],
+          "share": 0.2919921875,
+          "solo": 0.291015625,
+          "units": 1794
+        },
+        "passed": false
+      },
+      {
+        "challenger": {
+          "last": 0.208984375,
+          "margin": 3.0045572916666665,
+          "n": 512,
+          "rank": 2.2890625,
+          "seats": [
+            {
+              "last": 0.2890625,
+              "margin": 0.3255208333333333,
+              "n": 128,
+              "rank": 2.5546875,
+              "share": 0.25390625,
+              "solo": 0.25,
+              "units": 390
+            },
+            {
+              "last": 0.2265625,
+              "margin": 2.8098958333333335,
+              "n": 128,
+              "rank": 2.2890625,
+              "share": 0.3515625,
+              "solo": 0.34375,
+              "units": 540
+            },
+            {
+              "last": 0.171875,
+              "margin": 3.7552083333333335,
+              "n": 128,
+              "rank": 2.234375,
+              "share": 0.34375,
+              "solo": 0.3359375,
+              "units": 528
+            },
+            {
+              "last": 0.1484375,
+              "margin": 5.127604166666667,
+              "n": 128,
+              "rank": 2.078125,
+              "share": 0.40234375,
+              "solo": 0.3984375,
+              "units": 618
+            }
+          ],
+          "share": 0.337890625,
+          "solo": 0.33203125,
+          "units": 2076
+        },
+        "delta": 0.044921875,
+        "elite": {
+          "last": 0.169921875,
+          "margin": 2.3235677083333335,
+          "n": 512,
+          "rank": 2.32421875,
+          "seats": [
+            {
+              "last": 0.21875,
+              "margin": -0.5104166666666666,
+              "n": 128,
+              "rank": 2.59375,
+              "share": 0.171875,
+              "solo": 0.1640625,
+              "units": 264
+            },
+            {
+              "last": 0.1640625,
+              "margin": 1.8541666666666667,
+              "n": 128,
+              "rank": 2.3515625,
+              "share": 0.2890625,
+              "solo": 0.2890625,
+              "units": 444
+            },
+            {
+              "last": 0.1640625,
+              "margin": 2.703125,
+              "n": 128,
+              "rank": 2.3125,
+              "share": 0.28125,
+              "solo": 0.28125,
+              "units": 432
+            },
+            {
+              "last": 0.1328125,
+              "margin": 5.247395833333333,
+              "n": 128,
+              "rank": 2.0390625,
+              "share": 0.4296875,
+              "solo": 0.421875,
+              "units": 660
+            }
+          ],
+          "share": 0.29296875,
+          "solo": 0.2890625,
+          "units": 1800
+        },
+        "passed": false
+      },
+      {
+        "challenger": {
+          "last": 0.19921875,
+          "margin": 3.1640625,
+          "n": 512,
+          "rank": 2.330078125,
+          "seats": [
+            {
+              "last": 0.203125,
+              "margin": 2.1354166666666665,
+              "n": 128,
+              "rank": 2.4609375,
+              "share": 0.2421875,
+              "solo": 0.2421875,
+              "units": 372
+            },
+            {
+              "last": 0.171875,
+              "margin": 3.5442708333333335,
+              "n": 128,
+              "rank": 2.2421875,
+              "share": 0.34375,
+              "solo": 0.34375,
+              "units": 528
+            },
+            {
+              "last": 0.25,
+              "margin": 2.8515625,
+              "n": 128,
+              "rank": 2.421875,
+              "share": 0.30859375,
+              "solo": 0.3046875,
+              "units": 474
+            },
+            {
+              "last": 0.171875,
+              "margin": 4.125,
+              "n": 128,
+              "rank": 2.1953125,
+              "share": 0.359375,
+              "solo": 0.359375,
+              "units": 552
+            }
+          ],
+          "share": 0.3134765625,
+          "solo": 0.3125,
+          "units": 1926
+        },
+        "delta": 0.0029296875,
+        "elite": {
+          "last": 0.185546875,
+          "margin": 2.7291666666666665,
+          "n": 512,
+          "rank": 2.296875,
+          "seats": [
+            {
+              "last": 0.1875,
+              "margin": 1.21875,
+              "n": 128,
+              "rank": 2.3359375,
+              "share": 0.3125,
+              "solo": 0.3125,
+              "units": 480
+            },
+            {
+              "last": 0.171875,
+              "margin": 1.9036458333333333,
+              "n": 128,
+              "rank": 2.3671875,
+              "share": 0.2421875,
+              "solo": 0.234375,
+              "units": 372
+            },
+            {
+              "last": 0.2421875,
+              "margin": 2.135416666666667,
+              "n": 128,
+              "rank": 2.4765625,
+              "share": 0.25,
+              "solo": 0.25,
+              "units": 384
+            },
+            {
+              "last": 0.140625,
+              "margin": 5.658854166666667,
+              "n": 128,
+              "rank": 2.0078125,
+              "share": 0.4375,
+              "solo": 0.4375,
+              "units": 672
+            }
+          ],
+          "share": 0.310546875,
+          "solo": 0.30859375,
+          "units": 1908
+        },
+        "passed": false
+      }
+    ],
+    "ci": [
+      0.0048828125,
+      0.057373046875
+    ],
+    "gain": 0.031005859375,
+    "passed": 0,
+    "share_ci": [
+      0.30517578125,
+      0.345458984375
+    ]
+  },
+  "counts": {
+    "arms": "AC",
+    "scientific_games": 25856,
+    "winner": "C2"
+  },
+  "decision": {
+    "control": {
+      "last": 0.201171875,
+      "margin": 2.125,
+      "n": 1024,
+      "rank": 2.3564453125,
+      "seats": [
+        {
+          "last": 0.2109375,
+          "margin": 1.1302083333333333,
+          "n": 256,
+          "rank": 2.484375,
+          "share": 0.185546875,
+          "solo": 0.18359375,
+          "units": 570
+        },
+        {
+          "last": 0.1796875,
+          "margin": 2.1328125,
+          "n": 256,
+          "rank": 2.26953125,
+          "share": 0.291015625,
+          "solo": 0.28515625,
+          "units": 894
+        },
+        {
+          "last": 0.23046875,
+          "margin": 1.6692708333333335,
+          "n": 256,
+          "rank": 2.45703125,
+          "share": 0.234375,
+          "solo": 0.234375,
+          "units": 720
+        },
+        {
+          "last": 0.18359375,
+          "margin": 3.5677083333333335,
+          "n": 256,
+          "rank": 2.21484375,
+          "share": 0.353515625,
+          "solo": 0.3515625,
+          "units": 1086
+        }
+      ],
+      "share": 0.26611328125,
+      "solo": 0.263671875,
+      "units": 3270
+    },
+    "ids": [],
+    "retain": false,
+    "selected": {
+      "last": 0.2294921875,
+      "margin": 0.5813802083333334,
+      "n": 1024,
+      "rank": 2.4462890625,
+      "seats": [
+        {
+          "last": 0.2578125,
+          "margin": -1.7408854166666665,
+          "n": 256,
+          "rank": 2.6796875,
+          "share": 0.171875,
+          "solo": 0.171875,
+          "units": 528
+        },
+        {
+          "last": 0.2265625,
+          "margin": 0.62109375,
+          "n": 256,
+          "rank": 2.37890625,
+          "share": 0.298828125,
+          "solo": 0.296875,
+          "units": 918
+        },
+        {
+          "last": 0.2734375,
+          "margin": 0.24869791666666669,
+          "n": 256,
+          "rank": 2.56640625,
+          "share": 0.2421875,
+          "solo": 0.2421875,
+          "units": 744
+        },
+        {
+          "last": 0.16015625,
+          "margin": 3.1966145833333335,
+          "n": 256,
+          "rank": 2.16015625,
+          "share": 0.359375,
+          "solo": 0.35546875,
+          "units": 1104
+        }
+      ],
+      "share": 0.26806640625,
+      "solo": 0.2666015625,
+      "units": 3294
+    }
+  },
+  "diagnostics": {
+    "counts": {
+      "1": {
+        "actual_large": 9419,
+        "builder": 10759,
+        "capacity_gap": 1787,
+        "capacity_short": 1581,
+        "close2": 0,
+        "conditional_bonus": 9494,
+        "end_stock": 4415,
+        "gap": 0,
+        "large_legal": 1992,
+        "large_taken": 1583,
+        "late_lost": 2126,
+        "mayor": 11540,
+        "n": 1148,
+        "positive_capacity": 11194,
+        "prior_stock": 4701
+      },
+      "2": {
+        "actual_large": 7365,
+        "builder": 10386,
+        "capacity_gap": 1973,
+        "capacity_short": 1757,
+        "close2": 327,
+        "conditional_bonus": 8457,
+        "end_stock": 4420,
+        "gap": 6245,
+        "large_legal": 1820,
+        "large_taken": 1453,
+        "late_lost": 2158,
+        "mayor": 11090,
+        "n": 1100,
+        "positive_capacity": 10654,
+        "prior_stock": 4382
+      },
+      "3": {
+        "actual_large": 5176,
+        "builder": 9541,
+        "capacity_gap": 1923,
+        "capacity_short": 1708,
+        "close2": 0,
+        "conditional_bonus": 6582,
+        "end_stock": 3920,
+        "gap": 10350,
+        "large_legal": 1454,
+        "large_taken": 1132,
+        "late_lost": 2255,
+        "mayor": 10171,
+        "n": 1016,
+        "positive_capacity": 9674,
+        "prior_stock": 4104
+      },
+      "4": {
+        "actual_large": 2803,
+        "builder": 7683,
+        "capacity_gap": 1309,
+        "capacity_short": 1167,
+        "close2": 0,
+        "conditional_bonus": 4068,
+        "end_stock": 2930,
+        "gap": 12173,
+        "large_legal": 928,
+        "large_taken": 712,
+        "late_lost": 1849,
+        "mayor": 8227,
+        "n": 832,
+        "positive_capacity": 7810,
+        "prior_stock": 3059
+      }
+    },
+    "roles": {
+      "1": {
+        "builder/coins": -11354,
+        "builder/goods": 0,
+        "builder/n": 2464,
+        "builder/others_coins": -14628,
+        "builder/others_goods": 0,
+        "builder/others_points": 8773,
+        "builder/points": 7345,
+        "captain/coins": 1823,
+        "captain/goods": -10376,
+        "captain/n": 3324,
+        "captain/others_coins": 0,
+        "captain/others_goods": -23743,
+        "captain/others_points": 19572,
+        "captain/points": 15763,
+        "craftsman/coins": 3653,
+        "craftsman/goods": 12124,
+        "craftsman/n": 2558,
+        "craftsman/others_coins": 1887,
+        "craftsman/others_goods": 23473,
+        "craftsman/others_points": 0,
+        "craftsman/points": 0,
+        "mayor/coins": 1633,
+        "mayor/goods": 0,
+        "mayor/n": 3320,
+        "mayor/others_coins": 0,
+        "mayor/others_goods": 0,
+        "mayor/others_points": 0,
+        "mayor/points": 0,
+        "prospector/coins": 3786,
+        "prospector/goods": 0,
+        "prospector/n": 2052,
+        "prospector/others_coins": 0,
+        "prospector/others_goods": 0,
+        "prospector/others_points": 0,
+        "prospector/points": 0,
+        "settler/coins": 1824,
+        "settler/goods": 0,
+        "settler/n": 2143,
+        "settler/others_coins": 0,
+        "settler/others_goods": 0,
+        "settler/others_points": 0,
+        "settler/points": 0,
+        "trader/coins": 9089,
+        "trader/goods": -1866,
+        "trader/n": 2249,
+        "trader/others_coins": 4967,
+        "trader/others_goods": -2191,
+        "trader/others_points": 0,
+        "trader/points": 0
+      },
+      "2": {
+        "builder/coins": -11088,
+        "builder/goods": 0,
+        "builder/n": 2447,
+        "builder/others_coins": -14781,
+        "builder/others_goods": 0,
+        "builder/others_points": 8771,
+        "builder/points": 7338,
+        "captain/coins": 1411,
+        "captain/goods": -6769,
+        "captain/n": 2554,
+        "captain/others_coins": 0,
+        "captain/others_goods": -17068,
+        "captain/others_points": 14586,
+        "captain/points": 10176,
+        "craftsman/coins": 3809,
+        "craftsman/goods": 11272,
+        "craftsman/n": 2387,
+        "craftsman/others_coins": 1558,
+        "craftsman/others_goods": 23242,
+        "craftsman/others_points": 0,
+        "craftsman/points": 0,
+        "mayor/coins": 1635,
+        "mayor/goods": 0,
+        "mayor/n": 3330,
+        "mayor/others_coins": 0,
+        "mayor/others_goods": 0,
+        "mayor/others_points": 0,
+        "mayor/points": 0,
+        "prospector/coins": 3562,
+        "prospector/goods": 0,
+        "prospector/n": 1970,
+        "prospector/others_coins": 0,
+        "prospector/others_goods": 0,
+        "prospector/others_points": 0,
+        "prospector/points": 0,
+        "settler/coins": 1707,
+        "settler/goods": 0,
+        "settler/n": 2174,
+        "settler/others_coins": 0,
+        "settler/others_goods": 0,
+        "settler/others_points": 0,
+        "settler/points": 0,
+        "trader/coins": 9687,
+        "trader/goods": -2098,
+        "trader/n": 2511,
+        "trader/others_coins": 6092,
+        "trader/others_goods": -2612,
+        "trader/others_points": 0,
+        "trader/points": 0
+      },
+      "3": {
+        "builder/coins": -9842,
+        "builder/goods": 0,
+        "builder/n": 2225,
+        "builder/others_coins": -14137,
+        "builder/others_goods": 0,
+        "builder/others_points": 8268,
+        "builder/points": 6566,
+        "captain/coins": 1221,
+        "captain/goods": -5585,
+        "captain/n": 2302,
+        "captain/others_coins": 0,
+        "captain/others_goods": -15273,
+        "captain/others_points": 13368,
+        "captain/points": 8276,
+        "craftsman/coins": 3604,
+        "craftsman/goods": 10300,
+        "craftsman/n": 2216,
+        "craftsman/others_coins": 1583,
+        "craftsman/others_goods": 22667,
+        "craftsman/others_points": 0,
+        "craftsman/points": 0,
+        "mayor/coins": 1275,
+        "mayor/goods": 0,
+        "mayor/n": 2842,
+        "mayor/others_coins": 0,
+        "mayor/others_goods": 0,
+        "mayor/others_points": 0,
+        "mayor/points": 0,
+        "prospector/coins": 3530,
+        "prospector/goods": 0,
+        "prospector/n": 1943,
+        "prospector/others_coins": 0,
+        "prospector/others_goods": 0,
+        "prospector/others_points": 0,
+        "prospector/points": 0,
+        "settler/coins": 1688,
+        "settler/goods": 0,
+        "settler/n": 2154,
+        "settler/others_coins": 0,
+        "settler/others_goods": 0,
+        "settler/others_points": 0,
+        "settler/points": 0,
+        "trader/coins": 8573,
+        "trader/goods": -1923,
+        "trader/n": 2346,
+        "trader/others_coins": 6199,
+        "trader/others_goods": -2597,
+        "trader/others_points": 0,
+        "trader/points": 0
+      },
+      "4": {
+        "builder/coins": -6891,
+        "builder/goods": 0,
+        "builder/n": 1749,
+        "builder/others_coins": -11236,
+        "builder/others_goods": 0,
+        "builder/others_points": 6685,
+        "builder/points": 4735,
+        "captain/coins": 962,
+        "captain/goods": -4493,
+        "captain/n": 1957,
+        "captain/others_coins": 0,
+        "captain/others_goods": -12863,
+        "captain/others_points": 11384,
+        "captain/points": 6488,
+        "craftsman/coins": 2563,
+        "craftsman/goods": 7811,
+        "craftsman/n": 1738,
+        "craftsman/others_coins": 1425,
+        "craftsman/others_goods": 18760,
+        "craftsman/others_points": 0,
+        "craftsman/points": 0,
+        "mayor/coins": 1007,
+        "mayor/goods": 0,
+        "mayor/n": 2120,
+        "mayor/others_coins": 0,
+        "mayor/others_goods": 0,
+        "mayor/others_points": 0,
+        "mayor/points": 0,
+        "prospector/coins": 3268,
+        "prospector/goods": 0,
+        "prospector/n": 1852,
+        "prospector/others_coins": 0,
+        "prospector/others_goods": 0,
+        "prospector/others_points": 0,
+        "prospector/points": 0,
+        "settler/coins": 1452,
+        "settler/goods": 0,
+        "settler/n": 1825,
+        "settler/others_coins": 0,
+        "settler/others_goods": 0,
+        "settler/others_points": 0,
+        "settler/points": 0,
+        "trader/coins": 6084,
+        "trader/goods": -1421,
+        "trader/n": 1800,
+        "trader/others_coins": 5157,
+        "trader/others_goods": -2077,
+        "trader/others_points": 0,
+        "trader/points": 0
+      }
+    }
+  },
+  "exit": {
+    "audit01": {
+      "elapsed": 12.812000036239624,
+      "empty": true,
+      "exit_code": 0,
+      "launch_gib": 10.5,
+      "min_free": 19145986048,
+      "peak": 4749307904
+    },
+    "p01/driver": {
+      "elapsed": 31.587576389312744,
+      "empty": true,
+      "exit_code": 1,
+      "launch_gib": 13.25,
+      "min_free": 16310169600,
+      "peak": 7569276928
+    },
+    "p01/observer": {
+      "elapsed": 33.186482191085815,
+      "empty": true,
+      "exit_code": 1,
+      "launch_gib": 13.75,
+      "min_free": 16308350976,
+      "peak": 8105291776
+    },
+    "p02/driver": {
+      "elapsed": 13333.28100013733,
+      "empty": true,
+      "exit_code": 0,
+      "launch_gib": 14.75,
+      "min_free": 14558720000,
+      "peak": 9190477824
+    },
+    "p02/observer": {
+      "elapsed": 13334.921000003815,
+      "empty": true,
+      "exit_code": 0,
+      "launch_gib": 15.25,
+      "min_free": 14543593472,
+      "peak": 9728679936
+    },
+    "q01/driver": {
+      "elapsed": 84.76955127716064,
+      "empty": true,
+      "exit_code": 0,
+      "launch_gib": 14.5,
+      "min_free": 15095861248,
+      "peak": 8964747264
+    },
+    "q01/observer": {
+      "elapsed": 86.53570985794067,
+      "empty": true,
+      "exit_code": 0,
+      "launch_gib": 15.0,
+      "min_free": 15097659392,
+      "peak": 9499803648
+    },
+    "review01": {
+      "elapsed": 11.306172609329224,
+      "empty": true,
+      "exit_code": 0,
+      "launch_gib": 10.5,
+      "min_free": 19138379776,
+      "peak": 4739174400
+    }
+  },
+  "selection": {
+    "analysis": "2824591201b1f580edf3a52f87aed3b244aef4812f5fc24730f2b3c2796e695c",
+    "dev": {
+      "A1": {
+        "last": 0.201171875,
+        "margin": 2.443359375,
+        "n": 512,
+        "rank": 2.375,
+        "seats": [
+          {
+            "last": 0.1796875,
+            "margin": 2.8541666666666665,
+            "n": 128,
+            "rank": 2.296875,
+            "share": 0.296875,
+            "solo": 0.296875,
+            "units": 456
+          },
+          {
+            "last": 0.2421875,
+            "margin": 2.1510416666666665,
+            "n": 128,
+            "rank": 2.4375,
+            "share": 0.265625,
+            "solo": 0.265625,
+            "units": 408
+          },
+          {
+            "last": 0.2578125,
+            "margin": 1.1119791666666667,
+            "n": 128,
+            "rank": 2.5703125,
+            "share": 0.20703125,
+            "solo": 0.203125,
+            "units": 318
+          },
+          {
+            "last": 0.125,
+            "margin": 3.65625,
+            "n": 128,
+            "rank": 2.1953125,
+            "share": 0.359375,
+            "solo": 0.359375,
+            "units": 552
+          }
+        ],
+        "share": 0.2822265625,
+        "solo": 0.28125,
+        "units": 1734
+      },
+      "A2": {
+        "last": 0.158203125,
+        "margin": 2.978515625,
+        "n": 512,
+        "rank": 2.283203125,
+        "seats": [
+          {
+            "last": 0.1484375,
+            "margin": 2.8802083333333335,
+            "n": 128,
+            "rank": 2.2578125,
+            "share": 0.30859375,
+            "solo": 0.3046875,
+            "units": 474
+          },
+          {
+            "last": 0.1875,
+            "margin": 1.6588541666666667,
+            "n": 128,
+            "rank": 2.3515625,
+            "share": 0.2890625,
+            "solo": 0.2890625,
+            "units": 444
+          },
+          {
+            "last": 0.171875,
+            "margin": 2.6119791666666665,
+            "n": 128,
+            "rank": 2.4140625,
+            "share": 0.23828125,
+            "solo": 0.234375,
+            "units": 366
+          },
+          {
+            "last": 0.125,
+            "margin": 4.763020833333333,
+            "n": 128,
+            "rank": 2.109375,
+            "share": 0.3828125,
+            "solo": 0.3828125,
+            "units": 588
+          }
+        ],
+        "share": 0.3046875,
+        "solo": 0.302734375,
+        "units": 1872
+      },
+      "A3": {
+        "last": 0.365234375,
+        "margin": -1.8092447916666667,
+        "n": 512,
+        "rank": 2.78515625,
+        "seats": [
+          {
+            "last": 0.3203125,
+            "margin": -0.8177083333333334,
+            "n": 128,
+            "rank": 2.65625,
+            "share": 0.22265625,
+            "solo": 0.21875,
+            "units": 342
+          },
+          {
+            "last": 0.359375,
+            "margin": -2.0182291666666665,
+            "n": 128,
+            "rank": 2.78125,
+            "share": 0.203125,
+            "solo": 0.203125,
+            "units": 312
+          },
+          {
+            "last": 0.3984375,
+            "margin": -2.3515625,
+            "n": 128,
+            "rank": 2.890625,
+            "share": 0.15625,
+            "solo": 0.15625,
+            "units": 240
+          },
+          {
+            "last": 0.3828125,
+            "margin": -2.0494791666666665,
+            "n": 128,
+            "rank": 2.8125,
+            "share": 0.16015625,
+            "solo": 0.15625,
+            "units": 246
+          }
+        ],
+        "share": 0.185546875,
+        "solo": 0.18359375,
+        "units": 1140
+      },
+      "C1": {
+        "last": 0.224609375,
+        "margin": 2.0813802083333335,
+        "n": 512,
+        "rank": 2.40625,
+        "seats": [
+          {
+            "last": 0.1796875,
+            "margin": 2.1979166666666665,
+            "n": 128,
+            "rank": 2.359375,
+            "share": 0.265625,
+            "solo": 0.265625,
+            "units": 408
+          },
+          {
+            "last": 0.234375,
+            "margin": 1.9739583333333333,
+            "n": 128,
+            "rank": 2.3671875,
+            "share": 0.28125,
+            "solo": 0.28125,
+            "units": 432
+          },
+          {
+            "last": 0.203125,
+            "margin": 2.0989583333333335,
+            "n": 128,
+            "rank": 2.375,
+            "share": 0.3046875,
+            "solo": 0.3046875,
+            "units": 468
+          },
+          {
+            "last": 0.28125,
+            "margin": 2.0546875,
+            "n": 128,
+            "rank": 2.5234375,
+            "share": 0.28125,
+            "solo": 0.28125,
+            "units": 432
+          }
+        ],
+        "share": 0.283203125,
+        "solo": 0.283203125,
+        "units": 1740
+      },
+      "C2": {
+        "last": 0.203125,
+        "margin": 2.8248697916666665,
+        "n": 512,
+        "rank": 2.318359375,
+        "seats": [
+          {
+            "last": 0.1640625,
+            "margin": 3.0026041666666665,
+            "n": 128,
+            "rank": 2.1953125,
+            "share": 0.3515625,
+            "solo": 0.3515625,
+            "units": 540
+          },
+          {
+            "last": 0.15625,
+            "margin": 3.0390625,
+            "n": 128,
+            "rank": 2.2578125,
+            "share": 0.30859375,
+            "solo": 0.3046875,
+            "units": 474
+          },
+          {
+            "last": 0.265625,
+            "margin": 2.375,
+            "n": 128,
+            "rank": 2.4375,
+            "share": 0.2578125,
+            "solo": 0.2578125,
+            "units": 396
+          },
+          {
+            "last": 0.2265625,
+            "margin": 2.8828125,
+            "n": 128,
+            "rank": 2.3828125,
+            "share": 0.32421875,
+            "solo": 0.3203125,
+            "units": 498
+          }
+        ],
+        "share": 0.310546875,
+        "solo": 0.30859375,
+        "units": 1908
+      },
+      "C3": {
+        "last": 0.138671875,
+        "margin": 5.4375,
+        "n": 512,
+        "rank": 2.0546875,
+        "seats": [
+          {
+            "last": 0.1328125,
+            "margin": 4.088541666666667,
+            "n": 128,
+            "rank": 2.125,
+            "share": 0.375,
+            "solo": 0.375,
+            "units": 576
+          },
+          {
+            "last": 0.1796875,
+            "margin": 3.9427083333333335,
+            "n": 128,
+            "rank": 2.2109375,
+            "share": 0.37109375,
+            "solo": 0.3671875,
+            "units": 570
+          },
+          {
+            "last": 0.1171875,
+            "margin": 6.643229166666667,
+            "n": 128,
+            "rank": 2.015625,
+            "share": 0.39453125,
+            "solo": 0.390625,
+            "units": 606
+          },
+          {
+            "last": 0.125,
+            "margin": 7.075520833333333,
+            "n": 128,
+            "rank": 1.8671875,
+            "share": 0.53125,
+            "solo": 0.53125,
+            "units": 816
+          }
+        ],
+        "share": 0.41796875,
+        "solo": 0.416015625,
+        "units": 2568
+      },
+      "Elite": {
+        "last": 0.197265625,
+        "margin": 2.7994791666666665,
+        "n": 512,
+        "rank": 2.3359375,
+        "seats": [
+          {
+            "last": 0.2109375,
+            "margin": 1.4348958333333333,
+            "n": 128,
+            "rank": 2.390625,
+            "share": 0.2578125,
+            "solo": 0.2578125,
+            "units": 396
+          },
+          {
+            "last": 0.2109375,
+            "margin": 1.7890625,
+            "n": 128,
+            "rank": 2.40625,
+            "share": 0.2734375,
+            "solo": 0.2734375,
+            "units": 420
+          },
+          {
+            "last": 0.2109375,
+            "margin": 3.7630208333333335,
+            "n": 128,
+            "rank": 2.328125,
+            "share": 0.3203125,
+            "solo": 0.3203125,
+            "units": 492
+          },
+          {
+            "last": 0.15625,
+            "margin": 4.2109375,
+            "n": 128,
+            "rank": 2.21875,
+            "share": 0.3359375,
+            "solo": 0.3359375,
+            "units": 516
+          }
+        ],
+        "share": 0.296875,
+        "solo": 0.296875,
+        "units": 1824
+      }
+    },
+    "features": "sprint_public_production_v1",
+    "models": {
+      "A1": [
+        "science/A1/inference.pt",
+        "b7ed30e5304370a2039fdefa6f1f7be845e30db5936871b3f6bae01126826fff"
+      ],
+      "A2": [
+        "science/A2/inference.pt",
+        "8f6217f906c7e1875323ff7fc652b476c3baa9d5fd58bbd42f16242de81873d0"
+      ],
+      "A3": [
+        "science/A3/inference.pt",
+        "17523e61f9db8bf17758ded6085f3bb6d79a3f8eb6e1122fea40e1afae78bc43"
+      ],
+      "C1": [
+        "science/C1/inference.pt",
+        "edf2ab06975f0bbbb9620ab6a76cb7203ad85f5506b2a5d1145ef0e84a71656e"
+      ],
+      "C2": [
+        "science/C2/inference.pt",
+        "db515c793111793652369298aabcc415313352caf3c1641180e8efc15447fe5e"
+      ],
+      "C3": [
+        "science/C3/inference.pt",
+        "b7a0621e02da1e232331d2714d3052b81b734600617539fce69a97a8889aad9e"
+      ],
+      "Elite": [
+        "inputs/elite.pt",
+        "28ced970248ab2b39c8e0572d3ff34bb0a023fed05791b7be707eb1b18656f8c"
+      ]
+    },
+    "tie": "lowest legal action id",
+    "winner": "C2"
+  },
+  "training": {
+    "A1": {
+      "choices": 249129,
+      "last": 0.369140625,
+      "last_checkpoint": [
+        "models/083779d199123fbd2987e61bc708c399acdea80ef69c59967ce14500c5bb5524.pt",
+        "083779d199123fbd2987e61bc708c399acdea80ef69c59967ce14500c5bb5524"
+      ],
+      "margin": -3.1429036458333335,
+      "model": [
+        "science/A1/inference.pt",
+        "b7ed30e5304370a2039fdefa6f1f7be845e30db5936871b3f6bae01126826fff"
+      ],
+      "n": 2048,
+      "phases": {
+        "choose_building_or_pass": 19341,
+        "choose_craftsman_bonus_good": 4506,
+        "choose_craftsman_production": 16525,
+        "choose_good_or_pass": 8879,
+        "choose_plantation_or_quarry": 17180,
+        "choose_role": 32303,
+        "choose_shipment": 10331,
+        "colonist_allocation": 127420,
+        "hacienda_option": 274,
+        "hospice_option": 538,
+        "storage_plan": 11790,
+        "university_option": 42
+      },
+      "rank": 2.8173828125,
+      "seats": [
+        {
+          "last": 0.3671875,
+          "margin": -3.974609375,
+          "n": 512,
+          "rank": 2.873046875,
+          "share": 0.1611328125,
+          "solo": 0.16015625,
+          "units": 990
+        },
+        {
+          "last": 0.35546875,
+          "margin": -2.7493489583333335,
+          "n": 512,
+          "rank": 2.7890625,
+          "share": 0.18359375,
+          "solo": 0.18359375,
+          "units": 1128
+        },
+        {
+          "last": 0.41796875,
+          "margin": -4.329427083333333,
+          "n": 512,
+          "rank": 2.94140625,
+          "share": 0.14453125,
+          "solo": 0.14453125,
+          "units": 888
+        },
+        {
+          "last": 0.3359375,
+          "margin": -1.5182291666666667,
+          "n": 512,
+          "rank": 2.666015625,
+          "share": 0.228515625,
+          "solo": 0.228515625,
+          "units": 1404
+        }
+      ],
+      "share": 0.179443359375,
+      "solo": 0.17919921875,
+      "steps": 4016,
+      "units": 4410
+    },
+    "A2": {
+      "choices": 243435,
+      "last": 0.3525390625,
+      "last_checkpoint": [
+        "models/9a86f976751948e0334adfdd7c32dc8e7a4db79e828f42cae692959cfeb53129.pt",
+        "9a86f976751948e0334adfdd7c32dc8e7a4db79e828f42cae692959cfeb53129"
+      ],
+      "margin": -2.6603190104166665,
+      "model": [
+        "science/A2/inference.pt",
+        "8f6217f906c7e1875323ff7fc652b476c3baa9d5fd58bbd42f16242de81873d0"
+      ],
+      "n": 2048,
+      "phases": {
+        "choose_building_or_pass": 19122,
+        "choose_craftsman_bonus_good": 3171,
+        "choose_craftsman_production": 16437,
+        "choose_good_or_pass": 9150,
+        "choose_plantation_or_quarry": 17460,
+        "choose_role": 32483,
+        "choose_shipment": 11223,
+        "colonist_allocation": 122770,
+        "hacienda_option": 416,
+        "hospice_option": 304,
+        "storage_plan": 10855,
+        "university_option": 44
+      },
+      "rank": 2.7431640625,
+      "seats": [
+        {
+          "last": 0.408203125,
+          "margin": -5.131510416666667,
+          "n": 512,
+          "rank": 2.923828125,
+          "share": 0.146484375,
+          "solo": 0.146484375,
+          "units": 900
+        },
+        {
+          "last": 0.318359375,
+          "margin": -2.029296875,
+          "n": 512,
+          "rank": 2.67578125,
+          "share": 0.205078125,
+          "solo": 0.201171875,
+          "units": 1260
+        },
+        {
+          "last": 0.3515625,
+          "margin": -2.3971354166666665,
+          "n": 512,
+          "rank": 2.74609375,
+          "share": 0.193359375,
+          "solo": 0.193359375,
+          "units": 1188
+        },
+        {
+          "last": 0.33203125,
+          "margin": -1.0833333333333335,
+          "n": 512,
+          "rank": 2.626953125,
+          "share": 0.2490234375,
+          "solo": 0.248046875,
+          "units": 1530
+        }
+      ],
+      "share": 0.198486328125,
+      "solo": 0.197265625,
+      "steps": 3930,
+      "units": 4878
+    },
+    "A3": {
+      "choices": 248574,
+      "last": 0.37939453125,
+      "last_checkpoint": [
+        "models/68707b7fca572c6869f12f1537ec981edd692a111c6341b0169a9c88758a644b.pt",
+        "68707b7fca572c6869f12f1537ec981edd692a111c6341b0169a9c88758a644b"
+      ],
+      "margin": -3.3722330729166665,
+      "model": [
+        "science/A3/inference.pt",
+        "17523e61f9db8bf17758ded6085f3bb6d79a3f8eb6e1122fea40e1afae78bc43"
+      ],
+      "n": 2048,
+      "phases": {
+        "choose_building_or_pass": 19914,
+        "choose_craftsman_bonus_good": 3439,
+        "choose_craftsman_production": 16445,
+        "choose_good_or_pass": 9003,
+        "choose_plantation_or_quarry": 17329,
+        "choose_role": 32659,
+        "choose_shipment": 10527,
+        "colonist_allocation": 127640,
+        "hacienda_option": 426,
+        "hospice_option": 278,
+        "storage_plan": 10870,
+        "university_option": 44
+      },
+      "rank": 2.7900390625,
+      "seats": [
+        {
+          "last": 0.400390625,
+          "margin": -4.409505208333333,
+          "n": 512,
+          "rank": 2.884765625,
+          "share": 0.1572265625,
+          "solo": 0.15625,
+          "units": 966
+        },
+        {
+          "last": 0.375,
+          "margin": -3.4609375,
+          "n": 512,
+          "rank": 2.759765625,
+          "share": 0.1982421875,
+          "solo": 0.197265625,
+          "units": 1218
+        },
+        {
+          "last": 0.345703125,
+          "margin": -2.060546875,
+          "n": 512,
+          "rank": 2.765625,
+          "share": 0.1787109375,
+          "solo": 0.177734375,
+          "units": 1098
+        },
+        {
+          "last": 0.396484375,
+          "margin": -3.5579427083333335,
+          "n": 512,
+          "rank": 2.75,
+          "share": 0.228515625,
+          "solo": 0.2265625,
+          "units": 1404
+        }
+      ],
+      "share": 0.190673828125,
+      "solo": 0.189453125,
+      "steps": 4008,
+      "units": 4686
+    },
+    "C1": {
+      "choices": 239529,
+      "last": 0.2802734375,
+      "last_checkpoint": [
+        "models/257d07f73ebf1f65ef69c41fd73974598a8b355f897b8e4f09edd7c404668d65.pt",
+        "257d07f73ebf1f65ef69c41fd73974598a8b355f897b8e4f09edd7c404668d65"
+      ],
+      "margin": -0.21712239583333334,
+      "model": [
+        "science/C1/inference.pt",
+        "edf2ab06975f0bbbb9620ab6a76cb7203ad85f5506b2a5d1145ef0e84a71656e"
+      ],
+      "n": 2048,
+      "phases": {
+        "choose_building_or_pass": 18832,
+        "choose_craftsman_bonus_good": 3749,
+        "choose_craftsman_production": 16785,
+        "choose_good_or_pass": 8412,
+        "choose_plantation_or_quarry": 17245,
+        "choose_role": 32530,
+        "choose_shipment": 12636,
+        "colonist_allocation": 117043,
+        "hacienda_option": 186,
+        "hospice_option": 206,
+        "storage_plan": 11846,
+        "university_option": 59
+      },
+      "rank": 2.57421875,
+      "seats": [
+        {
+          "last": 0.30859375,
+          "margin": -1.5572916666666667,
+          "n": 512,
+          "rank": 2.708984375,
+          "share": 0.185546875,
+          "solo": 0.18359375,
+          "units": 1140
+        },
+        {
+          "last": 0.265625,
+          "margin": -0.2623697916666667,
+          "n": 512,
+          "rank": 2.5625,
+          "share": 0.2158203125,
+          "solo": 0.212890625,
+          "units": 1326
+        },
+        {
+          "last": 0.2890625,
+          "margin": 0.048177083333333356,
+          "n": 512,
+          "rank": 2.57421875,
+          "share": 0.240234375,
+          "solo": 0.23828125,
+          "units": 1476
+        },
+        {
+          "last": 0.2578125,
+          "margin": 0.9029947916666666,
+          "n": 512,
+          "rank": 2.451171875,
+          "share": 0.2939453125,
+          "solo": 0.29296875,
+          "units": 1806
+        }
+      ],
+      "share": 0.23388671875,
+      "solo": 0.23193359375,
+      "steps": 3864,
+      "units": 5748
+    },
+    "C2": {
+      "choices": 237872,
+      "last": 0.29833984375,
+      "last_checkpoint": [
+        "models/dffb98589e0b0e7ff3a119cd9ca430de30493f9525d8f0983c7c474961d974c8.pt",
+        "dffb98589e0b0e7ff3a119cd9ca430de30493f9525d8f0983c7c474961d974c8"
+      ],
+      "margin": -0.7501627604166666,
+      "model": [
+        "science/C2/inference.pt",
+        "db515c793111793652369298aabcc415313352caf3c1641180e8efc15447fe5e"
+      ],
+      "n": 2048,
+      "phases": {
+        "choose_building_or_pass": 19060,
+        "choose_craftsman_bonus_good": 4269,
+        "choose_craftsman_production": 16758,
+        "choose_good_or_pass": 8416,
+        "choose_plantation_or_quarry": 17119,
+        "choose_role": 32444,
+        "choose_shipment": 12285,
+        "colonist_allocation": 115714,
+        "hacienda_option": 206,
+        "hospice_option": 207,
+        "storage_plan": 11331,
+        "university_option": 63
+      },
+      "rank": 2.60009765625,
+      "seats": [
+        {
+          "last": 0.357421875,
+          "margin": -2.6139322916666665,
+          "n": 512,
+          "rank": 2.76171875,
+          "share": 0.1787109375,
+          "solo": 0.17578125,
+          "units": 1098
+        },
+        {
+          "last": 0.298828125,
+          "margin": -1.0872395833333333,
+          "n": 512,
+          "rank": 2.59375,
+          "share": 0.240234375,
+          "solo": 0.23828125,
+          "units": 1476
+        },
+        {
+          "last": 0.28515625,
+          "margin": 0.03255208333333333,
+          "n": 512,
+          "rank": 2.55078125,
+          "share": 0.2490234375,
+          "solo": 0.24609375,
+          "units": 1530
+        },
+        {
+          "last": 0.251953125,
+          "margin": 0.66796875,
+          "n": 512,
+          "rank": 2.494140625,
+          "share": 0.2734375,
+          "solo": 0.271484375,
+          "units": 1680
+        }
+      ],
+      "share": 0.2353515625,
+      "solo": 0.23291015625,
+      "steps": 3846,
+      "units": 5784
+    },
+    "C3": {
+      "choices": 233610,
+      "last": 0.2763671875,
+      "last_checkpoint": [
+        "models/8cda9c55fe844777629feee6dec38e393097f42e286238b7e44babd52b8e5baf.pt",
+        "8cda9c55fe844777629feee6dec38e393097f42e286238b7e44babd52b8e5baf"
+      ],
+      "margin": -0.10335286458333336,
+      "model": [
+        "science/C3/inference.pt",
+        "b7a0621e02da1e232331d2714d3052b81b734600617539fce69a97a8889aad9e"
+      ],
+      "n": 2048,
+      "phases": {
+        "choose_building_or_pass": 18913,
+        "choose_craftsman_bonus_good": 3843,
+        "choose_craftsman_production": 16828,
+        "choose_good_or_pass": 8693,
+        "choose_plantation_or_quarry": 16982,
+        "choose_role": 32447,
+        "choose_shipment": 12227,
+        "colonist_allocation": 111025,
+        "hacienda_option": 185,
+        "hospice_option": 152,
+        "storage_plan": 12266,
+        "university_option": 49
+      },
+      "rank": 2.5498046875,
+      "seats": [
+        {
+          "last": 0.36328125,
+          "margin": -3.3717447916666665,
+          "n": 512,
+          "rank": 2.830078125,
+          "share": 0.1533203125,
+          "solo": 0.150390625,
+          "units": 942
+        },
+        {
+          "last": 0.25,
+          "margin": -0.12890625,
+          "n": 512,
+          "rank": 2.537109375,
+          "share": 0.234375,
+          "solo": 0.234375,
+          "units": 1440
+        },
+        {
+          "last": 0.244140625,
+          "margin": 1.2897135416666667,
+          "n": 512,
+          "rank": 2.4609375,
+          "share": 0.265625,
+          "solo": 0.263671875,
+          "units": 1632
+        },
+        {
+          "last": 0.248046875,
+          "margin": 1.7975260416666667,
+          "n": 512,
+          "rank": 2.37109375,
+          "share": 0.314453125,
+          "solo": 0.314453125,
+          "units": 1932
+        }
+      ],
+      "share": 0.241943359375,
+      "solo": 0.24072265625,
+      "steps": 3772,
+      "units": 5946
+    }
+  },
+  "transfer": {
+    "A1": {
+      "E6": {
+        "last": 0.265625,
+        "margin": -1.1197916666666665,
+        "n": 128,
+        "rank": 2.59375,
+        "seats": [
+          {
+            "last": 0.25,
+            "margin": -2.7604166666666665,
+            "n": 32,
+            "rank": 2.6875,
+            "share": 0.15625,
+            "solo": 0.15625,
+            "units": 60
+          },
+          {
+            "last": 0.28125,
+            "margin": -1.1354166666666667,
+            "n": 32,
+            "rank": 2.6875,
+            "share": 0.15625,
+            "solo": 0.15625,
+            "units": 60
+          },
+          {
+            "last": 0.375,
+            "margin": -1.9791666666666667,
+            "n": 32,
+            "rank": 2.84375,
+            "share": 0.15625,
+            "solo": 0.15625,
+            "units": 60
+          },
+          {
+            "last": 0.15625,
+            "margin": 1.3958333333333335,
+            "n": 32,
+            "rank": 2.15625,
+            "share": 0.328125,
+            "solo": 0.3125,
+            "units": 126
+          }
+        ],
+        "share": 0.19921875,
+        "solo": 0.1953125,
+        "units": 306
+      },
+      "Strategic": {
+        "last": 0.0390625,
+        "margin": 11.440104166666666,
+        "n": 128,
+        "rank": 1.3828125,
+        "seats": [
+          {
+            "last": 0.03125,
+            "margin": 12.041666666666666,
+            "n": 32,
+            "rank": 1.34375,
+            "share": 0.8125,
+            "solo": 0.8125,
+            "units": 312
+          },
+          {
+            "last": 0.0625,
+            "margin": 8.145833333333334,
+            "n": 32,
+            "rank": 1.625,
+            "share": 0.59375,
+            "solo": 0.59375,
+            "units": 228
+          },
+          {
+            "last": 0.03125,
+            "margin": 12.5,
+            "n": 32,
+            "rank": 1.3125,
+            "share": 0.8125,
+            "solo": 0.8125,
+            "units": 312
+          },
+          {
+            "last": 0.03125,
+            "margin": 13.072916666666666,
+            "n": 32,
+            "rank": 1.25,
+            "share": 0.84375,
+            "solo": 0.84375,
+            "units": 324
+          }
+        ],
+        "share": 0.765625,
+        "solo": 0.765625,
+        "units": 1176
+      },
+      "dev": {
+        "last": 0.201171875,
+        "margin": 2.443359375,
+        "n": 512,
+        "rank": 2.375,
+        "seats": [
+          {
+            "last": 0.1796875,
+            "margin": 2.8541666666666665,
+            "n": 128,
+            "rank": 2.296875,
+            "share": 0.296875,
+            "solo": 0.296875,
+            "units": 456
+          },
+          {
+            "last": 0.2421875,
+            "margin": 2.1510416666666665,
+            "n": 128,
+            "rank": 2.4375,
+            "share": 0.265625,
+            "solo": 0.265625,
+            "units": 408
+          },
+          {
+            "last": 0.2578125,
+            "margin": 1.1119791666666667,
+            "n": 128,
+            "rank": 2.5703125,
+            "share": 0.20703125,
+            "solo": 0.203125,
+            "units": 318
+          },
+          {
+            "last": 0.125,
+            "margin": 3.65625,
+            "n": 128,
+            "rank": 2.1953125,
+            "share": 0.359375,
+            "solo": 0.359375,
+            "units": 552
+          }
+        ],
+        "share": 0.2822265625,
+        "solo": 0.28125,
+        "units": 1734
+      }
+    },
+    "A2": {
+      "E6": {
+        "last": 0.2734375,
+        "margin": 0.010416666666666656,
+        "n": 128,
+        "rank": 2.5390625,
+        "seats": [
+          {
+            "last": 0.3125,
+            "margin": -1.1875,
+            "n": 32,
+            "rank": 2.8125,
+            "share": 0.125,
+            "solo": 0.125,
+            "units": 48
+          },
+          {
+            "last": 0.125,
+            "margin": 1.59375,
+            "n": 32,
+            "rank": 2.3125,
+            "share": 0.1875,
+            "solo": 0.1875,
+            "units": 72
+          },
+          {
+            "last": 0.40625,
+            "margin": -2.7604166666666665,
+            "n": 32,
+            "rank": 2.75,
+            "share": 0.25,
+            "solo": 0.25,
+            "units": 96
+          },
+          {
+            "last": 0.25,
+            "margin": 2.395833333333333,
+            "n": 32,
+            "rank": 2.28125,
+            "share": 0.40625,
+            "solo": 0.40625,
+            "units": 156
+          }
+        ],
+        "share": 0.2421875,
+        "solo": 0.2421875,
+        "units": 372
+      },
+      "Strategic": {
+        "last": 0,
+        "margin": 16.114583333333332,
+        "n": 128,
+        "rank": 1.171875,
+        "seats": [
+          {
+            "last": 0,
+            "margin": 13.9375,
+            "n": 32,
+            "rank": 1.0625,
+            "share": 0.9375,
+            "solo": 0.9375,
+            "units": 360
+          },
+          {
+            "last": 0,
+            "margin": 15.260416666666666,
+            "n": 32,
+            "rank": 1.125,
+            "share": 0.875,
+            "solo": 0.875,
+            "units": 336
+          },
+          {
+            "last": 0,
+            "margin": 14.385416666666666,
+            "n": 32,
+            "rank": 1.3125,
+            "share": 0.75,
+            "solo": 0.75,
+            "units": 288
+          },
+          {
+            "last": 0,
+            "margin": 20.875,
+            "n": 32,
+            "rank": 1.1875,
+            "share": 0.875,
+            "solo": 0.875,
+            "units": 336
+          }
+        ],
+        "share": 0.859375,
+        "solo": 0.859375,
+        "units": 1320
+      },
+      "dev": {
+        "last": 0.158203125,
+        "margin": 2.978515625,
+        "n": 512,
+        "rank": 2.283203125,
+        "seats": [
+          {
+            "last": 0.1484375,
+            "margin": 2.8802083333333335,
+            "n": 128,
+            "rank": 2.2578125,
+            "share": 0.30859375,
+            "solo": 0.3046875,
+            "units": 474
+          },
+          {
+            "last": 0.1875,
+            "margin": 1.6588541666666667,
+            "n": 128,
+            "rank": 2.3515625,
+            "share": 0.2890625,
+            "solo": 0.2890625,
+            "units": 444
+          },
+          {
+            "last": 0.171875,
+            "margin": 2.6119791666666665,
+            "n": 128,
+            "rank": 2.4140625,
+            "share": 0.23828125,
+            "solo": 0.234375,
+            "units": 366
+          },
+          {
+            "last": 0.125,
+            "margin": 4.763020833333333,
+            "n": 128,
+            "rank": 2.109375,
+            "share": 0.3828125,
+            "solo": 0.3828125,
+            "units": 588
+          }
+        ],
+        "share": 0.3046875,
+        "solo": 0.302734375,
+        "units": 1872
+      }
+    },
+    "A3": {
+      "E6": {
+        "last": 0.4375,
+        "margin": -4.973958333333333,
+        "n": 128,
+        "rank": 2.953125,
+        "seats": [
+          {
+            "last": 0.4375,
+            "margin": -6.28125,
+            "n": 32,
+            "rank": 3.03125,
+            "share": 0.09375,
+            "solo": 0.09375,
+            "units": 36
+          },
+          {
+            "last": 0.5625,
+            "margin": -7.65625,
+            "n": 32,
+            "rank": 3.21875,
+            "share": 0.125,
+            "solo": 0.125,
+            "units": 48
+          },
+          {
+            "last": 0.46875,
+            "margin": -4.0625,
+            "n": 32,
+            "rank": 2.90625,
+            "share": 0.1875,
+            "solo": 0.1875,
+            "units": 72
+          },
+          {
+            "last": 0.28125,
+            "margin": -1.8958333333333333,
+            "n": 32,
+            "rank": 2.65625,
+            "share": 0.21875,
+            "solo": 0.21875,
+            "units": 84
+          }
+        ],
+        "share": 0.15625,
+        "solo": 0.15625,
+        "units": 240
+      },
+      "Strategic": {
+        "last": 0.0390625,
+        "margin": 11.755208333333334,
+        "n": 128,
+        "rank": 1.453125,
+        "seats": [
+          {
+            "last": 0.0625,
+            "margin": 13.458333333333334,
+            "n": 32,
+            "rank": 1.40625,
+            "share": 0.75,
+            "solo": 0.75,
+            "units": 288
+          },
+          {
+            "last": 0.03125,
+            "margin": 9.3125,
+            "n": 32,
+            "rank": 1.5,
+            "share": 0.59375,
+            "solo": 0.59375,
+            "units": 228
+          },
+          {
+            "last": 0.03125,
+            "margin": 14.958333333333334,
+            "n": 32,
+            "rank": 1.3125,
+            "share": 0.8125,
+            "solo": 0.8125,
+            "units": 312
+          },
+          {
+            "last": 0.03125,
+            "margin": 9.291666666666666,
+            "n": 32,
+            "rank": 1.59375,
+            "share": 0.65625,
+            "solo": 0.65625,
+            "units": 252
+          }
+        ],
+        "share": 0.703125,
+        "solo": 0.703125,
+        "units": 1080
+      },
+      "dev": {
+        "last": 0.365234375,
+        "margin": -1.8092447916666667,
+        "n": 512,
+        "rank": 2.78515625,
+        "seats": [
+          {
+            "last": 0.3203125,
+            "margin": -0.8177083333333334,
+            "n": 128,
+            "rank": 2.65625,
+            "share": 0.22265625,
+            "solo": 0.21875,
+            "units": 342
+          },
+          {
+            "last": 0.359375,
+            "margin": -2.0182291666666665,
+            "n": 128,
+            "rank": 2.78125,
+            "share": 0.203125,
+            "solo": 0.203125,
+            "units": 312
+          },
+          {
+            "last": 0.3984375,
+            "margin": -2.3515625,
+            "n": 128,
+            "rank": 2.890625,
+            "share": 0.15625,
+            "solo": 0.15625,
+            "units": 240
+          },
+          {
+            "last": 0.3828125,
+            "margin": -2.0494791666666665,
+            "n": 128,
+            "rank": 2.8125,
+            "share": 0.16015625,
+            "solo": 0.15625,
+            "units": 246
+          }
+        ],
+        "share": 0.185546875,
+        "solo": 0.18359375,
+        "units": 1140
+      }
+    },
+    "C1": {
+      "E6": {
+        "last": 0.28125,
+        "margin": -0.2864583333333333,
+        "n": 128,
+        "rank": 2.484375,
+        "seats": [
+          {
+            "last": 0.21875,
+            "margin": -0.36458333333333337,
+            "n": 32,
+            "rank": 2.65625,
+            "share": 0.125,
+            "solo": 0.125,
+            "units": 48
+          },
+          {
+            "last": 0.3125,
+            "margin": -2.84375,
+            "n": 32,
+            "rank": 2.65625,
+            "share": 0.21875,
+            "solo": 0.21875,
+            "units": 84
+          },
+          {
+            "last": 0.4375,
+            "margin": -1.1666666666666667,
+            "n": 32,
+            "rank": 2.6875,
+            "share": 0.28125,
+            "solo": 0.28125,
+            "units": 108
+          },
+          {
+            "last": 0.15625,
+            "margin": 3.2291666666666665,
+            "n": 32,
+            "rank": 1.9375,
+            "share": 0.46875,
+            "solo": 0.46875,
+            "units": 180
+          }
+        ],
+        "share": 0.2734375,
+        "solo": 0.2734375,
+        "units": 420
+      },
+      "Strategic": {
+        "last": 0,
+        "margin": 15.713541666666666,
+        "n": 128,
+        "rank": 1.1171875,
+        "seats": [
+          {
+            "last": 0,
+            "margin": 17.625,
+            "n": 32,
+            "rank": 1.09375,
+            "share": 0.90625,
+            "solo": 0.90625,
+            "units": 348
+          },
+          {
+            "last": 0,
+            "margin": 13.489583333333334,
+            "n": 32,
+            "rank": 1.15625,
+            "share": 0.875,
+            "solo": 0.875,
+            "units": 336
+          },
+          {
+            "last": 0,
+            "margin": 18.385416666666668,
+            "n": 32,
+            "rank": 1.03125,
+            "share": 0.96875,
+            "solo": 0.96875,
+            "units": 372
+          },
+          {
+            "last": 0,
+            "margin": 13.354166666666666,
+            "n": 32,
+            "rank": 1.1875,
+            "share": 0.84375,
+            "solo": 0.84375,
+            "units": 324
+          }
+        ],
+        "share": 0.8984375,
+        "solo": 0.8984375,
+        "units": 1380
+      },
+      "dev": {
+        "last": 0.224609375,
+        "margin": 2.0813802083333335,
+        "n": 512,
+        "rank": 2.40625,
+        "seats": [
+          {
+            "last": 0.1796875,
+            "margin": 2.1979166666666665,
+            "n": 128,
+            "rank": 2.359375,
+            "share": 0.265625,
+            "solo": 0.265625,
+            "units": 408
+          },
+          {
+            "last": 0.234375,
+            "margin": 1.9739583333333333,
+            "n": 128,
+            "rank": 2.3671875,
+            "share": 0.28125,
+            "solo": 0.28125,
+            "units": 432
+          },
+          {
+            "last": 0.203125,
+            "margin": 2.0989583333333335,
+            "n": 128,
+            "rank": 2.375,
+            "share": 0.3046875,
+            "solo": 0.3046875,
+            "units": 468
+          },
+          {
+            "last": 0.28125,
+            "margin": 2.0546875,
+            "n": 128,
+            "rank": 2.5234375,
+            "share": 0.28125,
+            "solo": 0.28125,
+            "units": 432
+          }
+        ],
+        "share": 0.283203125,
+        "solo": 0.283203125,
+        "units": 1740
+      }
+    },
+    "C2": {
+      "E6": {
+        "last": 0.2578125,
+        "margin": -0.5703125,
+        "n": 128,
+        "rank": 2.5,
+        "seats": [
+          {
+            "last": 0.25,
+            "margin": -1.0520833333333333,
+            "n": 32,
+            "rank": 2.5625,
+            "share": 0.25,
+            "solo": 0.25,
+            "units": 96
+          },
+          {
+            "last": 0.28125,
+            "margin": -1.3020833333333333,
+            "n": 32,
+            "rank": 2.46875,
+            "share": 0.25,
+            "solo": 0.25,
+            "units": 96
+          },
+          {
+            "last": 0.21875,
+            "margin": -0.6770833333333333,
+            "n": 32,
+            "rank": 2.46875,
+            "share": 0.25,
+            "solo": 0.25,
+            "units": 96
+          },
+          {
+            "last": 0.28125,
+            "margin": 0.75,
+            "n": 32,
+            "rank": 2.5,
+            "share": 0.28125,
+            "solo": 0.28125,
+            "units": 108
+          }
+        ],
+        "share": 0.2578125,
+        "solo": 0.2578125,
+        "units": 396
+      },
+      "Strategic": {
+        "last": 0,
+        "margin": 17.518229166666668,
+        "n": 128,
+        "rank": 1.125,
+        "seats": [
+          {
+            "last": 0,
+            "margin": 17.010416666666668,
+            "n": 32,
+            "rank": 1.15625,
+            "share": 0.875,
+            "solo": 0.875,
+            "units": 336
+          },
+          {
+            "last": 0,
+            "margin": 13.90625,
+            "n": 32,
+            "rank": 1.1875,
+            "share": 0.84375,
+            "solo": 0.84375,
+            "units": 324
+          },
+          {
+            "last": 0,
+            "margin": 22.34375,
+            "n": 32,
+            "rank": 1.0625,
+            "share": 0.96875,
+            "solo": 0.96875,
+            "units": 372
+          },
+          {
+            "last": 0,
+            "margin": 16.8125,
+            "n": 32,
+            "rank": 1.09375,
+            "share": 0.9375,
+            "solo": 0.9375,
+            "units": 360
+          }
+        ],
+        "share": 0.90625,
+        "solo": 0.90625,
+        "units": 1392
+      },
+      "dev": {
+        "last": 0.203125,
+        "margin": 2.8248697916666665,
+        "n": 512,
+        "rank": 2.318359375,
+        "seats": [
+          {
+            "last": 0.1640625,
+            "margin": 3.0026041666666665,
+            "n": 128,
+            "rank": 2.1953125,
+            "share": 0.3515625,
+            "solo": 0.3515625,
+            "units": 540
+          },
+          {
+            "last": 0.15625,
+            "margin": 3.0390625,
+            "n": 128,
+            "rank": 2.2578125,
+            "share": 0.30859375,
+            "solo": 0.3046875,
+            "units": 474
+          },
+          {
+            "last": 0.265625,
+            "margin": 2.375,
+            "n": 128,
+            "rank": 2.4375,
+            "share": 0.2578125,
+            "solo": 0.2578125,
+            "units": 396
+          },
+          {
+            "last": 0.2265625,
+            "margin": 2.8828125,
+            "n": 128,
+            "rank": 2.3828125,
+            "share": 0.32421875,
+            "solo": 0.3203125,
+            "units": 498
+          }
+        ],
+        "share": 0.310546875,
+        "solo": 0.30859375,
+        "units": 1908
+      }
+    },
+    "C3": {
+      "E6": {
+        "last": 0.2265625,
+        "margin": 1.1875,
+        "n": 128,
+        "rank": 2.359375,
+        "seats": [
+          {
+            "last": 0.34375,
+            "margin": -1.3229166666666667,
+            "n": 32,
+            "rank": 2.6875,
+            "share": 0.21875,
+            "solo": 0.21875,
+            "units": 84
+          },
+          {
+            "last": 0.1875,
+            "margin": 1.1875,
+            "n": 32,
+            "rank": 2.40625,
+            "share": 0.25,
+            "solo": 0.25,
+            "units": 96
+          },
+          {
+            "last": 0.15625,
+            "margin": 1.8333333333333333,
+            "n": 32,
+            "rank": 2.1875,
+            "share": 0.34375,
+            "solo": 0.34375,
+            "units": 132
+          },
+          {
+            "last": 0.21875,
+            "margin": 3.0520833333333335,
+            "n": 32,
+            "rank": 2.15625,
+            "share": 0.40625,
+            "solo": 0.40625,
+            "units": 156
+          }
+        ],
+        "share": 0.3046875,
+        "solo": 0.3046875,
+        "units": 468
+      },
+      "Strategic": {
+        "last": 0,
+        "margin": 17.638020833333332,
+        "n": 128,
+        "rank": 1.0859375,
+        "seats": [
+          {
+            "last": 0,
+            "margin": 19.8125,
+            "n": 32,
+            "rank": 1.0625,
+            "share": 0.9375,
+            "solo": 0.9375,
+            "units": 360
+          },
+          {
+            "last": 0,
+            "margin": 16.375,
+            "n": 32,
+            "rank": 1.125,
+            "share": 0.875,
+            "solo": 0.875,
+            "units": 336
+          },
+          {
+            "last": 0,
+            "margin": 16.916666666666668,
+            "n": 32,
+            "rank": 1.03125,
+            "share": 0.96875,
+            "solo": 0.96875,
+            "units": 372
+          },
+          {
+            "last": 0,
+            "margin": 17.447916666666668,
+            "n": 32,
+            "rank": 1.125,
+            "share": 0.859375,
+            "solo": 0.84375,
+            "units": 330
+          }
+        ],
+        "share": 0.91015625,
+        "solo": 0.90625,
+        "units": 1398
+      },
+      "dev": {
+        "last": 0.138671875,
+        "margin": 5.4375,
+        "n": 512,
+        "rank": 2.0546875,
+        "seats": [
+          {
+            "last": 0.1328125,
+            "margin": 4.088541666666667,
+            "n": 128,
+            "rank": 2.125,
+            "share": 0.375,
+            "solo": 0.375,
+            "units": 576
+          },
+          {
+            "last": 0.1796875,
+            "margin": 3.9427083333333335,
+            "n": 128,
+            "rank": 2.2109375,
+            "share": 0.37109375,
+            "solo": 0.3671875,
+            "units": 570
+          },
+          {
+            "last": 0.1171875,
+            "margin": 6.643229166666667,
+            "n": 128,
+            "rank": 2.015625,
+            "share": 0.39453125,
+            "solo": 0.390625,
+            "units": 606
+          },
+          {
+            "last": 0.125,
+            "margin": 7.075520833333333,
+            "n": 128,
+            "rank": 1.8671875,
+            "share": 0.53125,
+            "solo": 0.53125,
+            "units": 816
+          }
+        ],
+        "share": 0.41796875,
+        "solo": 0.416015625,
+        "units": 2568
+      }
+    },
+    "Elite": {
+      "E6": {
+        "last": 0.2578125,
+        "margin": 0.09375,
+        "n": 128,
+        "rank": 2.5625,
+        "seats": [
+          {
+            "last": 0.3125,
+            "margin": -1.7083333333333333,
+            "n": 32,
+            "rank": 2.75,
+            "share": 0.09375,
+            "solo": 0.09375,
+            "units": 36
+          },
+          {
+            "last": 0.3125,
+            "margin": -1.3020833333333333,
+            "n": 32,
+            "rank": 2.71875,
+            "share": 0.21875,
+            "solo": 0.21875,
+            "units": 84
+          },
+          {
+            "last": 0.21875,
+            "margin": 1.1145833333333333,
+            "n": 32,
+            "rank": 2.46875,
+            "share": 0.1875,
+            "solo": 0.15625,
+            "units": 72
+          },
+          {
+            "last": 0.1875,
+            "margin": 2.2708333333333335,
+            "n": 32,
+            "rank": 2.3125,
+            "share": 0.28125,
+            "solo": 0.28125,
+            "units": 108
+          }
+        ],
+        "share": 0.1953125,
+        "solo": 0.1875,
+        "units": 300
+      },
+      "Strategic": {
+        "last": 0.0234375,
+        "margin": 14.833333333333334,
+        "n": 128,
+        "rank": 1.25,
+        "seats": [
+          {
+            "last": 0,
+            "margin": 15.395833333333334,
+            "n": 32,
+            "rank": 1.125,
+            "share": 0.875,
+            "solo": 0.875,
+            "units": 336
+          },
+          {
+            "last": 0.03125,
+            "margin": 14.0625,
+            "n": 32,
+            "rank": 1.25,
+            "share": 0.875,
+            "solo": 0.875,
+            "units": 336
+          },
+          {
+            "last": 0.03125,
+            "margin": 16.09375,
+            "n": 32,
+            "rank": 1.21875,
+            "share": 0.875,
+            "solo": 0.875,
+            "units": 336
+          },
+          {
+            "last": 0.03125,
+            "margin": 13.78125,
+            "n": 32,
+            "rank": 1.40625,
+            "share": 0.75,
+            "solo": 0.75,
+            "units": 288
+          }
+        ],
+        "share": 0.84375,
+        "solo": 0.84375,
+        "units": 1296
+      },
+      "dev": {
+        "last": 0.197265625,
+        "margin": 2.7994791666666665,
+        "n": 512,
+        "rank": 2.3359375,
+        "seats": [
+          {
+            "last": 0.2109375,
+            "margin": 1.4348958333333333,
+            "n": 128,
+            "rank": 2.390625,
+            "share": 0.2578125,
+            "solo": 0.2578125,
+            "units": 396
+          },
+          {
+            "last": 0.2109375,
+            "margin": 1.7890625,
+            "n": 128,
+            "rank": 2.40625,
+            "share": 0.2734375,
+            "solo": 0.2734375,
+            "units": 420
+          },
+          {
+            "last": 0.2109375,
+            "margin": 3.7630208333333335,
+            "n": 128,
+            "rank": 2.328125,
+            "share": 0.3203125,
+            "solo": 0.3203125,
+            "units": 492
+          },
+          {
+            "last": 0.15625,
+            "margin": 4.2109375,
+            "n": 128,
+            "rank": 2.21875,
+            "share": 0.3359375,
+            "solo": 0.3359375,
+            "units": 516
+          }
+        ],
+        "share": 0.296875,
+        "solo": 0.296875,
+        "units": 1824
+      }
+    }
+  }
+}
