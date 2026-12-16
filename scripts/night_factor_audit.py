@@ -38,7 +38,7 @@ def run() -> None:
         models = lock["models"]
         require(lock["sequence"] == ["Elite", "S", "M", "L", "N"], "order")
         rng = np.random.default_rng(2026121703)
-        draws = np.zeros((20000, 5), dtype=np.int64)
+        draws: np.ndarray = np.zeros((20000, 5), dtype=np.int64)
         with ProcessPoolExecutor(8) as pool:
             for j, t in enumerate(["A", "B", "C", "D", "E6", "Strategic"]):
                 scores = []
@@ -62,8 +62,8 @@ def run() -> None:
                     for seat in range(4):
                         values = np.asarray(scores).T[seat::4]
                         idx = rng.integers(128, size=(20000, 128))
-                        for k in range(5):
-                            draws[:, k] += values[idx, k].sum(1)
+                        for column in range(5):
+                            draws[:, column] += values[idx, column].sum(1)
         e, s, m, longer, n = draws.T / (12 * 2048)
         for k, x in {
             "duration": (longer + n - s - m) / 2,

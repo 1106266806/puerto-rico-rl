@@ -54,7 +54,7 @@ def verify() -> None:
             require(sha(read(key)) == digest, "export")
         official = json.loads(read("science/confirmation.json"))
         rng = np.random.default_rng(2026121701)
-        totals = np.zeros((20000, 2), dtype=np.int64)
+        totals: np.ndarray = np.zeros((20000, 2), dtype=np.int64)
         blocks = []
         with ProcessPoolExecutor(8) as pool:
             for j, c in enumerate("ABCD"):
