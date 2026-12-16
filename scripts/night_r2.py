@@ -63,7 +63,8 @@ def options(i: int) -> dict:
         ):
             if d.kind == D.COLONIST_ALLOCATION:
                 m = Codec.begin_micro(st, d)
-                slots = [c for _, c in m.targets if c > 0]
+                # San Juan is an overflow sink, never an alternative working position.
+                slots = [c for target, c in m.targets if target != "san_juan" and c > 0]
                 eligible = len(slots) >= 2 and 0 < m.expected_total < sum(slots)
             else:
                 eligible = len(legal_actions(st, d.actor)) > 1
@@ -112,7 +113,13 @@ def opportunities() -> None:
             guard(180)
             cases.extend(pool.map(options, range(start, start + 128), timeout=180))
     selected = choose(cases)
-    print(selected["frequency"], pair("R2/roots.json", encode(selected)), flush=True)
+    require(cases[3].get(D.COLONIST_ALLOCATION.value, {}).get("offset") != 96, "forced allocation")
+    require(
+        sha(read("R2/roots.json"))
+        == "fec3389ccc1fcf94fb1ffa37fdda6f77843b924c1df38bdf62e57d4408c33dd2",
+        "history",
+    )
+    print(selected["frequency"], pair("R2/roots02.json", encode(selected)), flush=True)
 
 
 class Env(PuertoRicoEnv):
@@ -326,8 +333,8 @@ def work(mode: str, rev: str) -> None:
         pair("R2/design.json", encode(dict(design=proof["design"], scope=ID)))
         opportunities()
         return
-    roots = json.loads(read("R2/roots.json"))
-    proof.update(roots=sha(read("R2/roots.json")))
+    roots = json.loads(read("R2/roots02.json"))
+    proof.update(roots=sha(read("R2/roots02.json")))
     if mode == "production":
         proof_path = "R2/qualified.json"
         q = json.loads(read(proof_path))
