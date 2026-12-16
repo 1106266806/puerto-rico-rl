@@ -41,6 +41,41 @@ def freeze(revision: str) -> None:
     )
     proof = json.loads(read("faults/accepted.json"))
     require(proof["verified"] and proof["rows"] == 2000, "fault tests and rows")
+    original = json.loads(read("freeze.json"))
+    require(original["commit"] == "89061861446cad8716bebc6308e8f80581f3d57a", "original")
+    allowed = {
+        "scripts/r40_ops.py",
+        "scripts/r40_session.py",
+        "scripts/r40_freeze.py",
+        "scripts/r40_gate.py",
+        "tests/test_r40.py",
+    }
+    changed = set(git("diff", "--name-only", original["commit"], head).splitlines())
+    require(changed == allowed, "maintenance scope")
+    import ast
+
+    def science(source: str) -> str:
+        tree = ast.parse(source)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name == "lease":
+                node.body = []
+        return ast.dump(tree)
+
+    path = "scripts/r40_session.py"
+    require(
+        science(git("show", original["commit"] + ":" + path))
+        == science(Path(path).read_text(encoding="utf8")),
+        "session scientific body",
+    )
+    for name, digest in proof["sources"].items():
+        if name not in allowed:
+            require(sha(Path(name).read_bytes()) == digest, "science changed")
+    for layer in ("driver", "observer"):
+        exit_record = json.loads(read("ops/p01/" + layer + "/closed.json"))
+        require(exit_record["empty"] and exit_record["exit_code"] == 1, "exit evidence")
+    require(b"PermissionError" in read("ops/p01/driver/stderr.log"), "incident")
+    proof = json.loads(read("faults/lease01.json"))
+    require(proof["verified"] and proof["rows"] == 2000, "requalification")
     for file, digest in proof["sources"].items():
         require(sha(Path(file).read_bytes()) == digest, "gate changed " + file)
     payload = dict(
@@ -58,8 +93,9 @@ def freeze(revision: str) -> None:
         pending="ops/pending",
         max_per_cause=10,
     )
-    pair("freeze.json", encode(payload))
+    payload.update(predecessor=sha(read("freeze.json")), cause="lease-read-share-delete", round=1)
+    pair("freeze-lease01.json", encode(payload))
     pair(
         "ops/" + revision + "/binding.json",
-        encode(dict(revision=revision, identity=sha(read("freeze.json")))),
+        encode(dict(revision=revision, identity=sha(read("freeze-lease01.json")))),
     )

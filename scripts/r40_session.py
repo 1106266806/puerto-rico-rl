@@ -83,7 +83,10 @@ class Session:
     def lease(self, end: float) -> None:
         tmp = self.folder / "next.tmp"
         tmp.write_bytes(encode(dict(end=end)))
-        os.replace(tmp, self.folder / "lease.json")
+        from r40_ops import lease_lock
+
+        with lease_lock(self.folder):
+            os.replace(tmp, self.folder / "lease.json")
 
     def wave(self, plans: list, model: tuple, mode: str, outer: float) -> list:
         guard(240)

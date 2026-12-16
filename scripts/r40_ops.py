@@ -8,6 +8,8 @@ import subprocess
 import sys
 import time
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -77,6 +79,28 @@ def read(name: str) -> bytes:
     return data
 
 
+@contextmanager
+def lease_lock(folder: Path) -> Iterator[None]:
+    """Serialize only the short lease read/replace section, never extend the deadline."""
+    from scripts.night_recovery import RecoveryBlocked
+
+    until = time.monotonic() + 0.5
+    while True:
+        try:
+            with exclusive(folder / "lease.lck"):
+                yield
+                return
+        except RecoveryBlocked:
+            if time.monotonic() >= until:
+                raise
+            time.sleep(0.002)
+
+
+def lease_end(path: Path) -> float:
+    with lease_lock(path.parent):
+        return float(json.loads(path.read_bytes())["end"])
+
+
 def supervise(
     command: list[str], folder: Path, stop: float, limit: float, watch: bool = False
 ) -> int:
@@ -107,7 +131,7 @@ def supervise(
                 require(stamp < deadline, "native timeout")
                 if watch and (folder.parent / "lease.json").exists():
                     require(
-                        stamp < json.loads((folder.parent / "lease.json").read_bytes())["end"],
+                        stamp < lease_end(folder.parent / "lease.json"),
                         "unit timeout",
                     )
                 rss = 0

@@ -47,7 +47,7 @@ def gate(rev: str) -> None:
                 pair(p.relative_to(DIRS[0]).as_posix(), p.read_bytes())
             print((child / "stdout.log").read_text(encoding="utf8"), flush=True)
             require(code == 0, "gate " + str(i))
-        require("9 passed" in (folder / "3/stdout.log").read_text(encoding="utf8"), "test count")
+        require("10 passed" in (folder / "3/stdout.log").read_text(encoding="utf8"), "test count")
         require(all(sha(Path(f).read_bytes()) == h for f, h in sources.items()), "sources changed")
         pair(
             "faults/" + rev + "/validated.json",
@@ -63,7 +63,7 @@ def gate(rev: str) -> None:
 
         from r40_ops import read
 
-        pair("faults/accepted.json", read("faults/" + rev + "/validated.json"))
+        pair("faults/lease01.json", read("faults/" + rev + "/validated.json"))
 
 
 if __name__ == "__main__":

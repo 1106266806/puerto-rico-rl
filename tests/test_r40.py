@@ -236,3 +236,24 @@ def test_clock_and_limits(tmp_path: Path) -> None:
             True,
         )
     assert json.loads((tmp_path / "worker/closed.json").read_bytes())["empty"]
+
+
+def test_windows_atomic_lease(tmp_path: Path) -> None:
+    session = ses.Session(None, "fixture", "engineering", {})
+    session.folder = tmp_path
+    session.lease(11)
+    path = tmp_path / "lease.json"
+    with path.open("rb"), pytest.raises(PermissionError):
+        session.lease(12)
+    with ThreadPoolExecutor(2) as pool:
+        with ops.lease_lock(tmp_path), path.open("rb") as stream:
+            writer = pool.submit(session.lease, 13)
+            assert json.load(stream)["end"] == 11
+        writer.result()
+    assert ops.lease_end(path) == 13
+    with ThreadPoolExecutor(2) as pool:
+        reader = pool.submit(lambda: [ops.lease_end(path) for _ in range(500)])
+        for i in range(14, 514):
+            session.lease(i)
+        assert all(13 <= v <= 513 for v in reader.result())
+    assert ops.lease_end(path) == 513
