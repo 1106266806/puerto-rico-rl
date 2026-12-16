@@ -13,7 +13,7 @@ from r40_plan import require, sha
 def close() -> None:
     with exclusive(DIRS[0] / "controller.lock"), exclusive(DIRS[0] / "science.lock"):
         # Standalone read-only checks write their local native logs outside the controller.
-        for rev in ("export01", "fctaudit01", "r2audit01"):
+        for rev in ("close01", "export01", "fctaudit01", "r2audit01"):
             folder = DIRS[0] / "ops" / rev
             closed = json.loads((folder / "closed.json").read_bytes())
             require(closed["empty"] and closed["exit_code"] == 0, "review exit")
@@ -72,7 +72,7 @@ def close() -> None:
                 return {
                     p.relative_to(r).as_posix()
                     for p in (r / part).rglob("*")
-                    if p.is_file() and p.suffix not in (".lck", ".lock")
+                    if p.is_file() and p.suffix not in (".lck", ".lock", ".pyc")
                 }
 
             a, b = [paths(r) for r in DIRS]
@@ -86,8 +86,10 @@ def close() -> None:
                 and p.name not in ("night_manifest.json", "night_summary.json")
             ):
                 entries[p.name] = sha(read(p.name))
-        for name in ("faults/accepted.json", "faults/lease01.json"):
-            entries[name] = sha(read(name))
+        for path in (DIRS[0] / "faults").rglob("*"):
+            if path.is_file() and "temporary" not in path.parts:
+                name = path.relative_to(DIRS[0]).as_posix()
+                entries[name] = sha(read(name))
         for name, digest in json.loads(read("checksums.json")).items():
             require(entries[name] == digest, "initial ledger")
         for name, digest in json.loads(read("FCT/verified.json"))["sha256"].items():
