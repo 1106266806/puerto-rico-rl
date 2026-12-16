@@ -47,6 +47,7 @@ def plan() -> dict:
         return dict(
             index=i,
             seed=int(key("game")[:15], 16),
+            sampling_seed=int(key("policy")[:15], 16),
             namespace=ns,
             seat=seat,
             lineup=lineup,
@@ -239,7 +240,7 @@ def work(mode: str, rev: str) -> None:
         head=head,
         code=sha(Path(__file__).read_bytes()),
         protocol=sha(Path(DOC).read_bytes()),
-        plan=pair("Rep/plan.json", encode(plans)),
+        plan=pair("Rep/plan02.json", encode(plans)),
     )
     floor = 15.25
     if mode == "production":
