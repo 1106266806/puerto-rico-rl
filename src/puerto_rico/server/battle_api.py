@@ -26,6 +26,7 @@ from puerto_rico.core.actions import (
 )
 from puerto_rico.core.enums import DecisionKind
 from puerto_rico.core.errors import PuertoRicoError
+from puerto_rico.core.model import GameConfig
 from puerto_rico.server.session_journal import SessionConflict
 from puerto_rico.server.session_journal import canonical as canonical_json
 
@@ -191,10 +192,14 @@ def battle_router(store: BattleSessionStore | None = None) -> APIRouter:
             raise HTTPException(400, "本地对局不支持调试、换视角或种子参数")
 
     def get_session(identifier: str) -> BattleSession:
+        from puerto_rico.server.battle_session import SessionRulesetMismatch
+
         try:
             return get_store().get(identifier)
         except KeyError as exc:
             raise HTTPException(404, "对局不存在") from exc
+        except SessionRulesetMismatch as exc:
+            raise HTTPException(409, str(exc)) from exc
         except (ValueError, OSError, RuntimeError) as exc:
             raise HTTPException(409, "对局身份或持久记录核验失败，已停止推进") from exc
 
@@ -236,7 +241,7 @@ def battle_router(store: BattleSessionStore | None = None) -> APIRouter:
                 catalog = [
                     {**model, "default": model["model_id"] == PREFERRED_MODEL} for model in catalog
                 ]
-            return {"models": catalog}
+            return {"models": catalog, "ruleset_version": GameConfig().ruleset_version}
         except (ValueError, OSError, RuntimeError) as exc:
             return error(exc)
 

@@ -2,10 +2,11 @@ import copy
 import random
 from dataclasses import replace
 
+from puerto_rico.core.actions import SubmitColonistAllocation
 from puerto_rico.core.decisions import DecisionRequest
 from puerto_rico.core.engine import apply_action, legal_actions, new_game
 from puerto_rico.core.enums import BuildingKind, DecisionKind, Good, Phase, Role
-from puerto_rico.core.model import BuildingInstance
+from puerto_rico.core.model import BuildingInstance, GameState
 from puerto_rico.rl.action_codec import (
     MAYOR_CONFIRM_ID,
     MAYOR_SET_BASE,
@@ -13,6 +14,7 @@ from puerto_rico.rl.action_codec import (
     STORAGE_CONFIRM_ID,
     STORAGE_SET_BASE,
     ActionCodec,
+    StorageMicroState,
 )
 from puerto_rico.rl.env import PuertoRicoEnv
 from puerto_rico.rl.observation import (
@@ -49,9 +51,7 @@ def test_action_mask_has_no_false_positive_or_false_negative_on_seeded_rollouts(
             actions = legal_actions(state, state.current_actor)
             expected_ids = {ActionCodec.encode(action) for action in actions}
             mask = ActionCodec.legal_action_mask(state)
-            actual_ids = {
-                action_id for action_id, is_legal in enumerate(mask) if is_legal
-            }
+            actual_ids = {action_id for action_id, is_legal in enumerate(mask) if is_legal}
             assert actual_ids == expected_ids
             for action_id in actual_ids:
                 decoded = ActionCodec.decode(action_id, state)
@@ -65,7 +65,7 @@ def test_policy_observation_has_fixed_shape_dtype_and_metadata() -> None:
 
     assert info["action_schema_version"] == ActionCodec.schema_version
     assert info["observation_schema_version"] == OBSERVATION_SCHEMA_VERSION
-    assert info["ruleset_version"] == "basic-4p-v1"
+    assert info["ruleset_version"] == "basic-4p-v2"
     assert observation["players"].shape == (4, 12)
     assert observation["players"].dtype.name == "int32"
     assert observation["action_mask"].shape == (ActionCodec.action_space_size,)
@@ -94,21 +94,21 @@ def test_structured_observation_rotates_absolute_seats_for_all_viewers() -> None
         assert structured["players"][0]["seat"] == viewer
 
 
-def _rotated_state(state: object, offset: int) -> object:
+def _rotated_state(state: GameState, offset: int) -> GameState:
     rotated = copy.deepcopy(state)
-    original_players = copy.deepcopy(state.players)  # type: ignore[attr-defined]
-    rotated.players = [  # type: ignore[attr-defined]
+    original_players = copy.deepcopy(state.players)
+    rotated.players = [
         next(player for player in original_players if player.seat == (seat - offset) % 4)
         for seat in range(4)
     ]
-    for seat, player in enumerate(rotated.players):  # type: ignore[attr-defined]
+    for seat, player in enumerate(rotated.players):
         player.seat = seat
     for field in ("governor", "initial_governor", "current_actor"):
         value = getattr(state, field)
         if value is not None:
             setattr(rotated, field, (value + offset) % 4)
-    if rotated.pending_decision is not None:  # type: ignore[attr-defined]
-        rotated.pending_decision = replace(  # type: ignore[attr-defined]
+    if rotated.pending_decision is not None:
+        rotated.pending_decision = replace(
             rotated.pending_decision,
             actor=(rotated.pending_decision.actor + offset) % 4,
         )
@@ -166,10 +166,10 @@ def test_step_info_retains_schema_metadata() -> None:
     assert not truncated
     assert info["action_schema_version"] == ActionCodec.schema_version
     assert info["observation_schema_version"] == OBSERVATION_SCHEMA_VERSION
-    assert info["ruleset_version"] == "basic-4p-v1"
+    assert info["ruleset_version"] == "basic-4p-v2"
 
 
-def _mayor_micro_fixture() -> tuple[object, DecisionRequest]:
+def _mayor_micro_fixture() -> tuple[GameState, DecisionRequest]:
     state = new_game(seed=25, governor=0)
     state.current_role = Role.MAYOR
     state.phase = Phase.MAYOR
@@ -197,15 +197,19 @@ def _mayor_micro_fixture() -> tuple[object, DecisionRequest]:
     return state, decision
 
 
-def _complete_mayor_plan(state: object, decision: DecisionRequest, amounts: tuple[int, ...]):
-    micro = ActionCodec.begin_micro(state, decision)  # type: ignore[arg-type]
+def _complete_mayor_plan(
+    state: GameState, decision: DecisionRequest, amounts: tuple[int, ...]
+) -> SubmitColonistAllocation:
+    micro = ActionCodec.begin_micro(state, decision)
     assert micro.max_steps == len(amounts) + 1
     for index, amount in enumerate(amounts):
         action_id = MAYOR_SET_BASE + index * MAYOR_VALUE_RANGE + amount
         assert ActionCodec.micro_action_mask(micro)[action_id]
         assert ActionCodec.apply_micro_action(micro, action_id) is None
     assert ActionCodec.micro_action_mask(micro)[MAYOR_CONFIRM_ID]
-    return ActionCodec.apply_micro_action(micro, MAYOR_CONFIRM_ID)
+    plan = ActionCodec.apply_micro_action(micro, MAYOR_CONFIRM_ID)
+    assert isinstance(plan, SubmitColonistAllocation)
+    return plan
 
 
 def test_rl_can_represent_multiple_legal_mayor_allocations() -> None:
@@ -237,6 +241,7 @@ def test_rl_storage_micro_strategy_space_is_complete_and_bounded() -> None:
     )
     state.pending_decision = decision
     micro = ActionCodec.begin_micro(state, decision)
+    assert isinstance(micro, StorageMicroState)
     assert micro.max_steps == 6
     assert len(micro.valid_plans) > 1
     for plan in micro.valid_plans:

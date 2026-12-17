@@ -12,6 +12,7 @@ from uuid import uuid4
 from puerto_rico.core.actions import Action
 from puerto_rico.core.catalog import BUILDING_CATALOG
 from puerto_rico.core.events import event_to_dict
+from puerto_rico.core.model import GameConfig
 from puerto_rico.core.replay import Replay, action_to_dict, state_hash
 from puerto_rico.core.visibility import serialize_view
 from puerto_rico.rl.action_codec import (
@@ -487,7 +488,7 @@ class HumanSessionStore:
                 "model_identity": identity,
                 "seat_sources": ["HUMAN", "MODEL", "MODEL", "MODEL"],
                 "seed": chosen_seed,
-                "ruleset_version": "basic-4p-v1",
+                "ruleset_version": GameConfig().ruleset_version,
                 "action_schema_version": 3,
                 "observation_schema_version": 2,
             }
@@ -521,7 +522,7 @@ class HumanSessionStore:
                 "model_identity": self.provider.identity(),
                 "seat_sources": ["HUMAN", "MODEL", "MODEL", "MODEL"],
                 "seed": manifest["seed"],
-                "ruleset_version": "basic-4p-v1",
+                "ruleset_version": GameConfig().ruleset_version,
                 "action_schema_version": 3,
                 "observation_schema_version": 2,
             }

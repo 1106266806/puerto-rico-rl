@@ -1,5 +1,14 @@
 # Test matrix
 
+## 农庄和采石场 · basic-4p-v2
+
+| 核验范围 | 回归入口 |
+|---|---|
+| 使用和跳过农庄、开拓者、建筑舍配工、采石场耗尽、0/1/2 空格、救济院、拒绝错误规则标记 | `tests/rules/test_hacienda_quarry_v2.py` |
+| 农田面板的合法目标、动作掩码、提交、双重资格、拒绝越权、抽地后存取和旧存档保护 | `tests/integration/test_battle_hacienda.py` |
+| 新旧 API 协议的规则元数据、长目录原子保存、仓储重试、隔离 AI 的重载和复盘 | `tests/integration/test_battle_session.py`、`test_battle_storage_form.py`、`test_battle_evolver.py` |
+| 训练环境 reset、step 报告规则、动作和观察版本 | `tests/integration/test_rl_interface.py` |
+
 ## Round 2 remediation evidence
 
 | Contract / rule | Evidence | Status |

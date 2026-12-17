@@ -272,6 +272,7 @@ def test_referee_fork_keeps_parent_and_rebuilds_after_restart(tmp_path: Path) ->
     result = game.fork(body)
     child = store.get(result["child_game_id"])
     assert game.fingerprint() == original_fingerprint and game.sequence == 8 and game.paused
+    assert child.env.state is not None
     assert child.paused and child.sequence == 0 and child.env.state.players[1].doubloons == 9
     assert child.manifest["parent"]["game_id"] == game.identifier
     assert read_verified(child.directory / "parent_evidence.json")["records"]
@@ -361,6 +362,7 @@ def test_fork_transaction_recovers_frozen_child_before_later_parent_actions(
     restored = store.get(game.identifier)
     child_id = restored.receipt("fork-fault")["snapshot"]["game_id"]
     child = store.get(child_id)
+    assert child.env.state is not None
     assert child.env.state.players[0].doubloons == 8
     child_manifest = canonical(child.manifest)
     restored.mutate("RESUME", {**cursor(restored, "resume"), "submitter": "REFEREE"})
@@ -523,6 +525,7 @@ def test_v1_dummy_provider_preserves_fixed_seat_visibility_and_recovery(tmp_path
     identifier = snapshot["game_id"]
     game = store.get(identifier)
     assert game.manifest["protocol"] == "human_frozen_policy_session_v1"
+    assert game.manifest["ruleset_version"] == game.env.ruleset_version == "basic-4p-v2"
     assert game.manifest["seat_sources"] == ["HUMAN", "MODEL", "MODEL", "MODEL"]
     assert snapshot["view"]["players"][0]["secret_vp"] is not None
     assert all(
@@ -530,8 +533,8 @@ def test_v1_dummy_provider_preserves_fixed_seat_visibility_and_recovery(tmp_path
         for player in snapshot["view"]["players"][1:]
     )
     assert "seed" not in snapshot and "plantation_deck" not in snapshot["view"]
-    for body in ({"human_seats": [3]}, {"mode": "H3_A1"}, {"model_id": "other"}):
-        assert client.post("/api/human-games", json=body).status_code == 400
+    for invalid in ({"human_seats": [3]}, {"mode": "H3_A1"}, {"model_id": "other"}):
+        assert client.post("/api/human-games", json=invalid).status_code == 400
     assert client.get(f"/api/human-games/{identifier}?viewer=3").status_code == 400
     assert client.get(f"/api/human-games/{identifier}?debug=true").status_code == 400
     while snapshot["bot_pending"]:
@@ -597,6 +600,7 @@ def human_mayor(game: Any, *, existing: bool = False) -> dict[str, Any]:
         if allocation is not None and (
             not existing or any(t["current"] for t in allocation["targets"])
         ):
+            assert isinstance(allocation, dict)
             return allocation
         advance_one(game, f"reach-mayor-{game.sequence}-{i}")
     pytest.fail("human Mayor decision was not reached")
@@ -922,3 +926,18 @@ def test_clear_only_trade_effect_uses_committed_before_after_without_fabricating
     assert effect["kind"] == "TRADING_HOUSE" and effect["cleared"]
     assert effect["sold_good"] is None and effect["full_contents"] == before
     assert not effect["filled_then_cleared"] and effect["after"] == []
+
+
+def test_long_save_directory_keeps_request_publication_atomic(tmp_path: Path) -> None:
+    """A 255-character final path fits Windows even when the full request ID is used."""
+    from puerto_rico.server.session_journal import write_once
+
+    parent = tmp_path / ("s" * max(1, 168 - len(str(tmp_path))))
+    target = parent / ("r" * 80 + ".json")
+    body = {"status": "REJECTED"}
+    write_once(target, body)
+    write_once(target, body)
+    assert read_verified(target) == body
+    assert list(parent.iterdir()) == [target]
+    with pytest.raises(ValueError, match="immutable"):
+        write_once(target, {"status": "changed"})

@@ -7,7 +7,7 @@ import secrets
 from dataclasses import asdict
 from pathlib import Path
 from threading import RLock
-from typing import Any, cast
+from typing import Any, Never, cast
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from puerto_rico.core.catalog import BUILDING_CATALOG
@@ -44,6 +44,10 @@ ACTION_KINDS = frozenset({"ACTION", "ALLOCATION"})
 ROOT = Path(__file__).resolve().parents[3]
 REQUEST_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,80}")
 GAME_PATTERN = re.compile(r"battle-[0-9a-f]{32}")
+
+
+class SessionRulesetMismatch(ValueError):
+    """A verified save belongs to a different edition of the rules."""
 
 
 class OperationRejected(SessionConflict):
@@ -215,7 +219,7 @@ class BattleSession:
             raise OperationRejected(request_id, rejection["reason"])
         return None
 
-    def _reject(self, envelope: dict[str, Any], reason: str) -> None:
+    def _reject(self, envelope: dict[str, Any], reason: str) -> Never:
         request_id = envelope["payload"]["request_id"]
         write_once(
             self.directory / "rejections" / f"{request_id}.json",
@@ -644,6 +648,7 @@ class BattleSession:
             return {
                 "game_id": self.identifier,
                 "protocol": PROTOCOL,
+                "ruleset_version": self.env.ruleset_version,
                 "branch_id": self.manifest["branch_id"],
                 "revision": self.revision,
                 "decision_seq": self.sequence,
@@ -1068,6 +1073,17 @@ class BattleSessionStore:
             write_once(directory / "manifest.json", manifest)
             return self.get(identifier)
 
+    def _read_manifest(self, path: Path, identifier: str) -> dict[str, Any]:
+        """Reject mismatched games before loading an AI or applying any saved actions."""
+        manifest = read_verified(path)
+        if manifest.get("protocol") != PROTOCOL or manifest.get("session_id") != identifier:
+            raise ValueError("unsupported local session manifest")
+        if manifest.get("ruleset_version") != GameConfig().ruleset_version:
+            raise SessionRulesetMismatch("存档规则版本不匹配，请用创建该局的原版程序继续。")
+        if canonical(manifest.get("execution_identity")) != canonical(self.execution_identity):
+            raise ValueError("session execution source identity differs")
+        return manifest
+
     def get(self, identifier: str) -> BattleSession:
         if GAME_PATTERN.fullmatch(identifier) is None:
             raise KeyError("unknown local game")
@@ -1081,11 +1097,7 @@ class BattleSessionStore:
             directory = self.root / identifier
             if not (directory / "manifest.json").exists():
                 raise KeyError("unknown local game")
-            manifest = read_verified(directory / "manifest.json")
-            if manifest.get("protocol") != PROTOCOL or manifest.get("session_id") != identifier:
-                raise ValueError("unsupported local session manifest")
-            if canonical(manifest.get("execution_identity")) != canonical(self.execution_identity):
-                raise ValueError("session execution source identity differs")
+            manifest = self._read_manifest(directory / "manifest.json", identifier)
             provider = self.get_registry().resolve(
                 manifest["model_identity"]["model_id"], frozen_identity=manifest["model_identity"]
             )

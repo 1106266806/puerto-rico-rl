@@ -22,12 +22,11 @@ from puerto_rico.server.battle_evolver_policy import EvolverFrame, EvolverPolicy
 from puerto_rico.server.battle_session import (
     ACTION_KINDS,
     GAME_PATTERN,
-    PROTOCOL,
     BattleSession,
     BattleSessionStore,
     _apply_correction,
-    action_label,
 )
+from puerto_rico.server.human_session import action_label
 from puerto_rico.server.session_journal import SessionConflict, canonical, digest, read_verified
 
 EVOLVER_MODEL_ID = "evolver-1.52"
@@ -221,6 +220,7 @@ class _EvolverSession(BattleSession):
                         "network_request": envelope,
                     }
                     self._check_action(action, human=False)
+                    assert action_id is not None  # _check_action requires a legal integer ID.
                     action["label"] = action_label(self.env, action_id)
                 except (ValueError, SessionConflict) as exc:
                     self._reject(envelope, str(exc))
@@ -254,11 +254,7 @@ class _EvolverStore(BattleSessionStore):
             path = directory / "manifest.json"
             if not path.is_file():
                 raise KeyError("unknown local game")
-            manifest = read_verified(path)
-            if manifest.get("protocol") != PROTOCOL or manifest.get("session_id") != identifier:
-                raise ValueError("unsupported local session manifest")
-            if canonical(manifest.get("execution_identity")) != canonical(self.execution_identity):
-                raise ValueError("Evolver session execution source identity differs")
+            manifest = self._read_manifest(path, identifier)
             provider = self.get_registry().resolve(
                 manifest["model_identity"]["model_id"], frozen_identity=manifest["model_identity"]
             )

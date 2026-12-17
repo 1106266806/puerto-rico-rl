@@ -66,7 +66,8 @@ def write_once(path: Path, payload: dict[str, Any]) -> None:
             raise ValueError("immutable session file differs")
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
+    # Keep the UUID but avoid repeating a long request ID beyond Windows MAX_PATH.
+    temporary = path.with_name(f".{uuid4().hex}.tmp")
     try:
         with temporary.open("xb") as handle:
             handle.write(canonical({"payload": payload, "sha256": digest(payload)}))

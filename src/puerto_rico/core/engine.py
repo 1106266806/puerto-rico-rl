@@ -346,7 +346,8 @@ def _prepare_settler_actor(state: GameState) -> None:
 def _prepare_settler_choice(state: GameState, actor: int, *, hacienda_used: bool) -> None:
     """Open the normal Settler choice or auto-advance if no tile is available."""
 
-    actions = _settler_actions(state, actor, allow_quarry=not hacienda_used)
+    # Hacienda's extra face-down tile does not replace the normal Settler turn.
+    actions = _settler_actions(state, actor)
     if actions:
         _set_next_decision(
             state,
@@ -978,10 +979,7 @@ def _apply_settler(state: GameState, action: Action) -> Sequence[Event]:
     player = state.players[actor]
     if player.island_spaces_used >= MAX_ISLAND_SPACES:
         raise IllegalActionError("player island is full")
-    hacienda_used = bool(decision.context.get("hacienda_used", False))
     if action.take_quarry:
-        if hacienda_used:
-            raise IllegalActionError("a Hacienda tile cannot be replaced by a quarry")
         chooser = int(state.phase_context["chooser"])
         if not (actor == chooser or _has_occupied(player, BuildingKind.CONSTRUCTION_HUT)):
             raise IllegalActionError("quarry is not legal for this settler")
@@ -1445,7 +1443,7 @@ def legal_actions(state: GameState, player_id: int) -> tuple[Action, ...]:
         return _settler_actions(
             state,
             player_id,
-            allow_quarry=not bool(decision.context.get("hacienda_used", False)),
+            allow_quarry=True,
         )
     if decision.kind is DecisionKind.COLONIST_ALLOCATION:
         received = int(state.phase_context["mayor_received"][player_id])

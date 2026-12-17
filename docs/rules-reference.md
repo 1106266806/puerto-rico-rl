@@ -1,5 +1,11 @@
 # Rules reference
 
+## basic-4p-v2 · 农庄与采石场
+
+依据 Rio Grande Games 原版规则[第 3 页](https://www.riograndegames.com/wp-content/uploads/2013/02/Puerto-Rico-Rules.pdf#page=3)和[第 9 页](https://www.riograndegames.com/wp-content/uploads/2013/02/Puerto-Rico-Rules.pdf#page=9)，已配工农庄（Hacienda）允许在正常选择前额外从暗堆抽一块种植园，立即放置，不得丢弃或换成矿。随后若岛上仍有空位，仍可取明牌或跳过。采石场有货时，开拓者本人或已配工建筑舍的持有者还可用这次正常选择取一块采石场。两项资格同时成立也只取一块。救济院只作用于正常选择。
+
+决策生成、动作掩码与提交复验在核心引擎执行。旧 v1 配置与回放使用冻结的原程序，不跨规则续局。
+
 ## Round 2 evidence matrix
 
 The authoritative source for this matrix is the [Rio Grande Games Basic Game

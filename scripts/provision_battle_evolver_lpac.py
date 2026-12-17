@@ -79,7 +79,9 @@ def main() -> None:
         shutil.copyfile(source_path, target)
     (package / "puerto_rico/rl/__init__.py").write_bytes(b"")
     scratch = package / "tmp"
-    scratch.mkdir()
+    # On Windows data drives the inherited ACL may allow writes but not setting
+    # the low-integrity label. Create private scratch, then grant only this LPAC.
+    scratch.mkdir(mode=0o700)
     profile = profile_name(package)
     sid = container_sid(profile, create=True)
     for command in (
