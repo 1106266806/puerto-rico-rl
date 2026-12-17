@@ -13,7 +13,7 @@ The [English course report](reports/report304_PUERTO_RICO_FINAL_PROJECT.md) foll
 
 To verify the final comparisons from the repository root with Python 3.12 and NumPy, run `python scripts/sprint_recheck.py`. The compact evidence supports statistical verification without model weights.
 
-The [current training outline](docs/evolver-strength-training-outline.md) separates the planned public plantation memory study from later Win and Action-Win forecasts. The [matched comparison protocol](reports/report312_PUBLIC_LAND_MEMORY_DESIGN.md) specifies what the next study will measure.
+The [training outline](docs/evolver-strength-training-outline.md) covers public history, win forecasts, stronger opponents, limited lookahead and search distillation. The [next planned comparison](reports/report312_PUBLIC_LAND_MEMORY_DESIGN.md) tests plantation memory alone.
 
 ## Current validation contract
 
