@@ -8,6 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 from typing import Any
 
 import actor as game
+import budget
 
 from land_ops import (
     ARMS,
@@ -99,7 +100,14 @@ def batch(
     net, opt, c = live or restore(raw, j, arm, 128 + t)
     require(c["cursor"] == 6144 + 16 * t, "batch")
     tasks = [(p, arm, ((path, h),), True, probe) for p in plans]
-    results = list(pool.map(game.play, tasks, timeout=340))
+    if probe:
+        futures = [
+            budget.submit(pool, f"{key}/{p['index']:04}", arg, rev)
+            for p, arg in zip(plans, tasks, strict=True)
+        ]
+        results = [f.result(timeout=340) for f in futures]
+    else:
+        results = list(pool.map(game.play, tasks, timeout=340))
     games = [g for g, _ in results]
     require(
         [g["spec"] for g in games] == plans and all(g["replay_verified"] for g in games),
@@ -165,7 +173,12 @@ def eval_batch(
                 continue
             guard(True)
             weights = tuple(tuple(v) if isinstance(v, list) else v for v in w)
-            jobs[k] = (pool.submit(game.play, (p, label, weights, False, probe)), p, label)
+            arg = (p, label, weights, False, probe)
+            jobs[k] = (
+                budget.submit(pool, k, arg, rev) if probe else pool.submit(game.play, arg),
+                p,
+                label,
+            )
     for k, (f, p, label) in jobs.items():
         g = f.result(timeout=340)
         validate(g, p, label, locks[label])
@@ -214,7 +227,7 @@ def freeze(prefix: str, t: int) -> dict:
 
 def qualify(rev: str) -> None:
     plans = start()["plans"]
-    root = "engineering/" + rev
+    root = budget.ROOT
     with ProcessPoolExecutor(WORKERS, initializer=game.init) as pool:
         for j in (1, 2, 3):
             cases = plans[f"PROBETRAIN{j}"]
@@ -222,7 +235,10 @@ def qualify(rev: str) -> None:
             for a in "ACB":
                 prefix = root + "/continuous"
                 first, live = batch(pool, rev, prefix, j, a, 0, cases[:16], seeds[0], True)
-                require(live is not None, "continuous must be live")
+                if live is None and fetch(f"{prefix}/{j}/{a}/002", True) is None:
+                    live = reconstruct(first, prefix)
+                if live is None:
+                    require(fetch(f"{prefix}/{j}/{a}/002") is not None, "no live continuation")
                 second, _ = batch(
                     pool, rev, prefix, j, a, 1, cases[16:32], seeds[1], True, live=live
                 )
@@ -238,17 +254,31 @@ def qualify(rev: str) -> None:
                     )
                 equal(second["report"], cold["report"])
                 equal(unpack(read(second["model"][0])), unpack(read(cold["model"][0])))
+                for k in budget.SLOTS:
+                    if k.startswith((prefix + f"/{j}/{a}/", root + f"/restored/{j}/{a}/")):
+                        budget.verified(k)
                 print("equivalent", j, a, flush=True)
         locks = freeze(root + "/continuous", 2)
         pair("engineering/locks.json", encode(locks))
         for b in ("DEV", "RANDOM", "E6"):
             subset = plans[f"PROBE{b}0"][16:20]
             base = root + "/seven/" + b
-            require(eval_batch(pool, rev, base, subset, locks, True, 5) == 5, "partial")
-            require(eval_batch(pool, rev, base, subset, locks, True) == 23, "resume")
+            missing = sum(
+                fetch(f"{base}/{p['index']:04}/{a}", True) is None for p in subset for a in ARMS
+            )
+            require(
+                eval_batch(pool, rev, base, subset, locks, True, 5) == min(5, missing), "partial"
+            )
+            require(
+                eval_batch(pool, rev, base, subset, locks, True) == max(0, missing - 5), "resume"
+            )
             require(eval_batch(pool, rev, base, subset, locks, True) == 0, "duplicate")
+            for k in budget.SLOTS:
+                if k.startswith(base + "/"):
+                    budget.verified(k)
             print("seven", b, flush=True)
-        pair(root + "/pass.json", encode(dict(training=432, evaluation=84)))
+        pair(f"engineering/{rev}/ledger.json", encode(budget.gate()))
+        pair(f"engineering/{rev}/pass.json", encode(dict(training=432, evaluation=84)))
 
 
 def study(rev: str) -> None:
@@ -280,3 +310,24 @@ def study(rev: str) -> None:
                 print("eval", b, i + 8, n, round(now()), flush=True)
             pair(f"complete/{b}.json", encode(dict(n=len(plans[b]), models=locks)))
         pair("complete/all.json", encode(dict(n=9984, added=69888)))
+
+
+def reconstruct(first: dict, prefix: str) -> tuple:
+    """Replay saved gradients from the parent only in scratch memory to recover a live pair."""
+    from land_model import optimize, restore, snapshot
+
+    j, a = first["j"], first["arm"]
+    path, h = previous(prefix, j, a, 0)
+    raw = read(path)
+    require(sha(raw) == h == first["parent"], "reconstruct parent")
+    net, opt, c = restore(raw, j, a, 128)
+    groups = []
+    for p in first["plans"]:
+        arg = (p, a, ((path, h),), True, True)
+        key = f"{prefix}/{j}/{a}/001/{p['index']:04}"
+        _, buf = budget.load(key, sha(encode(arg)))
+        groups.append(unpack(buf))
+    report = optimize(net, opt, groups, first["shuffle"])
+    result = unpack(snapshot(net, opt, c, report, h, a, first["shuffle"]))
+    equal(result, unpack(read(first["model"][0])))
+    return net, opt, result

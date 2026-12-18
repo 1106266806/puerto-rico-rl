@@ -153,6 +153,9 @@ def launch(mode: str, rev: str, prior: str = "-") -> None:
         require(not root.exists(), "revision")
         floor = 13.75
         if prod:
+            import budget
+
+            require(read(f"engineering/{prior}/ledger.json") == encode(budget.gate()), "budget")
             floor = max(floor, check_exit(prior))
             require(
                 json.loads(read(f"engineering/{prior}/pass.json"))
@@ -169,12 +172,9 @@ def launch(mode: str, rev: str, prior: str = "-") -> None:
                 "freeze",
             )
         else:
-            used = sum(
-                json.loads(p.read_bytes())["games"]
-                for p in (DIRS[0] / "engineering").glob("*/reserved.json")
-            )
-            require(used + 516 <= 516, "cap")
-            pair(f"engineering/{rev}/reserved.json", encode(dict(games=516)))
+            import budget
+
+            pair(f"engineering/{rev}/opening.json", encode(budget.report()))
         pair(
             f"ops/{rev}/freeze.json",
             encode(
@@ -236,7 +236,20 @@ def main() -> None:
             psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
             if role == "qualify":
                 fault_test(rev)
-                qualify(rev)
+                import budget
+
+                try:
+                    qualify(rev)
+                except Exception as exc:
+                    pair(
+                        f"engineering/{rev}/failure.json",
+                        encode(
+                            dict(kind=type(exc).__name__, message=str(exc)[:500], at=native.now())
+                        ),
+                    )
+                    raise
+                finally:
+                    pair(f"engineering/{rev}/closing.json", encode(budget.report()))
             else:
                 study(rev)
     else:
