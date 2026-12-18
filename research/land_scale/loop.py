@@ -180,7 +180,7 @@ def eval_batch(
                 label,
             )
     for k, (f, p, label) in jobs.items():
-        g = f.result(timeout=340)
+        g = eval_result(f.result(timeout=340))
         validate(g, p, label, locks[label])
         commit(k, g)
     if limit == 56:
@@ -331,3 +331,9 @@ def reconstruct(first: dict, prefix: str) -> tuple:
     result = unpack(snapshot(net, opt, c, report, h, a, first["shuffle"]))
     equal(result, unpack(read(first["model"][0])))
     return net, opt, result
+
+
+def eval_result(result: tuple) -> dict:
+    g, trajectory = result
+    require(isinstance(g, dict) and trajectory == b"", "evaluation must not carry optimizer data")
+    return g

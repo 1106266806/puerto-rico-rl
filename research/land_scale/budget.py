@@ -71,7 +71,7 @@ def load(k: str, token: str) -> tuple:
     info = json.loads(read(marker(k, "completed")))
     data = read("ledger/" + k + "/payload.gz")
     require(info["token"] == token and sha(data) == info["digest"], "payload")
-    g, b = o.unpack(gzip.decompress(data))
+    g, b = decode_payload(data)
     return json.loads(g), b
 
 
@@ -85,7 +85,7 @@ def worker(k: str, arg: tuple, rev: str) -> tuple:
     payload = "ledger/" + k + "/payload.gz"
     if present(k, "dispatched") and all((r / payload).exists() for r in DIRS):
         raw = read(payload)
-        encoded, _ = o.unpack(gzip.decompress(raw))
+        encoded, _ = decode_payload(raw)
         game = json.loads(encoded)
         require(
             json.loads(read(marker(k, "dispatched")))["token"] == token
@@ -161,3 +161,12 @@ def gate() -> dict:
     for b, row in r["buckets"].items():
         require(row["verified"] == CAPS[b] and row["failed"] == 0, "not qualified")
     return r
+
+
+def decode_payload(raw: bytes) -> tuple:
+    import torch
+
+    with torch.serialization.safe_globals([bytes]):
+        g, b = o.unpack(gzip.decompress(raw))
+    require(type(g) is bytes and type(b) is bytes, "payload types")
+    return g, b

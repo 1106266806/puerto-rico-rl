@@ -47,3 +47,9 @@ def test_identity() -> None:
         loop.validate(g, g["spec"], "B6", [["p", "h"]])
     with pytest.raises(ValueError):
         loop.validate(g, g["spec"], "B10", [["p", "other"]])
+
+
+def test_eval_result() -> None:
+    assert loop.eval_result(({"arm": "B10"}, b"")) == {"arm": "B10"}
+    with pytest.raises(ValueError):
+        loop.eval_result(({"arm": "B10"}, b"bad"))

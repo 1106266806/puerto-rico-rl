@@ -73,3 +73,9 @@ def test_unknown(ledger: tuple) -> None:
     assert b.report()["buckets"]["train"]["pending"] == 1
     assert len(b.SLOTS) == 516
     assert sum(b.CAPS.values()) + 64 + 60 == 640
+
+
+def test_empty_buffer() -> None:
+    import gzip
+
+    assert b.decode_payload(gzip.compress(b.o.pack((b"{}", b"")))) == (b"{}", b"")
