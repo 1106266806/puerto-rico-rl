@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import secrets
+from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 from threading import RLock
@@ -11,7 +12,8 @@ from typing import Any, Never, cast
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from puerto_rico.core.catalog import BUILDING_CATALOG
-from puerto_rico.core.events import event_to_dict
+from puerto_rico.core.enums import Role
+from puerto_rico.core.events import VictoryPointsEarned, event_to_dict
 from puerto_rico.core.model import GameConfig
 from puerto_rico.core.replay import action_to_dict, state_hash
 from puerto_rico.core.visibility import serialize_view
@@ -137,7 +139,11 @@ class BattleSession:
     def _base_environment(self) -> PuertoRicoEnv:
         env = PuertoRicoEnv(GameConfig(player_names=tuple(self.manifest["seat_names"])))
         env.reset(seed=self.manifest["seed"])
+        assert env.state is not None
+        self.market_reveals = Counter(tile.value for tile in env.state.face_up_plantations)
         for step in self.manifest["origin_steps"]:
+            assert env.state is not None
+            previous_role = env.state.current_role
             if environment_fingerprint(env) != step["before"]:
                 raise ValueError("branch origin before fingerprint differs")
             if step["kind"] == "ACTION":
@@ -154,6 +160,8 @@ class BattleSession:
                     self._market_sizes[env.state.event_sequence] = visible_after
             else:
                 raise ValueError("unsupported origin step")
+            if step["kind"] == "ACTION":
+                self._record_refill(env, previous_role)
             if environment_fingerprint(env) != step["after"]:
                 raise ValueError("branch origin after fingerprint differs")
         if environment_fingerprint(env) != self.manifest["base_fingerprint"]:
@@ -266,6 +274,12 @@ class BattleSession:
             raise
         return result
 
+    def _record_refill(self, env: PuertoRicoEnv, previous_role: Role | None) -> None:
+        """Count only newly displayed market tiles, including refills during recovery."""
+        assert env.state is not None
+        if previous_role == Role.SETTLER and env.state.current_role != Role.SETTLER:
+            self.market_reveals.update(tile.value for tile in env.state.face_up_plantations)
+
     def execute(self, record: dict[str, Any]) -> dict[str, Any]:
         request = record["request"]
         kind, payload = request["kind"], request["payload"]
@@ -289,7 +303,9 @@ class BattleSession:
                 if environment_fingerprint(self.env) != payload["validated_after"]:
                     raise ValueError("市长整单执行结果与候选验证不同")
             else:
+                previous_role = self.env.state.current_role
                 _, _, _, _, info = self.env.step(payload["action_id"])
+                self._record_refill(self.env, previous_role)
             self.sequence += 1
             semantic_action = None
             if not info["micro_step"]:
@@ -598,6 +614,17 @@ class BattleSession:
             assert self.env.state is not None
             state = self.env.state
             visible = serialize_view(state, 0)
+            visible["initial_governor"] = state.initial_governor
+            # The tabletop derives opponents' scores from the complete public ledger,
+            # not the last 80 events or the local referee's OPEN_VP fields.
+            public_chips = {player.seat: 0 for player in state.players}
+            for event in state.events:
+                if isinstance(event, VictoryPointsEarned):
+                    public_chips[event.player] += event.amount
+            visible["public_chips"] = public_chips
+            visible["market_reveals"] = dict(self.market_reveals)
+            visible["draw_count"] = len(state.plantation_deck)
+            visible["discard_count"] = len(state.plantation_discard)
             visible["information_mode"] = "OPEN_VP"
             visible["events"] = visible["events"][-80:]
             for player in visible["players"]:
@@ -1058,6 +1085,17 @@ class BattleSessionStore:
             identity = provider.identity()
             env = PuertoRicoEnv(GameConfig(player_names=tuple(names)))
             env.reset(seed=chosen_seed)
+            # Assign automatic labels after drawing the starting governor. Never rotate seat IDs.
+            assert env.state is not None
+            first = env.state.initial_governor
+            display_names = [
+                f"玩家 {(seat - first) % 4 + 1}" if name == f"玩家{'一二三四'[seat]}" else name
+                for seat, name in enumerate(names)
+            ]
+            if names != display_names:
+                names = display_names
+                env = PuertoRicoEnv(GameConfig(player_names=tuple(names)))
+                env.reset(seed=chosen_seed)
             manifest = {
                 "protocol": PROTOCOL,
                 "session_id": identifier,

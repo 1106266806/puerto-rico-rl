@@ -8,6 +8,8 @@ import BattleSharedBoard, { boardAreaId, boardAreaNames } from "./BattleSharedBo
 import { BuildingIcon, CropIcon, QuarryIcon, WorkerIcon } from "./BattleIcons";
 import { actionPresentation, MAX_AI_MICRO_REQUESTS, PLAYBACK_SPEED_KEY, PLAYBACK_SPEEDS, publicEventText, readPlaybackSpeed, tradeEffectText } from "./battlePresentation";
 import "./battle.css";
+import Tabletop from "./Tabletop";
+import "./tableHost.css";
 
 type MutationReceipt = { request_id: string; committed: boolean; micro_step?: boolean; semantic_action?: Record<string, unknown> | null; semantic_complete?: boolean };
 type Snapshot = BattleGame & { receipt?: MutationReceipt };
@@ -145,6 +147,8 @@ export default function BattlePlay() {
   const [working, setWorking] = useState("");
   const [error, setError] = useState<string | null>(() => { try { readPending(); return null; } catch (caught) { return String(caught); } });
   const [notice, setNotice] = useState("");
+  const [classic, setClassic] = useState(false);
+  const [editorHidden, setEditorHidden] = useState("");
   const [setupOpen, setSetupOpen] = useState(!localStorage.getItem(BATTLE_LAST));
   const [pauseWanted, setPauseWanted] = useState(false);
   const [navigation, setNavigation] = useState(readNavigation);
@@ -530,9 +534,33 @@ export default function BattlePlay() {
   };
   const status = error ? (pending ? "保存或确认失败 · 已停止推进" : "读取失败 · 已停止推进") : working || (sourceView ? "来源对局 · 只读" : game?.paused ? "已暂停" : game?.view.game_over ? "对局结束" : game?.bot_pending ? automatic || stepRequested ? "等待AI计算" : "播放已暂停 · 等待AI行动" : game ? "等待真人行动" : exitedId ? "对局已保存" : "准备开局");
 
-  return <main className="battle-shell">
+  const tabletop = Boolean(game && view?.initial_governor != null && !classic && !setupOpen && !sourceView && !error && !(pending && !working) && !game.paused);
+  const editing = tabletop && seatDecision && editorHidden !== seatDecision;
+  useEffect(() => {
+    if (!editing) return;
+    const panel = document.getElementById("battle-seats");
+    if (panel) {
+      panel.scrollTop = 0;
+      panel.parentElement?.scrollTo?.(0, 0);
+      panel.querySelector<HTMLElement>("#battle-mayor-board, #battle-captain-storage")?.focus({ preventScroll: true });
+    }
+  }, [editing, seatDecision]);
+
+  return <main className="battle-shell" data-tabletop={tabletop} data-editing={Boolean(editing)}>
+    {tabletop && game && <Tabletop key={game.game_id} game={game} editing={Boolean(editing)} disabled={actionsDisabled}
+      status={notice || status} actions={humanActions} choose={chooseAction}
+      editor={mayorAllocation ? "分配工人" : captainStorage ? "保留货物" : ""}
+      edit={() => { setSeatsExpanded(true); setEditorHidden(""); }}
+      playback={automatic || stepRequested} togglePlayback={automatic || stepRequested ? pausePlayback : startPlayback}
+      step={requestOneAction} speed={playbackSpeed} changeSpeed={changeSpeed}
+      submitter={submitter} setSubmitter={setSubmitter}
+      exit={() => void exitTable()} classic={() => { setClassic(true); window.scrollTo(0,0); }}
+      presentation={presentation?.lines.slice(0, presentation.revealed) ?? []} />}
+    {editing && <button className="table-hide" onClick={() => setEditorHidden(seatDecision)}>暂收草稿 · 查看桌面</button>}
     <header className="battle-header"><div><p className="battle-kicker">PUERTO RICO · 本地四人桌</p><h1>波多黎各</h1></div>
       <nav aria-label="对局操作">
+        {game && view?.initial_governor != null && !sourceView && !game.paused &&
+          <button onClick={() => { setClassic(false); setSetupOpen(false); }}>桌游视图</button>}
         <button disabled={Boolean(working)} onClick={() => setSetupOpen(!setupOpen)}>{setupOpen ? "收起开局设置" : "新建 / 继续"}</button>
         {game && <button disabled={working === "核验对局保存"} onClick={() => void exitTable()}>保存并退出</button>}
         {!PORTABLE && <><a href="http://127.0.0.1:8765/battle">旧版对局</a>
@@ -541,7 +569,7 @@ export default function BattlePlay() {
       <span className={"battle-status " + (error ? "has-error" : game?.paused ? "is-paused" : "")} role="status">{status}</span>
     </header>
     {setupOpen && <section className="battle-setup">
-      <div className="battle-setup-heading"><h2>开局设置</h2><span>同一电脑 · 各自计分 · 无需账户</span></div>
+      <div className="battle-setup-heading"><h2>开局设置</h2><small>默认玩家编号按初始行动顺序确定，座位用于分配真人和 AI。可自定义姓名。</small><span>同一电脑 · 各自计分 · 无需账户</span></div>
       <div className="battle-form-row"><label>对局模式<select aria-label="对局模式" value={mode} onChange={event => { const next = event.target.value as typeof mode; setMode(next); setHumanSeats(next === "H1_A3" ? [0] : [0, 1, 2]); }}><option value="H1_A3">1真人 ＋ 3AI</option><option value="H3_A1">3真人 ＋ 1AI</option></select></label>
         <label>AI模型<select aria-label="AI模型" value={modelId} onChange={event => setModelId(event.target.value)}>{models.length ? models.map(model => <option key={model.model_id} value={model.model_id} disabled={model.available === false}>{model.label ?? model.name ?? model.model_id}{model.available === false ? " · 不可用" : ""}</option>) : <option value={DEFAULT_MODEL}>Evolver 1.52 · 等待模型目录</option>}</select></label>
         <p>新局固定所选 AI 版本，继续旧局时沿用该局的 AI。</p></div>
@@ -606,7 +634,7 @@ export default function BattlePlay() {
             <button disabled={Boolean(working)} onClick={() => void download()}>导出对局记录</button><a href={BASE + "/" + encodeURIComponent(game.game_id) + "/replay.jsonl"} download>下载 JSONL</a><button disabled={Boolean(working)} onClick={() => void refreshCurrent()}>刷新当前局</button>
           </footer>
         </div>
-        <BattleSeatPanel key={game.game_id} game={game} sourceView={sourceView} expanded={seatsExpanded} setExpanded={setSeatsExpanded}
+        <BattleSeatPanel key={game.game_id} game={game} sourceView={sourceView} expanded={Boolean(editing) || seatsExpanded} setExpanded={expanded => { if (editing && !expanded) setEditorHidden(seatDecision); setSeatsExpanded(expanded); }}
           allocation={mayorAllocation} mayorIdentity={mayorIdentity} storage={captainStorage} storageIdentity={storageIdentity} locked={locked || pauseWanted}
           onAllocation={placements => mayorAllocation ? mutate("提交完整殖民者分配", "/colonist-allocation", {
             actor: mayorAllocation.actor, placements, submitter: game.mode === "H3_A1" ? submitter : "HUMAN",

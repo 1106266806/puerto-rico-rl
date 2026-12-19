@@ -255,7 +255,17 @@ class _BuiltAssets(HTMLParser):
         reference = attributes.get("src" if tag == "script" else "href")
         if tag not in {"script", "link"} or not reference:
             return
-        if not re.fullmatch(r"/assets/[A-Za-z0-9_-]+\.(?:js|css)", reference):
+        tabletop_image = (
+            tag == "link"
+            and attributes.get("rel") == "preload"
+            and attributes.get("as") == "image"
+            and re.fullmatch(
+                r"/assets/table-(?:4395|7b81|9658|quarry)-[A-Za-z0-9_-]+\.jpg", reference
+            )
+        )
+        if not tabletop_image and not re.fullmatch(
+            r"/assets/[A-Za-z0-9_-]+\.(?:js|css)", reference
+        ):
             raise ValueError(f"Unexpected built frontend dependency: {reference}")
         self.references.add(reference[1:])
 

@@ -1,0 +1,85 @@
+.battle-shell[data-tabletop="true"] {
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+.battle-shell[data-tabletop="true"] > :not(.table-frame, .table-hide, .battle-workspace),
+.battle-shell[data-tabletop="true"] .battle-main,
+.battle-shell[data-tabletop="true"][data-editing="false"] .battle-workspace {
+  display: none;
+}
+.table-frame {
+  width: 100%;
+  height: 100dvh;
+  border: 0;
+  display: block;
+  background: #452619;
+}
+.battle-shell[data-editing="true"] .battle-workspace {
+  position: fixed;
+  inset: 0;
+  background: #100b08a8;
+  display: grid;
+  place-items: center;
+  z-index: 100;
+  grid-template-columns: 1fr;
+  padding: 58px 12px 12px;
+}
+.battle-shell[data-editing="true"] .battle-seat-panel {
+  position: relative;
+  inset: auto;
+  width: min(900px, 98%);
+  max-height: calc(100dvh - 78px);
+  overflow: auto;
+  background: #18372d;
+  padding: 12px;
+  border-radius: 12px;
+}
+.battle-shell[data-editing="true"] .battle-players {
+  display: block;
+}
+.battle-shell[data-editing="true"] .battle-player:not(.is-active),
+.battle-shell[data-editing="true"] .battle-seat-toggle {
+  display: none;
+}
+.battle-shell .table-hide {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 110;
+}
+
+.battle-shell[data-editing="true"]
+  :is(.battle-player-stats, .battle-last-action, .battle-section-heading, .battle-seat-worksites) {
+  display: none;
+}
+.battle-shell[data-editing="true"] .battle-seat-panel[data-mayor-editing="true"] .battle-goods {
+  display: none;
+}
+.battle-shell[data-editing="true"] #battle-seats {
+  max-height: none;
+  overflow: visible;
+}
+.battle-shell[data-editing="true"] :is(.battle-mayor-footer, .battle-storage-footer) {
+  position: sticky;
+  bottom: 0;
+  background: #18372d;
+  z-index: 2;
+  padding: 8px;
+  box-shadow: 0 -2px 5px #0003;
+}
+.battle-shell[data-editing="true"] .battle-seat-panel {
+  overscroll-behavior: contain;
+  border: 2px solid #e7c991;
+}
+.battle-shell[data-editing="true"] .battle-worksite-tile[data-staffed="true"] .battle-worker-count:before {
+  content: "";
+  display: inline-block;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #cf9aff, #722bad);
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.25rem;
+}

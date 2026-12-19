@@ -7,6 +7,8 @@ export type BattlePlayer = {
   san_juan_colonists: number; selected_role: string | null;
 };
 export type BattleView = {
+  initial_governor?: number; public_chips?: Record<string, number>; market_reveals?: Record<string, number>;
+  draw_count?: number; discard_count?: number;
   round: number; governor: number; current_actor: number | null; current_role: string | null;
   role_availability: Record<string, boolean>; role_doubloon_bonuses: Record<string, number>;
   visible_plantations: string[]; quarry_supply: number; colonist_supply: number;

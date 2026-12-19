@@ -134,7 +134,7 @@ def run_table(port: int, edition: str, open_browser: bool) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     edition = edition_name()
-    port = {"friends": 8770, "complete": 8771, "legacy": 8766}[edition]
+    port = {"friends": 8780, "complete": 8781, "legacy": 8766}[edition]
     parser.add_argument("--port", type=int, default=port)
     parser.add_argument(
         "--no-browser", action="store_true", help="Do not open the default browser."
