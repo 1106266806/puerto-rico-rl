@@ -1,10 +1,14 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { BattleGame } from "./battleTypes";
 import { Desk } from "./Tabletop";
 
-afterEach(cleanup);
-function renderTable(locked = false) {
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
+function renderTable(locked = false, setup?: (game: BattleGame) => void) {
   const choose = vi.fn();
   const noop = () => {};
   const game: BattleGame = {
@@ -63,12 +67,18 @@ function renderTable(locked = false) {
       game_over: false,
     },
   };
+  setup?.(game);
+  const submit = vi
+    .fn<(placements: { target_id: string; amount: number }[]) => Promise<boolean>>()
+    .mockResolvedValue(true);
   const result = render(
     <Desk
       game={game}
       actions={game.actions}
       choose={choose}
       editor=""
+      allocation={game.allocation ?? null}
+      onAllocation={submit}
       edit={noop}
       editing={false}
       disabled={locked}
@@ -85,7 +95,7 @@ function renderTable(locked = false) {
       presentation={[]}
     />,
   );
-  return { choose, game, ...result };
+  return { choose, game, submit, ...result };
 }
 it("shows the real human seat, public totals and all staffed plots even beyond six", () => {
   const { container } = renderTable();
@@ -113,4 +123,124 @@ it("blocks repeated input while a receipt is pending", () => {
   const { choose } = renderTable(true);
   fireEvent.click(screen.getByRole("button", { name: "选择市长" }));
   expect(choose).not.toHaveBeenCalled();
+});
+function mayorTurn(game: BattleGame, total = 4) {
+  const p = game.view.players[0];
+  p.plantations = [
+    { kind: "corn", colonists: 1 },
+    { kind: "corn", colonists: 0 },
+  ];
+  p.buildings = [
+    { kind: "city_hall", colonists: 0 },
+    { kind: "large_sugar_mill", colonists: 1 },
+  ];
+  game.view.building_supply = [
+    { kind: "city_hall", name: "市政厅", capacity: 1, cost: 10, count: 0, vp: 4, city_spaces: 2 },
+    { kind: "large_sugar_mill", name: "大糖厂", capacity: 3, cost: 4, count: 1, vp: 2, city_spaces: 1 },
+  ];
+  game.actions = [];
+  game.view.current_role = "mayor";
+  const target = (id: string, label: string, capacity: number, initial = 0) => ({
+    target_id: id,
+    label,
+    capacity,
+    initial,
+    current: initial,
+    kind: id.split(":")[0],
+  });
+  game.allocation = {
+    allocation_key: "allocation-1",
+    decision_key: "cursor-1",
+    actor: 0,
+    total,
+    received: total - 2,
+    initial_unassigned: total - 2,
+    can_submit: true,
+    targets: [
+      target("building:0", "市政厅", 1),
+      target("building:1", "大糖厂", 3, 1),
+      target("plantation:0", "玉米1", 1, 1),
+      target("plantation:1", "玉米2", 1),
+      target("quarry:0", "采石场", 1),
+      target("san_juan", "圣胡安", 79),
+    ],
+  };
+}
+
+it("edits the exact work circle, including after a double-space building, and commits once", async () => {
+  const { container, submit } = renderTable(false, mayorTurn);
+  expect(container.querySelector("dialog")).toBeNull();
+  expect(container.querySelectorAll("article .work-circles button")).toHaveLength(7);
+  expect(container.querySelectorAll("article [data-target-id='building:0']")).toHaveLength(1);
+  expect(container.querySelectorAll("aside .work-circles")).toHaveLength(0);
+  const confirm = screen.getByRole("button", { name: "确认分配" });
+  expect(confirm).toBeDisabled();
+  const third = screen.getByRole("button", { name: /大糖厂 第3工位/ });
+  const second = screen.getByRole("button", { name: /大糖厂 第2工位/ });
+  fireEvent.click(third);
+  expect(third).toHaveAttribute("aria-pressed", "true");
+  expect(second).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(screen.getByRole("button", { name: /采石场 第1工位/ }));
+  expect(second).toBeDisabled();
+  expect(confirm).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: /玉米1 第1工位/ }));
+  expect(confirm).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: /玉米2 第1工位/ }));
+  expect(submit).not.toHaveBeenCalled();
+  fireEvent.click(confirm);
+  fireEvent.click(confirm);
+  expect(submit).toHaveBeenCalledExactlyOnceWith([
+    { target_id: "building:0", amount: 0 },
+    { target_id: "building:1", amount: 2 },
+    { target_id: "plantation:0", amount: 0 },
+    { target_id: "plantation:1", amount: 1 },
+    { target_id: "quarry:0", amount: 1 },
+    { target_id: "san_juan", amount: 0 },
+  ]);
+  await waitFor(() => expect(localStorage.length).toBe(0));
+});
+it("recovers individual circles across reload and resets only the local draft", () => {
+  const first = renderTable(false, mayorTurn);
+  fireEvent.click(screen.getByRole("button", { name: /大糖厂 第3工位/ }));
+  first.unmount();
+  const { submit } = renderTable(false, mayorTurn);
+  expect(screen.getByText("已恢复本机草稿")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /大糖厂 第3工位/ })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "重置" }));
+  expect(screen.getByRole("button", { name: /大糖厂 第3工位/ })).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByRole("button", { name: /大糖厂 第1工位/ })).toHaveAttribute("aria-pressed", "true");
+  expect(submit).not.toHaveBeenCalled();
+});
+it("assigns only unavoidable excess to San Juan and prevents submitting with a vacancy", async () => {
+  const { container, submit } = renderTable(false, (game) => mayorTurn(game, 10));
+  expect(screen.getByText(/圣胡安待命 3/)).toBeInTheDocument();
+  const confirm = screen.getByRole("button", { name: "确认分配" });
+  expect(confirm).toBeDisabled();
+  for (const slot of container.querySelectorAll('article [aria-pressed="false"]')) fireEvent.click(slot);
+  fireEvent.click(confirm);
+  await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+  expect(submit.mock.calls[0][0]).toContainEqual({ target_id: "san_juan", amount: 3 });
+});
+it("renders no placement controls during automated moves", () => {
+  const { container } = renderTable(false, (game) => {
+    mayorTurn(game);
+    game.bot_pending = true;
+  });
+  expect(container.querySelector(".work-circles")).toBeNull();
+  expect(screen.queryByRole("button", { name: "确认分配" })).toBeNull();
+});
+it("locks the entire draft while waiting for the server", () => {
+  const { container, submit } = renderTable(true, (game) => mayorTurn(game, 2));
+  for (const button of container.querySelectorAll(".work-circles button, .allocation-bar button"))
+    expect(button).toBeDisabled();
+  expect(submit).not.toHaveBeenCalled();
+});
+it("blocks confirmation on a failed save and retains a visible explanation", () => {
+  renderTable(false, (game) => mayorTurn(game, 3));
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("设备空间不足");
+  });
+  fireEvent.click(screen.getByRole("button", { name: /采石场 第1工位/ }));
+  expect(screen.getByRole("button", { name: "确认分配" })).toBeDisabled();
+  expect(screen.getByRole("alert")).toHaveTextContent("设备空间不足");
 });

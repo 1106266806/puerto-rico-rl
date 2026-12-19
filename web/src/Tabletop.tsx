@@ -7,8 +7,15 @@ import {
   type BattlePlayer,
   type NamedAction,
   type BoardArea,
+  type ColonistAllocation,
 } from "./battleTypes";
 import { actionPresentation, PLAYBACK_SPEEDS } from "./battlePresentation";
+import {
+  mayorDraftIdentity,
+  useMayorDraft,
+  type MayorDraft,
+  type MayorPlacements,
+} from "./MayorAllocationEditor";
 import css from "./tabletop.css?inline";
 
 type Props = {
@@ -19,6 +26,8 @@ type Props = {
   actions: NamedAction[];
   choose: (action: NamedAction) => void;
   editor: string;
+  allocation: ColonistAllocation | null;
+  onAllocation: (placements: MayorPlacements) => Promise<boolean>;
   edit: () => void;
   playback: boolean;
   togglePlayback: () => void;
@@ -83,6 +92,63 @@ function Slots({ count, capacity }: { count: number; capacity: number }) {
       {range(capacity).map((i) => (
         <i key={i} className={i < count ? "disc" : "hole"} />
       ))}
+    </div>
+  );
+}
+function WorkCircles({ draft, id }: { draft: MayorDraft; id: string }) {
+  const target = draft.stations.find((item) => item.target_id === id);
+  if (!target) return null;
+  const filled = draft.occupied(id);
+  return (
+    <div className="discbar work-circles" role="group" aria-label={target.label} data-target-id={id}>
+      {range(target.capacity).map((index) => {
+        const staffed = filled.includes(index);
+        const blocked = !staffed && draft.remaining === 0;
+        const text = staffed ? "取下工人" : blocked ? "请先取下一名工人" : "放上工人";
+        return (
+          <button
+            type="button"
+            key={index}
+            aria-pressed={staffed}
+            aria-label={target.label + " 第" + (index + 1) + "工位 · " + text}
+            title={text}
+            disabled={draft.disabled || blocked}
+            onClick={() => draft.toggle(id, index)}
+          >
+            <i aria-hidden="true" className={staffed ? "disc" : "hole"} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+function AllocationBar({ draft, received }: { draft: MayorDraft; received: number }) {
+  return (
+    <div className="allocation-bar" role="group" aria-label="市长配工">
+      <b>市长配工</b>
+      <small>新领 {received}</small>
+      <span aria-live="polite" className="allocation-left">
+        <i aria-hidden="true" className="disc" />
+        待分配 <b>{draft.remaining}</b>
+      </span>
+      <small>已上工 {draft.working}</small>
+      <button
+        className="push"
+        type="button"
+        onClick={draft.reset}
+        disabled={draft.disabled}
+        title="恢复本轮配工前的布局"
+      >
+        重置
+      </button>
+      <button
+        className="finish"
+        type="button"
+        disabled={!draft.canSubmit}
+        onClick={() => void draft.submit()}
+      >
+        {draft.saving ? "提交中…" : "确认分配"}
+      </button>
     </div>
   );
 }
@@ -156,6 +222,31 @@ export default function Tabletop(props: Props) {
 }
 
 export function Desk(props: Props) {
+  const { game, allocation } = props;
+  if (
+    allocation &&
+    !game.bot_pending &&
+    game.actor === allocation.actor &&
+    game.seat_sources[allocation.actor] === "HUMAN"
+  ) {
+    return <MayorDesk key={mayorDraftIdentity(game, allocation)} {...props} allocation={allocation} />;
+  }
+  return <Board {...props} />;
+}
+
+function MayorDesk(props: Props & { allocation: ColonistAllocation }) {
+  const draft = useMayorDraft({
+    game: props.game,
+    allocation: props.allocation,
+    locked: props.disabled,
+    readOnly: props.game.paused,
+    onSubmit: props.onAllocation,
+  });
+  return <Board {...props} mayor={draft} />;
+}
+
+function Board(props: Props & { mayor?: MayorDraft }) {
+  const { mayor } = props;
   const { game, disabled, actions, editor } = props;
   const { view: v, actor, seat_names: names } = game;
   const start = v.initial_governor ?? 0;
@@ -238,18 +329,22 @@ export function Desk(props: Props) {
       </div>
     );
   }
-  const land = (p: BattlePlayer) => [...p.plantations, ...p.quarries.map((q) => ({ ...q, kind: "quarry" }))];
+  const land = (p: BattlePlayer) => [
+    ...p.plantations.map((tile, index) => ({ ...tile, targetId: "plantation:" + index })),
+    ...p.quarries.map((q, index) => ({ ...q, kind: "quarry", targetId: "quarry:" + index })),
+  ];
   function city(p: BattlePlayer) {
-    return p.buildings.flatMap((b) => {
+    return p.buildings.flatMap((b, index) => {
       const spec = catalog.get(b.kind);
       return range(spec?.city_spaces ?? 1).map((_, i) => ({
         ...b,
-        label: spec?.name ?? b.kind,
+        // Two-space buildings have one allocation target. Keep the engine's building index.
+        targetId: "building:" + index,
         capacity: i ? 0 : (spec?.capacity ?? 1),
       }));
     });
   }
-  function board(p: BattlePlayer, isCity: boolean) {
+  function board(p: BattlePlayer, isCity: boolean, interactive = false) {
     const tiles = isCity ? city(p) : land(p);
     return (
       <div className="grid">
@@ -264,8 +359,10 @@ export function Desk(props: Props) {
           const spec = isCity ? catalog.get(tile.kind) : null;
           const capacity = "capacity" in tile ? Number(tile.capacity) : 1;
           const label = spec?.name ?? goods[tile.kind] ?? "采石场";
+          const draft = p === me ? mayor : undefined;
+          const count = draft?.draft.values[tile.targetId] ?? tile.colonists;
           return (
-            <div className="tile" key={i} title={label + " · " + tile.colonists + " 人"}>
+            <div className="tile" key={i} title={label + " · " + count + " 人"}>
               <div
                 className="art"
                 {...(isCity ? { style: picture(building(tile.kind)) } : field(tile.kind))}
@@ -274,7 +371,12 @@ export function Desk(props: Props) {
                 {label}
                 {capacity === 0 ? " · 续" : ""}
               </div>
-              {capacity > 0 && <Slots capacity={capacity} count={tile.colonists} />}
+              {capacity > 0 &&
+                (interactive && draft ? (
+                  <WorkCircles draft={draft} id={tile.targetId} />
+                ) : (
+                  <Slots capacity={capacity} count={count} />
+                ))}
             </div>
           );
         })}
@@ -411,7 +513,7 @@ export function Desk(props: Props) {
             </small>
           </button>
         </aside>
-        <article>
+        <article className={mayor ? "allocating" : undefined}>
           <div className="row">
             {badge(me.seat)}
             <h2>{game.mode === "H1_A3" ? "我的版图" : "真人版图"}</h2>
@@ -421,6 +523,7 @@ export function Desk(props: Props) {
             </button>
           </div>
           {stock(me, true)}
+          {mayor && <AllocationBar draft={mayor} received={props.allocation!.received} />}
           <div className="area">
             <h2>
               城市 <small>{city(me).length} / 12</small>
@@ -428,18 +531,18 @@ export function Desk(props: Props) {
                 购买建筑 ›
               </button>
             </h2>
-            {board(me, true)}
+            {board(me, true, true)}
           </div>
           <div className="area">
             <h2>
               岛屿 <small>{land(me).length} / 12</small>
-              <small className="push">圣胡安待命 {me.san_juan_colonists} ｜</small>
+              <small className="push">圣胡安待命 {mayor?.idle ?? me.san_juan_colonists} ｜</small>
               <i className="disc" />
               <small>上工</small>
               <i className="hole" />
               <small>空位</small>
             </h2>
-            {board(me, false)}
+            {board(me, false, true)}
           </div>
         </article>
         <section>
@@ -546,7 +649,8 @@ export function Desk(props: Props) {
             </button>
           ) : (
             !game.bot_pending &&
-            !editor && (
+            !editor &&
+            !mayor && (
               <>
                 <small>{actions.length} 项可选</small>
                 {choices(extras)}
@@ -558,15 +662,31 @@ export function Desk(props: Props) {
               </>
             )
           )}
-          <small className="push">
-            {game.bot_pending
-              ? props.playback
-                ? "AI 行动中"
-                : "播放已暂停"
-              : v.game_over
-                ? "对局结束"
-                : "金框可直接落子"}
-          </small>
+          {mayor ? (
+            <>
+              {mayor.draft.error ? (
+                <span role="alert" className="draft-error" title={mayor.draft.error}>
+                  {mayor.draft.error}
+                </span>
+              ) : (
+                <span className="draft-hint">
+                  点击空圈放上工人，点击紫片取下工人。
+                  {mayor.remaining ? "全部分配后再确认。" : "分配完成，可继续调整或确认。"}
+                </span>
+              )}
+              <small className="push">{mayor.draft.restored ? "已恢复本机草稿" : "确认前仅保存草稿"}</small>
+            </>
+          ) : (
+            <small className="push">
+              {game.bot_pending
+                ? props.playback
+                  ? "AI 行动中"
+                  : "播放已暂停"
+                : v.game_over
+                  ? "对局结束"
+                  : "金框可直接落子"}
+            </small>
+          )}
         </h2>
         <div className="rack">
           {roleList.map((r, i) => {
@@ -598,11 +718,12 @@ export function Desk(props: Props) {
           <p>
             金币 {detail.doubloons}　{detail === me ? "筹码" : "公开累计筹码"} {chips(detail) ?? "—"}　建筑{" "}
             {buildingPoints(detail)}　{v.game_over ? "终局" : "当前"}得分 {score(detail)}　待命{" "}
-            {detail.san_juan_colonists}
+            {detail === me && mayor ? mayor.idle : detail.san_juan_colonists}
           </p>
           {detail !== me && !v.game_over && (
             <small>按公开得分事件与建筑面分合计，不含终局加分或裁判直接改分。</small>
           )}
+          {detail === me && mayor && <p>显示当前配工草稿，关闭明细后可在版图上调整。</p>}
           {stock(detail)}
           <h3>城市</h3>
           {board(detail, true)}

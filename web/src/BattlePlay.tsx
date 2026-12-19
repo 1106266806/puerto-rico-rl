@@ -535,28 +535,34 @@ export default function BattlePlay() {
   const status = error ? (pending ? "保存或确认失败 · 已停止推进" : "读取失败 · 已停止推进") : working || (sourceView ? "来源对局 · 只读" : game?.paused ? "已暂停" : game?.view.game_over ? "对局结束" : game?.bot_pending ? automatic || stepRequested ? "等待AI计算" : "播放已暂停 · 等待AI行动" : game ? "等待真人行动" : exitedId ? "对局已保存" : "准备开局");
 
   const tabletop = Boolean(game && view?.initial_governor != null && !classic && !setupOpen && !sourceView && !error && !(pending && !working) && !game.paused);
-  const editing = tabletop && seatDecision && editorHidden !== seatDecision;
+  const editing = tabletop && storageIdentity && editorHidden !== storageIdentity;
+  const submitAllocation = (placements: MayorPlacements) => game && mayorAllocation
+    ? mutate("提交完整殖民者分配", "/colonist-allocation", {
+      actor: mayorAllocation.actor, placements, submitter: game.mode === "H3_A1" ? submitter : "HUMAN",
+    })
+    : Promise.resolve(false);
   useEffect(() => {
     if (!editing) return;
     const panel = document.getElementById("battle-seats");
     if (panel) {
       panel.scrollTop = 0;
       panel.parentElement?.scrollTo?.(0, 0);
-      panel.querySelector<HTMLElement>("#battle-mayor-board, #battle-captain-storage")?.focus({ preventScroll: true });
+      panel.querySelector<HTMLElement>("#battle-captain-storage")?.focus({ preventScroll: true });
     }
   }, [editing, seatDecision]);
 
   return <main className="battle-shell" data-tabletop={tabletop} data-editing={Boolean(editing)}>
     {tabletop && game && <Tabletop key={game.game_id} game={game} editing={Boolean(editing)} disabled={actionsDisabled}
       status={notice || status} actions={humanActions} choose={chooseAction}
-      editor={mayorAllocation ? "分配工人" : captainStorage ? "保留货物" : ""}
+      editor={captainStorage ? "保留货物" : ""}
+      allocation={mayorAllocation} onAllocation={submitAllocation}
       edit={() => { setSeatsExpanded(true); setEditorHidden(""); }}
       playback={automatic || stepRequested} togglePlayback={automatic || stepRequested ? pausePlayback : startPlayback}
       step={requestOneAction} speed={playbackSpeed} changeSpeed={changeSpeed}
       submitter={submitter} setSubmitter={setSubmitter}
       exit={() => void exitTable()} classic={() => { setClassic(true); window.scrollTo(0,0); }}
       presentation={presentation?.lines.slice(0, presentation.revealed) ?? []} />}
-    {editing && <button className="table-hide" onClick={() => setEditorHidden(seatDecision)}>暂收草稿 · 查看桌面</button>}
+    {editing && <button className="table-hide" onClick={() => setEditorHidden(storageIdentity)}>暂收草稿 · 查看桌面</button>}
     <header className="battle-header"><div><p className="battle-kicker">PUERTO RICO · 本地四人桌</p><h1>波多黎各</h1></div>
       <nav aria-label="对局操作">
         {game && view?.initial_governor != null && !sourceView && !game.paused &&
@@ -634,11 +640,9 @@ export default function BattlePlay() {
             <button disabled={Boolean(working)} onClick={() => void download()}>导出对局记录</button><a href={BASE + "/" + encodeURIComponent(game.game_id) + "/replay.jsonl"} download>下载 JSONL</a><button disabled={Boolean(working)} onClick={() => void refreshCurrent()}>刷新当前局</button>
           </footer>
         </div>
-        <BattleSeatPanel key={game.game_id} game={game} sourceView={sourceView} expanded={Boolean(editing) || seatsExpanded} setExpanded={expanded => { if (editing && !expanded) setEditorHidden(seatDecision); setSeatsExpanded(expanded); }}
-          allocation={mayorAllocation} mayorIdentity={mayorIdentity} storage={captainStorage} storageIdentity={storageIdentity} locked={locked || pauseWanted}
-          onAllocation={placements => mayorAllocation ? mutate("提交完整殖民者分配", "/colonist-allocation", {
-            actor: mayorAllocation.actor, placements, submitter: game.mode === "H3_A1" ? submitter : "HUMAN",
-          }) : Promise.resolve(false)}
+        <BattleSeatPanel key={game.game_id} game={game} sourceView={sourceView} expanded={Boolean(editing) || seatsExpanded} setExpanded={expanded => { if (editing && !expanded) setEditorHidden(storageIdentity); setSeatsExpanded(expanded); }}
+          allocation={tabletop ? null : mayorAllocation} mayorIdentity={mayorIdentity} storage={captainStorage} storageIdentity={storageIdentity} locked={locked || pauseWanted}
+          onAllocation={submitAllocation}
           onStorage={kept => captainStorage ? mutate("提交船长保留方案", "/storage-plan", {
             actor: captainStorage.actor, kept, submitter: game.mode === "H3_A1" ? submitter : "HUMAN",
           }) : Promise.resolve(false)} />
