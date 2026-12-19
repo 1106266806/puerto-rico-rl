@@ -351,6 +351,27 @@ describe("local battle v2", () => {
     expect(screen.queryByText("会话 old-game")).toBeNull();
   });
 
+  it.each(["saved", "failed"] as const)("shows terminal report status %s without replaying a move", async (status) => {
+    localStorage.setItem(BATTLE_LAST, game.game_id);
+    const terminal: BattleGame = {
+      ...game, actor: null, actions: [], match_report: status,
+      view: { ...game.view, game_over: true, ranking_groups: [[0, 1], [2], [3]], final_scores: { "0": 33, "1": 33, "2": 22, "3": 21 } },
+    };
+    const fetchMock = mockFetch(() => response(terminal));
+    render(<BattlePlay />);
+    await screen.findByText("最终得分");
+    expect(screen.getByText(/第1名（并列）/)).toBeTruthy();
+    if (status === "saved") {
+      expect(screen.getByText("runs/local_battle_ux/战报/")).toBeTruthy();
+      expect(screen.getByText("中文战报和 JSON 对局记录已保存")).toBeTruthy();
+    } else {
+      expect(screen.getByText(/自动战报未能完整生成/)).toBeTruthy();
+      expect(screen.queryByText("中文战报和 JSON 对局记录已保存")).toBeNull();
+    }
+    expect(screen.getByRole("button", { name: "导出对局记录" })).toBeEnabled();
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+  });
+
   it("allows the referee to pause after a terminal move and select an earlier checkpoint", async () => {
     localStorage.setItem(BATTLE_LAST, game.game_id);
     const terminal = { ...game, mode: "H3_A1" as const, actor: null, actions: [], view: { ...game.view, game_over: true } };

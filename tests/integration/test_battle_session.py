@@ -160,6 +160,8 @@ def test_strict_http_creation_idempotency_actor_and_rejected_receipt(tmp_path: P
     created = client.post("/api/v2/human-games", json=config())
     assert created.status_code == 200, created.text
     identifier = created.json()["game_id"]
+    assert "match_report" not in created.json()
+    assert not (tmp_path / "战报").exists()
     assert client.post("/api/v2/human-games", json=config()).json()["game_id"] == identifier
     assert client.post("/api/v2/human-games", json={**config(), "seed": 123}).status_code == 422
     game = store.get(identifier)
@@ -444,8 +446,12 @@ def test_inflight_same_request_retry_never_gets_false_final_rejection(tmp_path: 
 
 
 @pytest.mark.parametrize("mode", ["H1_A3", "H3_A1"])
-def test_complete_fake_game_terminal_export_and_exact_recovery(tmp_path: Path, mode: str) -> None:
+def test_complete_fake_game_terminal_export_and_exact_recovery(
+    tmp_path: Path, mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import json
+
+    from puerto_rico.server import battle_match_report
 
     registry = FakeRegistry()
     store = BattleSessionStore(tmp_path, registry, test_mode=True)
@@ -453,7 +459,7 @@ def test_complete_fake_game_terminal_export_and_exact_recovery(tmp_path: Path, m
     for i in range(4000):
         if game.env.done:
             break
-        advance_one(game, f"complete-{i}")
+        last_move = advance_one(game, f"complete-{i}")
     else:
         pytest.fail("fake complete game did not finish")
     assert game.env.final_scores and game.env.ranking_groups
@@ -465,8 +471,59 @@ def test_complete_fake_game_terminal_export_and_exact_recovery(tmp_path: Path, m
     assert exported["terminal"]["final_scores"] == game.env.final_scores
     client = TestClient(create_app(battle_store=store))
     base = f"/api/v2/human-games/{game.identifier}"
+    # A lost terminal response can be requested again, even after a partial disk write.
+    reports = tmp_path / "战报"
+    summary = reports / f"{game.identifier}.txt"
+    details = reports / f"{game.identifier}.json"
+    before = game.fingerprint(), game.sequence, registry.provider.calls
+    endpoint = "/actions" if "action_id" in last_move else "/advance"
+    if "placements" in last_move:
+        endpoint = "/colonist-allocation"
+    publish = battle_match_report._publish
+
+    def fail_text(path: Path, data: bytes) -> None:
+        if path == summary:
+            raise OSError("cannot write summary")
+        publish(path, data)
+
+    with monkeypatch.context() as patch:
+        if mode == "H3_A1":
+            patch.setattr(battle_match_report, "_publish", fail_text)
+        retry = client.post(base + endpoint, json=last_move)
+    assert retry.status_code == 200, retry.text
+    assert retry.json()["receipt"]["committed"]
+    assert retry.json()["match_report"] == ("failed" if mode == "H3_A1" else "saved")
+    assert summary.exists() == (mode != "H3_A1")
+    assert details.exists()
+    written = details.stat().st_mtime_ns
+    assert client.get(base).json()["match_report"] == "saved"
+    assert (game.fingerprint(), game.sequence, registry.provider.calls) == before
+    assert details.stat().st_mtime_ns == written
+    assert sorted(reports.iterdir()) == [details, summary]
+    text = summary.read_text(encoding="utf-8-sig")
+    assert "建筑面分" in text and "大建筑奖励" in text and "第 1 轮" in text
+    for seat, score in game.env.final_scores.items():
+        assert f"{seat + 1} 席 {game.manifest['seat_names'][seat]}" in text
+        assert f"{score} 分" in text
     public_json = client.get(base + "/replay")
     assert public_json.status_code == 200
+    raw = details.read_text(encoding="utf-8")
+    report = json.loads(raw)
+    full = public_json.json()
+    assert report["protocol"] == "local_battle_match_report_v1"
+    assert report["manifest"] == full["manifest"]
+    assert report["terminal"] == full["terminal"]
+    assert report["state_fingerprint"] == full["state_fingerprint"]
+    assert len(report["score_breakdown"]) == 4
+    for entry in report["score_breakdown"]:
+        total = entry["vp_chips"] + entry["printed_building_vp"] + entry["large_building_bonus"]
+        assert entry["total_vp"] == total == game.env.final_scores[entry["seat"]]
+    for r, original in zip(report["records"], full["records"], strict=True):
+        for field in ("observation", "model_identity"):
+            original["payload"].pop(field, None)
+        assert r == original
+    assert len(details.read_bytes()) < len(public_json.content) / 2
+    assert '"seed":' not in raw and '"plantation_deck":' not in raw
     public_jsonl = client.get(base + "/replay.jsonl")
     assert public_jsonl.status_code == 200, public_jsonl.text
     terminal_line = json.loads(public_jsonl.text.splitlines()[-1])
@@ -480,6 +537,18 @@ def test_complete_fake_game_terminal_export_and_exact_recovery(tmp_path: Path, m
     assert restored.env.final_scores == game.env.final_scores
     assert restored.env.ranking_groups == game.env.ranking_groups
     assert list(game.directory.glob("terminal-*.json"))
+    # A later annotation must refresh its public JSON without changing the game state.
+    note = {
+        **cursor(restored, "annotate-result"),
+        "target_seq": restored.view()["human_decisions"][0]["sequence"],
+        "text": "复盘备注",
+        "submitter": "HUMAN",
+    }
+    fresh = TestClient(create_app(battle_store=restored.store))
+    annotated = fresh.post(base + "/annotations", json=note)
+    assert annotated.status_code == 200 and annotated.json()["match_report"] == "saved"
+    assert json.loads(details.read_bytes())["annotations"][-1]["text"] == "复盘备注"
+    assert restored.fingerprint() == before[0]
     with pytest.raises(OperationRejected):
         restored.human_action(
             {

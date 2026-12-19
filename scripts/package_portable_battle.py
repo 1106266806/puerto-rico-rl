@@ -50,6 +50,7 @@ SERVER = (
     "battle_evolver_session",
     "battle_evolver_worker",
     "battle_execution",
+    "battle_match_report",
     "battle_session",
     "battle_storage_form",
     "corrections",

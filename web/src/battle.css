@@ -162,6 +162,8 @@
 .battle-session-details { margin-right: auto; flex: 1 1 260px; min-width: 0; font-size: 13px; }
 .battle-results { border: 1px solid #bca26a; background: #3c452a; padding: 16px; margin-top: 12px; border-radius: 7px; }
 .battle-results h2 { margin-bottom: 8px; color: #f0d39b; }
+.battle-report-saved { border-top: 1px solid #9f9669; margin-top: 12px; padding-top: 12px; overflow-wrap: anywhere; }
+.battle-report-saved p { margin: 6px 0 0; line-height: 1.6; }
 .battle-correction { margin-top: 14px; }
 .battle-correction > p { font-size: 12px; color: #c0ceb4; }
 .battle-correction .battle-checkbox { display: flex; align-items: center; gap: 7px; }

@@ -588,7 +588,13 @@ export default function BattlePlay() {
             <details className="battle-playback-help"><summary>播放与暂停说明</summary><p>播放暂停只停止本页派发。在途操作仍会核验保存，裁判暂停则会写入服务端。</p></details>
           </section>
           {presentation && <section className="battle-presentation" aria-label="本次完整行动"><strong>{game.seat_names[presentation.action.actor]} · {presentation.action.label}</strong><ol aria-live="polite">{presentation.lines.slice(0, presentation.revealed).map((line, index) => <li key={index}>{line}</li>)}</ol></section>}
-          {view.game_over && <section className="battle-results"><h2>最终得分</h2>{view.ranking_groups?.map((group, index) => <p key={index}>第{1 + (view.ranking_groups?.slice(0, index).reduce((sum, item) => sum + item.length, 0) ?? 0)}名{group.length > 1 ? "（并列）" : ""}：{group.map(seat => (game.seat_names[seat] ?? "座位" + (seat + 1)) + " " + view.final_scores?.[String(seat)] + "分").join("、")}</p>)}</section>}
+          {view.game_over && <section className="battle-results"><h2>最终得分</h2>{view.ranking_groups?.map((group, index) => <p key={index}>第{1 + (view.ranking_groups?.slice(0, index).reduce((sum, item) => sum + item.length, 0) ?? 0)}名{group.length > 1 ? "（并列）" : ""}：{group.map(seat => (game.seat_names[seat] ?? "座位" + (seat + 1)) + " " + view.final_scores?.[String(seat)] + "分").join("、")}</p>)}
+              {game.match_report === "saved" && <div className="battle-report-saved" role="status">
+                <strong>中文战报和 JSON 对局记录已保存</strong>
+                <p>在解压目录的 <code>runs/local_battle_ux/战报/</code> 中查找 <code>{game.game_id}</code>。分享前请检查姓名和批注。</p>
+              </div>}
+              {game.match_report === "failed" && <p className="battle-warning" role="alert">对局已保存，自动战报未能完整生成。请检查磁盘空间和写入权限，再点「刷新当前局」重试，也可手动导出对局记录。</p>}
+            </section>}
           {game.paused && game.mode === "H3_A1" && !sourceView && <CorrectionPanel key={game.game_id + ":" + game.revision} game={game} locked={locked} onDraftChange={trackCorrectionDraft} onFork={async extra => { await mutate("创建修正分支", "/fork", extra); }} />}
           <BattleSharedBoard view={view} actions={boardActions} activeArea={activeBoardArea} disabled={actionsDisabled} onChoose={chooseAction}
             governor={"总督 · " + game.seat_names[view.governor] + "（座位 " + (view.governor + 1) + "）"}

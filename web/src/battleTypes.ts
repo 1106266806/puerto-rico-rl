@@ -17,6 +17,7 @@ export type BattleView = {
   game_over: boolean; final_scores?: Record<string, number>; ranking_groups?: number[][];
 };
 export type BattleGame = {
+  match_report?: "saved" | "failed";
   game_id: string; branch_id: string; revision: number; decision_seq: number; journal_revision?: number; annotations_revision?: number;
   mode: "H1_A3" | "H3_A1"; seat_sources: string[]; seat_names: string[];
   model: { model_id: string; checkpoint_sha256: string; inference_mode: string };

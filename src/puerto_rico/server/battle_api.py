@@ -93,6 +93,10 @@ def _table_view(game: BattleSession) -> dict[str, Any]:
     with game.lock:
         snapshot = game.view()
         snapshot["storage"] = storage_form(game)
+        if game.env.done:
+            from puerto_rico.server.battle_match_report import save_match_report
+
+            snapshot["match_report"] = save_match_report(game)
         if not snapshot["actions"] or snapshot["micro"] is not None:
             return snapshot
 
