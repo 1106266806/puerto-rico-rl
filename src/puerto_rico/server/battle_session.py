@@ -121,6 +121,7 @@ class BattleSession:
         self.store, self.directory, self.manifest = store, directory, manifest
         self.provider, self.lock = provider, lock
         self.journal = SessionJournal(directory / "journal")
+        self._market_sizes: dict[int, int] = {}
         self.env = self._base_environment()
         self.sequence = 0
         self.journal_sequence = 0
@@ -144,7 +145,13 @@ class BattleSession:
             elif step["kind"] == "ALLOCATION":
                 play_allocation(env, step["internal_action_ids"])
             elif step["kind"] == "CORRECTION":
+                assert env.state is not None
+                visible_before = len(env.state.face_up_plantations)
                 env = _apply_correction(env, step["patch"])
+                assert env.state is not None
+                visible_after = len(env.state.face_up_plantations)
+                if visible_before != visible_after:
+                    self._market_sizes[env.state.event_sequence] = visible_after
             else:
                 raise ValueError("unsupported origin step")
             if environment_fingerprint(env) != step["after"]:
@@ -440,13 +447,18 @@ class BattleSession:
                     raise SessionConflict("当前应由真人行动")
                 observation = {key: value.copy() for key, value in self.env.observe(actor).items()}
                 mask = self.env.action_mask(actor)
+                decision_input: dict[str, Any] = observation
+                if self.manifest["model_identity"]["model_id"] == "C10":
+                    from puerto_rico.server.battle_c10_frame import make_packet
+
+                    decision_input = make_packet(self.env, mask, self._market_sizes)
                 before = self.fingerprint()
                 token = uuid4().hex
                 self.inflight = token
             except (ValueError, SessionConflict) as exc:
                 self._reject(envelope, str(exc))
         try:
-            action_id = self.provider.act(observation, mask)
+            action_id = self.provider.act(decision_input, mask)
         except Exception:
             with self.lock:
                 if self.inflight == token:

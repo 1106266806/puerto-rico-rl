@@ -21,3 +21,5 @@
 Evolver 1.52 的原版 VBA 与策略由 Tony Mitton 制作，本包使用可视化平台适配的 Python 移植。移植项目未确认上游再分发许可，转发所含 Evolver 资产前请核对授权。CPython 的随附许可在 `portable/python/LICENSE.txt`。[Evolver 原版页面](https://boardgamegeek.com/filepage/8766/pr-030205zip)
 
 压缩包内 `portable/bundle-manifest.json` 记录所附文件的 SHA-256。附带的宿主 Python 和 AI 隔离运行包分别使用 `portable/host` 和 `portable/python`。首次启动生成的模型隔离目录及新对局保存在解压位置。
+
+在新版源码重建后，终局也会将 TXT 摘要和精简 JSON 写入 runs\local_battle_ux\战报\。已有压缩包仍保持原样。
