@@ -1,0 +1,1327 @@
+{
+  "scope": "Report321 cached phase and policy rows only. No human matches, new games or model calls.",
+  "blocks": 38,
+  "source_files": 76,
+  "source_digest": "ab823ac84bfe934b8562ca9af3aba5ff393dbcc491e9ff369ae1960daa1ccd4f",
+  "distinct_games": 1824,
+  "captain_phases": {
+    "a": 6989,
+    "alack": 573,
+    "abusy": 404,
+    "b": 5523,
+    "black": 3224,
+    "bbusy": 999,
+    "c": 7118,
+    "clack": 4435,
+    "cbusy": 1944
+  },
+  "C10": {
+    "games": 1216,
+    "builds": 9345,
+    "large_buildings": {
+      "legal": 1310,
+      "bonus": 4889,
+      "buy": 924,
+      "own": 286,
+      "need": 268,
+      "shortsum": 1114
+    },
+    "trader": {
+      "tr": 2286,
+      "sole": 531,
+      "vs4": 742,
+      "net3": 22626,
+      "large": 924,
+      "found": 286,
+      "trpos": 286,
+      "buysole": 120
+    },
+    "legal_vs_bought": {
+      "large_market": [
+        6154,
+        0
+      ],
+      "harbor": [
+        1021,
+        1003
+      ],
+      "wharf": [
+        1857,
+        189
+      ],
+      "guild_hall": [
+        1098,
+        161
+      ],
+      "residence": [
+        1238,
+        40
+      ],
+      "fortress": [
+        1045,
+        215
+      ],
+      "customs_house": [
+        877,
+        458
+      ],
+      "city_hall": [
+        1152,
+        50
+      ]
+    },
+    "wharf_choices": {
+      "H": {
+        "harbor": 621,
+        "guild_hall": 4,
+        "city_hall": 2,
+        "customs_house": 8,
+        "fortress": 1,
+        "wharf": 1,
+        "residence": 1
+      },
+      "L": {
+        "guild_hall": 149,
+        "customs_house": 445,
+        "fortress": 206,
+        "residence": 35,
+        "city_hall": 45,
+        "small_warehouse": 1,
+        "tobacco_storage": 1
+      },
+      "X": {
+        "wharf": 188,
+        "factory": 45,
+        "small_indigo_plant": 6,
+        "small_warehouse": 7,
+        "tobacco_storage": 35,
+        "coffee_roaster": 40,
+        "small_sugar_mill": 3,
+        "pass": 9,
+        "large_indigo_plant": 3,
+        "small_market": 1
+      },
+      "HT": {
+        "harbor": 56,
+        "city_hall": 2,
+        "fortress": 1,
+        "wharf": 1,
+        "customs_house": 2,
+        "guild_hall": 1
+      },
+      "LT": {
+        "guild_hall": 34,
+        "residence": 10,
+        "customs_house": 129,
+        "fortress": 47,
+        "city_hall": 17
+      },
+      "XT": {
+        "wharf": 48,
+        "small_warehouse": 2,
+        "coffee_roaster": 7,
+        "factory": 7,
+        "tobacco_storage": 7,
+        "large_indigo_plant": 3,
+        "pass": 1,
+        "small_indigo_plant": 1
+      }
+    },
+    "wharf_lifetime": {
+      "late": {
+        "n": 139,
+        "price": 1099,
+        "none": 28,
+        "active": 81,
+        "worked": 73,
+        "loads": 106,
+        "barrels": 191,
+        "no_mayor": 33
+      },
+      "all": {
+        "n": 189,
+        "price": 1494,
+        "none": 28,
+        "active": 130,
+        "worked": 122,
+        "loads": 218,
+        "barrels": 383,
+        "no_mayor": 34
+      }
+    },
+    "harbor_lifetime": {
+      "n": 1003,
+      "price": 6747,
+      "none": 2,
+      "active": 1000,
+      "worked": 1000,
+      "loads": 10339,
+      "barrels": 16416,
+      "no_mayor": 2
+    },
+    "factory": {
+      "1-8": {
+        "chances": 1416,
+        "bb": 89,
+        "cc": 49,
+        "both": 38,
+        "bought": 49,
+        "harbor": 844,
+        "wharf": 1,
+        "L": 27,
+        "cost": 292,
+        "generated": 434,
+        "beforebuild": 372,
+        "payback": 38,
+        "earlypayback": 33,
+        "dry": 1
+      },
+      "9-12": {
+        "chances": 1025,
+        "bb": 346,
+        "cc": 174,
+        "both": 156,
+        "bought": 174,
+        "harbor": 133,
+        "wharf": 41,
+        "L": 337,
+        "cost": 1015,
+        "generated": 1211,
+        "beforebuild": 916,
+        "payback": 115,
+        "earlypayback": 80,
+        "dry": 3
+      },
+      "13-": {
+        "chances": 588,
+        "bb": 228,
+        "cc": 131,
+        "both": 129,
+        "bought": 131,
+        "harbor": 7,
+        "wharf": 74,
+        "L": 259,
+        "cost": 778,
+        "generated": 310,
+        "beforebuild": 185,
+        "payback": 20,
+        "earlypayback": 13,
+        "dry": 59
+      },
+      "H": {
+        "chances": 995,
+        "bb": 0,
+        "cc": 0,
+        "both": 0,
+        "bought": 0,
+        "harbor": 984,
+        "wharf": 0,
+        "L": 11
+      },
+      "L": {
+        "chances": 614,
+        "bb": 4,
+        "cc": 0,
+        "both": 0,
+        "bought": 0,
+        "harbor": 0,
+        "wharf": 0,
+        "L": 612
+      },
+      "W": {
+        "chances": 250,
+        "bb": 108,
+        "cc": 45,
+        "both": 42,
+        "bought": 45,
+        "harbor": 0,
+        "wharf": 116,
+        "L": 0,
+        "cost": 241,
+        "generated": 302,
+        "beforebuild": 235,
+        "payback": 30,
+        "earlypayback": 24,
+        "dry": 3
+      },
+      "X": {
+        "chances": 1170,
+        "bb": 551,
+        "cc": 309,
+        "both": 281,
+        "bought": 309,
+        "harbor": 0,
+        "wharf": 0,
+        "L": 0,
+        "cost": 1844,
+        "generated": 1653,
+        "beforebuild": 1238,
+        "payback": 143,
+        "earlypayback": 102,
+        "dry": 60
+      },
+      "all": {
+        "chances": 3029,
+        "bb": 663,
+        "cc": 354,
+        "both": 323,
+        "bought": 354,
+        "harbor": 984,
+        "wharf": 116,
+        "L": 623,
+        "cost": 2085,
+        "generated": 1955,
+        "beforebuild": 1473,
+        "payback": 173,
+        "earlypayback": 126,
+        "dry": 63
+      }
+    },
+    "quarry": {
+      "games": 1216,
+      "quarries": 1136,
+      "n0": 382,
+      "n1": 574,
+      "n2": 219,
+      "n3": 40,
+      "n4": 1,
+      "n5": 0,
+      "legal": 2324,
+      "ever": 1061,
+      "now": 728,
+      "saw4": 775,
+      "q4": 636,
+      "calls": 2298,
+      "calls4": 858,
+      "can": 14294,
+      "can4": 2411,
+      "q1opp": 1335,
+      "q1yes": 834,
+      "q1early": 783,
+      "q1earlyyes": 636,
+      "q1earlywCorn": 479,
+      "q1earlywCornyes": 338,
+      "q1earlywCornB": 65,
+      "q1earlywCornC": 338,
+      "q1earlynoCorn": 304,
+      "q1earlynoCornyes": 298,
+      "q2opp": 825,
+      "q2yes": 260,
+      "q2wCornopp": 524,
+      "q2wCornyes": 12,
+      "q2noCornopp": 301,
+      "q2noCornyes": 248,
+      "s1": 4583,
+      "s2": 651,
+      "s3": 65,
+      "s4": 0,
+      "total": 5299
+    },
+    "quarry_timing": {
+      "all": {
+        "n": 1216,
+        "build": 9345,
+        "7+": 1041,
+        "8to10": 648,
+        "8+": 660,
+        "save1": 4583,
+        "save2": 651,
+        "gross": 5299,
+        "zero": 433,
+        "s8+": 155,
+        "s810": 154,
+        "sum8+": 259,
+        "prior": 1277,
+        "idle": 500,
+        "firsttier": 4583,
+        "free": 172
+      },
+      "first": {
+        "n": 834,
+        "build": 6532,
+        "7+": 740,
+        "8to10": 483,
+        "8+": 493,
+        "save1": 4583,
+        "save2": 651,
+        "gross": 5299,
+        "zero": 51,
+        "s8+": 155,
+        "s810": 154,
+        "sum8+": 259,
+        "prior": 1277,
+        "idle": 500,
+        "firsttier": 4583,
+        "free": 172
+      },
+      "early": {
+        "n": 636,
+        "build": 5058,
+        "7+": 579,
+        "8to10": 393,
+        "8+": 402,
+        "save1": 4138,
+        "save2": 613,
+        "gross": 4815,
+        "zero": 0,
+        "s8+": 155,
+        "s810": 154,
+        "sum8+": 255,
+        "prior": 351,
+        "free": 171,
+        "firsttier": 4138,
+        "idle": 398
+      },
+      "f1": {
+        "n": 366,
+        "build": 2954,
+        "7+": 339,
+        "8to10": 235,
+        "8+": 243,
+        "save1": 2519,
+        "save2": 395,
+        "gross": 2962,
+        "zero": 0,
+        "s8+": 121,
+        "s810": 120,
+        "sum8+": 177,
+        "free": 137,
+        "firsttier": 2519,
+        "idle": 272,
+        "prior": 26
+      },
+      "f2": {
+        "n": 208,
+        "build": 1620,
+        "7+": 186,
+        "8to10": 119,
+        "8+": 120,
+        "save1": 1298,
+        "save2": 184,
+        "gross": 1497,
+        "zero": 0,
+        "s8+": 33,
+        "s810": 33,
+        "sum8+": 70,
+        "prior": 211,
+        "free": 30,
+        "firsttier": 1298,
+        "idle": 81
+      },
+      "f3": {
+        "n": 11,
+        "build": 86,
+        "7+": 10,
+        "8to10": 7,
+        "8+": 7,
+        "save1": 63,
+        "save2": 7,
+        "gross": 70,
+        "zero": 0,
+        "s8+": 0,
+        "s810": 0,
+        "sum8+": 2,
+        "prior": 13,
+        "firsttier": 63,
+        "idle": 9,
+        "free": 1
+      },
+      "f4": {
+        "n": 51,
+        "build": 398,
+        "7+": 44,
+        "8to10": 32,
+        "8+": 32,
+        "save1": 258,
+        "save2": 27,
+        "gross": 286,
+        "zero": 0,
+        "s8+": 1,
+        "s810": 1,
+        "sum8+": 6,
+        "prior": 101,
+        "idle": 36,
+        "firsttier": 258,
+        "free": 3
+      },
+      "two8": {
+        "n": 121,
+        "build": 982,
+        "7+": 111,
+        "8to10": 76,
+        "8+": 78,
+        "save1": 815,
+        "save2": 495,
+        "gross": 1373,
+        "zero": 0,
+        "s8+": 37,
+        "s810": 37,
+        "sum8+": 110,
+        "prior": 85,
+        "firsttier": 815,
+        "idle": 57,
+        "free": 25
+      }
+    },
+    "breakdown": {
+      "EEE": {
+        "quarry": {
+          "games": 152,
+          "n0": 38,
+          "n1": 72,
+          "quarries": 160,
+          "q4": 85,
+          "s1": 657,
+          "s2": 135
+        },
+        "factory": {
+          "chances": 340,
+          "bought": 48
+        },
+        "building": {
+          "44?": 770,
+          "44!": 0,
+          "48?": 123,
+          "48!": 117,
+          "49?": 206,
+          "49!": 23,
+          "55?": 138,
+          "55!": 93
+        }
+      },
+      "EER": {
+        "quarry": {
+          "games": 152,
+          "n0": 39,
+          "n1": 76,
+          "quarries": 159,
+          "q4": 88,
+          "s1": 710,
+          "s2": 113
+        },
+        "factory": {
+          "chances": 413,
+          "bought": 55
+        },
+        "building": {
+          "44?": 823,
+          "44!": 0,
+          "48?": 146,
+          "48!": 139,
+          "49?": 250,
+          "49!": 21,
+          "55?": 181,
+          "55!": 115
+        }
+      },
+      "EEH": {
+        "quarry": {
+          "games": 152,
+          "n0": 53,
+          "n1": 62,
+          "quarries": 143,
+          "q4": 77,
+          "s1": 563,
+          "s2": 94
+        },
+        "factory": {
+          "chances": 367,
+          "bought": 50
+        },
+        "building": {
+          "44?": 734,
+          "44!": 0,
+          "48?": 144,
+          "48!": 142,
+          "49?": 237,
+          "49!": 22,
+          "55?": 169,
+          "55!": 116
+        }
+      },
+      "ERH": {
+        "quarry": {
+          "games": 152,
+          "n0": 59,
+          "n1": 66,
+          "quarries": 124,
+          "q4": 69,
+          "s1": 521,
+          "s2": 87
+        },
+        "factory": {
+          "chances": 440,
+          "bought": 83
+        },
+        "building": {
+          "44?": 823,
+          "44!": 0,
+          "48?": 152,
+          "48!": 152,
+          "49?": 327,
+          "49!": 22,
+          "55?": 254,
+          "55!": 176
+        }
+      },
+      "JE6": {
+        "quarry": {
+          "games": 152,
+          "n0": 47,
+          "n1": 77,
+          "quarries": 137,
+          "q4": 78,
+          "s1": 534,
+          "s2": 68
+        },
+        "factory": {
+          "chances": 352,
+          "bought": 26
+        },
+        "building": {
+          "44?": 764,
+          "44!": 0,
+          "48?": 107,
+          "48!": 107,
+          "49?": 196,
+          "49!": 32,
+          "55?": 126,
+          "55!": 93
+        }
+      },
+      "JRandom": {
+        "quarry": {
+          "games": 152,
+          "n0": 55,
+          "n1": 63,
+          "quarries": 136,
+          "q4": 69,
+          "s1": 509,
+          "s2": 58
+        },
+        "factory": {
+          "chances": 363,
+          "bought": 40
+        },
+        "building": {
+          "44?": 785,
+          "44!": 0,
+          "48?": 126,
+          "48!": 124,
+          "49?": 219,
+          "49!": 28,
+          "55?": 148,
+          "55!": 104
+        }
+      },
+      "JOld": {
+        "quarry": {
+          "games": 152,
+          "n0": 51,
+          "n1": 78,
+          "quarries": 126,
+          "q4": 81,
+          "s1": 502,
+          "s2": 39
+        },
+        "factory": {
+          "chances": 396,
+          "bought": 34
+        },
+        "building": {
+          "44?": 745,
+          "44!": 0,
+          "48?": 123,
+          "48!": 122,
+          "49?": 232,
+          "49!": 22,
+          "55?": 165,
+          "55!": 127
+        }
+      },
+      "JN0": {
+        "quarry": {
+          "games": 152,
+          "n0": 40,
+          "n1": 80,
+          "quarries": 151,
+          "q4": 89,
+          "s1": 587,
+          "s2": 57
+        },
+        "factory": {
+          "chances": 358,
+          "bought": 18
+        },
+        "building": {
+          "44?": 710,
+          "44!": 0,
+          "48?": 100,
+          "48!": 100,
+          "49?": 190,
+          "49!": 19,
+          "55?": 129,
+          "55!": 100
+        }
+      }
+    }
+  },
+  "B10": {
+    "games": 1216,
+    "builds": 8441,
+    "large_buildings": {
+      "legal": 1254,
+      "bonus": 4914,
+      "buy": 892,
+      "own": 267,
+      "need": 240,
+      "shortsum": 849
+    },
+    "trader": {
+      "tr": 2579,
+      "sole": 502,
+      "vs4": 706,
+      "net3": 23626,
+      "large": 892,
+      "found": 267,
+      "trpos": 267,
+      "buysole": 80
+    },
+    "legal_vs_bought": {
+      "large_market": [
+        5636,
+        0
+      ],
+      "harbor": [
+        880,
+        848
+      ],
+      "wharf": [
+        1733,
+        159
+      ],
+      "guild_hall": [
+        1027,
+        89
+      ],
+      "residence": [
+        1190,
+        52
+      ],
+      "fortress": [
+        974,
+        223
+      ],
+      "customs_house": [
+        831,
+        458
+      ],
+      "city_hall": [
+        1075,
+        70
+      ]
+    },
+    "wharf_choices": {
+      "H": {
+        "harbor": 537,
+        "customs_house": 17,
+        "fortress": 6,
+        "guild_hall": 3,
+        "wharf": 2,
+        "residence": 2,
+        "city_hall": 2
+      },
+      "L": {
+        "city_hall": 64,
+        "fortress": 212,
+        "customs_house": 439,
+        "residence": 47,
+        "guild_hall": 82,
+        "coffee_roaster": 3,
+        "factory": 1,
+        "small_warehouse": 1
+      },
+      "X": {
+        "factory": 83,
+        "wharf": 157,
+        "small_warehouse": 13,
+        "coffee_roaster": 9,
+        "pass": 8,
+        "tobacco_storage": 24,
+        "large_sugar_mill": 3,
+        "small_indigo_plant": 6,
+        "small_sugar_mill": 6,
+        "small_market": 4,
+        "large_indigo_plant": 2
+      },
+      "HT": {
+        "harbor": 72,
+        "fortress": 2,
+        "wharf": 1,
+        "customs_house": 5,
+        "residence": 1
+      },
+      "LT": {
+        "customs_house": 84,
+        "city_hall": 31,
+        "fortress": 44,
+        "residence": 17,
+        "guild_hall": 19
+      },
+      "XT": {
+        "wharf": 49,
+        "tobacco_storage": 6,
+        "coffee_roaster": 3,
+        "small_sugar_mill": 3,
+        "factory": 7,
+        "small_market": 2,
+        "large_sugar_mill": 1,
+        "large_indigo_plant": 1,
+        "small_indigo_plant": 2
+      }
+    },
+    "wharf_lifetime": {
+      "late": {
+        "n": 140,
+        "price": 1106,
+        "none": 38,
+        "active": 59,
+        "worked": 50,
+        "loads": 71,
+        "barrels": 167,
+        "no_mayor": 47
+      },
+      "all": {
+        "n": 159,
+        "price": 1265,
+        "none": 38,
+        "active": 75,
+        "worked": 66,
+        "loads": 111,
+        "barrels": 245,
+        "no_mayor": 48
+      }
+    },
+    "harbor_lifetime": {
+      "n": 848,
+      "price": 5876,
+      "none": 0,
+      "active": 847,
+      "worked": 847,
+      "loads": 8577,
+      "barrels": 15077,
+      "no_mayor": 0
+    },
+    "factory": {
+      "1-8": {
+        "chances": 1197,
+        "bb": 90,
+        "cc": 57,
+        "both": 43,
+        "bought": 90,
+        "harbor": 660,
+        "wharf": 1,
+        "L": 30,
+        "cost": 552,
+        "generated": 901,
+        "beforebuild": 765,
+        "payback": 77,
+        "earlypayback": 68,
+        "dry": 0
+      },
+      "9-12": {
+        "chances": 878,
+        "bb": 256,
+        "cc": 104,
+        "both": 91,
+        "bought": 256,
+        "harbor": 151,
+        "wharf": 7,
+        "L": 284,
+        "cost": 1521,
+        "generated": 1685,
+        "beforebuild": 1297,
+        "payback": 168,
+        "earlypayback": 114,
+        "dry": 10
+      },
+      "13-": {
+        "chances": 513,
+        "bb": 200,
+        "cc": 81,
+        "both": 81,
+        "bought": 200,
+        "harbor": 5,
+        "wharf": 61,
+        "L": 206,
+        "cost": 1154,
+        "generated": 461,
+        "beforebuild": 281,
+        "payback": 34,
+        "earlypayback": 17,
+        "dry": 90
+      },
+      "H": {
+        "chances": 830,
+        "bb": 0,
+        "cc": 0,
+        "both": 0,
+        "bought": 0,
+        "harbor": 816,
+        "wharf": 0,
+        "L": 14
+      },
+      "L": {
+        "chances": 510,
+        "bb": 1,
+        "cc": 0,
+        "both": 0,
+        "bought": 1,
+        "harbor": 0,
+        "wharf": 0,
+        "L": 506,
+        "cost": 6,
+        "generated": 9,
+        "beforebuild": 7,
+        "payback": 1,
+        "earlypayback": 1,
+        "dry": 0
+      },
+      "W": {
+        "chances": 214,
+        "bb": 83,
+        "cc": 35,
+        "both": 30,
+        "bought": 83,
+        "harbor": 0,
+        "wharf": 69,
+        "L": 0,
+        "cost": 482,
+        "generated": 495,
+        "beforebuild": 382,
+        "payback": 53,
+        "earlypayback": 35,
+        "dry": 11
+      },
+      "X": {
+        "chances": 1034,
+        "bb": 462,
+        "cc": 207,
+        "both": 185,
+        "bought": 462,
+        "harbor": 0,
+        "wharf": 0,
+        "L": 0,
+        "cost": 2739,
+        "generated": 2543,
+        "beforebuild": 1954,
+        "payback": 225,
+        "earlypayback": 163,
+        "dry": 89
+      },
+      "all": {
+        "chances": 2588,
+        "bb": 546,
+        "cc": 242,
+        "both": 215,
+        "bought": 546,
+        "harbor": 816,
+        "wharf": 69,
+        "L": 520,
+        "cost": 3227,
+        "generated": 3047,
+        "beforebuild": 2343,
+        "payback": 279,
+        "earlypayback": 199,
+        "dry": 100
+      }
+    },
+    "quarry": {
+      "games": 1216,
+      "quarries": 1293,
+      "n0": 366,
+      "n1": 500,
+      "n2": 271,
+      "n3": 66,
+      "n4": 12,
+      "n5": 1,
+      "legal": 3397,
+      "ever": 1126,
+      "now": 494,
+      "saw4": 881,
+      "q4": 493,
+      "calls": 3393,
+      "calls4": 1251,
+      "can": 14484,
+      "can4": 2554,
+      "q1opp": 1977,
+      "q1yes": 850,
+      "q1early": 1096,
+      "q1earlyyes": 493,
+      "q1earlywCorn": 669,
+      "q1earlywCornyes": 75,
+      "q1earlywCornB": 75,
+      "q1earlywCornC": 316,
+      "q1earlynoCorn": 427,
+      "q1earlynoCornyes": 418,
+      "q2opp": 1061,
+      "q2yes": 350,
+      "q2wCornopp": 656,
+      "q2wCornyes": 2,
+      "q2noCornopp": 405,
+      "q2noCornyes": 348,
+      "s1": 3651,
+      "s2": 877,
+      "s3": 113,
+      "s4": 5,
+      "total": 4646
+    },
+    "quarry_timing": {
+      "all": {
+        "n": 1216,
+        "build": 8441,
+        "7+": 781,
+        "8to10": 386,
+        "8+": 388,
+        "save1": 3651,
+        "save2": 877,
+        "gross": 4646,
+        "zero": 409,
+        "s8+": 48,
+        "s810": 48,
+        "sum8+": 195,
+        "prior": 1614,
+        "idle": 624,
+        "firsttier": 3651,
+        "free": 37
+      },
+      "first": {
+        "n": 850,
+        "build": 5926,
+        "7+": 549,
+        "8to10": 284,
+        "8+": 286,
+        "save1": 3651,
+        "save2": 877,
+        "gross": 4646,
+        "zero": 43,
+        "s8+": 48,
+        "s810": 48,
+        "sum8+": 195,
+        "prior": 1614,
+        "idle": 624,
+        "firsttier": 3651,
+        "free": 37
+      },
+      "early": {
+        "n": 493,
+        "build": 3498,
+        "7+": 334,
+        "8to10": 182,
+        "8+": 183,
+        "save1": 2650,
+        "save2": 723,
+        "gross": 3478,
+        "zero": 0,
+        "s8+": 48,
+        "s810": 48,
+        "sum8+": 176,
+        "free": 34,
+        "firsttier": 2650,
+        "prior": 377,
+        "idle": 437
+      },
+      "f1": {
+        "n": 224,
+        "build": 1614,
+        "7+": 163,
+        "8to10": 93,
+        "8+": 93,
+        "save1": 1341,
+        "save2": 370,
+        "gross": 1776,
+        "zero": 0,
+        "s8+": 31,
+        "s810": 31,
+        "sum8+": 100,
+        "free": 29,
+        "firsttier": 1341,
+        "idle": 223,
+        "prior": 21
+      },
+      "f2": {
+        "n": 112,
+        "build": 812,
+        "7+": 77,
+        "8to10": 45,
+        "8+": 46,
+        "save1": 618,
+        "save2": 165,
+        "gross": 801,
+        "zero": 0,
+        "s8+": 16,
+        "s810": 16,
+        "sum8+": 39,
+        "idle": 108,
+        "firsttier": 618,
+        "prior": 82,
+        "free": 4
+      },
+      "f3": {
+        "n": 46,
+        "build": 306,
+        "7+": 24,
+        "8to10": 11,
+        "8+": 11,
+        "save1": 211,
+        "save2": 59,
+        "gross": 275,
+        "zero": 0,
+        "s8+": 1,
+        "s810": 1,
+        "sum8+": 13,
+        "prior": 60,
+        "idle": 35,
+        "firsttier": 211
+      },
+      "f4": {
+        "n": 111,
+        "build": 766,
+        "7+": 70,
+        "8to10": 33,
+        "8+": 33,
+        "save1": 480,
+        "save2": 129,
+        "gross": 626,
+        "zero": 0,
+        "s8+": 0,
+        "s810": 0,
+        "sum8+": 24,
+        "prior": 214,
+        "idle": 71,
+        "firsttier": 480,
+        "free": 1
+      },
+      "two8": {
+        "n": 188,
+        "build": 1343,
+        "7+": 127,
+        "8to10": 69,
+        "8+": 70,
+        "save1": 1026,
+        "save2": 670,
+        "gross": 1808,
+        "zero": 0,
+        "s8+": 22,
+        "s810": 22,
+        "sum8+": 136,
+        "prior": 187,
+        "firsttier": 1026,
+        "idle": 118,
+        "free": 12
+      }
+    },
+    "breakdown": {
+      "EEE": {
+        "quarry": {
+          "games": 152,
+          "n0": 30,
+          "n1": 70,
+          "quarries": 188,
+          "q4": 67,
+          "s1": 546,
+          "s2": 146
+        },
+        "factory": {
+          "chances": 325,
+          "bought": 68
+        },
+        "building": {
+          "44?": 743,
+          "44!": 0,
+          "48?": 110,
+          "48!": 106,
+          "49?": 208,
+          "49!": 24,
+          "55?": 141,
+          "55!": 103
+        }
+      },
+      "EER": {
+        "quarry": {
+          "games": 152,
+          "n0": 35,
+          "n1": 68,
+          "quarries": 187,
+          "q4": 73,
+          "s1": 596,
+          "s2": 152
+        },
+        "factory": {
+          "chances": 348,
+          "bought": 74
+        },
+        "building": {
+          "44?": 782,
+          "44!": 0,
+          "48?": 144,
+          "48!": 134,
+          "49?": 239,
+          "49!": 25,
+          "55?": 166,
+          "55!": 117
+        }
+      },
+      "EEH": {
+        "quarry": {
+          "games": 152,
+          "n0": 51,
+          "n1": 67,
+          "quarries": 147,
+          "q4": 49,
+          "s1": 397,
+          "s2": 103
+        },
+        "factory": {
+          "chances": 325,
+          "bought": 55
+        },
+        "building": {
+          "44?": 657,
+          "44!": 0,
+          "48?": 137,
+          "48!": 131,
+          "49?": 223,
+          "49!": 15,
+          "55?": 162,
+          "55!": 105
+        }
+      },
+      "ERH": {
+        "quarry": {
+          "games": 152,
+          "n0": 60,
+          "n1": 59,
+          "quarries": 131,
+          "q4": 55,
+          "s1": 406,
+          "s2": 80
+        },
+        "factory": {
+          "chances": 379,
+          "bought": 90
+        },
+        "building": {
+          "44?": 725,
+          "44!": 0,
+          "48?": 151,
+          "48!": 149,
+          "49?": 284,
+          "49!": 15,
+          "55?": 224,
+          "55!": 137
+        }
+      },
+      "JE6": {
+        "quarry": {
+          "games": 152,
+          "n0": 41,
+          "n1": 59,
+          "quarries": 181,
+          "q4": 66,
+          "s1": 461,
+          "s2": 125
+        },
+        "factory": {
+          "chances": 296,
+          "bought": 64
+        },
+        "building": {
+          "44?": 681,
+          "44!": 0,
+          "48?": 74,
+          "48!": 72,
+          "49?": 189,
+          "49!": 19,
+          "55?": 139,
+          "55!": 110
+        }
+      },
+      "JRandom": {
+        "quarry": {
+          "games": 152,
+          "n0": 39,
+          "n1": 65,
+          "quarries": 168,
+          "q4": 69,
+          "s1": 501,
+          "s2": 107
+        },
+        "factory": {
+          "chances": 323,
+          "bought": 73
+        },
+        "building": {
+          "44?": 752,
+          "44!": 0,
+          "48?": 103,
+          "48!": 102,
+          "49?": 211,
+          "49!": 19,
+          "55?": 149,
+          "55!": 104
+        }
+      },
+      "JOld": {
+        "quarry": {
+          "games": 152,
+          "n0": 69,
+          "n1": 54,
+          "quarries": 119,
+          "q4": 53,
+          "s1": 334,
+          "s2": 59
+        },
+        "factory": {
+          "chances": 324,
+          "bought": 64
+        },
+        "building": {
+          "44?": 646,
+          "44!": 0,
+          "48?": 104,
+          "48!": 98,
+          "49?": 210,
+          "49!": 22,
+          "55?": 150,
+          "55!": 110
+        }
+      },
+      "JN0": {
+        "quarry": {
+          "games": 152,
+          "n0": 41,
+          "n1": 58,
+          "quarries": 172,
+          "q4": 61,
+          "s1": 410,
+          "s2": 105
+        },
+        "factory": {
+          "chances": 268,
+          "bought": 58
+        },
+        "building": {
+          "44?": 650,
+          "44!": 0,
+          "48?": 57,
+          "48!": 56,
+          "49?": 169,
+          "49!": 20,
+          "55?": 123,
+          "55!": 106
+        }
+      }
+    }
+  }
+}
