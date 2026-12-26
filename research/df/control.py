@@ -162,6 +162,12 @@ def launch(mode: str, rev: str, prior: str = "-") -> None:
         and data["plan"] == sha(read("schedule.json")),
         "inputs",
     )
+    pre = json.loads(read("checks/streams.json"))
+    require(
+        pre["schedule"] == data["plan"]
+        and all(sha(Path(path).read_bytes()) == h for path, h in pre["imports"].items()),
+        "dependencies",
+    )
     with native.exclusive(DIRS[0] / "controller.lock"):
         root = DIRS[0] / "ops" / rev
         require(not root.exists(), "revision")

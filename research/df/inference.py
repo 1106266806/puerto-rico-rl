@@ -158,6 +158,25 @@ def infer(panel: str, d: str, x: np.ndarray, direct: bool = False, reps: int = 6
                 bound = float(q(samples[:, 0], 0.05) / (12 * n))
                 rows[k]["lower"] = bound
                 gate[k] = bool(bound >= (-0.03 if d == "HELD" else -0.06))
+    if direct:
+        for label in names:
+            if label[0] not in ("D", "F"):
+                continue
+            unit = checks[label[0]]
+            z = names.index(label)
+            if d == "RANDOM":
+                unit[label + " overall"] = rows[label]["ci"][0][0] > 0.4
+                for b in "ABCD":
+                    for sz in ("512", "2048"):
+                        vals = details[b + "512"] if sz == "512" else details[b]["mean"]
+                        unit[label + b + sz] = vals[z][0] >= 0.4
+            for ref in ("P", "Z" + label[1]):
+                tag = label + "-" + ref
+                if d == "RANDOM":
+                    unit[tag + " rank"] = rows[tag]["mean"][2] <= 0.05
+                    unit[tag + " last"] = rows[tag]["mean"][3] <= 0.02
+                else:
+                    unit[tag] = rows[tag]["lower"] >= dict(HELD=-0.03, MIX=-0.06, E6=-0.06)[d]
     return dict(seed=seed, indices=hashes, rows=rows, checks=checks, details=details)
 
 
