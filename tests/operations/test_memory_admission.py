@@ -90,6 +90,57 @@ def test_recorded_rep8402_wait_trace_no_long_pool_contamination() -> None:
         assert gate.choice == (SHORT3 if i >= 6 else None)
     assert observed == ["qualify"] * 6 + ["start"] * 16
 
+    # A counterfactual over the same observations. The 1 and 5 process values
+    # below are the largest peaks that fit the base floors, not trial evidence.
+    short5 = PoolConfig(5, 1)
+    rows = (*REP_PEAKS, Peak("REP", 1, 2 * GIB, 1), Peak("REP", 5, 6 * GIB, 1))
+    order = (PoolConfig(12), PoolConfig(9), PoolConfig(7), short5, SHORT3, SHORT1)
+    picks = [select_pool("REP", order, rows, free).choice for free in samples]
+    assert picks == [SHORT1] * 6 + [SHORT3] * 4 + [short5] * 12
+
+
+@pytest.mark.parametrize("workers", [1, 3, 5, 7, 9, 12])
+def test_mixed_lifetimes_across_the_entire_ladder(workers: int) -> None:
+    tiers = (1, 3, 5, 7, 9, 12)
+    order = tuple(PoolConfig(n, 1 if n <= 5 else None) for n in reversed(tiers))
+    rows = (*REP_PEAKS, Peak("REP", 1, 2 * GIB, 1), Peak("REP", 5, 6 * GIB, 1))
+    cfg = next(c for c in order if c.workers == workers)
+    eligible = order[order.index(cfg) :]
+    floor = dict(select_pool("REP", order, rows, 0).thresholds)[cfg]
+    gate = select_pool("REP", eligible, rows, floor)
+    assert gate.choice == cfg
+    # Both 7 and 9 require 12 GiB. Cold selection prefers 9, but an upgrade
+    # from 5 may try only 7. A single byte below 12 GiB must drop to 5.
+    fallback = {1: 0, 3: 1, 5: 3, 7: 5, 9: 5, 12: 9}[workers]
+    below = select_pool("REP", eligible, rows, floor - 1).choice
+    assert (below.workers if below else 0) == fallback
+    busy = gate.monitor(tiers, 0)
+    down = busy.claim_unit(1, DRAIN_AT - 1, extra_bytes=0)
+    assert down.action == "down"
+    lower = down.cold_choices(cfg, order)
+    assert cfg not in lower
+    assert select_pool("REP", lower, rows, 6 * GIB).choice == (SHORT1 if workers > 1 else None)
+    m = gate.monitor(tiers, 0)
+    for t in range(300):
+        if t == 0 or (workers <= 5 and t % 60 == 0):
+            if t:
+                m = m.after_recycle(gate, t)
+            assert m.claim_unit(t, 8 * GIB, extra_bytes=0, upgrade_bytes=GIB).action == "keep"
+        else:
+            tick = m.observe(t, 8 * GIB, extra_bytes=0, upgrade_bytes=GIB)
+            assert tick.action == ("recycle" if workers <= 5 else "keep")
+    decision = m.observe(300, 8 * GIB, extra_bytes=0, upgrade_bytes=GIB)
+    if workers == 12:
+        assert decision.action == "keep"
+        return
+    assert decision.action == "up"
+    choices = decision.cold_choices(cfg, order)
+    assert choices[0].workers == tiers[tiers.index(workers) + 1]
+    assert select_pool("REP", choices, rows, 16 * GIB).choice == choices[0]
+    # A failed cold check on the next tier must still admit an affordable pool.
+    if workers <= 5:
+        assert select_pool("REP", choices, rows, floor).choice == cfg
+
 
 def test_preflight_exposes_missing_fallbacks_even_if_caller_omitted_them() -> None:
     options = [PoolConfig(9), LONG3]
