@@ -1,0 +1,100 @@
+{
+  "ledger": {
+    "engineering": {
+      "reserved": 5,
+      "dispatched": 5,
+      "completed": 5,
+      "failed": 0,
+      "verified": 5,
+      "records": 5
+    },
+    "formal": {
+      "reserved": 720,
+      "dispatched": 720,
+      "completed": 720,
+      "failed": 0,
+      "verified": 720,
+      "records": 720
+    }
+  },
+  "observations": [
+    {
+      "empty": true,
+      "end": 1798449893.0345867,
+      "exit": 0,
+      "low": 8155361280,
+      "mode": "preflight",
+      "peak": 876154880,
+      "stopped": false
+    },
+    {
+      "empty": true,
+      "end": 1798449954.2873316,
+      "exit": 125,
+      "low": 10724782080,
+      "mode": "stress",
+      "peak": 876154880,
+      "stopped": true
+    },
+    {
+      "empty": true,
+      "end": 1798449965.629583,
+      "exit": 125,
+      "low": 10803404800,
+      "mode": "clock",
+      "peak": 876154880,
+      "stopped": true
+    },
+    {
+      "empty": true,
+      "end": 1798449982.0836184,
+      "exit": 0,
+      "low": 10203803648,
+      "mode": "preflight",
+      "peak": 876154880,
+      "stopped": false
+    },
+    {
+      "empty": true,
+      "end": 1798450007.3169792,
+      "exit": 0,
+      "low": 10608410624,
+      "mode": "preflight",
+      "peak": 876154880,
+      "stopped": false
+    },
+    {
+      "empty": true,
+      "end": 1798453032.415529,
+      "exit": 0,
+      "low": 7307538432,
+      "mode": "formal",
+      "peak": 876154880,
+      "stopped": false
+    }
+  ],
+  "actions": 547191,
+  "decisions": 247685,
+  "unique": 192,
+  "seat_rows": 2880,
+  "hashes": {
+    "assets.json": "4846108d9539ff46191e2d632ab7b34d5cd4cd0026ab001249bc5fd1cdc25634",
+    "freeze.json": "7a8d7833971c9581a9fb1511c82535014dc936ff6a2f4378b229a7f065ae6e7d",
+    "plan.json": "80bde52f157d46a5953a338f07222e7c46b2ef28368a532ac4d24f6ceedb0f05",
+    "protocol.json": "ddccec1212172477e8095a5922e684a3c57f30686622c6e4ad8b538643a0c5b5",
+    "sealed.json": "3fd9689a4c18f8fc9af8462c1aab32c19175a7d1de1d735598404862458419b6",
+    "seats.csv": "f6fe0128925b4ed401a5d762ee9a1b7d8658b0448cab53161de378f8e2229665",
+    "summary.json": "501adbde5bc84929793f7a77af21a2f85d643fbb5abf7df48462581ce04dbd64"
+  },
+  "checks": [
+    "decision CDF",
+    "reference mode",
+    "protected actions",
+    "all receipt hashes",
+    "seat scores",
+    "rank groups",
+    "paired scenes",
+    "primary summaries",
+    "frozen source hashes"
+  ]
+}
