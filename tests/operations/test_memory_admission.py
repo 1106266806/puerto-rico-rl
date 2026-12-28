@@ -1,5 +1,9 @@
 """RAM-only decisions. These tests never dispatch games or touch experiment ledgers."""
 
+import multiprocessing
+import os
+from concurrent.futures import ProcessPoolExecutor
+
 import pytest
 from experiment_ops.memory import (
     ALERT_SECONDS,
@@ -10,8 +14,10 @@ from experiment_ops.memory import (
     RESERVE,
     Adjustment,
     Peak,
+    PoolConfig,
     PoolMonitor,
     running_action,
+    select_pool,
     select_tier,
     startup_bytes,
     tier_floor,
@@ -21,6 +27,231 @@ from experiment_ops.memory import (
 Q01 = 8_390_164_480
 P01 = 10_905_546_752
 P02 = 6_848_954_368
+
+# DF_1227_0019_R84: proof3/status, rep8401/pools/15/close and rep8402/driver/stdout.
+SHORT3 = PoolConfig(3, 1)
+LONG3 = PoolConfig(3)
+SHORT1 = PoolConfig(1, 1)
+REP_PEAKS = (
+    Peak("REP", 3, 8_401_993_728),
+    Peak("REP", 3, 3_217_035_264, 1),
+    Peak("REP", 7, 6_793_842_688),
+    Peak("REP", 9, 8_507_723_776),
+    Peak("REP", 12, 11_152_654_336),
+)
+REP_CHOICES = (PoolConfig(12), PoolConfig(9), PoolConfig(7), LONG3, SHORT3, SHORT1)
+
+
+def test_night_restart_uses_proven_lifetime_with_no_peak_reset() -> None:
+    # Preserve the historical long-pool high water. The same samples now fit one block.
+    for free in (8 * GIB, 9_610_432_512, 10_253_008_896, 11_718_852_608, 11_826_892_800):
+        for rows in (REP_PEAKS, REP_PEAKS[::-1]):
+            assert select_tier("REP", [9, 7, 3], rows, free).reason == "wait"
+            gate = select_pool("REP", REP_CHOICES, rows, free, waiting_seconds=600)
+            assert gate.choice == SHORT3 and gate.next_step == "start" and not gate.alert
+            assert dict(gate.thresholds)[LONG3] == 12 * GIB
+            assert dict(gate.thresholds)[SHORT3] == 8 * GIB
+            assert SHORT1 not in dict(gate.thresholds)
+    assert select_pool("REP", REP_CHOICES, REP_PEAKS, 12 * GIB).choice == PoolConfig(9)
+    assert select_pool("REP", REP_CHOICES, REP_PEAKS, 15 * GIB).choice == PoolConfig(12)
+
+
+def test_recorded_rep8402_wait_trace_no_long_pool_contamination() -> None:
+    # 22 consecutive cold minima, in bytes. GPU was above its separate minimum throughout.
+    samples = (
+        8_309_334_016,
+        8_322_793_472,
+        8_309_751_808,
+        8_509_210_624,
+        8_543_670_272,
+        8_517_222_400,
+        9_610_432_512,
+        9_514_156_032,
+        10_253_008_896,
+        10_298_142_720,
+        11_718_852_608,
+        11_668_172_800,
+        11_742_588_928,
+        11_985_227_776,
+        11_910_578_176,
+        11_826_892_800,
+        11_812_114_432,
+        11_815_555_072,
+        11_793_100_800,
+        11_835_834_368,
+        11_867_553_792,
+        11_806_158_848,
+    )
+    observed = []
+    for i, free in enumerate(samples):
+        assert select_tier("REP", [12, 9, 7, 3], REP_PEAKS, free).workers == 0
+        gate = select_pool("REP", REP_CHOICES, REP_PEAKS, free, waiting_seconds=10 + i * 30)
+        observed.append(gate.next_step)
+        assert gate.choice == (SHORT3 if i >= 6 else None)
+    assert observed == ["qualify"] * 6 + ["start"] * 16
+
+
+def test_preflight_exposes_missing_fallbacks_even_if_caller_omitted_them() -> None:
+    options = [PoolConfig(9), LONG3]
+    ready = select_pool("REP", options, REP_PEAKS, 15 * GIB)
+    assert ready.choice == options[0] and ready.missing_fallbacks == (SHORT1, SHORT3)
+    blocked = select_pool("REP", options, REP_PEAKS, 11 * GIB)
+    assert blocked.choice is None and blocked.next_step == "qualify" and blocked.alert
+    assert blocked.missing_fallbacks == (SHORT1, SHORT3)
+    allowed = select_pool("REP", [SHORT1], [Peak("REP", 1, GIB, 1)], 6 * GIB)
+    assert allowed.choice == SHORT1 and not allowed.missing_fallbacks
+    assert select_pool("REP", REP_CHOICES, REP_PEAKS, 10 * GIB).missing_fallbacks == (SHORT1,)
+
+
+def test_pressure_can_shorten_the_same_worker_tier_without_looping() -> None:
+    long = PoolMonitor(3, (1, 3, 7), 0)
+    down = long.claim_unit(1, DRAIN_AT - 1, extra_bytes=0)
+    eligible = down.cold_choices(LONG3, REP_CHOICES)
+    assert eligible == (SHORT3, SHORT1)
+    assert select_pool("REP", eligible, REP_PEAKS, 11 * GIB).choice == SHORT3
+    assert down.cold_choices(SHORT3, REP_CHOICES) == (SHORT1,)
+    assert Adjustment("down").cold_choices(LONG3, REP_CHOICES) == (SHORT3,)
+    recycle = Adjustment("recycle", (3, 1))
+    assert recycle.cold_choices(SHORT3, REP_CHOICES) == (SHORT3, SHORT1)
+    assert Adjustment("stop").cold_choices(LONG3, REP_CHOICES) == ()
+    assert Adjustment("pause").cold_choices(LONG3, REP_CHOICES) == ()
+
+
+def test_real_worker_exit_between_two_bounded_pools() -> None:
+    # Exercise process lifetime only, with a synthetic ledger and stable input order.
+    ctx = multiprocessing.get_context("spawn")
+    done: list[int] = []
+    first = select_pool("REP", REP_CHOICES, REP_PEAKS, 11 * GIB)
+    monitor = first.monitor((3, 7), 0)
+    for batch in range(2):
+        if batch:
+            fresh = select_pool("REP", REP_CHOICES, REP_PEAKS, 8 * GIB)
+            monitor = monitor.after_recycle(fresh, batch * 10)
+        assert monitor.claim_unit(batch * 10, 8 * GIB, extra_bytes=GIB).action == "keep"
+        existing = set(multiprocessing.active_children())
+        with ProcessPoolExecutor(monitor.workers, mp_context=ctx) as pool:
+            pid = pool.submit(os.getpid).result(timeout=30)
+            children = set(multiprocessing.active_children()) - existing
+            assert pid != os.getpid() and any(c.pid == pid for c in children)
+            start = len(done)
+            done.extend(pool.map(abs, range(start, start + 6), timeout=30))
+            assert monitor.claim_unit(batch * 10 + 1, 8 * GIB, extra_bytes=0).action == "recycle"
+        assert all(not c.is_alive() and c.exitcode == 0 for c in children)
+    assert done == list(range(12))
+
+
+def test_same_short_pool_can_upgrade_after_many_brief_cycles() -> None:
+    gate = select_pool("REP", REP_CHOICES, REP_PEAKS, 10 * GIB)
+    m = gate.monitor((3, 7, 9), 0)
+    for t in range(300):
+        if t % 75 == 0:
+            if t:
+                old = m
+                m = old.after_recycle(gate, t)
+                assert old.observe(t, 12 * GIB, extra_bytes=0, upgrade_bytes=GIB).action == "stop"
+            assert m.claim_unit(t, 10 * GIB, extra_bytes=0, upgrade_bytes=GIB).action == "keep"
+        else:
+            assert m.observe(t, 10 * GIB, extra_bytes=0, upgrade_bytes=GIB).action == "recycle"
+    assert m.observe(300, 12 * GIB, extra_bytes=0, upgrade_bytes=GIB) == Adjustment("up", (7, 3))
+    assert select_pool("REP", [PoolConfig(7), SHORT3], REP_PEAKS, 11 * GIB).choice == SHORT3
+
+
+def test_cold_handoff_cannot_revive_unfinished_or_blocked_pools() -> None:
+    gate = select_pool("REP", REP_CHOICES, REP_PEAKS, 8 * GIB)
+    m = gate.monitor((3, 7), 0)
+    with pytest.raises(ValueError):
+        m.after_recycle(gate, 1)
+    assert m.claim_unit(1, 8 * GIB, extra_bytes=0).action == "keep"
+    other = select_pool("PPO", [SHORT3], [Peak("PPO", 3, GIB, 1)], 9 * GIB)
+    refused = select_pool("REP", REP_CHOICES, REP_PEAKS, 7 * GIB)
+    for candidate in (other, refused):
+        with pytest.raises(ValueError):
+            m.after_recycle(candidate, 2)
+    for t in range(2, 299):
+        m.observe(t, 8 * GIB, extra_bytes=0, upgrade_bytes=GIB)
+    fresh = m.after_recycle(gate, 305)
+    assert fresh.claim_unit(305, 8 * GIB, extra_bytes=0, upgrade_bytes=GIB).action == "keep"
+    for t in range(306, 425):
+        fresh.observe(t, 8 * GIB, extra_bytes=0, upgrade_bytes=GIB)
+    assert fresh.observe(425, 8 * GIB, extra_bytes=0, upgrade_bytes=2 * GIB).action == "recycle"
+    assert fresh.observe(426, RESERVE, extra_bytes=0, upgrade_bytes=0).action == "down"
+    with pytest.raises(ValueError):
+        fresh.after_recycle(gate, 427)
+
+
+def test_short_cannot_be_misused_for_more_work_and_growing_peak_is_kept() -> None:
+    rows = [Peak("REP", 3, 4 * GIB, 1), Peak("REP", 3, 4 * GIB + 1, 1)]
+    assert select_tier("REP", [3], rows, 22 * GIB).reason == "unqualified"
+    assert select_pool("REP", [PoolConfig(3, 2)], rows, 22 * GIB).choice is None
+    assert select_pool("PPO", [SHORT3], rows, 22 * GIB).choice is None
+    assert select_pool("REP", [SHORT3], rows, 8 * GIB).choice is None
+    assert select_pool("REP", [SHORT3], rows, 8 * GIB + QUARTER).choice == SHORT3
+    assert select_pool("REP", [SHORT3], REP_PEAKS[:1], 22 * GIB).reason == "unqualified"
+
+
+def test_bounded_pool_release_and_new_cold_check() -> None:
+    gate = select_pool("REP", REP_CHOICES, REP_PEAKS, 8 * GIB)
+    monitor = gate.monitor((3, 7, 9, 12), 0)
+    for t in range(12):
+        assert monitor.observe(t, 8 * GIB, extra_bytes=0, upgrade_bytes=None).action == "keep"
+    assert monitor.claim_unit(12, 8 * GIB, extra_bytes=QUARTER).action == "keep"
+    # A failed attempt also consumes a slot. Lighter sampling never resets the lease.
+    for t in (13, 50, 700):
+        assert monitor.claim_unit(t, 16 * GIB, extra_bytes=0).action == "recycle"
+    assert monitor.claim_unit(701, RESERVE - 1, extra_bytes=0).action == "stop"
+    refused = select_pool("REP", REP_CHOICES, REP_PEAKS, 8 * GIB - 1)
+    assert refused.alert and refused.next_step == "qualify"
+    with pytest.raises(ValueError):
+        refused.monitor((3,), 800)
+    qualified = (*REP_PEAKS, Peak("REP", 1, 2 * GIB, 1))
+    assert select_pool("REP", REP_CHOICES, qualified, 6 * GIB).choice == SHORT1
+    wait = select_pool("REP", REP_CHOICES, qualified, 6 * GIB - 1)
+    assert wait.next_step == "resample" and wait.choice is None
+    assert select_pool("REP", REP_CHOICES, qualified, 8 * GIB).choice == SHORT3
+
+
+def test_bounded_pool_respects_pause_and_pressure_before_recycle() -> None:
+    cfg = PoolConfig(3, 2)
+    gate = select_pool("REP", [cfg], [Peak("REP", 3, 3 * GIB, 2)], 8 * GIB)
+    for free, paused, action in (
+        (9 * GIB, True, "pause"),
+        (DRAIN_AT - 1, False, "down"),
+        (None, False, "stop"),
+    ):
+        m = gate.monitor((1, 3, 7), 0)
+        for t in (1, 2):
+            assert m.claim_unit(t, 7 * GIB, extra_bytes=GIB).action == "keep"
+        assert m.claim_unit(3, free, extra_bytes=QUARTER, paused=paused).action == action
+
+
+def test_windows_available_and_verified_controller_baseline_are_counted_once() -> None:
+    # Windows Available is net of other apps. Only measured resident controller pages
+    # common to qualification and the live tree are creditable, never hypothetical frees.
+    rows = [Peak("B", 3, 5 * GIB, 1, GIB)]
+    for live, required in ((0, 9 * GIB), (QUARTER, 9 * GIB - QUARTER), (2 * GIB, 8 * GIB)):
+        assert select_pool("B", [SHORT3], rows, required - 1, controller_bytes=live).choice is None
+        assert select_pool("B", [SHORT3], rows, required, controller_bytes=live).choice == SHORT3
+    rows.append(Peak("B", 3, 5 * GIB, 1))  # unmeasured baseline, use full tree
+    assert select_pool("B", [SHORT3], rows, 8 * GIB, controller_bytes=GIB).choice is None
+    assert select_pool("B", [SHORT3], rows, 9 * GIB, controller_bytes=GIB).choice == SHORT3
+
+
+def test_wait_is_actionable_and_bad_evidence_fails_closed() -> None:
+    assert select_pool("REP", REP_CHOICES, REP_PEAKS, None).next_step == "check-sensor"
+    assert select_pool("REP", REP_CHOICES, [], 9 * GIB).next_step == "qualify"
+    for t in (ALERT_SECONDS, 28_800):
+        r = select_pool("REP", REP_CHOICES, REP_PEAKS, 7 * GIB, waiting_seconds=t)
+        assert r.next_step == "diagnose" and r.alert and r.choice is None
+    with pytest.raises(ValueError):
+        PoolConfig(3, 0)
+    with pytest.raises(ValueError):
+        PoolConfig(3, True)
+    with pytest.raises(ValueError):
+        select_pool("B", [SHORT3, SHORT3], [], 11 * GIB)
+    with pytest.raises(ValueError):
+        select_pool("B", [SHORT3], [Peak("B", 3, GIB, 1, GIB)], 9 * GIB)
+    with pytest.raises(ValueError):
+        select_pool("B", [SHORT3], [], 9 * GIB, controller_bytes=-1)
 
 
 def test_recorded_peaks_and_resume() -> None:
