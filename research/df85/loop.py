@@ -354,7 +354,9 @@ def boundary(rev: str, position: str) -> bool:
         position.startswith("train/") and (DIRS[0] / (position + ".ref")).exists()
     ):
         # Recheck every receipt. This path may never submit a new game.
-        if adapt.psutil.virtual_memory().available >= 4.5 * 2**30:
+        if adapt.psutil.virtual_memory().available >= max(
+            4.5 * 2**30, 4 * 2**30 + max(0, 776208384 - adapt.rss())
+        ):
             return False
         req = dict(wait=0, reason="audit pressure")
     elif (decision := adapt.train()) != "keep":
@@ -400,40 +402,153 @@ def evaluate(pool: Any, rev: str, panel: str, plans: dict, locks: dict) -> bool:
     return True
 
 
+class NoDispatch:
+    def submit(self, *args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError("read-only phase")
+
+    map = submit
+
+
 def study(rev: str) -> None:
+    import time
+
+    import adapt
+    import psutil
+    import torch
+    from memory import startup_bytes
+
     data = start()
     plans = data["plans"]
-    with ProcessPoolExecutor(WORKERS, initializer=game.init) as pool:
-        if not evaluate(pool, rev, "FIX", plans, fixed()):
+    audit = NoDispatch()
+    if not evaluate(audit, rev, "FIX", plans, fixed()):
+        return
+    order = train_order()
+    cursor = 0
+
+    def one(pool: Any, n: int, fresh: bool) -> None:
+        j, a, t = order[n]
+        unit = f"train/{j}/{a}/{t + 1:03}"
+        key = "R" + a[-1] + str(j)
+        ids = [unit + f"/{i:04}" for i in range(16 * t, 16 * t + 16)]
+        if fresh:
+            mark(rev, unit, "reserved", ids)
+        batch(
+            pool,
+            rev,
+            "train",
+            j,
+            a,
+            t,
+            plans[key][16 * t : 16 * (t + 1)],
+            data["shuffle"][key][t],
+            False,
+        )
+        if fresh:
+            mark(rev, unit, "verified", ids)
+            print("train", n + 1, j, a, t + 1, int(now()), flush=True)
+
+    for n, (j, a, t) in enumerate(order):
+        unit = f"train/{j}/{a}/{t + 1:03}"
+        if not (DIRS[0] / (unit + ".ref")).exists():
+            break
+        if boundary(rev, unit):
             return
-        for n, (j, a, t) in enumerate(train_order(), 1):
-            unit = f"train/{j}/{a}/{t + 1:03}"
-            if boundary(rev, unit):
-                return
-            key = "R" + a[-1] + str(j)
-            fresh = not (DIRS[0] / (unit + ".ref")).exists()
-            ids = [unit + f"/{i:04}" for i in range(16 * t, 16 * t + 16)]
-            if fresh:
-                mark(rev, unit, "reserved", ids)
-            batch(
-                pool,
-                rev,
-                "train",
-                j,
-                a,
-                t,
-                plans[key][16 * t : 16 * (t + 1)],
-                data["shuffle"][key][t],
-                False,
-            )
-            if fresh:
-                mark(rev, unit, "verified", ids)
-                print("train", n, j, a, t + 1, int(now()), flush=True)
-        locks = freeze("train", 128)
-        pair("locked.json", encode(locks))
-        if boundary(rev, "REP/A/0000"):
+        one(audit, n, False)
+        cursor += 1
+    require(
+        cursor >= 2889
+        and all(
+            not (d / f"train/{j}/{a}/{t + 1:03}.ref").exists()
+            for j, a, t in order[cursor:]
+            for d in DIRS
+        ),
+        "prefix",
+    )
+    print("verified-prefix", cursor, flush=True)
+    cap = 7
+    serial = 0
+    peaks = {n: adapt.peak(n) for n in (1, 3, 7)}
+    waiting = time.monotonic()
+    while cursor < len(order):
+        j, a, t = order[cursor]
+        unit = f"train/{j}/{a}/{t + 1:03}"
+        if (DIRS[0] / f"pause/{rev}/request.json").exists() or now() >= STOP:
+            boundary(rev, unit)
             return
-        raise RuntimeError("REP requires separate qualification")
+        lease(rev)
+        samples = []
+        for i in range(11):
+            samples.append(psutil.virtual_memory().available)
+            if i < 10:
+                time.sleep(1)
+        # Already resident verifier memory is part of this same tree.
+        live = adapt.rss()
+        choice = next(
+            (
+                n
+                for n in (7, 3, 1)
+                if n <= cap and min(samples) >= startup_bytes(peaks[n], workers=n)
+            ),
+            0,
+        )
+        if not choice or torch.cuda.mem_get_info()[0] < 1.5 * 2**30:
+            print("waiting", int(time.monotonic() - waiting), min(samples), live, cap, flush=True)
+            time.sleep(20)
+            continue
+        serial += 1
+        tiers = (1, 3, 7)
+        delta = json.loads(read("recovery/tiers.json"))["delta"] if choice == 1 else None
+        watcher = adapt.Watch(choice, tiers, peaks[choice], None)
+        pair(
+            f"ops/{rev}/pools/{serial}/open.json",
+            encode(
+                dict(
+                    at=now(),
+                    workers=choice,
+                    peak=peaks[choice],
+                    samples=samples,
+                    resident=live,
+                    cursor=cursor,
+                )
+            ),
+        )
+        start_at = cursor
+        action = "keep"
+        with ProcessPoolExecutor(choice, initializer=game.init) as pool:
+            while cursor < len(order):
+                j, a, t = order[cursor]
+                unit = f"train/{j}/{a}/{t + 1:03}"
+                if (DIRS[0] / f"pause/{rev}/request.json").exists() or now() >= STOP:
+                    boundary(rev, unit)
+                    return
+                action = watcher.decision()
+                if action != "keep" or torch.cuda.mem_get_info()[0] < 1.5 * 2**30:
+                    break
+                one(pool, cursor, True)
+                cursor += 1
+                watcher.delta = delta
+        watcher.end.set()
+        watcher.thread.join(3)
+        require(
+            not watcher.thread.is_alive() and not psutil.Process().children(recursive=True),
+            "pool release",
+        )
+        peaks[choice] = max(peaks[choice], watcher.high)
+        pair(
+            f"ops/{rev}/pools/{serial}/close.json",
+            encode(dict(at=now(), workers=choice, action=action, high=watcher.high, cursor=cursor)),
+        )
+        if cursor == len(order):
+            break
+        cap = (3 if choice == 7 else 1) if action == "down" else (3 if action == "up" else choice)
+        if cursor == start_at:
+            time.sleep(20)
+        waiting = time.monotonic()
+    locks = freeze("train", 128)
+    pair("locked.json", encode(locks))
+    if boundary(rev, "REP/A/0000"):
+        return
+    raise RuntimeError("REP requires separate qualification")
 
 
 def reconstruct(first: dict, prefix: str) -> tuple:

@@ -176,10 +176,9 @@ def launch(mode: str, rev: str, prior: str = "-") -> None:
         root = DIRS[0] / "ops" / rev
         require(not root.exists(), "revision")
         require(prod and prior == "q01" and WORKERS in (1, 3, 7), "training only")
-        import adapt
         from memory import startup_bytes
 
-        floor = startup_bytes(adapt.peak(WORKERS), workers=WORKERS) / 2**30
+        floor = startup_bytes(776208384, workers=1) / 2**30
         require(json.loads(read("recovery/tiers.json"))["eligible"] == [1, 3, 7], "gate")
         if prod:
             import budget
