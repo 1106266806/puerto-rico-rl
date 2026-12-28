@@ -342,24 +342,15 @@ def fixed() -> dict:
 
 
 def boundary(rev: str, position: str) -> bool:
-    import psutil
+    import adapt
 
     name = f"pause/{rev}/request.json"
     if (DIRS[0] / name).exists():
         req = json.loads(read(name))
-    elif now() >= STOP or psutil.virtual_memory().available < max(
-        4.5 * 2**30,
-        4 * 2**30
-        + max(
-            0,
-            8195346432
-            - sum(
-                q.memory_info().rss
-                for q in [psutil.Process(), *psutil.Process().children(recursive=True)]
-            ),
-        ),
-    ):
-        req = dict(wait=0, reason="resource or deadline")
+    elif now() >= STOP:
+        req = dict(wait=0, reason="deadline")
+    elif (decision := adapt.train()) != "keep":
+        req = dict(wait=0, reason=decision)
     else:
         return False
     pair(f"pause/{rev}/drained.json", encode(dict(position=position, request=req, at=now())))
