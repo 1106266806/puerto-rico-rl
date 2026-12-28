@@ -40,6 +40,15 @@ REP_PEAKS = (
     Peak("REP", 12, 11_152_654_336),
 )
 REP_CHOICES = (PoolConfig(12), PoolConfig(9), PoolConfig(7), LONG3, SHORT3, SHORT1)
+# DF_1227_0019_R84/extra/gate.json. Keep the earlier choices intact to
+# reproduce the original wait separately from the qualified recovery path.
+SHORT5 = PoolConfig(5, 1)
+QUALIFIED_PEAKS = (
+    *REP_PEAKS,
+    Peak("REP", 1, 1_476_841_472, 1),
+    Peak("REP", 5, 4_911_153_152, 1),
+)
+QUALIFIED_ORDER = (PoolConfig(12), PoolConfig(9), PoolConfig(7), SHORT5, SHORT3, SHORT1)
 
 
 def test_night_restart_uses_proven_lifetime_with_no_peak_reset() -> None:
@@ -90,23 +99,19 @@ def test_recorded_rep8402_wait_trace_no_long_pool_contamination() -> None:
         assert gate.choice == (SHORT3 if i >= 6 else None)
     assert observed == ["qualify"] * 6 + ["start"] * 16
 
-    # A counterfactual over the same observations. The 1 and 5 process values
-    # below are the largest peaks that fit the base floors, not trial evidence.
-    short5 = PoolConfig(5, 1)
-    rows = (*REP_PEAKS, Peak("REP", 1, 2 * GIB, 1), Peak("REP", 5, 6 * GIB, 1))
-    order = (PoolConfig(12), PoolConfig(9), PoolConfig(7), short5, SHORT3, SHORT1)
-    picks = [select_pool("REP", order, rows, free).choice for free in samples]
-    assert picks == [SHORT1] * 6 + [SHORT3] * 4 + [short5] * 12
+    # Replay only the cold observations with the newly measured peaks.
+    picks = [select_pool("REP", QUALIFIED_ORDER, QUALIFIED_PEAKS, x).choice for x in samples]
+    assert picks == [SHORT1] * 6 + [SHORT3] * 4 + [SHORT5] * 12
 
 
 @pytest.mark.parametrize("workers", [1, 3, 5, 7, 9, 12])
 def test_mixed_lifetimes_across_the_entire_ladder(workers: int) -> None:
     tiers = (1, 3, 5, 7, 9, 12)
-    order = tuple(PoolConfig(n, 1 if n <= 5 else None) for n in reversed(tiers))
-    rows = (*REP_PEAKS, Peak("REP", 1, 2 * GIB, 1), Peak("REP", 5, 6 * GIB, 1))
+    order, rows = QUALIFIED_ORDER, QUALIFIED_PEAKS
     cfg = next(c for c in order if c.workers == workers)
     eligible = order[order.index(cfg) :]
     floor = dict(select_pool("REP", order, rows, 0).thresholds)[cfg]
+    assert floor == {1: 6, 3: 8, 5: 10, 7: 12, 9: 12, 12: 14.5}[workers] * GIB
     gate = select_pool("REP", eligible, rows, floor)
     assert gate.choice == cfg
     # Both 7 and 9 require 12 GiB. Cold selection prefers 9, but an upgrade
