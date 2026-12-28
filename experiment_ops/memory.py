@@ -1,16 +1,19 @@
 """RAM decisions for a single experiment controller. No I/O, timers or dispatch."""
 
+import math
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 GIB = 1 << 30
 QUARTER = GIB // 4
 RESERVE = 4 * GIB
 DRAIN_AT = RESERVE + GIB // 2
-DEFAULT_START = 12 * GIB
 RECHECK_SECONDS = 30
 ALERT_SECONDS = 600
+PRESSURE_SECONDS = 5
+STABLE_SECONDS = 120
+COOLDOWN_SECONDS = 300
 
 
 def _count(value: int, minimum: int = 0) -> int:
@@ -19,11 +22,23 @@ def _count(value: int, minimum: int = 0) -> int:
     return value
 
 
-def startup_bytes(peak_bytes: int, *, single_e6: bool = False) -> int:
+def tier_floor(workers: int) -> int:
+    """Return the candidate's minimum, before enforcing its measured peak."""
+    k = _count(workers, 1)
+    if k == 1:
+        return 6 * GIB
+    if k <= 3:
+        return 8 * GIB
+    if k <= 5:
+        return 10 * GIB
+    return 12 * GIB
+
+
+def startup_bytes(peak_bytes: int, *, workers: int) -> int:
     """Round only the measured cold tree peak, never the available RAM."""
     peak = _count(peak_bytes, 1)
     rounded = ((peak + QUARTER - 1) // QUARTER) * QUARTER
-    return max(9 * GIB if single_e6 else DEFAULT_START, rounded + RESERVE)
+    return max(tier_floor(workers), rounded + RESERVE)
 
 
 @dataclass(frozen=True)
@@ -52,7 +67,6 @@ def select_tier(
     available_bytes: int | None,
     *,
     waiting_seconds: int = 0,
-    single_e6: bool = False,
 ) -> Admission:
     """Pick the first qualified tier that fits the cold minimum, including the final check.
 
@@ -68,7 +82,7 @@ def select_tier(
             k = _count(row.workers, 1)
             by_workers[k] = max(by_workers.get(k, 0), _count(row.tree_bytes, 1))
     thresholds = tuple(
-        (k, startup_bytes(by_workers[k], single_e6=single_e6 and k == 1))
+        (k, startup_bytes(by_workers[k], workers=k))
         for k in preferred
         if _count(k, 1) in by_workers
     )
@@ -92,3 +106,89 @@ def running_action(
     if extra_bytes is None or available_bytes < max(DRAIN_AT, RESERVE + _count(extra_bytes)):
         return "drain"
     return "run"
+
+
+@dataclass(frozen=True)
+class Adjustment:
+    """Only 'keep' allows more work in this pool. Recheck candidates after release."""
+
+    action: Literal["keep", "down", "up", "pause", "stop"]
+    candidates: tuple[int, ...] = ()
+
+
+@dataclass
+class PoolMonitor:
+    """Observe once a second. Construct a fresh monitor for each new pool.
+
+    Tiers are verified transitions, in order of increasing worker count and
+    throughput. Only the owner switches pools, after checkpoint and clean exit.
+    """
+
+    workers: int
+    tiers: tuple[int, ...]
+    started_at: float
+    _previous: float = field(init=False)
+    _low: float | None = field(default=None, init=False)
+    _high: float | None = field(default=None, init=False)
+    _pending: Adjustment | None = field(default=None, init=False)
+
+    def __post_init__(self) -> None:
+        if not math.isfinite(self.started_at) or self.started_at < 0:
+            raise ValueError("monotonic time required")
+        _count(self.workers, 1)
+        if self.workers not in self.tiers or tuple(sorted(set(self.tiers))) != self.tiers:
+            raise ValueError("tiers must increase and include the current pool")
+        for k in self.tiers:
+            _count(k, 1)
+        self._previous = self.started_at
+
+    def observe(
+        self,
+        now: float,
+        available_bytes: int | None,
+        *,
+        extra_bytes: int | None,
+        upgrade_bytes: int | None,
+        paused: bool = False,
+    ) -> Adjustment:
+        """Use monotonic seconds, current-unit headroom and measured next-tier switch cost.
+
+        Mandatory stops and reductions latch. An upgrade is optional and must
+        still be justified by the latest observation at the actual boundary.
+        """
+        if not math.isfinite(now) or now < self._previous:
+            raise ValueError("invalid monotonic sample")
+        if now - self._previous > 2:
+            self._high = self._low = None
+        self._previous = now
+        status = running_action(available_bytes, extra_bytes=extra_bytes)
+        if available_bytes is None or status == "stop":
+            self._pending = Adjustment("stop")
+        elif paused and (self._pending is None or self._pending.action != "stop"):
+            self._pending = Adjustment("pause")
+        if self._pending is not None:
+            return self._pending
+        assert available_bytes is not None
+        index = self.tiers.index(self.workers)
+        lower = self.tiers[:index][::-1]
+        if status == "drain":
+            self._pending = Adjustment("down", lower)
+            return self._pending
+        if available_bytes < 5 * GIB and lower:
+            self._low = now if self._low is None else self._low
+            if now - self._low >= PRESSURE_SECONDS:
+                self._pending = Adjustment("down", lower)
+                return self._pending
+        else:
+            self._low = None
+        if (
+            index + 1 < len(self.tiers)
+            and upgrade_bytes is not None
+            and available_bytes >= 5 * GIB + _count(upgrade_bytes)
+        ):
+            self._high = now if self._high is None else self._high
+            if now - self._high >= STABLE_SECONDS and now - self.started_at >= COOLDOWN_SECONDS:
+                return Adjustment("up", (self.tiers[index + 1], self.workers, *lower))
+        else:
+            self._high = None
+        return Adjustment("keep")
