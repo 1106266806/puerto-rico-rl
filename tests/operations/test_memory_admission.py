@@ -202,3 +202,34 @@ def test_tier_and_clock_validation() -> None:
     for t in [float("nan"), 9, float("inf")]:
         with pytest.raises(ValueError):
             observe(m, t, 9 * GIB)
+
+
+def test_verify_history_cannot_request_upgrade_or_consume_pool_cooldown() -> None:
+    m = PoolMonitor(3, (1, 3, 7), 0)
+    for t in range(1200):
+        free = (5 * GIB - 1) if 300 < t < 600 else 16 * GIB
+        decision = m.observe(t, free, extra_bytes=QUARTER, upgrade_bytes=GIB, verifying_only=True)
+        assert decision == Adjustment("verify")
+    # A late change in available RAM requires cold selection again before dispatch.
+    peaks = [Peak("B", 7, P01), Peak("B", 3, 4 * GIB)]
+    assert select_tier("B", [7, 3], peaks, 9 * GIB).workers == 3
+    for t in range(1200, 1500):
+        assert observe(m, t, 14 * GIB).action == "keep"
+    assert observe(m, 1500, 14 * GIB).action == "up"
+    with pytest.raises(ValueError):
+        m.observe(1501, 9 * GIB, extra_bytes=0, upgrade_bytes=None, verifying_only=True)
+
+
+def test_verification_does_not_bypass_safety_checks() -> None:
+    for free, pause, expected in (
+        (None, False, "stop"),
+        (RESERVE - 1, True, "stop"),
+        (DRAIN_AT - 1, False, "pause"),
+        (12 * GIB, True, "pause"),
+    ):
+        m = PoolMonitor(1, (1, 3), 0)
+        result = m.observe(
+            1, free, extra_bytes=0, upgrade_bytes=None, paused=pause, verifying_only=True
+        )
+        assert result.action == expected
+        assert observe(m, 2, 12 * GIB) == result
