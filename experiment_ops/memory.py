@@ -110,9 +110,9 @@ def running_action(
 
 @dataclass(frozen=True)
 class Adjustment:
-    """Only 'keep' allows more work in this pool. Recheck candidates after release."""
+    """Only 'keep' permits new games. 'verify' permits only read-only receipt checks."""
 
-    action: Literal["keep", "down", "up", "pause", "stop"]
+    action: Literal["keep", "verify", "down", "up", "pause", "stop"]
     candidates: tuple[int, ...] = ()
 
 
@@ -130,6 +130,8 @@ class PoolMonitor:
     _previous: float = field(init=False)
     _low: float | None = field(default=None, init=False)
     _high: float | None = field(default=None, init=False)
+    _first_active: float | None = field(default=None, init=False)
+    _verifying: bool = field(default=False, init=False)
     _pending: Adjustment | None = field(default=None, init=False)
 
     def __post_init__(self) -> None:
@@ -150,11 +152,14 @@ class PoolMonitor:
         extra_bytes: int | None,
         upgrade_bytes: int | None,
         paused: bool = False,
+        verifying_only: bool = False,
     ) -> Adjustment:
         """Use monotonic seconds, current-unit headroom and measured next-tier switch cost.
 
         Mandatory stops and reductions latch. An upgrade is optional and must
         still be justified by the latest observation at the actual boundary.
+        Before the pool is resident, use the verifier's own incremental cost
+        and set verifying_only. Recheck cold admission before launching workers.
         """
         if not math.isfinite(now) or now < self._previous:
             raise ValueError("invalid monotonic sample")
@@ -169,6 +174,16 @@ class PoolMonitor:
         if self._pending is not None:
             return self._pending
         assert available_bytes is not None
+        if verifying_only:
+            if self._first_active is not None:
+                raise ValueError("a resident pool cannot be reclassified as a verifier")
+            self._verifying = True
+            if status == "drain":
+                self._pending = Adjustment("pause")
+                return self._pending
+            return Adjustment("verify")
+        if self._first_active is None:
+            self._first_active = now if self._verifying else self.started_at
         index = self.tiers.index(self.workers)
         lower = self.tiers[:index][::-1]
         if status == "drain":
@@ -187,7 +202,7 @@ class PoolMonitor:
             and available_bytes >= 5 * GIB + _count(upgrade_bytes)
         ):
             self._high = now if self._high is None else self._high
-            if now - self._high >= STABLE_SECONDS and now - self.started_at >= COOLDOWN_SECONDS:
+            if now - self._high >= STABLE_SECONDS and now - self._first_active >= COOLDOWN_SECONDS:
                 return Adjustment("up", (self.tiers[index + 1], self.workers, *lower))
         else:
             self._high = None
