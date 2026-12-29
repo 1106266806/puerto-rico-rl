@@ -1,0 +1,363 @@
+{
+  "window": {
+    "disk": {
+      "C": 38472130560,
+      "D": 117699473408,
+      "F": 468112674816
+    },
+    "drain": 1798537550.0,
+    "exit": 1798539170.0,
+    "formal": 3072,
+    "heartbeat": "1d34a7d3-3233-4639-bee1-8ce92fc607b0",
+    "id": "PR_QDF_TABLE_01",
+    "lifetime": 1,
+    "other": 36,
+    "protocol": "03ac00c1ce69461084817b3bcd979577273426ce3eae366e29a76828c169a8c7",
+    "qualify": 60,
+    "ram": [
+      6,
+      8,
+      10,
+      12,
+      12
+    ],
+    "reserve": 4,
+    "review_end": 1798538870.0,
+    "seal": 1798539050.0,
+    "source": {
+      "experiment_ops/memory.py": "72d29feff7238bea2806ada46b1bd42223c68174ccf3961a0a82d8f16234286e",
+      "experiment_ops/native.py": "59e3d68c1c26cfb5ec6b7dec6c0ed574b66c17ea0885846953e4f5d0a49c363f",
+      "prompts/prompt270_QDF_TABLE_HANDOFF.md": "03ac00c1ce69461084817b3bcd979577273426ce3eae366e29a76828c169a8c7",
+      "research/economy/actor.py": "0ec92c5a19d741a36f3e74e777409018442e82eb8a29664af2d44c8030c36c52",
+      "research/economy/features.py": "985bb86d8bda232e27db49513211add0ab851541e27219a1c34bc1e309964aae",
+      "research/economy/network.py": "375a2b2df27754bb7c379bf8b74d9948c2081cee7a18eb0f99e4be123a3e4372",
+      "research/land_scale/actor.py": "df64f2d3d776123559d5c2c3dcb53ef9fdb17ca7d90d6de8f161c804e1212a80",
+      "research/land_scale/land_ops.py": "deafd371088e99ebb3ed3fc978fb255f7c25431b1f497e4e5f9a4ef650ce9964",
+      "research/mix1219/cup.py": "bfc4d3e832d0efb648b4b9c8cac0ee635ad915f0be13e5492354e4c2a4e4f150",
+      "research/qdf/common.py": "62ac95022f39efc2e274ebd16a8799eea260d28cc4629edc637a8b1c80106cac",
+      "research/qdf/control.py": "5a760d15c408a93ad95056074eec5277f18cff7bbc6ba7897a56cdb37586939a",
+      "research/qdf/review.py": "03de901781eba60e18b3f102e3640f8915caaaddf35244763381d62c87eb1b46",
+      "research/qdf/table.py": "03f8ce93febb477bc17bfcc866de9314d9d472bdb7bd272a55ff6c7f4d8e0ae3",
+      "scripts/full_evolver_policy.py": "dc69a11c71c89e2dd3e160fab262bfb66fb8eb13b55df9d993a97ab603414690",
+      "scripts/land_memory.py": "49d450bc2ab71cdf747041d46aaa9c01c738cfbb24e4487b48f298ad62f91d95",
+      "scripts/r40_game.py": "c183dda0731e4f97fca1a77e179edfc566b8cdd0653b7b1bfcda48a22caadc32",
+      "scripts/sprint_features.py": "ec3de569bd4ebcd975a119603e4106943dde9d52fe041110c050781e3cd07e16"
+    },
+    "start": 1798517570.0,
+    "stop": 1798537370.0,
+    "threads": 1,
+    "tiers": [
+      1,
+      3,
+      5,
+      7,
+      9
+    ],
+    "timezone": "Asia/Shanghai",
+    "window": "QDF_1229_1212"
+  },
+  "supervision": [
+    {
+      "disks": {
+        "C": 38472130560,
+        "D": 117697892352,
+        "F": 468111093760
+      },
+      "empty": true,
+      "end": 1798518108.105004,
+      "exit": 0,
+      "lock_reacquired": true,
+      "low": 19809697792,
+      "mode": "register",
+      "start": 1798518104.480004
+    },
+    {
+      "disks": {
+        "C": 38394122240,
+        "D": 117696745472,
+        "F": 468085436416
+      },
+      "empty": true,
+      "end": 1798518276.0978398,
+      "exit": 0,
+      "lock_reacquired": true,
+      "low": 15885455360,
+      "mode": "qualify",
+      "start": 1798518108.2439196
+    },
+    {
+      "disks": {
+        "C": 38394056704,
+        "D": 117696741376,
+        "F": 468085415936
+      },
+      "empty": true,
+      "end": 1798518287.5619414,
+      "exit": 0,
+      "lock_reacquired": true,
+      "low": 19952623616,
+      "mode": "freeze",
+      "start": 1798518286.1940901
+    },
+    {
+      "disks": {
+        "C": 40179220480,
+        "D": 117636571136,
+        "F": 464697860096
+      },
+      "empty": true,
+      "end": 1798525660.6906972,
+      "exit": 0,
+      "lock_reacquired": true,
+      "low": 11939356672,
+      "mode": "formal",
+      "start": 1798518287.7014384
+    }
+  ],
+  "lock_probe": true,
+  "performance": {
+    "fault/1": {
+      "batches": 1,
+      "attempts": 1,
+      "seconds": 5.141000000000076,
+      "games_s": 0.19451468585877946,
+      "mean_s": 5.141000000000076,
+      "rss": 0.5938873291015625,
+      "worker": 0.5382804870605469,
+      "low": 18.442073822021484,
+      "cold": 18.97339630126953,
+      "growth": 0.028072357177734375,
+      "end": 1798518125.2527392
+    },
+    "qual-play-1/1": {
+      "batches": 1,
+      "attempts": 12,
+      "seconds": 33.28099999999995,
+      "games_s": 0.36056608875935275,
+      "mean_s": 33.28099999999995,
+      "rss": 0.7009811401367188,
+      "worker": 0.6446533203125,
+      "low": 17.833778381347656,
+      "cold": 18.982181549072266,
+      "growth": 0.13380813598632812,
+      "end": 1798518168.5807393
+    },
+    "qual-play-3/3": {
+      "batches": 1,
+      "attempts": 12,
+      "seconds": 13.735000000000127,
+      "games_s": 0.8736803785948226,
+      "mean_s": 13.735000000000127,
+      "rss": 1.8834915161132812,
+      "worker": 0.6450843811035156,
+      "low": 17.422138214111328,
+      "cold": 18.921249389648438,
+      "growth": 0.2851524353027344,
+      "end": 1798518192.3467393
+    },
+    "qual-play-5/5": {
+      "batches": 1,
+      "attempts": 12,
+      "seconds": 11.061999999999898,
+      "games_s": 1.0847947929850037,
+      "mean_s": 11.061999999999898,
+      "rss": 2.953205108642578,
+      "worker": 0.6453933715820312,
+      "low": 16.484699249267578,
+      "cold": 18.79754638671875,
+      "growth": 0.32198333740234375,
+      "end": 1798518213.4557393
+    },
+    "qual-play-7/7": {
+      "batches": 1,
+      "attempts": 12,
+      "seconds": 9.391000000000076,
+      "games_s": 1.277819188584805,
+      "mean_s": 9.391000000000076,
+      "rss": 4.020854949951172,
+      "worker": 0.6464767456054688,
+      "low": 15.71908187866211,
+      "cold": 18.87099838256836,
+      "growth": 0.35923004150390625,
+      "end": 1798518232.8777392
+    },
+    "qual-play-9/9": {
+      "batches": 1,
+      "attempts": 12,
+      "seconds": 9.344000000000051,
+      "games_s": 1.2842465753424588,
+      "mean_s": 9.344000000000051,
+      "rss": 5.199794769287109,
+      "worker": 0.6462135314941406,
+      "low": 14.794414520263672,
+      "cold": 18.743141174316406,
+      "growth": 0.5049705505371094,
+      "end": 1798518252.2527392
+    },
+    "qual-audit-1/1": {
+      "batches": 1,
+      "attempts": 12,
+      "seconds": 2.625,
+      "games_s": 4.571428571428571,
+      "mean_s": 2.625,
+      "rss": 0.09390640258789062,
+      "worker": 0.038173675537109375,
+      "low": 18.290019989013672,
+      "cold": 18.290019989013672,
+      "growth": 0.001922607421875,
+      "end": 1798518264.9087393
+    },
+    "qual-audit-3/3": {
+      "batches": 1,
+      "attempts": 12,
+      "seconds": 1.1100000000001273,
+      "games_s": 10.81081081080957,
+      "mean_s": 1.1100000000001273,
+      "rss": 0.17535400390625,
+      "worker": 0.0377044677734375,
+      "low": 18.794628143310547,
+      "cold": 18.847713470458984,
+      "growth": 0.004573822021484375,
+      "end": 1798518276.0505724
+    },
+    "formal/9": {
+      "batches": 256,
+      "attempts": 3072,
+      "seconds": 1922.330000000004,
+      "games_s": 1.5980606867707383,
+      "mean_s": 7.509101562500016,
+      "rss": 5.189674377441406,
+      "worker": 0.64398193359375,
+      "low": 11.119392395019531,
+      "cold": 15.0615234375,
+      "growth": 0.5279159545898438,
+      "end": 1798522781.0283751
+    },
+    "review/3": {
+      "batches": 256,
+      "attempts": 3072,
+      "seconds": 308.5170000000089,
+      "games_s": 9.95731191474023,
+      "mean_s": 1.2051445312500348,
+      "rss": 0.163421630859375,
+      "worker": 0.03826904296875,
+      "low": 15.322921752929688,
+      "cold": 15.413043975830078,
+      "growth": 0.00528717041015625,
+      "end": 1798525659.262432
+    }
+  },
+  "account": {
+    "fault": {
+      "pools": 1,
+      "reserved": 1,
+      "released_workers": 1,
+      "sent": 1,
+      "completed": 1,
+      "verified": 0,
+      "failed": 1,
+      "committed": 1
+    },
+    "qual-play-1": {
+      "pools": 1,
+      "reserved": 12,
+      "released_workers": 1,
+      "sent": 12,
+      "completed": 12,
+      "verified": 12,
+      "failed": 0,
+      "committed": 12
+    },
+    "qual-play-3": {
+      "pools": 1,
+      "reserved": 12,
+      "released_workers": 3,
+      "sent": 12,
+      "completed": 12,
+      "verified": 12,
+      "failed": 0,
+      "committed": 12
+    },
+    "qual-play-5": {
+      "pools": 1,
+      "reserved": 12,
+      "released_workers": 5,
+      "sent": 12,
+      "completed": 12,
+      "verified": 12,
+      "failed": 0,
+      "committed": 12
+    },
+    "qual-play-7": {
+      "pools": 1,
+      "reserved": 12,
+      "released_workers": 7,
+      "sent": 12,
+      "completed": 12,
+      "verified": 12,
+      "failed": 0,
+      "committed": 12
+    },
+    "qual-play-9": {
+      "pools": 1,
+      "reserved": 12,
+      "released_workers": 9,
+      "sent": 12,
+      "completed": 12,
+      "verified": 12,
+      "failed": 0,
+      "committed": 12
+    },
+    "qual-audit-1": {
+      "pools": 1,
+      "reserved": 12,
+      "released_workers": 1,
+      "sent": 12,
+      "completed": 12,
+      "verified": 12,
+      "failed": 0,
+      "committed": 12
+    },
+    "qual-audit-3": {
+      "pools": 1,
+      "reserved": 12,
+      "released_workers": 3,
+      "sent": 12,
+      "completed": 12,
+      "verified": 12,
+      "failed": 0,
+      "committed": 12
+    },
+    "formal": {
+      "pools": 256,
+      "reserved": 3072,
+      "released_workers": 2304,
+      "sent": 3072,
+      "completed": 3072,
+      "verified": 3072,
+      "failed": 0,
+      "committed": 3072
+    },
+    "review": {
+      "pools": 256,
+      "reserved": 3072,
+      "released_workers": 768,
+      "sent": 3072,
+      "completed": 3072,
+      "verified": 3072,
+      "failed": 0,
+      "committed": 3072
+    }
+  },
+  "disks": {
+    "C": 40177266688,
+    "D": 117636571136,
+    "F": 464649183232
+  },
+  "min_disk": {
+    "C": 38360752128,
+    "D": 117636820992,
+    "F": 464698105856
+  },
+  "time": 1798525727.7693274
+}

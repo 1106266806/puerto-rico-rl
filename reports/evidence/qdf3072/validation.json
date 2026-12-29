@@ -1,0 +1,17 @@
+{
+  "counts": {
+    "games": 3072,
+    "roles": 196132,
+    "production": 101984,
+    "seats": 12288,
+    "factories": 2745
+  },
+  "unique": 3072,
+  "excluded": 89061,
+  "identity": "eee0e7f478651cffb4c01196f0ef481a4f14e16a9f271cfa43f9557606e87ed5",
+  "plan": "53ee60f8ef59f3c2a06904ac483658cd8cc5feb2762f8bac71b3e36de4c15a0e",
+  "illegal": 0,
+  "missing": 0,
+  "score_mismatch": 0,
+  "terminal_mismatch": 0
+}
