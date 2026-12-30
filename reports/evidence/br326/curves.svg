@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="450" viewBox="0 0 960 450">
+<rect width="960" height="450" fill="#f7fafb"/><g font-family="Microsoft YaHei, sans-serif" fill="#123148">
+<text x="38" y="40" font-size="23" font-weight="bold">BR-Pilot 01　训练期首位份额</text>
+<text x="38" y="70" font-size="15">每点为连续 4 批（64 局）均值。两组训练对手不同，请在各自图内看趋势。</text>
+<text x="70" y="110" font-size="18">通用组 · 随机 Evolver</text>
+<path d="M70 355.0h370" stroke="#d8e3e9"/><text x="28" y="359.0" font-size="13">0%</text>
+<path d="M70 300.0h370" stroke="#d8e3e9"/><text x="28" y="304.0" font-size="13">20%</text>
+<path d="M70 245.0h370" stroke="#d8e3e9"/><text x="28" y="249.0" font-size="13">40%</text>
+<path d="M70 190.0h370" stroke="#d8e3e9"/><text x="28" y="194.0" font-size="13">60%</text>
+<path d="M70 135.0h370" stroke="#d8e3e9"/><text x="28" y="139.0" font-size="13">80%</text>
+<text x="63" y="378" font-size="13">64</text>
+<text x="115" y="378" font-size="13">128</text>
+<text x="167" y="378" font-size="13">192</text>
+<text x="219" y="378" font-size="13">256</text>
+<text x="271" y="378" font-size="13">320</text>
+<text x="323" y="378" font-size="13">384</text>
+<text x="375" y="378" font-size="13">448</text>
+<text x="427" y="378" font-size="13">512</text>
+<polyline points="70,230.390625 122,226.09375 174,221.796875 226,219.6484375 278,230.390625 330,249.7265625 382,247.578125 434,238.984375" fill="none" stroke="#006c87" stroke-width="3"/>
+<text x="70" y="420" fill="#006c87" font-size="17">━ 种子 1</text>
+<polyline points="70,213.203125 122,219.6484375 174,234.6875 226,217.5 278,226.09375 330,251.875 382,269.0625 434,230.390625" fill="none" stroke="#c65521" stroke-width="3"/>
+<text x="175" y="420" fill="#c65521" font-size="17">━ 种子 2</text>
+<polyline points="70,221.796875 122,256.171875 174,243.28125 226,238.984375 278,264.765625 330,196.015625 382,275.5078125 434,211.0546875" fill="none" stroke="#8052ad" stroke-width="3"/>
+<text x="280" y="420" fill="#8052ad" font-size="17">━ 种子 3</text>
+<text x="530" y="110" font-size="18">专项组 · 三名 Q</text>
+<path d="M530 355.0h370" stroke="#d8e3e9"/><text x="488" y="359.0" font-size="13">0%</text>
+<path d="M530 300.0h370" stroke="#d8e3e9"/><text x="488" y="304.0" font-size="13">20%</text>
+<path d="M530 245.0h370" stroke="#d8e3e9"/><text x="488" y="249.0" font-size="13">40%</text>
+<path d="M530 190.0h370" stroke="#d8e3e9"/><text x="488" y="194.0" font-size="13">60%</text>
+<path d="M530 135.0h370" stroke="#d8e3e9"/><text x="488" y="139.0" font-size="13">80%</text>
+<text x="523" y="378" font-size="13">64</text>
+<text x="575" y="378" font-size="13">128</text>
+<text x="627" y="378" font-size="13">192</text>
+<text x="679" y="378" font-size="13">256</text>
+<text x="731" y="378" font-size="13">320</text>
+<text x="783" y="378" font-size="13">384</text>
+<text x="835" y="378" font-size="13">448</text>
+<text x="887" y="378" font-size="13">512</text>
+<polyline points="530,320.625 582,307.734375 634,299.140625 686,307.734375 738,305.5859375 790,305.5859375 842,303.4375 894,314.1796875" fill="none" stroke="#006c87" stroke-width="3"/>
+<polyline points="530,324.921875 582,324.921875 634,303.4375 686,324.921875 738,316.328125 790,320.625 842,324.921875 894,312.03125" fill="none" stroke="#c65521" stroke-width="3"/>
+<polyline points="530,346.40625 582,319.1927083333333 634,312.03125 686,312.03125 738,316.328125 790,299.140625 842,312.03125 894,316.328125" fill="none" stroke="#8052ad" stroke-width="3"/>
+<text x="800" y="420" font-size="15">累计训练局数</text></g></svg>
