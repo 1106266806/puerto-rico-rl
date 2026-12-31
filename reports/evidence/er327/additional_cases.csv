@@ -1,0 +1,7 @@
+﻿kind,success,index,arm,seat,round,action,value
+trade_to_big,0,0,Q,0,4,61,
+alternative_tobacco,0,0,Q,0,12,202,7
+alternative_tobacco,1,0,Q,0,16,279,9
+trade_to_big,1,5,Q,1,11,156,164
+alternative_coffee,0,11,Q,3,17,291,3
+alternative_coffee,1,22,Q,2,11,184,7
