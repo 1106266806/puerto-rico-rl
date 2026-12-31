@@ -1,5 +1,15 @@
 # Puerto Rico 4P Simulator
 
+## Research after the course project
+
+The [follow-up studies](docs/post-course-experiments.md) trace the move from a single policy to ensembles, public plantation information and economic decisions. Each study links to its report and, where available, the analysis code and data. The [CSV register](reports/evidence/postcourse_experiment_index.csv) identifies the exact revision of each report.
+
+| Research question | Result |
+| --- | --- |
+| [Does combining policies help?](docs/post-course-experiments.md#ensembles-and-random-opponents) | The ensemble earned 46.79% of first places against 43.67% for its strongest member across 6,144 matched scenarios. |
+| [How well does the quarry policy play?](docs/post-course-experiments.md#economic-decisions-and-replication) | Q earned 59.73% against three sampled Evolver opponents. In a separate tournament with two other trained policies and a varying fourth player, D0 led the field. |
+| [Can an investment pay off in time?](docs/post-course-experiments.md#targeted-training-and-economic-payoff) | Of 562 Factories bought by Q, 317 paid for themselves by game end and 256 did so before the final building phase. |
+
 ## Four-player strategy learning
 
 The [English course report](reports/report304_PUERTO_RICO_FINAL_PROJECT.md) follows the project from masked PPO through search and public-history experiments to a Transformer that scores legal actions throughout the game. In 1,024 new matched scenarios, replacing one randomly drawn Evolver policy with the frozen candidate improved mean rank by 0.170 places (95% paired interval 0.087 to 0.252). The comparison covers automated players.
